@@ -131,10 +131,10 @@ export class IdbStore {
 
     const existing = await promisify(itemStore.get(item.id));
     // Ingest never owns the user's lifecycle columns, so a re-capture must not
-    // resurrect something the user already marked 学完了.
-    const merged = normalizeItem(
-      existing ? { ...item, status: existing.status, digestedAt: existing.digestedAt } : item
-    );
+    // resurrect something the user already marked 学完了. Nor may a thinner
+    // re-capture blank what an earlier one knew: re-saving a scanned link from
+    // its own page keeps the folder it was filed under and the day it was saved.
+    const merged = normalizeItem(existing ? mergeRecapture(existing, item) : item);
     itemStore.put(merged);
 
     const stale = await promisify(chunkStore.index("itemId").getAllKeys(item.id));
@@ -155,6 +155,22 @@ export class IdbStore {
     }
     await txDone(tx);
     this.revision += 1;
+  }
+
+  /** Read-modify-write one item in a single transaction. */
+  async updateItem(id, change) {
+    const tx = await this._tx([STORE_ITEMS], "readwrite");
+    const store = tx.objectStore(STORE_ITEMS);
+    const item = await promisify(store.get(id));
+    if (!item) {
+      await txDone(tx);
+      return null;
+    }
+    const next = normalizeItem({ ...change(item), id });
+    store.put(next);
+    await txDone(tx);
+    this.revision += 1;
+    return next;
   }
 
   async setStatus(id, status) {
@@ -183,14 +199,24 @@ export class IdbStore {
 
   /** Chunks whose vector was produced by something other than `signature`. */
   async chunksNeedingEmbedding(signature, limit = 200) {
+    // A cursor rather than getAll(): a re-embed batch needs `limit` rows, not
+    // the whole library's vectors in memory once a minute.
     const tx = await this._tx([STORE_CHUNKS], "readonly");
-    const rows = await promisify(tx.objectStore(STORE_CHUNKS).getAll());
     const stale = [];
-    for (const row of rows) {
-      if (row.embedder === signature && row.vector && row.vector.length) continue;
-      stale.push(hydrateChunk(row));
-      if (stale.length >= limit) break;
-    }
+    await new Promise((resolve, reject) => {
+      const request = tx.objectStore(STORE_CHUNKS).openCursor();
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return resolve();
+        const row = cursor.value;
+        if (!(row.embedder === signature && row.vector && row.vector.length)) {
+          stale.push(hydrateChunk(row));
+          if (stale.length >= limit) return resolve();
+        }
+        cursor.continue();
+      };
+    });
     return stale;
   }
 
@@ -237,15 +263,33 @@ export class IdbStore {
     return rows.sort((a, b) => b.ts - a.ts).slice(0, limit);
   }
 
+  async countChunks() {
+    const tx = await this._tx([STORE_CHUNKS], "readonly");
+    return promisify(tx.objectStore(STORE_CHUNKS).count());
+  }
+
+  /** Every chunk of one item, without its vector — for export and the library page. */
+  async chunksOf(itemId) {
+    const tx = await this._tx([STORE_CHUNKS], "readonly");
+    const rows = await promisify(tx.objectStore(STORE_CHUNKS).index("itemId").getAll(itemId));
+    return rows
+      .map(({ vector, tokens, ...rest }) => (void vector, void tokens, rest))
+      .sort((a, b) => a.ordinal - b.ordinal);
+  }
+
   async stats() {
-    const [items, chunks] = await Promise.all([this.allItems(), this.allChunks()]);
+    // Counting chunks must not deserialise every stored vector: the popup asks
+    // for this each time it opens.
+    const [items, chunks] = await Promise.all([this.allItems(), this.countChunks()]);
     const bySource = {};
     let digested = 0;
+    let muted = 0;
     for (const item of items) {
       bySource[item.source] = (bySource[item.source] || 0) + 1;
       if (item.status === "digested") digested += 1;
+      if (item.status === "muted") muted += 1;
     }
-    return { items: items.length, chunks: chunks.length, digested, bySource };
+    return { items: items.length, chunks, digested, muted, bySource };
   }
 
   async clear() {
@@ -259,6 +303,23 @@ export class IdbStore {
     await txDone(tx);
     this.revision += 1;
   }
+}
+
+/**
+ * Fields a re-capture may only fill in, never erase. Status and its timestamp
+ * belong to the user; folder, save date and description belong to whichever
+ * capture knew them first.
+ */
+function mergeRecapture(existing, incoming) {
+  return {
+    ...incoming,
+    status: existing.status,
+    digestedAt: existing.digestedAt,
+    folder: incoming.folder || existing.folder || "",
+    description: incoming.description || existing.description || "",
+    author: incoming.author || existing.author || "",
+    savedAt: existing.savedAt || incoming.savedAt,
+  };
 }
 
 function normalizeItem(item) {

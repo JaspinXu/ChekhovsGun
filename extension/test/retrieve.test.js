@@ -225,3 +225,56 @@ test("confidenceLexicalOnly still demands a real overlap", () => {
   assert.ok(confidenceLexicalOnly(0.5) > 0.3, "a solid overlap must fire");
   assert.equal(confidenceLexicalOnly(0), 0);
 });
+
+/** An encoder with e5's habit of putting every text at cosine ~0.8 of every other. */
+function anisotropic(base) {
+  const lift = (v) => {
+    const out = new Float32Array(v.length + 1);
+    out.set(v.map((x) => x * 0.5));
+    out[v.length] = Math.sqrt(0.75); // shared component: every pair gains 0.75
+    return out;
+  };
+  return {
+    signature: "pretend-neural:513",
+    embedOne: (text) => lift(base.embedOne(text)),
+    embed: (texts) => texts.map((t) => lift(base.embedOne(t))),
+  };
+}
+
+function libraryFor(encoder, docs) {
+  const items = [];
+  const chunks = [];
+  docs.forEach(([title, body], i) => {
+    const item = { id: `t:${i}`, source: "t", sourceId: String(i), title, mediaKind: "post", status: "active" };
+    items.push(item);
+    for (const chunk of chunkItem(item, [{ text: body, start: 0, end: 0 }])) {
+      chunks.push({ ...chunk, tokens: tokenize(chunk.text), vector: encoder.embedOne(chunk.text), embedder: encoder.signature });
+    }
+  });
+  return new MemoryIndex(items, chunks, encoder.signature);
+}
+
+const SHELF = [
+  ["红烧肉的家常做法", "五花肉先焯水，再炒糖色，加料酒生抽小火慢炖一小时。"],
+  ["Kubernetes 网络模型", "每个 pod 在集群里都有自己的 IP 地址，service 负责负载均衡。"],
+  ["向量数据库的工作原理", "混合检索把 BM25 和向量召回融合起来解决术语匹配。"],
+  ["手冲咖啡入门", "水温九十度左右，粉水比一比十五，闷蒸三十秒。"],
+];
+
+test("an anisotropic encoder does not make every page look related", () => {
+  const encoder = anisotropic(embedder);
+  const retriever = new Retriever(libraryFor(encoder, SHELF), encoder);
+  // Shares 咖啡 with the pour-over guide; with raw cosine (~0.8 for any pair)
+  // that one word was enough to pop a card at confidence ~0.67.
+  assert.deepEqual(retriever.relate({ title: "咖啡店的装修风格" }), []);
+  const hits = retriever.relate({ title: "BM25 和向量召回怎么融合" });
+  assert.equal(hits[0]?.item.id, "t:2", "the lift above background still finds the real match");
+});
+
+test("a neural encoder is held to its own, higher confidence floor", () => {
+  const hashed = new Retriever(libraryFor(embedder, SHELF), embedder);
+  const neural = new Retriever(libraryFor(anisotropic(embedder), SHELF), anisotropic(embedder));
+  assert.equal(hashed.confidenceFloor(), hashed.config.minConfidence);
+  assert.equal(neural.confidenceFloor(), neural.config.minConfidenceNeural);
+  assert.ok(neural.config.minConfidenceNeural > hashed.config.minConfidence);
+});

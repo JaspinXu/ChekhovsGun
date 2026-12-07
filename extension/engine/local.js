@@ -14,7 +14,7 @@ import { chunkItem } from "../core/chunker.js";
 import { MemoryIndex } from "../core/index-memory.js";
 import { Retriever, contextAsQuery } from "../core/retrieve.js";
 import { tokenize } from "../core/text.js";
-import { makeItemId, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
+import { makeChunkId, makeItemId, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
 import { identifyUrl } from "../core/sites.js";
 
 export class LocalEngine {
@@ -94,7 +94,7 @@ export class LocalEngine {
    * three-item library every word looks rare, so an unrelated page matches on
    * one shared common word. Explicit search is never gated this way.
    */
-  async relate(context, { limit = null } = {}) {
+  async relate(context, { limit = null, excludeItems = null } = {}) {
     const index = await this.index();
     if (index.itemCount < this.config.minLibraryItems) {
       return { hits: [], gated: true, itemCount: index.itemCount };
@@ -103,7 +103,7 @@ export class LocalEngine {
     if (!query.trim()) return { hits: [], gated: false, itemCount: index.itemCount };
     const retriever = await this._retrieverFor(query);
     return {
-      hits: retriever.relate(context, { limit }),
+      hits: retriever.relate(context, { limit, excludeItems }),
       gated: false,
       itemCount: index.itemCount,
     };
@@ -120,6 +120,24 @@ export class LocalEngine {
   async capture(capture) {
     const item = await normalizeCapture(capture);
     const segments = segmentsOf(capture);
+    const existing = await this.store.getItem(item.id);
+    if (!segments.length && existing && existing.hasTranscript) {
+      // A re-save from a page whose text did not load (a lazy feed card, a
+      // video whose subtitles are behind a login) must not wipe the passages
+      // indexed the first time. Refresh what the page did tell us and keep
+      // the rest.
+      const stored = await this.store.updateItem(item.id, (prev) => ({
+        ...prev,
+        title: item.title || prev.title,
+        author: item.author || prev.author,
+        description: item.description || prev.description,
+        thumbnail: item.thumbnail || prev.thumbnail,
+        folder: item.folder || prev.folder,
+        tags: item.tags.length ? item.tags : prev.tags,
+      }));
+      await this.store.logEvent("capture", { itemId: item.id, source: item.source });
+      return { item: stored, chunks: null, created: false };
+    }
     const chunks = chunkItem(item, segments, this.config, capture.comments || []);
 
     const { vectors, signature } = await this._embed(chunks.map((c) => c.text));
@@ -137,7 +155,42 @@ export class LocalEngine {
       rows
     );
     await this.store.logEvent("capture", { itemId: item.id, source: item.source });
-    return { item: stored, chunks: rows.length };
+    return { item: stored, chunks: rows.length, created: !existing };
+  }
+
+  /**
+   * Take an exported item back in: its stored passages as they were, embedded
+   * by whichever encoder this browser has. Passages are not re-chunked, so an
+   * export → import round trip returns exactly what was indexed.
+   */
+  async restore(row, passages) {
+    const item = await normalizeCapture(row);
+    const existing = await this.store.getItem(item.id);
+    const kept = passages.filter((p) => p && typeof p.text === "string" && p.text.trim());
+    const { vectors, signature } = await this._embed(kept.map((p) => p.text));
+    const rows = kept.map((p, i) => ({
+      id: makeChunkId(item.id, p.ordinal ?? i, p.text),
+      itemId: item.id,
+      ordinal: p.ordinal ?? i,
+      kind: p.kind || "body",
+      text: p.text,
+      start: p.start || 0,
+      end: p.end || 0,
+      tokens: tokenize(p.text),
+      vector: vectors[i],
+      embedder: signature,
+    }));
+    await this.store.replaceItem(
+      {
+        ...item,
+        savedAt: row.savedAt || item.savedAt,
+        status: row.status || STATUS_ACTIVE,
+        digestedAt: row.digestedAt || 0,
+        hasTranscript: rows.some((r) => r.kind === "transcript" || r.kind === "body"),
+      },
+      rows
+    );
+    return { created: !existing };
   }
 
   async mark(itemId, status = STATUS_DIGESTED) {
@@ -178,9 +231,15 @@ export class LocalEngine {
    * task that the browser may kill halfway through.
    */
   async reembedBatch(size = 64) {
-    const stale = await this.store.chunksNeedingEmbedding(this.embedder.signature, size);
+    const target = this.embedder.signature;
+    const stale = await this.store.chunksNeedingEmbedding(target, size);
     if (!stale.length) return 0;
     const { vectors, signature } = await this._embed(stale.map((c) => c.text));
+    // The encoder can fall back mid-batch (the offscreen document crashed, the
+    // model failed to load). Writing those vectors would stamp the batch with
+    // the fallback space and the loop would think it had made progress; stop
+    // instead and let the next wake-up retry under whatever encoder is live.
+    if (signature !== target) return 0;
     await this.store.putVectors(
       stale.map((chunk, i) => ({ id: chunk.id, vector: vectors[i] })),
       signature
@@ -248,8 +307,11 @@ function segmentsOf(capture) {
   // would send. Both mean the same thing.
   const body = String(capture.body || capture.text || "").trim();
   if (!body) return [];
+  // Recipes join a post's blocks with single newlines (one per <p>/<li>), so
+  // splitting on blank lines only would hand the chunker the whole article as
+  // one indivisible segment, and so one chunk however long the post.
   return body
-    .split(/\n{2,}/)
+    .split(/\n+/)
     .map((p) => p.trim())
     .filter(Boolean)
     .map((text) => ({ text, start: 0, end: 0 }));

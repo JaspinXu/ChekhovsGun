@@ -368,3 +368,65 @@ test("an in-flight capture keeps its model signature after another query demotes
   assert.ok(rows.every((row) => row.embedder === "model:4" && row.vector.length === 4));
   assert.equal((await engine.index()).vectorCoverage, 0);
 });
+
+test("a post body joined with single newlines still splits into several passages", async () => {
+  // recipes.js `blockText` joins one line per <p>/<li>; a long answer arrives
+  // with no blank lines at all and must not collapse into one chunk.
+  const engine = freshEngine();
+  const paragraphs = Array.from(
+    { length: 12 },
+    (_, i) => `第${i + 1}段讲的是一个独立的小主题，内容足够长，能把一个分块填到接近上限为止，免得几段被并在一起。`
+  );
+  const { chunks } = await engine.capture(capture(40, "长回答", paragraphs.join("\n")));
+  assert.ok(chunks >= 3, `expected several body chunks, got ${chunks}`);
+});
+
+test("re-saving from a page whose text did not load keeps the indexed passages", async () => {
+  const engine = freshEngine();
+  await engine.capture(capture(41, "原标题", "混合检索把 BM25 和向量召回融合起来。\n\n分块策略比编码器更重要。"));
+  const before = (await engine.store.chunksOf("zhihu:41")).length;
+  const result = await engine.capture({ ...capture(41, "新标题", ""), body: "" });
+  assert.equal(result.created, false);
+  assert.equal((await engine.store.chunksOf("zhihu:41")).length, before, "passages survive");
+  assert.equal((await engine.store.getItem("zhihu:41")).title, "新标题", "metadata refreshes");
+  assert.equal((await engine.search("BM25 向量召回 融合")).length, 1);
+});
+
+test("capture reports whether the item is new", async () => {
+  const engine = freshEngine();
+  assert.equal((await engine.capture(capture(42, "T", "正文一。"))).created, true);
+  assert.equal((await engine.capture(capture(42, "T", "正文二。"))).created, false);
+});
+
+test("reembedBatch writes nothing when the encoder fell back mid-batch", async () => {
+  const engine = freshEngine();
+  await engine.capture(capture(43, "标题", "一些正文内容用来生成分块。"));
+  engine.setEmbedder({
+    signature: "pretend-model:4",
+    // The proxy answers from its fallback: right shape, wrong space.
+    embedWithSignature: async (texts) => ({
+      vectors: texts.map(() => new HashingEmbedder().embedOne("x")),
+      signature: new HashingEmbedder().signature,
+    }),
+  });
+  assert.equal(await engine.reembedBatch(100), 0, "no progress is claimed");
+  const stale = await engine.store.chunksNeedingEmbedding("pretend-model:4", 100);
+  assert.ok(stale.length > 0, "the chunks are still waiting for the real model");
+});
+
+test("relate honours an explicit exclusion list", async () => {
+  const engine = freshEngine({ minLibraryItems: 1 });
+  await engine.capture(capture(44, "向量数据库的工作原理", "混合检索把 BM25 和向量召回融合起来解决术语匹配。"));
+  const context = { title: "BM25 和向量召回怎么融合", source: "web", sourceId: "x" };
+  assert.equal((await engine.relate(context)).hits.length, 1);
+  const muted = await engine.relate(context, { excludeItems: ["zhihu:44"] });
+  assert.equal(muted.hits.length, 0);
+});
+
+test("hits carry the shared terms the card highlights", async () => {
+  const engine = freshEngine();
+  await engine.capture(capture(45, "向量数据库", "混合检索把 BM25 和向量召回融合起来。"));
+  const [hit] = await engine.search("BM25 向量召回");
+  assert.ok(hit.terms.includes("bm25"), JSON.stringify(hit.terms));
+  assert.ok(hit.terms.every((t) => t.length >= 2));
+});

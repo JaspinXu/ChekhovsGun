@@ -59,14 +59,25 @@ export class MemoryIndex {
   }
 
   denseSearch(queryVector, limit) {
-    if (!this.vectors.length || !queryVector) return [];
-    if (queryVector.length !== this.vectors[0].length) return [];
+    return this.denseScan(queryVector, limit).hits;
+  }
+
+  /** Top hits plus the mean similarity of the query to the whole library. */
+  denseScan(queryVector, limit) {
+    if (!this.vectors.length || !queryVector) return { hits: [], background: 0 };
+    if (queryVector.length !== this.vectors[0].length) return { hits: [], background: 0 };
     const scored = [];
+    let total = 0;
     for (let i = 0; i < this.vectors.length; i += 1) {
-      scored.push([this.vectorIds[i], dot(this.vectors[i], queryVector)]);
+      const score = dot(this.vectors[i], queryVector);
+      total += score;
+      scored.push([this.vectorIds[i], score]);
     }
     scored.sort((a, b) => b[1] - a[1]);
-    return scored.slice(0, Math.min(limit, scored.length));
+    return {
+      hits: scored.slice(0, Math.min(limit, scored.length)),
+      background: total / scored.length,
+    };
   }
 
   lexicalSearch(query, limit) {

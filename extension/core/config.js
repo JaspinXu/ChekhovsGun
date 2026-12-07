@@ -16,8 +16,10 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
   denseWeight: 0.6,
   lexicalWeight: 0.4,
   rrfK: 60,
-  /** Minimum confidence for a result to be returned at all. */
-  minConfidence: 0.3,
+  /** Minimum confidence for a result to be returned at all (hashing encoder). */
+  minConfidence: 0.33,
+  /** The same floor when a neural encoder produced the vectors. */
+  minConfidenceNeural: 0.4,
   /** Secondary, relative cut against the best hit of this query. */
   minScoreRatio: 0.45,
   /** How many passages one saved item may contribute to the candidate list. */

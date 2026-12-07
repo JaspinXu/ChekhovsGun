@@ -96,6 +96,36 @@ export function coverage(buckets, text, chunkTokens) {
 }
 
 /**
+ * The query terms a passage actually shares, rarest first.
+ *
+ * Display-only: the card highlights these so the reader sees *why* an old
+ * bookmark surfaced. Single CJK characters are skipped (highlighting every 的
+ * is noise), and a term already inside a longer kept term is dropped. CJK
+ * comes back as overlapping bigrams (注意, 意力); the card marks every
+ * character any of them covers, so the run reads as 注意力.
+ */
+export function matchedTerms(buckets, chunkTokens, max = 24) {
+  const weights = new Map();
+  for (const bucket of Object.values(buckets)) {
+    for (const [token, weight] of bucket) {
+      if (chunkTokens.has(token) && token.length >= 2) {
+        weights.set(token, Math.max(weights.get(token) || 0, weight));
+      }
+    }
+  }
+  const ranked = [...weights.entries()]
+    .sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)
+    .map(([token]) => token);
+  const kept = [];
+  for (const token of ranked) {
+    if (kept.some((k) => k.includes(token))) continue;
+    kept.push(token);
+    if (kept.length >= max) break;
+  }
+  return kept;
+}
+
+/**
  * Blend semantic similarity with literal term coverage into one 0..1 gate.
  *
  * Either signal alone is exploitable: cosine similarity from a hashed embedder
@@ -154,11 +184,19 @@ export class Retriever {
     if (!query) return [];
 
     const pool = Math.max(limit * 4, 64);
-    const dense = this.index.denseSearch(this.embedder.embedOne(query), pool);
+    const { hits: dense, background } = this.index.denseScan(this.embedder.embedOne(query), pool);
     const lexical = this.index.lexicalSearch(query, pool);
     if (!dense.length && !lexical.length) return [];
 
-    const denseScores = new Map(dense);
+    // Neural encoders are anisotropic: multilingual-e5 puts *every* pair of
+    // texts at cosine ~0.8, so its raw similarity says "same subject" about
+    // anything and the confidence gate below stops gating. Measuring each
+    // query against its own background (its mean similarity to the whole
+    // library) and keeping only the lift above it makes one gate work for any
+    // encoder. The hashing encoder's background is ~0.02, so this barely
+    // moves it. Ranking is unaffected: the map is monotonic per query.
+    const lift = (s) => (background > 0 ? Math.max(0, (s - background) / (1 - background)) : s);
+    const denseScores = new Map(dense.map(([cid, s]) => [cid, lift(s)]));
     const lexicalScores = new Map(lexical);
     const fusedDense = rrf(dense.map(([cid]) => cid), cfg.rrfK);
     const fusedLexical = rrf(lexical.map(([cid]) => cid), cfg.rrfK);
@@ -249,14 +287,29 @@ export class Retriever {
       // Extra matching passages are corroborating evidence, but with sharply
       // diminishing returns — one strong match beats five weak ones.
       const support = group.slice(1, 4).reduce((n, h) => n + h.score, 0) * 0.25;
-      const confidence = Math.max(
-        ...group.slice(0, 4).map((h) => {
-          const cov = coverage(queryBuckets, h.chunk.text, this.index.tokensOf(h.chunk.id));
-          return this.index.hasVector(h.chunk.id)
-            ? confidenceOf(h.denseScore, cov)
-            : confidenceLexicalOnly(cov);
-        })
-      );
+      const perChunk = group.slice(0, 4).map((h) => {
+        const cov = coverage(queryBuckets, h.chunk.text, this.index.tokensOf(h.chunk.id));
+        return this.index.hasVector(h.chunk.id)
+          ? confidenceOf(h.denseScore, cov)
+          : confidenceLexicalOnly(cov);
+      });
+      // A page's context is a title plus a few hundred characters of
+      // description, and a passage is ~420 characters, so one passage can
+      // only ever echo part of it. The item's best few passages together are
+      // the fairer test of "same subject"; per-passage scores still count so
+      // a single strong passage is not diluted.
+      if (group.length > 1) {
+        const top = group.slice(0, 3);
+        const union = new Set(top.flatMap((h) => [...this.index.tokensOf(h.chunk.id)]));
+        const cov = coverage(queryBuckets, group[0].chunk.text, union);
+        const vectored = top.filter((h) => this.index.hasVector(h.chunk.id));
+        perChunk.push(
+          vectored.length
+            ? confidenceOf(Math.max(...vectored.map((h) => h.denseScore)), cov)
+            : confidenceLexicalOnly(cov)
+        );
+      }
+      const confidence = Math.max(...perChunk);
       results.push({
         item: group[0].item,
         score: best + support,
@@ -266,6 +319,14 @@ export class Retriever {
           .filter((h) => h.chunk.kind === "transcript")
           .map((h) => h.chunk.start),
         confidence,
+        // Measured on the passage a card quotes (the first that is not the
+        // title), so every term handed over can actually be highlighted there.
+        terms: matchedTerms(
+          queryBuckets,
+          this.index.tokensOf(
+            (group.slice(0, 3).find((h) => h.chunk.kind !== "title") || group[0]).chunk.id
+          )
+        ),
       });
     }
 
@@ -283,13 +344,25 @@ export class Retriever {
     // corpus-independent: it answers "is this the same subject at all?".
     // `minScoreRatio` is relative: once a query has one excellent match, it
     // suppresses the long tail that merely ranked next.
-    const floor = minScore === null ? cfg.minConfidence : minScore;
+    const floor = minScore === null ? this.confidenceFloor() : minScore;
     const top = results[0].score || 1.0;
     const kept = results
       .filter((r) => r.confidence >= floor && r.score / top >= cfg.minScoreRatio)
       .slice(0, limit);
     for (const result of kept) result.score = Number((result.score / top).toFixed(5));
     return kept;
+  }
+
+  /**
+   * Even after the background lift, a neural encoder still rates a
+   * same-domain, different-subject page (another fine-tuning tutorial, another
+   * braised-pork recipe) closer than the hashing encoder does; that is what it
+   * is built to do. Its floor sits higher so those stay quiet.
+   */
+  confidenceFloor() {
+    const signature = this.index.embedderSignature || "";
+    const hashed = !signature || signature.startsWith("local-hash") || !this.index.vectors.length;
+    return hashed ? this.config.minConfidence : this.config.minConfidenceNeural;
   }
 
   /** The core "your bookmark is about to fire" query. */
