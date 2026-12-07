@@ -419,7 +419,7 @@ def cmd_serve(engine: Engine, args: argparse.Namespace) -> int:
     print(f"  dashboard  {style.cyan(url)}")
     print(f"  api docs   {style.cyan(url + 'docs')}")
     print(style.dim(f"  index      {config.db_path}"))
-    print(style.dim("  load extension/ as an unpacked extension to arm YouTube and Bilibili\n"))
+    print(style.dim("  load extension/ as an unpacked extension to arm the sites it knows\n"))
     if args.open:
         try:
             webbrowser.open(url)

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ChekhovsGun",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "刷视频和帖子时，提醒你「这个你收藏过」，并把当时收藏的内容讲给你听。只需要收藏，剩下的交给它。",
   "minimum_chrome_version": "116",
   "permissions": [
