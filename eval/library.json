@@ -1,0 +1,1816 @@
+[
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【保姆级】单卡4090用QLoRA微调Qwen2.5-7B，显存只要18G！参数怎么选一次讲清",
+  "author": "炼丹师阿杰",
+  "folder": "大模型微调",
+  "description": "从NF4量化原理到LoRA秩、学习率、target_modules的选择，手把手在24G显卡上微调Qwen2.5-7B-Instruct做客服问答。",
+  "segments": [
+   {
+    "start": 12,
+    "text": "先说结论：Qwen2.5-7B用4bit NF4加载，权重大概占5.5G左右，加上LoRA参数、优化器状态和激活值，序列长度2048、batch size 2的情况下峰值显存在18G上下，4090的24G完全够用。"
+   },
+   {
+    "start": 95,
+    "text": "QLoRA是Tim Dettmers他们2023年的论文，核心就三件事：NF4数据类型、双重量化把量化常数再量化一次、还有分页优化器防止显存尖峰OOM。论文里65B模型在单张48G卡上就能微调。"
+   },
+   {
+    "start": 238,
+    "text": "LoRA的秩r我一般从16起步，lora_alpha设成32，也就是alpha等于两倍r。r开到64以上对小数据集基本没收益，反而更容易过拟合，我自己做5000条客服数据的时候r=16和r=64评测分数差不到0.5分。"
+   },
+   {
+    "start": 402,
+    "text": "target_modules一定不要只挂q_proj和v_proj，那是早期LoRA论文的默认设置。把q、k、v、o加上MLP里的gate_proj、up_proj、down_proj全挂上，效果明显更好，可训练参数也就占总参数的0.5%左右。"
+   },
+   {
+    "start": 575,
+    "text": "学习率QLoRA推荐2e-4，配cosine衰减加3%的warmup。如果你发现loss第一个epoch就掉到0.3以下，大概率是过拟合了，把epoch从3降到1到2，或者加大lora_dropout到0.1。"
+   },
+   {
+    "start": 760,
+    "text": "一定要打开gradient_checkpointing，能省将近一半的激活显存，代价是训练速度慢20%到30%。另外数据一定要套Qwen自己的chat template，用tokenizer.apply_chat_template生成，不然推理时格式对不上效果会崩。"
+   },
+   {
+    "start": 948,
+    "text": "训练完以后用merge_and_unload把LoRA权重合并回去，注意合并要在fp16或bf16的原始模型上做，不要在4bit模型上直接合并，否则会有精度损失。合并后的模型可以直接扔给vLLM部署。"
+   },
+   {
+    "start": 1120,
+    "text": "最后提醒一句，评测别只看loss，留200条人工标注的测试集，用原模型和微调模型做盲评对比。我这次微调后客服场景准确率从71%提到了86%，但通用问答能力略有下降，这就是典型的灾难性遗忘，可以混入10%通用数据缓解。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "ai1",
+  "cluster": "ai"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "RAG召回效果差？聊聊中文文档切块（Chunking）的那些坑",
+  "author": "向量检索踩坑记",
+  "folder": "RAG",
+  "description": "总结中文企业知识库RAG项目中切块大小、重叠、混合检索和重排序的实践经验，附具体参数。",
+  "segments": [],
+  "paragraphs": [
+   "做了三个企业知识库RAG项目后，我的体会是：80%的效果问题出在检索而不是生成。而检索问题里，一半以上是切块没切好。很多人直接用LangChain的RecursiveCharacterTextSplitter按500字符一刀切，中文场景下这样经常把一句话从中间劈开，语义被破坏，向量也就不准了。",
+   "中文切块建议先按标题层级和段落分，再按句号、问号、感叹号等中文标点做句子级切分，最后把句子合并到目标长度。我们实测用bge-m3做embedding时，块长度控制在300到500个token、重叠50到80个token效果最稳；块太小上下文不足，块太大则一个向量里混了多个主题，相似度被稀释。",
+   "表格和FAQ要单独处理。表格建议转成Markdown并在每个块里重复表头，否则切到第二块时模型根本不知道每列代表什么。FAQ类文档天然就是问答对，直接一问一答一个块，召回率比按长度切高出一大截，我们项目里Recall@5从0.62提到了0.81。",
+   "推荐试试父子块（Parent-Child）策略：用小块（比如128 token）做检索，命中后返回它所属的大块（比如1024 token）给大模型。小块保证向量精准，大块保证生成时上下文完整。LlamaIndex和LangChain都有现成的ParentDocumentRetriever实现。",
+   "纯向量检索对产品型号、错误码、人名这类精确匹配很弱，一定要加BM25做混合检索。两路结果用RRF（倒数排名融合）合并，常数k取60是论文里的默认值，基本不用调。融合后再用bge-reranker-v2-m3对前50条重排，取前5条送给LLM。",
+   "最后，别凭感觉调参。先人工整理100到200条问题和对应的标准答案出处，用Recall@k和MRR评估检索，再用Ragas评估忠实度和答案相关性。每改一次切块策略就跑一遍，你会发现很多所谓的优化其实是负优化。"
+  ],
+  "id": "ai2",
+  "cluster": "ai"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "vLLM生产部署调优实录：吞吐量翻倍的几个关键参数",
+  "author": "后端转AI的老王",
+  "folder": "LLM推理部署",
+  "description": "记录在A100 80G上用vLLM部署Qwen2.5-32B的调参过程，重点讲gpu-memory-utilization、max-num-seqs、前缀缓存和chunked prefill。",
+  "segments": [],
+  "paragraphs": [
+   "背景：业务要在两张A100 80G上部署Qwen2.5-32B-Instruct，峰值并发大概150路。一开始用默认参数起服务，压测时首token延迟经常飙到5秒以上，GPU利用率却只有六成。下面是我一步步调出来的配置，最终吞吐量从每秒约1100 token提升到2400 token左右。",
+   "首先是--tensor-parallel-size 2，32B的bf16权重约64G，单卡放下后几乎没有KV Cache空间，必须做张量并行。然后是--gpu-memory-utilization，默认0.9，vLLM会把权重之外的显存预分配给KV Cache。我们机器上没有别的进程，调到0.95后可用KV块数增加了约15%。",
+   "--max-model-len非常关键。Qwen2.5默认支持32K上下文，但我们业务95%的请求不超过4K。把它设成8192后，调度器能同时容纳更多序列。--max-num-seqs默认256，我们压测发现设到128时尾延迟更稳定，因为并发太高时每个请求分到的decode步数被摊薄。",
+   "强烈建议打开--enable-prefix-caching。我们所有请求共享一段约1500 token的系统提示词，开启前缀缓存后这部分KV只算一次，首token延迟中位数从1.8秒降到0.6秒。原理是PagedAttention把KV按块管理，相同前缀的块可以被多个请求直接复用。",
+   "长prompt场景再加上--enable-chunked-prefill，它会把很长的prefill切成小块和decode请求混合调度，避免一个超长请求把所有人卡住。新版本vLLM里这个选项在部分配置下已默认开启，升级前记得看release notes确认。",
+   "显存还不够的话可以试--kv-cache-dtype fp8，KV Cache占用直接减半，在H100上几乎无损，A100上没有原生FP8计算但存储依然能省。注意改动后一定要在自己的评测集上回归一遍，我们观察到长文本摘要任务有轻微的质量下降，最终只在对话服务上启用了。"
+  ],
+  "id": "ai3",
+  "cluster": "ai"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "KV Cache Explained: Why Your LLM Runs Out of Memory (and How GQA Fixes It)",
+  "author": "Tensor Talks",
+  "folder": "Transformer internals",
+  "description": "A walkthrough of how the KV cache works in transformer decoding, how to calculate its memory footprint, and why grouped-query attention and PagedAttention matter for serving.",
+  "segments": [
+   {
+    "start": 18,
+    "text": "During autoregressive decoding, every new token attends to all previous tokens. Without caching, you'd recompute the keys and values for the entire prefix at every step, so we store them. That stored tensor is the KV cache, and at long contexts it often uses more memory than the model weights themselves."
+   },
+   {
+    "start": 142,
+    "text": "Here's the formula: bytes per token equals 2, for K and V, times number of layers, times number of KV heads, times head dimension, times bytes per element. For Llama 2 7B in fp16 that's 2 times 32 times 32 times 128 times 2, which is about half a megabyte per token."
+   },
+   {
+    "start": 305,
+    "text": "So a single 4,096-token sequence on Llama 2 7B costs roughly 2 gigabytes of KV cache. Serve 16 of those concurrently and you need 32 gigabytes just for cache, on top of about 13 gigabytes of weights. That's why batch size is usually memory-bound, not compute-bound."
+   },
+   {
+    "start": 488,
+    "text": "Grouped-query attention, from the Ainslie et al. 2023 paper, lets several query heads share one key-value head. Llama 3 8B has 32 query heads but only 8 KV heads, so the cache drops to about 128 kilobytes per token, a 4x reduction, with very little quality loss."
+   },
+   {
+    "start": 671,
+    "text": "Multi-query attention is the extreme case with a single KV head, used in models like Falcon and PaLM. It saves even more memory, but quality and training stability tend to suffer, which is why most recent open models settled on GQA as the middle ground."
+   },
+   {
+    "start": 859,
+    "text": "The other problem is fragmentation. Naive servers preallocate contiguous memory for the max sequence length, and the vLLM paper measured 60 to 80 percent of KV memory being wasted this way. PagedAttention stores the cache in fixed-size blocks, like OS virtual memory pages, bringing waste under 4 percent."
+   },
+   {
+    "start": 1047,
+    "text": "Practical takeaway: before you pick a GPU, do the math. Take your model's layer and KV head counts from config.json, multiply by your target context length and concurrency, and add the weight size. If the number doesn't fit, look at FP8 KV cache, shorter max context, or a GQA model before buying more hardware."
+   }
+  ],
+  "paragraphs": [],
+  "id": "ai4",
+  "cluster": "ai"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Q4_K_M vs Q5_K_M vs AWQ for running 70B on 2x3090 — my benchmarks after a week of testing",
+  "author": "u/quant_goblin",
+  "folder": "Local LLM / quantization",
+  "description": "r/LocalLLaMA post comparing GGUF k-quants and AWQ for Llama 3.1 70B on 48GB of VRAM, covering size, perplexity, speed and practical picks.",
+  "segments": [],
+  "paragraphs": [
+   "Setup: 2x RTX 3090 (48GB total), Ryzen 7950X, 64GB DDR5. I wanted to settle the endless \"which quant for 70B\" question for my own use case, which is mostly coding help and long-document Q&A. Tested Llama 3.1 70B Instruct across llama.cpp GGUF quants and AWQ via vLLM. Not a rigorous paper, but I ran everything on the same prompts.",
+   "Sizes first, because that's what actually decides things on 48GB. Q4_K_M is about 42GB (~4.8 bits per weight), Q5_K_M is around 50GB (~5.7 bpw), Q8_0 is ~75GB. So Q5_K_M does NOT fully fit on 2x3090 with any meaningful context; you end up offloading layers to CPU and speed falls off a cliff, from ~15 tok/s to about 3 tok/s for me.",
+   "Quality: Perplexity on wikitext with llama.cpp's perplexity tool, Q4_K_M was within about 2-3% of Q8_0, Q5_K_M within about 1%. In my actual coding prompts I honestly could not tell Q4_K_M and Q5_K_M apart in blind tests. Using an imatrix-quantized Q4_K_M helped a bit more than going up a size, especially on non-English text.",
+   "AWQ 4-bit (group size 128) with vLLM and tensor parallel 2 was the throughput winner when I hit it with multiple requests: roughly 2-3x total tokens/s versus llama.cpp at 4 concurrent requests, thanks to continuous batching and Marlin kernels. Single-stream speed was similar. But it's less flexible: no partial CPU offload, and the context you can fit is tighter.",
+   "If you're tight on VRAM, the IQ quants (IQ3_XXS, IQ2_M) technically let 70B squeeze into 24-32GB, but below roughly 3 bpw I saw noticeably more broken code and hallucinated APIs. At that point a good 32B at Q6_K honestly beat 70B at IQ2 for my tasks.",
+   "My picks: single user on 2x3090 → Q4_K_M imatrix GGUF with 16k context, KV cache at q8_0 to save memory. Serving a small team or agents firing parallel requests → AWQ on vLLM. Don't chase Q5/Q6 for 70B on 48GB; spend the memory on context instead. Happy to share the exact llama.cpp flags if anyone wants them."
+  ],
+  "id": "ai5",
+  "cluster": "ai"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【Python进阶】asyncio 到底怎么用？从事件循环到 TaskGroup，一次讲透异步并发（附爬虫实战）",
+  "author": "码农老周的技术小屋",
+  "folder": "Python 异步",
+  "description": "从事件循环原理讲到 gather、TaskGroup、Semaphore 限流和 to_thread，最后用 aiohttp 写一个限速爬虫。适合会写同步代码但一碰 async 就懵的同学。",
+  "segments": [
+   {
+    "start": 12,
+    "text": "大家好，今天这期我们把 asyncio 彻底捋一遍。先记住一句话：asyncio 是单线程的，它快不是因为并行，而是因为在等 IO 的时候把 CPU 让给别的协程。"
+   },
+   {
+    "start": 145,
+    "text": "入口统一用 asyncio.run(main())，别再手动 get_event_loop 然后 run_until_complete 了，那是 3.6 以前的写法。asyncio.run 会帮你创建新循环、跑完以后还会关掉异步生成器和默认线程池。"
+   },
+   {
+    "start": 398,
+    "text": "很多人写了 async def 却发现没变快，原因是在循环里一个个 await。比如请求 100 个 URL，每个 0.5 秒，顺序 await 就是 50 秒；用 asyncio.gather 一起发，理论上 0.5 秒多一点就结束了。"
+   },
+   {
+    "start": 672,
+    "text": "Python 3.11 加了 asyncio.TaskGroup，我更推荐它。区别在于 gather 默认某个任务抛异常时其他任务还在跑，而 TaskGroup 里一个失败会取消其余任务，异常会被打包成 ExceptionGroup，用 except* 来捕获。"
+   },
+   {
+    "start": 951,
+    "text": "最常见的坑：在协程里调用 time.sleep 或者 requests.get。这些是阻塞调用，会把整个事件循环卡死，所有协程一起停。要么换成 asyncio.sleep 和 aiohttp、httpx 这种异步库，要么用 asyncio.to_thread 把阻塞函数丢到线程池里，3.9 开始就有了。"
+   },
+   {
+    "start": 1236,
+    "text": "怎么发现自己卡了循环？设置环境变量 PYTHONASYNCIODEBUG=1 打开调试模式，任何一次回调执行超过 100 毫秒，日志里就会打出 Executing ... took 0.xxx seconds 的警告，直接定位到是哪个协程。"
+   },
+   {
+    "start": 1520,
+    "text": "实战部分：爬 1000 个页面，千万别一次性 gather 1000 个请求，对方服务器会直接把你封掉。用 asyncio.Semaphore(20) 包一下，同时最多 20 个连接，再配合 aiohttp 的 TCPConnector(limit=20)，双保险。"
+   },
+   {
+    "start": 1812,
+    "text": "超时控制在 3.11 以后用 async with asyncio.timeout(10)，比以前的 wait_for 更直观。最后总结三点：入口用 run，并发用 TaskGroup，阻塞代码用 to_thread。代码我放在评论区置顶的仓库里了，记得三连。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "prog1",
+  "cluster": "prog"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "Redis 缓存穿透、击穿、雪崩：线上踩坑后的完整解决方案总结",
+  "author": "后端搬砖的阿杰",
+  "folder": "Redis 缓存",
+  "description": "结合一次大促期间数据库被打满的事故，系统梳理缓存三大问题的成因和落地方案，包括空值缓存、布隆过滤器、互斥锁和过期时间随机化。",
+  "segments": [],
+  "paragraphs": [
+   "先说背景：去年双十一前压测，商品详情接口的 QPS 到 8000 时，MySQL 的 CPU 直接 100%，排查下来发现三种问题同时存在。很多文章把穿透、击穿、雪崩混着讲，其实它们的成因完全不同，解决手段也不能互相替代，下面分开说。",
+   "缓存穿透：请求的 key 在缓存和数据库里都不存在，比如有人用随机商品 ID 刷接口，每次都打到 DB。最简单的办法是缓存空值，查不到也写入一个空对象，TTL 设短一点，我们用的是 60 秒，避免后续真有数据时长时间不一致。如果恶意 ID 量特别大，就在前面加一层布隆过滤器，Redisson 的 RBloomFilter 开箱即用，误判率设 0.01 时，1000 万个元素大约占 11MB 左右内存。",
+   "缓存击穿：某个热点 key 恰好过期，瞬间几千个请求同时回源。解决方式是互斥锁，只让一个线程去查库重建缓存：SET lock:sku:1001 uuid NX PX 3000，拿不到锁的线程短暂休眠后重试读缓存。注意释放锁要用 Lua 脚本先比较 value 再 DEL，防止误删别人的锁。",
+   "另一种方案是逻辑过期：key 本身不设 TTL，value 里存一个 expireAt 字段，发现逻辑过期后异步开线程重建，当前请求直接返回旧数据。它牺牲了一点一致性换来零阻塞，适合秒杀商品详情这类读多写少、能容忍几秒旧数据的场景。",
+   "缓存雪崩：大量 key 在同一时刻过期，或者 Redis 实例直接宕机。我们的事故就是因为凌晨批量预热时所有 key 都设了 3600 秒 TTL，一小时后集体失效。修复办法是 TTL 加随机抖动，比如 3600 + random(0, 600)。实例宕机层面则要靠哨兵或 Cluster 保证高可用，再配合 Sentinel 之类的限流降级兜底。",
+   "最后补一句缓存一致性：我们统一采用 Cache Aside，先更新数据库再删除缓存，而不是更新缓存。对一致性要求高的场景加延迟双删，或者订阅 binlog（Canal）异步删缓存，比在业务代码里到处写删除逻辑可靠得多。"
+  ],
+  "id": "prog2",
+  "cluster": "prog"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "MySQL 联合索引为什么会失效？最左前缀、回表和覆盖索引一次讲清楚",
+  "author": "数据库调优笔记",
+  "folder": "SQL 索引",
+  "description": "以 InnoDB 为例，用 EXPLAIN 实例解释联合索引的最左前缀原则、范围查询截断、索引下推和覆盖索引，以及几种隐蔽的索引失效写法。",
+  "segments": [],
+  "paragraphs": [
+   "先建一张表 orders，联合索引 idx_uid_status_ctime(user_id, status, create_time)。InnoDB 的二级索引是一棵 B+ 树，按 user_id 排序，user_id 相同再按 status 排，再按 create_time 排。理解这个排序方式，最左前缀原则就不需要死记硬背了。",
+   "WHERE user_id = 1 AND status = 2 能用到前两列；只写 WHERE status = 2 就用不上，因为 status 只在 user_id 相同时才有序。注意 8.0.13 引入了 index skip scan，在 user_id 区分度很低时可能跳跃扫描，但不要依赖它，EXPLAIN 里看到 Using index for skip scan 才算数。",
+   "范围查询会截断后续列：WHERE user_id = 1 AND status > 0 AND create_time > '2024-01-01'，create_time 无法用于定位 B+ 树区间。不过 5.6 之后有索引下推 ICP，create_time 的条件会在存储引擎层直接过滤，减少回表次数，EXPLAIN 的 Extra 显示 Using index condition。",
+   "回表是指二级索引叶子节点只存索引列和主键，需要其他字段时要拿主键回到聚簇索引再查一次。如果 SELECT 的列全部在索引里，比如只查 user_id, status, create_time, id，就是覆盖索引，Extra 显示 Using index，完全不用回表，这是分页和统计查询最有效的优化手段之一。",
+   "几种隐蔽的失效写法：对索引列使用函数，比如 WHERE DATE(create_time) = '2024-05-01'，应改成范围条件；隐式类型转换，phone 是 varchar 却写 WHERE phone = 13800000000，MySQL 会对列做 CAST，索引失效；LIKE '%abc' 前置通配符也无法利用有序性。",
+   "最后提醒：优化器是基于成本选择的，当估算要回表的行数超过表的一定比例时，它宁可全表扫描。所以别只看 key 列有没有值，还要看 rows 和 filtered，必要时用 ANALYZE TABLE 更新统计信息，而不是一上来就 FORCE INDEX。"
+  ],
+  "id": "prog3",
+  "cluster": "prog"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Rust Ownership & Borrowing Finally Explained (Move, Copy, &mut and the Borrow Checker)",
+  "author": "Let's Get Rusty",
+  "folder": "Rust ownership",
+  "description": "A walkthrough of Rust's three ownership rules, move vs copy semantics, the borrowing rules, and how to read common borrow checker errors like E0382 and E0502.",
+  "segments": [
+   {
+    "start": 8,
+    "text": "Ownership is the feature that lets Rust guarantee memory safety without a garbage collector. There are just three rules: each value has one owner, there can only be one owner at a time, and when the owner goes out of scope the value is dropped."
+   },
+   {
+    "start": 142,
+    "text": "Let's start with a move. If I write let s1 = String::from(\"hello\"); let s2 = s1; and then try to print s1, I get error E0382, borrow of moved value. The String's heap pointer, length and capacity were copied into s2, and s1 is now invalid so we never get a double free."
+   },
+   {
+    "start": 331,
+    "text": "Integers behave differently because i32 implements the Copy trait. Types that live entirely on the stack, like integers, bools, chars, and tuples of Copy types, are bitwise copied instead of moved. A type can't be Copy if it implements Drop."
+   },
+   {
+    "start": 540,
+    "text": "If you actually want a deep copy of heap data, call .clone(). My advice: clone is fine while you're learning, but treat it as a visible cost. In hot loops, a clone of a large Vec shows up immediately in a profiler."
+   },
+   {
+    "start": 768,
+    "text": "Now borrowing. At any given time you can have either any number of immutable references, or exactly one mutable reference, but not both. That's what error E0502 is telling you: cannot borrow as mutable because it is also borrowed as immutable."
+   },
+   {
+    "start": 1015,
+    "text": "Since the 2018 edition, non-lexical lifetimes make this much friendlier. A borrow ends at its last use, not at the closing brace, so taking a reference, printing it, and then mutating the vector afterwards compiles just fine."
+   },
+   {
+    "start": 1290,
+    "text": "A classic trap is pushing to a Vec while holding a reference to one of its elements. The push might reallocate the buffer, which would leave your reference dangling. In C++ that's undefined behavior; in Rust it's a compile error."
+   },
+   {
+    "start": 1544,
+    "text": "When you genuinely need shared ownership, reach for Rc<T> in single-threaded code and Arc<T> across threads, and wrap them in RefCell or Mutex for mutation. Next video we'll cover lifetimes and the three elision rules."
+   }
+  ],
+  "paragraphs": [],
+  "id": "prog4",
+  "cluster": "prog"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: You almost certainly didn't lose your commits. A practical guide to git reflog after a bad reset/rebase",
+  "author": "u/detached_head_again",
+  "folder": "Git",
+  "description": "An r/git post explaining how to recover from git reset --hard, botched rebases and dropped stashes using reflog, ORIG_HEAD and git fsck.",
+  "segments": [],
+  "paragraphs": [
+   "Every week someone posts here in a panic after running git reset --hard or squashing the wrong commits during an interactive rebase. Good news: Git almost never deletes committed work immediately. Commits that are no longer reachable from a branch stay in the object database until garbage collection prunes them, and the reflog keeps a record of everywhere HEAD has pointed.",
+   "Step one is always git reflog. You'll see entries like HEAD@{0}: reset: moving to HEAD~3 and HEAD@{1}: commit: add payment retry logic. Find the entry from just before your mistake, check it with git show HEAD@{1}, and then either git reset --hard HEAD@{1} or, more safely, git branch rescue HEAD@{1} so you have a pointer before touching anything else.",
+   "For rebases specifically, Git also sets ORIG_HEAD to where your branch was before the rebase started. If you just finished a rebase and hate the result, git reset --hard ORIG_HEAD usually puts you right back. If the rebase is still in progress and conflicts are a mess, git rebase --abort is the cleaner exit.",
+   "Dropped a stash? Stashes are commits too, but git stash drop removes them from the stash reflog. Run git fsck --unreachable | grep commit or git fsck --lost-found, then inspect the dangling commits with git show. The one with a message like WIP on main is your stash, and git stash apply <sha> restores it.",
+   "How long do you have? By default, gc.reflogExpire is 90 days and gc.reflogExpireUnreachable is 30 days, so reflog entries for commits that are no longer on any branch are eligible for expiry after about a month. Don't run git gc --prune=now while you're still recovering, and remember the reflog is local only: it won't help on a fresh clone.",
+   "What reflog can't save: changes you never committed or staged. Uncommitted edits wiped by reset --hard or checkout -- . are gone (staged ones might still be recoverable as dangling blobs via fsck). So my real advice is to commit early and often on a local branch; you can always squash before pushing."
+  ],
+  "id": "prog5",
+  "cluster": "prog"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "入门手冲磨豆机怎么选？C40、K-Ultra、Ode 2 实测对比，细粉和一致性差多少",
+  "author": "咖啡实验室阿杰",
+  "folder": "咖啡/磨豆机",
+  "description": "用同一支埃塞俄比亚浅烘豆，对比三款热门手冲磨豆机的研磨一致性、残粉和杯测风味，最后给出不同预算的选购建议。",
+  "segments": [
+   {
+    "start": 0,
+    "text": "今天这期对比三台大家问得最多的手冲磨：Comandante C40 手摇、1Zpresso K-Ultra 手摇，还有 Fellow Ode 第二代电动。测试豆子统一用耶加雪菲水洗浅烘，烘焙后第 10 天。"
+   },
+   {
+    "start": 96,
+    "text": "先说刀盘结构。C40 是 39 毫米锥刀，K-Ultra 是 48 毫米锥刀，Ode 2 是 64 毫米平刀。一般来说锥刀出粉分布更宽，平刀颗粒更集中，喝起来平刀会更干净、层次更分明。"
+   },
+   {
+    "start": 265,
+    "text": "我把三台都调到手冲常用的研磨度，大概是白砂糖到粗砂糖之间，然后用 Kruve 筛网过筛。小于 400 微米的细粉占比，C40 大约 14%，K-Ultra 约 12%，Ode 2 约 9%，这个差距在杯子里是能喝出来的。"
+   },
+   {
+    "start": 482,
+    "text": "残粉方面，手摇磨基本可以忽略，每次 15 克进、14.9 克左右出。Ode 2 单次残粉在 0.1 到 0.3 克，建议研磨前用喷壶对豆子喷一下水，也就是 RDT 方法，静电和残粉都会明显减少。"
+   },
+   {
+    "start": 725,
+    "text": "盲测结果：用 15 克粉、250 克水、92 度的同一配方，Ode 2 那杯的柑橘酸和茉莉花香最清楚，C40 那杯口感更厚、甜感更圆润，K-Ultra 介于两者之间，而且调节刻度更细，每格大约 20 微米。"
+   },
+   {
+    "start": 955,
+    "text": "有一点要提醒，换豆或者换冲煮器具的时候，别只看刻度数字。不同批次的磨豆机零点会有差异，正确做法是先把刀盘拧到刚好接触，把这个点当作零点，再往回数格数。"
+   },
+   {
+    "start": 1185,
+    "text": "选购建议：预算一千左右、主要在家一天一两杯，K-Ultra 或者同价位的 1Zpresso ZP6 就够了；经常出差露营，C40 耐用性最好；如果每天要磨三四杯以上，手摇太累，直接上 Ode 2 这种 64 毫米平刀电磨。"
+   },
+   {
+    "start": 1398,
+    "text": "最后一句话总结：磨豆机比手冲壶、滤杯都重要，预算有限的话，把钱优先花在磨上。下期我们讲同一台磨怎么根据烘焙度调研磨度。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "food1",
+  "cluster": "food"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "红烧肉到底要不要炒糖色？做了二十多次之后的一些结论",
+  "author": "老饕不老",
+  "folder": "厨房/中餐",
+  "description": "对比炒糖色和不炒糖色两种红烧肉做法，从选肉、焯水、炖煮时间到收汁，总结出稳定不翻车的步骤。",
+  "segments": [],
+  "paragraphs": [
+   "先说选肉。红烧肉一定要用带皮的三层五花，肥瘦比大概四比六最好，太肥的炖完腻，太瘦的会柴。切成约 3 厘米见方的块，炖煮后会缩到 2.5 厘米左右，正好一口一块。猪皮上残留的毛用火枪燎一下再刮干净，比用镊子拔省事很多。",
+   "焯水要冷水下锅，加几片姜、两段葱和一勺料酒，水开后再煮两三分钟，把浮沫撇干净。捞出后用温水冲洗，千万别用冷水，肉一激会收紧，后面怎么炖都不容易软。焯好的肉最好用厨房纸擦干，否则下锅煸炒时油会溅得很厉害。",
+   "关于炒糖色：用冰糖比白砂糖更容易控制，500 克肉大约用 30 克冰糖。锅里少许油，小火把冰糖化开，气泡先是大泡，慢慢变成细密的小泡，颜色到枣红色立刻下肉。这个阶段糖温大约在 160 到 170 度，再多炒十几秒就会发苦，新手最常在这里翻车。",
+   "不炒糖色的做法其实也能做出漂亮颜色：先把五花肉干锅煸到表面微黄、出油，倒掉多余的油，再加冰糖和肉一起翻炒，最后用老抽上色。我自己盲测下来，炒糖色的版本焦香更明显，不炒糖色的版本甜味更柔和，差异没有网上说的那么大，主要看个人口味。",
+   "炖煮阶段加葱姜、八角一个、桂皮一小块、香叶两片，生抽和老抽比例大约二比一，然后一次性加足没过肉的热水。中途加冷水会让肉质变硬，这点非常关键。盖盖小火炖 60 到 90 分钟，用筷子能轻松戳透猪皮就可以了。",
+   "最后开大火收汁，不停晃锅让汤汁裹在肉上，汤汁变得浓稠发亮、冒大泡时就关火。收汁前先尝一下咸度，因为汁越收越咸，盐宁可最后补。如果追求那种红亮反光的效果，收汁时可以再加一小块冰糖。"
+  ],
+  "id": "food2",
+  "cluster": "food"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "馒头发不起来、发酸、塌陷？一篇讲清发面的酵母用量和温度",
+  "author": "面点师小周",
+  "folder": "厨房/面食",
+  "description": "从酵母比例、水温、面团温度到发酵判断和蒸制步骤，系统解释家庭发面常见失败原因。",
+  "segments": [],
+  "paragraphs": [
+   "家庭蒸馒头，酵母用量记住一个数：干酵母约为面粉重量的 1%。500 克中筋面粉配 5 克即发干酵母，再加 10 到 15 克白糖给酵母做“启动粮”。冬天室温低可以加到 6 克，但不建议更多，酵母放多了面会有明显的酒味和酸味。",
+   "水温是最容易被忽视的。很多人习惯用烫手的热水化酵母，其实超过 45 度酵母活性会大幅下降，到 60 度左右基本就被烫死了。最稳妥的是用 30 到 35 度的温水，手摸上去微温不烫。馒头的水量一般是面粉的 48% 到 52%，500 克面粉配 250 克左右的水。",
+   "真正决定发酵速度的是面团温度，最佳区间在 26 到 28 度。冬天可以把面盆放进烤箱，旁边放一碗热水，只开灯不加热；夏天室温超过 30 度时要缩短时间，否则很容易发过头。判断标准是体积长到原来两倍左右，用沾了面粉的手指戳一个洞，洞口不回缩也不塌陷。",
+   "如果发过头，面团会有酸味、内部孔洞很大且发软。补救方法是取约 1 克小苏打用少量水化开，揉进面团中和酸味，但用量一定要少，多了馒头会发黄、带碱味。更好的办法是下次发到两倍就及时处理，不要“多发一会儿保险”。",
+   "发好的面要充分揉面排气，揉到切面没有大孔洞，这一步决定馒头表皮是否光滑。整形后还要二次醒发 15 到 20 分钟，馒头拿在手里感觉明显变轻、按下去能缓慢回弹就可以上锅了。跳过二次醒发，蒸出来的馒头会又小又硬。",
+   "蒸制时冷水上锅，水开后转中大火蒸 15 分钟，关火后不要马上开盖，焖 3 到 5 分钟。立刻开盖会因为温差过大导致馒头表面回缩起皱，这就是很多人说的“馒头塌了”的真正原因。"
+  ],
+  "id": "food3",
+  "cluster": "food"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "The V60 Technique That Finally Fixed My Bitter Pour-Overs",
+  "author": "Brew Theory",
+  "folder": "Coffee/Pour-over",
+  "description": "A step-by-step V60 recipe with exact ratios, water temperatures and pour timings, plus how to diagnose sour versus bitter cups by adjusting grind.",
+  "segments": [
+   {
+    "start": 0,
+    "text": "If your pour-over tastes harsh and bitter no matter what beans you buy, the problem is almost never the coffee. Today I'll walk through the exact V60 recipe I use every morning and how to troubleshoot it."
+   },
+   {
+    "start": 72,
+    "text": "The base recipe is 15 grams of coffee to 250 grams of water, which is roughly a 1 to 16.7 ratio. For light roasts I use water just off the boil, around 94 to 96 Celsius; for medium-dark roasts I drop to about 88 to 90, because darker beans extract much more easily."
+   },
+   {
+    "start": 198,
+    "text": "Always rinse the paper filter with hot water first. It removes papery taste and preheats the cone and server, which matters a lot with a plastic or ceramic V60 because ceramic can steal several degrees from your brew."
+   },
+   {
+    "start": 340,
+    "text": "Start with the bloom: pour about 45 grams of water, three times the coffee weight, make sure every bit of the bed is wet, and give it a gentle swirl. Wait 45 seconds. Fresh coffee releases CO2 here, and skipping this step leads to channeling and uneven extraction."
+   },
+   {
+    "start": 520,
+    "text": "After the bloom, I pour in two stages: up to 150 grams by one minute fifteen, then up to 250 grams by one minute forty-five. Pour in slow spirals in the center and avoid pouring directly onto the paper, since water there bypasses the coffee bed entirely."
+   },
+   {
+    "start": 705,
+    "text": "Once all the water is in, give the brewer one gentle swirl, often called the Rao spin. This flattens the bed so it drains evenly. Your total brew time should land somewhere between three and three and a half minutes."
+   },
+   {
+    "start": 890,
+    "text": "Now troubleshooting. If the cup is bitter, dry and astringent, and draws down past four minutes, grind coarser. If it's sour, thin and salty-tasting, and finishes before two and a half minutes, grind finer or raise the water temperature. Change one variable at a time."
+   },
+   {
+    "start": 1085,
+    "text": "One last tip: if you're brewing for two, James Hoffmann's scaled version of 30 grams to 500 grams works great, but grind a touch coarser, because the deeper bed slows the drawdown."
+   }
+  ],
+  "paragraphs": [],
+  "id": "food4",
+  "cluster": "food"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: Your cacio e pepe clumps because of heat, not technique. Here's what finally worked for me",
+  "author": "u/starchwater_enjoyer",
+  "folder": "Cooking/Pasta",
+  "description": "A detailed r/Cooking post explaining why Pecorino seizes into clumps and how to build a smooth emulsion using starchy pasta water and temperature control.",
+  "segments": [],
+  "paragraphs": [
+   "I failed cacio e pepe probably ten times before figuring this out. Every video says 'toss vigorously with pasta water' but nobody explains why the cheese turns into rubbery strings. The short answer: Pecorino Romano's proteins tighten and squeeze out fat when the cheese gets too hot, roughly above 65 to 70°C. Once that happens you can't fix it.",
+   "Step one is making your pasta water starchier. Cook 200 g of spaghetti or tonnarelli in a wide pan with only about 1 to 1.5 liters of water instead of a giant pot. Salt it lighter than usual, around 0.8 to 1 percent, because Pecorino is already very salty and the water will be concentrated.",
+   "Step two: grate the cheese as finely as possible, ideally on a Microplane. Use about 80 to 100 g of Pecorino for two servings. Put it in a bowl and stir in a few tablespoons of pasta water that has cooled for a minute, until you get a thick, smooth paste. Making the paste off the heat is the key trick.",
+   "Step three: toast a teaspoon or more of coarsely crushed black pepper in a dry pan, add a ladle of pasta water, then transfer the pasta in about a minute before al dente and let it finish cooking there. Kill the heat completely and wait about 30 seconds before adding the cheese paste.",
+   "Toss constantly and add splashes of pasta water as needed. The sauce should look glossy and fall off the spoon like heavy cream. If it looks too thin, keep tossing, because starch thickens it as it cools slightly. If it starts to look grainy, add a splash of water immediately.",
+   "Same principle applies to carbonara, by the way. Egg yolks start to set around 65°C, so mix your yolks and cheese in a bowl first and combine everything off the heat. Since switching to this method I haven't had a single clumpy batch in three months."
+  ],
+  "id": "food5",
+  "cluster": "food"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "深蹲膝盖疼？5个技术细节一次讲清（高杠vs低杠、站距、蹲多深）",
+  "author": "力量举教练阿杰",
+  "folder": "健身/力量训练",
+  "description": "从杠铃位置、站距、膝盖轨迹到下蹲深度，逐条拆解深蹲常见错误，并给出膝盖不适时的替代动作与减载方案。",
+  "segments": [
+   {
+    "start": 12,
+    "text": "先说结论：深蹲本身不伤膝，伤膝的通常是负重增长太快和动作轨迹不稳定。2014年Hartmann等人的综述就指出，全幅深蹲在正确技术下并不会比半蹲带来更大的膝关节压力风险。"
+   },
+   {
+    "start": 95,
+    "text": "第一个细节是杠铃位置。高杠放在斜方肌上沿，躯干更直立，股四头肌参与更多；低杠放在后三角肌后束上，大约低2到3厘米，躯干前倾更多，髋部和臀部发力更多，通常能多蹲5%到10%的重量。"
+   },
+   {
+    "start": 230,
+    "text": "第二是站距。一般建议脚跟与肩同宽或略宽，脚尖外旋15到30度。髋关节窝比较深的人，宽一点、外旋多一点会更舒服，别硬套别人的站姿。"
+   },
+   {
+    "start": 385,
+    "text": "第三是膝盖方向。膝盖超过脚尖没关系，真正要避免的是起身时膝盖向内扣，也就是膝外翻。口令可以用“把地面向两侧撕开”，让膝盖始终跟着第二、三脚趾的方向走。"
+   },
+   {
+    "start": 540,
+    "text": "第四是深度。力量举比赛标准是髋关节折痕低于膝盖上沿。如果你蹲到底骨盆明显后卷，也就是俗称的“眨眼屁股”，先把深度控制在后卷之前，再用高脚杯深蹲和踝关节背屈练习慢慢扩大活动度。"
+   },
+   {
+    "start": 710,
+    "text": "第五是呼吸和核心。下蹲前吸一口气到腹部，四周撑紧，做瓦式呼吸，到起身过了最难的黏滞点再吐气。大重量时配合举重腰带，腰带的作用是给腹压一个可以顶的东西，而不是替你发力。"
+   },
+   {
+    "start": 880,
+    "text": "如果已经膝盖疼，建议重量先降到原来的60%到70%，改成箱式深蹲或者暂停深蹲，用RPE 6到7的强度练两到三周。疼痛评分超过10分制里的3分，或者训练后第二天更痛，就该去看运动医学科了。"
+   },
+   {
+    "start": 1015,
+    "text": "最后给新手一个进步节奏：每周每次加2.5公斤，一周练2到3次，卡住两次就减10%重来。别迷信一次性冲极限，技术稳定比数字好看重要得多。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "fit1",
+  "cluster": "fit"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "轻松跑到底该跑多慢？用心率和谈话测试找到你的Zone 2配速",
+  "author": "跑者老周",
+  "folder": "跑步/配速",
+  "description": "解释为什么大多数业余跑者轻松跑跑得太快，并介绍最大心率估算、储备心率法和谈话测试三种确定低强度配速的方法。",
+  "segments": [],
+  "paragraphs": [
+   "很多人跑了一年成绩不涨，问题往往不在练得不够，而是每次都跑在“不快不慢”的中等强度。挪威学者Stephen Seiler对精英耐力运动员的研究发现，他们大约80%的训练量是低强度，只有20%左右是阈值以上的高强度，这就是常说的80/20原则。",
+   "确定低强度的第一步是估算最大心率。“220减年龄”误差可达正负10到12次，更推荐Tanaka公式：208减0.7乘以年龄。一个30岁跑者按此算约187次/分。最准确的还是实测，比如充分热身后做3组3分钟上坡全力跑，取最高值。",
+   "第二步用储备心率法（Karvonen）算区间：目标心率=（最大心率−静息心率）×强度百分比+静息心率。Zone 2一般取储备心率的60%到70%。以最大心率187、静息心率57为例，Zone 2大约在135到148次/分之间。",
+   "第三步是谈话测试，这个不需要任何设备。轻松跑时你应该能连续说完整的句子，而不是一句话断成三截。如果只能蹦出几个词，说明已经接近乳酸阈了。心率表在夏天、脱水或睡眠不足时会偏高，谈话测试是很好的交叉校验。",
+   "刚开始控心率，很多人会发现配速慢得离谱，甚至要走跑结合，这很正常。坚持8到12周，同样心率下的配速通常会快每公里20到40秒。另外注意心率漂移：同配速跑到第40分钟后心率上升超过5%，说明有氧基础还不够扎实。",
+   "经验上，轻松跑配速大约比你的5公里比赛配速慢每公里60到90秒。比如5公里跑25分钟（每公里5分00秒），轻松跑落在6分00秒到6分30秒都合理。慢下来不是偷懒，是把高强度课留给真正该拼的那一天。"
+  ],
+  "id": "fit2",
+  "cluster": "fit"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "增肌期一天怎么吃🍚70kg男生蛋白质+热量计算，附我的实测食谱",
+  "author": "小林的增肌日记",
+  "folder": "饮食/增肌",
+  "description": "按体重计算增肌期蛋白质、热量盈余和碳水脂肪比例，并附一份约2700千卡、150克蛋白质的全天食谱。",
+  "segments": [],
+  "paragraphs": [
+   "先说蛋白质：2018年Morton等人的荟萃分析发现，抗阻训练人群每天每公斤体重约1.6克蛋白质时增肌效果基本到顶，保守一点可以吃到2.2克。我70kg，按此算每天112到154克，我自己定在150克左右。",
+   "热量方面，增肌不是越多越好。先用一周记录饮食+体重估算维持热量，再在此基础上加300到500千卡。我的维持热量约2300千卡，所以增肌期吃2650到2750。体重增速控制在每周体重的0.25%到0.5%，也就是每周涨0.2到0.35公斤，涨太快多半是脂肪。",
+   "蛋白质要分散吃：每餐20到40克，一天4到5餐，每餐含约2.5到3克亮氨酸效果更好。鸡蛋、鸡胸、牛肉、鱼和乳清蛋白都很合适。睡前可以加一杯牛奶或希腊酸奶，里面的酪蛋白消化慢。",
+   "碳水是训练表现的燃料，增肌期建议每天每公斤4到7克，我吃350克左右，主要来自米饭、燕麦、红薯和水果。脂肪占总热量20%到30%即可，大约每天65到80克，别为了“干净”把脂肪压太低，会影响激素水平和饱腹感。",
+   "我的一天：早餐燕麦60g+牛奶300ml+鸡蛋3个；午餐米饭250g+鸡腿肉200g+蔬菜；练前香蕉1根+全麦面包2片；练后乳清1勺（约25g蛋白）；晚餐米饭200g+牛肉150g+豆腐100g；睡前希腊酸奶200g。合计约2700千卡、150克蛋白质。",
+   "补剂只推荐两个有充分证据的：乳清蛋白（只是方便，不是必需）和一水肌酸，每天3到5克，不用冲击期，什么时间吃都行。其他像BCAA，在蛋白质吃够的情况下基本是交智商税。"
+  ],
+  "id": "fit3",
+  "cluster": "fit"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Sleep Is Your Most Underrated Recovery Tool (What the Research Actually Says)",
+  "author": "Evidence-Based Lifting",
+  "folder": "Health/Sleep",
+  "description": "A breakdown of how sleep affects fat loss, muscle retention and performance, with practical rules on caffeine timing, bedroom temperature and alcohol.",
+  "segments": [
+   {
+    "start": 18,
+    "text": "If you train hard but sleep six hours a night, you're leaving gains on the table. The American Academy of Sleep Medicine recommends at least seven hours for adults, and most athletes do better closer to eight or nine."
+   },
+   {
+    "start": 140,
+    "text": "The study everyone should know is Nedeltcheva and colleagues from 2010. Dieters were put on the same calorie deficit with either 8.5 or 5.5 hours in bed. The short sleepers lost 55% less fat and about 60% more lean mass. Same diet, very different body composition."
+   },
+   {
+    "start": 330,
+    "text": "Why? Sleep restriction raises evening cortisol, increases ghrelin, the hunger hormone, and lowers leptin. On top of that, the biggest growth hormone pulse of the day happens during slow-wave sleep, which is concentrated in the first half of the night."
+   },
+   {
+    "start": 520,
+    "text": "Now caffeine. Its half-life averages around five hours, though it ranges from roughly two to ten depending on genetics. A 2013 study by Drake found that 400 milligrams taken six hours before bed still cut total sleep by about an hour. My rule: no caffeine within eight hours of bedtime."
+   },
+   {
+    "start": 735,
+    "text": "Bedroom temperature matters more than people think. Your core temperature needs to drop to initiate sleep, so aim for about 65 to 68 degrees Fahrenheit, roughly 18 to 20 Celsius. A warm shower one to two hours before bed actually helps by pulling heat to your skin."
+   },
+   {
+    "start": 930,
+    "text": "Alcohol is a sedative, not a sleep aid. It helps you fall asleep faster but suppresses REM sleep in the first half of the night and fragments the second half. Even two drinks can measurably lower heart rate variability overnight."
+   },
+   {
+    "start": 1120,
+    "text": "The single highest-leverage habit is a consistent wake time, seven days a week, within about 30 minutes. Get outdoor light in the first hour after waking, ideally ten minutes or more, to anchor your circadian rhythm."
+   },
+   {
+    "start": 1290,
+    "text": "And if you snore loudly, wake up gasping, or feel exhausted despite eight hours, get screened for sleep apnea. It's common in heavier lifters with thick necks and no amount of sleep hygiene will fix it."
+   }
+  ],
+  "paragraphs": [],
+  "id": "fit4",
+  "cluster": "fit"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "How I use one 5K time trial to set every training pace (VDOT explained with a real example)",
+  "author": "u/negative_splits_42",
+  "folder": "Running/Training Plans",
+  "description": "A walkthrough of Jack Daniels' VDOT system using a 25:00 5K, showing easy, marathon, threshold, interval and repetition paces plus weekly volume caps for each.",
+  "segments": [],
+  "paragraphs": [
+   "I see a lot of posts here asking 'what pace should my tempo be?' so here's the system I've used for three years. It comes from Jack Daniels' Running Formula. You race or time-trial a 5K, look up your VDOT in his tables (or the free VDOT calculator), and every workout pace falls out of that one number.",
+   "My example: last spring I ran 25:00 for 5K, which is a VDOT of about 38. That gives roughly these paces: Easy 6:20-7:00/km, Marathon about 5:40/km, Threshold about 5:12/km, Interval about 4:48/km, and Repetition around 1:48 per 400m. Notice how much slower easy is than threshold. That gap is the point.",
+   "Threshold (T) pace is what you could hold for about an hour in a race. Daniels caps T running at about 10% of weekly mileage in one session, so on 40 km/week that's a 4 km tempo or something like 4 x 1 mile with one-minute jogs. Cruise intervals feel easier mentally and give the same stimulus.",
+   "Interval (I) pace targets VO2max. Reps should be 3 to 5 minutes each, with recovery jogs roughly equal in duration, and total I volume capped at the lesser of 10 km or 8% of weekly mileage. Repetition (R) work is for speed and economy: short reps of 200-400 m, full recovery, max 5% of weekly volume.",
+   "The mistake I made early on was 'upgrading' my VDOT based on a good workout. Don't. Only change paces after a real race or time trial, and Daniels suggests waiting at least 4-6 weeks between bumps, usually by one VDOT point at a time. Heat, hills and wind mean you should run by effort, not stubbornly hit the number.",
+   "Result for me: 25:00 to 22:48 over about 14 months, mostly easy running with one T and one I session per week. Nothing magic, just not running every day at a moderately hard pace that wrecks recovery. Happy to answer questions about plugging this into a plan."
+  ],
+  "id": "fit5",
+  "cluster": "fit"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "指数基金定投到底怎么做？沪深300 vs 中证500、A类C类怎么选、什么时候止盈｜新手一次讲透",
+  "author": "老钱聊基金",
+  "folder": "理财/基金定投",
+  "description": "从选指数、选份额类别到止盈规则，系统讲解场外指数基金定投的完整流程，附真实费率对比。",
+  "segments": [
+   {
+    "start": 0,
+    "text": "大家好，今天这期不推荐任何具体产品，只讲定投的方法论。很多人定投亏钱不是因为指数不行，而是因为选错份额、乱停扣款、涨了不知道卖。"
+   },
+   {
+    "start": 78,
+    "text": "先说选什么指数。沪深300是A股市值最大的300家公司，波动相对小；中证500是排在300名之后的500家中盘股，历史波动明显更大。新手我建议以沪深300为主，比如70%放300、30%放500，波动越大的品种定投摊薄成本的效果其实越明显，但心理压力也越大。"
+   },
+   {
+    "start": 215,
+    "text": "第二是A类还是C类。C类没有申购费，持有7天以上一般免赎回费，但每年收大约0.2%到0.25%的销售服务费；A类在第三方平台申购费打一折后大约0.1%到0.12%，没有销售服务费。简单算一下，计划持有超过一年左右的选A类更划算，短期波段操作选C类。"
+   },
+   {
+    "start": 390,
+    "text": "还有一个很多人忽略的点：2023年下半年开始公募基金降费，主流宽基ETF和联接基金的管理费普遍降到0.15%、托管费0.05%。同样跟踪沪深300，费率高的老产品一年可能多收你0.5%以上，长期复利下来差距不小，买之前一定看一下费率。"
+   },
+   {
+    "start": 575,
+    "text": "第三是定投频率。很多人纠结周投还是月投，长期回测下来两者收益差距通常不到1个百分点，没必要纠结。我建议直接设在发工资后一两天月投，金额控制在每月结余的30%到50%，保证就算连跌两年你也能坚持扣款。"
+   },
+   {
+    "start": 770,
+    "text": "举个反面例子，2021年2月沪深300冲到5900点附近，那时候大量新人入场，结果之后几年一路下跌，很多人在3500点以下停止了定投，等于把最便宜的筹码全放弃了。定投真正赚钱的阶段恰恰是下跌期在积累份额。"
+   },
+   {
+    "start": 985,
+    "text": "最后讲止盈，我推荐两种方法。一是目标收益率法，比如设定总收益达到30%就分三批卖出；二是估值法，参考沪深300市盈率在近十年的百分位，高于80%开始分批止盈，低于30%可以适当加倍定投。两种都比凭感觉卖要靠谱。"
+   },
+   {
+    "start": 1210,
+    "text": "总结一下：沪深300打底、看清费率选A或C、月投坚持不停、提前写好止盈规则。还有一句，定投的钱必须是三到五年用不到的闲钱，应急金不要拿来定投。我们下期讲指数增强基金值不值得买。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "money1",
+  "cluster": "money"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "个税年度汇算怎么操作才能多退钱？专项附加扣除逐项讲清楚（附常见踩坑）",
+  "author": "税务小陈",
+  "folder": "理财/个税",
+  "description": "按2023年起的新标准逐项梳理专项附加扣除，并说明年度汇算的时间、退补税规则和几个常见错误。",
+  "segments": [],
+  "paragraphs": [
+   "先说时间：综合所得年度汇算的办理时间是每年3月1日至6月30日，在个人所得税App里操作即可。3月上旬是预约期，人多可以等3月20日之后直接办理。汇算的本质是把全年工资薪金、劳务报酬、稿酬、特许权使用费合并计算，多退少补。",
+   "专项附加扣除是退税的主要来源，2023年起有三项标准提高了：3岁以下婴幼儿照护和子女教育都是每个孩子每月2000元，可由父母一方全额扣或双方各扣50%；赡养老人独生子女每月3000元，非独生子女兄弟姐妹分摊，每人不超过1500元。",
+   "住房相关二选一：首套房贷款利息每月1000元，最长扣240个月；没有房贷在工作城市租房的，直辖市、省会和计划单列市每月1500元，市辖区户籍人口超过100万的城市1100元，其余城市800元。注意夫妻在同一城市租房只能一方扣除，房贷利息和房租不能同时享受。",
+   "继续教育分两种：学历学位教育每月400元，同一学历最长48个月；取得技能人员或专业技术人员职业资格证书的，在拿证当年扣3600元。大病医疗是医保目录内自付部分累计超过15000元的，可在80000元限额内据实扣除，这一项只能在汇算时填报。",
+   "很多人漏掉的还有个人养老金：每年缴存最多12000元可以税前扣除，适合边际税率在10%以上的人。另外全年一次性奖金单独计税的政策已延续到2027年底，汇算时可以在单独计税和并入综合所得之间切换对比，选税少的那个。",
+   "关于补税：如果综合所得年收入不超过12万元，或者需要补税的金额不超过400元，可以免于办理补税。但如果是因为有两处以上工资、劳务报酬预扣率偏低导致要补税，不办理会被税务机关提醒，严重的影响纳税信用，别抱侥幸心理。",
+   "最后提醒一个坑：不要随便填写不存在的扣除项目，比如虚报赡养老人或继续教育，税务局近几年每年都会通报虚假填报被追缴的案例，除补税外还有滞纳金，每日万分之五。"
+  ],
+  "id": "money2",
+  "cluster": "money"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "信用卡用了5年才搞懂的事｜免息期、最低还款、分期真实利率全拆解💳",
+  "author": "会攒钱的阿柠",
+  "folder": "理财/信用卡",
+  "description": "讲清账单日和还款日怎么算出最长免息期，以及最低还款和账单分期到底有多贵。",
+  "segments": [],
+  "paragraphs": [
+   "先搞懂两个日子：账单日是银行给你出账的日子，还款日一般是账单日后18到25天。比如账单日5号、还款日25号，那6号刷的钱要到下个月5号才出账、25号才还，免息期最长50天左右，有的银行能到56天。所以大额消费尽量放在账单日后一天刷。",
+   "最低还款千万别当成“已经还清”。选择最低还款（通常是账单金额的10%）以后，整笔账单都不再享受免息，而是从每笔消费的记账日开始按日计息，很多银行仍是日息万分之五，折合年化约18.25%，而且是复利。我之前就以为只对没还的部分算利息，被收了好几百。",
+   "账单分期看起来手续费很低，比如12期每期0.6%，名义上一年7.2%。但你的本金每个月都在减少，手续费却一直按初始本金收，用IRR算出来实际年化大约13%左右。现在监管要求银行必须展示年化利率，申请分期前一定看页面上的那个数字。",
+   "征信方面，每个月的额度使用率最好别长期超过70%，刷爆再还对征信报告观感不好。还款建议绑定储蓄卡设置自动全额还款，逾期哪怕一天都可能上报征信，有些银行有3天宽限期但不要依赖它。",
+   "年费也要注意：很多普卡是首年免年费、每年刷满6次免次年年费，但白金卡往往有刚性年费或者要积分抵扣。卡太多容易忘，我现在只留了2张主力卡，一张日常消费返现、一张大额消费用，其余的销户了。"
+  ],
+  "id": "money3",
+  "cluster": "money"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Where Should Your Emergency Fund Actually Live? HYSA vs Money Market vs T-Bills vs I Bonds",
+  "author": "Plain Money with Dana",
+  "folder": "Finance/Emergency Fund",
+  "description": "Breaks down how big an emergency fund should be and compares the safety, liquidity, and taxes of the most common places to park it.",
+  "segments": [
+   {
+    "start": 0,
+    "text": "Your emergency fund has one job: be there, at full value, the day your car transmission dies or you get laid off. So today we're ranking where to keep it by safety and liquidity first, and yield a distant third."
+   },
+   {
+    "start": 64,
+    "text": "How much? The standard guideline is three to six months of essential expenses, not income. Add up rent, utilities, groceries, insurance, minimum debt payments. If that's $3,200 a month, you're targeting roughly $9,600 to $19,200. Freelancers, single-income households, or people in volatile industries should lean toward six to twelve months."
+   },
+   {
+    "start": 190,
+    "text": "If you're starting from zero or carrying credit card debt at 22% APR, build a starter fund of $1,000 to $2,000 first, then attack the debt, then finish the full fund. Keeping $15,000 in savings while paying 22% on a balance is a losing trade."
+   },
+   {
+    "start": 330,
+    "text": "Option one: a high-yield savings account at an online bank. In 2024 many paid around 4 to 5% APY, they're FDIC insured up to $250,000 per depositor per bank per ownership category, and transfers usually land in one to two business days. For most people this is the default answer."
+   },
+   {
+    "start": 505,
+    "text": "Option two: a money market fund at your brokerage, like Vanguard's VMFXX or Fidelity's SPAXX. Yields track short-term rates closely and you can sell same day, but it's not FDIC insured. Don't confuse it with a money market account at a bank, which is insured."
+   },
+   {
+    "start": 690,
+    "text": "Option three: Treasury bills. They're backed by the US government and the interest is exempt from state and local income tax, which matters a lot if you live in California or New York. Buy 4- or 13-week bills and ladder them, but remember you'd have to sell before maturity if the emergency hits early."
+   },
+   {
+    "start": 880,
+    "text": "I Bonds are where I'd be careful. You can't redeem them at all for the first 12 months, and if you cash out before five years you lose the last three months of interest. Fine for the deep layer of a large fund, bad as your only emergency money."
+   },
+   {
+    "start": 1040,
+    "text": "My actual setup: one month of expenses in checking, the rest in a HYSA at a different bank so I'm not tempted to spend it. Automate a fixed transfer every payday, and when you use the fund, refill it before you go back to investing extra."
+   }
+  ],
+  "paragraphs": [],
+  "id": "money4",
+  "cluster": "money"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Got a $60k inheritance — lump sum into VTI or DCA over 12 months? Here's what the research says (and what I did)",
+  "author": "u/quietcompounder",
+  "folder": "Finance/Investing",
+  "description": "A r/Bogleheads write-up on lump sum vs dollar-cost averaging, citing Vanguard's research and the behavioral case for spreading it out.",
+  "segments": [],
+  "paragraphs": [
+   "Posting this because I spent two weeks agonizing over it and the answer turned out to be pretty well documented. Context: 34, emergency fund already covers 6 months, no debt besides a 3.1% mortgage, maxing my 401k. Received $60k and wanted it in a total market index fund. The only question was timing.",
+   "The classic reference is Vanguard's 2012 paper 'Dollar-cost averaging just means taking risk later.' Using data from 1926 to 2011 across the US, UK, and Australia, investing a lump sum immediately beat spreading it over 12 months about two-thirds of the time. Their 2023 update found similar results, roughly 68% of rolling periods for a 60/40 portfolio.",
+   "The reason is boring: markets go up more often than they go down, so on average money sitting in cash waiting to be invested earns less than money already in stocks. The average US outperformance of lump sum over 12-month DCA was around 2% in the original study. DCA isn't a strategy for higher returns; it reduces the chance of the worst-case regret.",
+   "Important distinction people mix up: investing every paycheck into your 401k is not the DCA this debate is about. That's just investing money as soon as you have it, which is effectively lump sum. The question only applies when you already hold a pile of cash.",
+   "And the one-third of cases where DCA wins tend to be exactly the scary ones, like investing right before 2008. If a 30% drop in the first year would make you sell everything, a slightly worse expected return with DCA is cheaper than panic selling at the bottom. Behavior beats spreadsheets.",
+   "What I did: put $40k in VTI immediately and set the remaining $20k to auto-invest in four monthly chunks from a HYSA earning about 4.5% in the meantime. Mathematically suboptimal, but I slept fine. If you can honestly stomach volatility, lump sum is the evidence-based default."
+  ],
+  "id": "money5",
+  "cluster": "money"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【摄影入门】一期讲透曝光三角：光圈、快门、ISO到底怎么配合？附视频180度快门与ND镜选购",
+  "author": "影像研究所阿哲",
+  "folder": "摄影基础",
+  "description": "从挡位概念讲起，系统梳理光圈、快门、ISO的换算关系，以及拍视频时如何用180度快门和ND滤镜控制曝光。",
+  "segments": [
+   {
+    "start": 0,
+    "text": "今天这期我们只解决一个问题：曝光三角。先记住一个核心概念叫“挡”，每变化一挡，进光量就翻倍或减半，光圈、快门、ISO三者都可以用挡来换算。"
+   },
+   {
+    "start": 96,
+    "text": "光圈的标准挡位是f/1.4、f/2、f/2.8、f/4、f/5.6、f/8、f/11、f/16，相邻两个之间正好差一挡。很多新手以为f/4到f/8只差一点，其实差了整整两挡，进光量只剩四分之一。"
+   },
+   {
+    "start": 258,
+    "text": "快门速度就直观多了，1/125秒到1/250秒是一挡，1/250到1/500又是一挡。拍手持照片记住安全快门：全画幅大约是1/焦距，比如用50mm镜头就不要低于1/50秒；APS-C要再乘1.5，所以同样50mm最好用1/80秒以上。"
+   },
+   {
+    "start": 487,
+    "text": "ISO从100到200是一挡，200到400再一挡。ISO本质是信号放大，不是增加进光量，所以拉高ISO噪点会变明显。一般APS-C机身ISO 3200以内画质还能接受，全画幅可以放宽到6400左右，具体看机型。"
+   },
+   {
+    "start": 735,
+    "text": "给大家一个户外的经验公式叫“阳光16法则”：晴天顺光，光圈f/16，快门等于1/ISO，比如ISO 100就用1/100秒。你可以拿它来检验相机测光是不是被白色沙滩或雪地骗了。"
+   },
+   {
+    "start": 1002,
+    "text": "接下来讲视频。视频的快门不能随便定，一般遵循180度快门规则，快门等于帧率倒数的二分之一：25帧用1/50秒，50帧用1/100秒。快门太快画面会有频闪般的卡顿感，太慢则拖影过重。"
+   },
+   {
+    "start": 1268,
+    "text": "问题来了，白天拍视频快门锁死在1/50，又想用f/1.8拍浅景深，必然过曝。这时候就要上ND减光镜：ND8减3挡，ND64减6挡。可调ND比较方便，但便宜的在最大挡位容易出现X形暗角和偏色，建议只用到标称范围的三分之二。"
+   },
+   {
+    "start": 1515,
+    "text": "最后补充一点双原生ISO。比如索尼A7S III在S-Log3下的两个基础ISO是640和12800，夜景拍摄时直接用12800，噪点反而比用5000还干净。所以先查清楚你机器的原生ISO，再去决定光圈和快门。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "photo1",
+  "cluster": "photo"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "达芬奇调LOG素材总是灰蒙蒙、肤色发绿？聊聊我用了两年的CST节点工作流",
+  "author": "调色师老K",
+  "folder": "调色",
+  "description": "一篇知乎长回答，讲解在DaVinci Resolve中用色彩空间转换（CST）节点处理S-Log3素材的节点顺序和示波器判读方法。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：LOG素材调不好，九成原因是直接拉曲线或者乱套LUT，而没有先做正确的色彩空间转换。LOG本身是为了保留宽容度而压缩的伽马曲线，画面灰是正常的，关键是告诉软件“它从哪来、要到哪去”。",
+   "我的节点顺序固定为：01降噪 → 02曝光与白平衡 → 03 CST → 04风格化 → 05局部调整 → 06锐化。曝光和白平衡放在CST之前，是因为在LOG空间里调整更线性，推一挡曝光不容易把高光推断层。",
+   "CST节点的设置以索尼为例：输入色彩空间选S-Gamut3.Cine，输入伽马选S-Log3；输出色彩空间选Rec.709，输出伽马选Gamma 2.4（如果主要在手机和网页观看，也有人选Rec.709-A）。色调映射建议开Luminance Mapping，避免高光硬切。",
+   "拍摄端也要配合。S-Log3下18%灰的位置大约在41%左右，很多人按标准测光拍出来暗部噪点很重。我的习惯是在原生ISO 640下过曝1到1.7挡，回到达芬奇第二个节点再把曝光拉回来，暗部干净很多。",
+   "肤色发绿通常是白平衡偏了或者荧光灯带来的绿色偏移。打开矢量示波器，人物皮肤应该落在大约10点半到11点钟方向的肤色指示线上；偏向左下就加一点洋红（调Tint），别只盯着色温。",
+   "风格化放在CST之后再做，这时候你套的是基于Rec.709设计的创意LUT，效果才和作者预期一致。另外记得用分量示波器检查RGB三通道的暗部是否对齐，黑位不齐是“脏”的主要来源。"
+  ],
+  "id": "photo2",
+  "cluster": "photo"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "手机拍人像总显矮？3个构图细节，闺蜜直呼腿长两米😭",
+  "author": "小鹿拍拍日记",
+  "folder": "构图灵感",
+  "description": "手机人像构图笔记，讲机位高度、脚的位置和0.5倍广角的正确用法，避免拍出五五身。",
+  "segments": [],
+  "paragraphs": [
+   "姐妹们！拍照显矮真的不怪身材，是构图问题🙅‍♀️ 先去设置里打开“网格”（iPhone在 设置-相机-网格），把画面分成九宫格，后面几个技巧都靠它定位。",
+   "①机位要低：手机放在腰部甚至膝盖高度，镜头微微向上倾斜。千万别站着从胸口往下拍，俯拍会把腿压缩，整个人变成五五身。拍的人蹲下来一点就能解决80%的问题。",
+   "②脚尖贴住画面底边：让模特的脚踩在画面最下沿，头顶上方保留少量空间就好。头顶留白太多、脚下也留一大块，人就显得很小很矮。人物头部尽量落在上面那条三分线附近。",
+   "③0.5倍超广角慎用但会用就是神器：超广角边缘拉伸很严重，所以把脚放在画面下边缘，腿会被拉长；但脸一定不要放在画面四个角，会被拉宽变形。拍半身或者特写还是切回1倍或2倍更自然。",
+   "额外小技巧：人物侧身，往视线方向多留空间（这个叫视线留白），画面会更舒服。再找点前景，比如树叶、栏杆虚化在镜头前，氛围感直接拉满✨ 收藏起来下次出片用！"
+  ],
+  "id": "photo3",
+  "cluster": "photo"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "J-Cuts, L-Cuts and the Rule of Six: Why Your Edits Feel Choppy",
+  "author": "Cut Theory",
+  "folder": "Video Editing",
+  "description": "A practical editing breakdown on split edits, cutting on action, and Walter Murch's priorities for deciding where a cut should land.",
+  "segments": [
+   {
+    "start": 0,
+    "text": "If your interview edits feel choppy even though every cut is technically clean, the problem is usually that picture and sound change at exactly the same frame. Today we fix that with split edits, and then we'll talk about how to decide where a cut goes at all."
+   },
+   {
+    "start": 118,
+    "text": "A J-cut is when the audio from the next shot starts before its picture appears. On the timeline the audio sits under the outgoing clip, so the shape looks like the letter J. It's perfect for introducing a new speaker or a location — you hear the waves for a second before you see the beach."
+   },
+   {
+    "start": 305,
+    "text": "An L-cut is the reverse: the picture changes but the audio from the previous shot keeps going. Use it to cut to a listener's reaction while the speaker finishes their sentence. In documentaries this is the single fastest way to make an interview feel like a conversation."
+   },
+   {
+    "start": 512,
+    "text": "In Premiere Pro, select the clip and press Ctrl+L, or Cmd+L on Mac, to unlink audio and video, or just hold Alt while you drag the edit point. Then grab the Rolling Edit tool with N and drag only the audio edit. In Resolve, hold Alt in the timeline to trim just one track."
+   },
+   {
+    "start": 760,
+    "text": "How long should the overlap be? For dialogue I usually start around 8 to 15 frames at 24 fps, roughly a third to half a second. Longer than a second and the audience starts noticing the mismatch unless it's an intentional sound bridge."
+   },
+   {
+    "start": 1010,
+    "text": "Now, where to cut. Walter Murch, editor of Apocalypse Now, proposed the Rule of Six in his book In the Blink of an Eye: emotion 51 percent, story 23, rhythm 10, eye-trace 7, two-dimensional plane of the screen 5, and three-dimensional space 4. If you have to sacrifice something, sacrifice from the bottom of the list."
+   },
+   {
+    "start": 1265,
+    "text": "Practically that means a cut that preserves the emotion of the moment is better than a perfect continuity match. Cutting on action helps a lot here: cut in the middle of a movement, like a door opening, and the motion carries the viewer's eye across the cut so small continuity errors disappear."
+   },
+   {
+    "start": 1490,
+    "text": "Homework: take a two-minute interview, make every speaker change a J-cut or L-cut, and add at least three reaction shots. Then watch it without looking at the timeline. I guarantee it'll feel less like a slideshow of talking heads."
+   }
+  ],
+  "paragraphs": [],
+  "id": "photo4",
+  "cluster": "photo"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "ETTR isn't \"just overexpose it\" — how I actually read the histogram and blinkies for raw files",
+  "author": "u/f8andbethere",
+  "folder": "Photography Technique",
+  "description": "An r/photography discussion post explaining exposing to the right for raw shooting, why the in-camera histogram lies, and when ETTR is not worth it.",
+  "segments": [],
+  "paragraphs": [
+   "Every few weeks someone asks whether they should expose to the right, and the replies split between \"always\" and \"it's a myth.\" Both are wrong. ETTR means placing the brightest important tones as far right on the histogram as possible without clipping, then pulling exposure down in post to get cleaner shadows. It only makes sense for raw files.",
+   "Why it works: sensors record light linearly. On a 14-bit raw file the brightest stop holds half of all tonal levels, roughly 8192 of them, while the darkest stops get only a handful. Shadows that were underexposed and lifted in Lightroom show noise and banding; shadows that were captured brighter and pulled down stay clean.",
+   "The catch is that your camera's histogram and highlight blinkies are based on the JPEG preview, not the raw data. That preview has a contrast curve and white balance applied, so in practice most cameras clip in the preview about half a stop to a full stop before the raw actually clips. Test your own body: shoot a bracket of a white wall and see where the raw truly blows out.",
+   "To make the preview more honest, set your picture style to Neutral or Flat, lower contrast, and turn on the RGB histogram instead of the luminance one. Red channels on sunsets and blue skies often clip long before luminance shows anything. Some people go further with UniWB, but that turns the preview green and is overkill for most.",
+   "When not to ETTR: high-ISO events where a faster shutter matters more, scenes with specular highlights you're happy to clip, and anything where you need the JPEG straight out of camera. Also, raising ISO to push the histogram right is not the same as adding light — only more light via aperture or shutter improves signal-to-noise.",
+   "My workflow on landscapes: spot meter the brightest area I care about, dial in +2 to +2.3 EV from that reading, check the RGB histogram, then back off a third if a channel touches the edge. Shadows have been noticeably cleaner since I switched."
+  ],
+  "id": "photo5",
+  "cluster": "photo"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "美剧听不懂？不是词汇量问题，是这5种音变你没学过【英语听力干货】",
+  "author": "Leo老师讲发音",
+  "folder": "英语听力",
+  "description": "系统讲解连读、弱读、失爆、同化和美式闪音，并给出配套的影子跟读练习方法。",
+  "segments": [
+   {
+    "start": 0,
+    "text": "很多同学跟我说，美剧台词拿出来每个词都认识，但一放音频就是听不出来。这不是词汇量的问题，而是你脑子里存的是单词的字典发音，而母语者说的是音变以后的发音。今天我们讲最常见的5种音变。"
+   },
+   {
+    "start": 95,
+    "text": "第一种是辅音加元音连读。比如 pick it up，听起来像 pi-ki-tup，三个词变成一个音块。你只要记住：前一个词以辅音结尾、后一个词以元音开头，几乎一定会连在一起。"
+   },
+   {
+    "start": 240,
+    "text": "第二种是弱读。像 can、to、for、and 这些功能词，在句子里通常不重读，can 会读成 /kən/，to 读成 /tə/。反过来，can't 一般保持完整元音并且重读，所以分辨 can 和 can't，主要听元音和重音，而不是去找那个 t。"
+   },
+   {
+    "start": 410,
+    "text": "第三种是失爆。next day 里 next 的 t 只做口型不发出来，听起来像 nex day；good night 里 d 也被吞掉。规则是两个爆破音相邻时，前一个通常不完全爆破。"
+   },
+   {
+    "start": 575,
+    "text": "第四种是同化。did you 会变成 /dɪdʒu/，听起来像 didja；would you 变成 wouldja；don't you 变成 donchu。这是因为 d 或 t 碰到 y 音，会被拉成 /dʒ/ 或 /tʃ/。"
+   },
+   {
+    "start": 740,
+    "text": "第五种是美式英语特有的闪音。t 夹在两个元音之间、且后面音节不重读时，会变成一个很快的类似 d 的音，比如 water、better、get out of，听起来像 wadder、bedder、gedaudov。英音一般没有这个现象，所以看英剧和美剧的难度感受会不一样。"
+   },
+   {
+    "start": 925,
+    "text": "怎么练？我推荐精听加影子跟读。选一段1到2分钟的素材，先盲听一遍，再对着字幕标出所有音变，然后跟着原声延迟半秒左右同步跟读，每段至少跟读10遍。坚持3到4周，你会明显感觉耳朵跟得上了。"
+   },
+   {
+    "start": 1110,
+    "text": "素材选择上，新手别一上来就看《生活大爆炸》这种语速快的，建议从《老友记》前几季或者 VOA Learning English 开始，语速大概每分钟120词左右，比较友好。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "lang1",
+  "cluster": "lang"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "零基础如何一周记住平假名？分享我用汉字字源记忆的方法",
+  "author": "东京打工人小林",
+  "folder": "日语入门",
+  "description": "利用平假名来源于汉字草书的特点，配合按行分组和默写检测，在7天内记住46个平假名及浊音、拗音。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：平假名不难，难的是死记硬背。基础平假名一共46个，加上浊音、半浊音和拗音也不过一百多个组合。我当年用了7天背熟，核心方法就是利用字源——平假名基本都来自汉字的草书写法，知道了来源，字形就不再是随机的曲线。",
+   "举几个最典型的例子：あ来自“安”，い来自“以”，う来自“宇”，え来自“衣”，お来自“於”。か来自“加”，き来自“幾”，こ来自“己”。你把“安”字快速连笔写几遍，会发现它真的就变成了あ。对中国学习者来说，这是天然的优势。",
+   "具体安排上，我建议按五十音图的“行”来分组，每天学2行。第1天あ行和か行，第2天さ行和た行，以此类推，第5天学完わ行和撥音ん。每学一行就立刻默写，并且把前一天的内容也默写一遍，形成滚动复习。",
+   "第6天专攻浊音和半浊音。规律很简单：か、さ、た、は四行加两点“゛”变成浊音，比如か→が、さ→ざ；只有は行能加圈“゜”变成半浊音，即ぱぴぷぺぽ。注意じ和ぢ、ず和づ在现代标准语里读音基本相同，日常拼写中じ和ず更常用。",
+   "第7天学拗音、促音和长音。拗音就是い段假名加小写的ゃゅょ，比如き+ゃ=きゃ；促音是小写的っ，表示停顿一拍，比如きって（邮票）；长音则要注意おう、えい这类组合通常读成长音。这些规则学完，你就能拼读绝大多数日语单词了。",
+   "最后提醒两点：一是一定要手写，光看App很容易产生“认识了”的错觉；二是平假名稳定之后再学片假名，别同时学，否则形近字（比如し和シ、つ和ツ）会互相干扰。"
+  ],
+  "id": "lang2",
+  "cluster": "lang"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "Anki开启FSRS后我每天复习量少了30%‼️参数设置保姆级教程",
+  "author": "背单词的阿柚",
+  "folder": "记忆方法",
+  "description": "手把手讲解Anki新版FSRS算法的开启方法、期望保留率设置和学习步长调整，以及常见的按键使用误区。",
+  "segments": [],
+  "paragraphs": [
+   "姐妹们！用Anki背单词一年多，最近终于把调度算法从默认的SM-2换成了FSRS，同样的卡组每天复习量少了大概30%，记忆率反而更稳了。FSRS是Anki从23.10版本开始内置的新算法，在牌组的“选项”里往下拉就能找到开关。",
+   "最重要的参数是“期望保留率”（desired retention），默认是0.90，意思是让你在复习时大约有90%的概率还记得。别贪心调到0.97以上，复习量会成倍增加；考试党可以设0.90到0.93，长期积累设0.85到0.90就够了。",
+   "开了FSRS之后，学习步长建议设短一点，比如“1m 10m”，全部控制在一天以内，跨天的间隔交给算法来算。以前很多人用SM-2时设“1m 10m 1d 3d”这种长步长，在FSRS下反而会干扰它的判断。",
+   "积累一定复习记录后（官方建议越多越准，至少几百次以上），记得点一下“优化”按钮，让它根据你自己的记忆数据训练参数。我是每个月优化一次，每次优化后预测的保留率都更贴近实际。",
+   "最后说一个超多人踩的坑：忘了就按“重来”（Again），不要用“困难”（Hard）当作答错！“困难”在算法里表示你想起来了但很吃力，按错会让间隔被拉长，结果就是越背越忘。还有新卡每天别加太多，一般每天新卡数×10左右就是你未来稳定的日复习量，量力而行～"
+  ],
+  "id": "lang3",
+  "cluster": "lang"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "The Science of Spaced Repetition: From Ebbinghaus to SM-2 (and Why It Works)",
+  "author": "Learning Lab with Dr. Hannah Reyes",
+  "folder": "Memory Techniques",
+  "description": "A walkthrough of the research behind spaced repetition, covering the forgetting curve, the Leitner box system, the SM-2 algorithm, and the testing effect.",
+  "segments": [
+   {
+    "start": 0,
+    "text": "Every flashcard app you've used, from Anki to Duolingo's review system, is built on one idea: review information right before you're about to forget it. Today we'll trace where that idea came from and what the evidence actually says."
+   },
+   {
+    "start": 140,
+    "text": "It starts with Hermann Ebbinghaus in 1885. He memorized lists of nonsense syllables like 'DAX' and 'BOK' and tested himself at different delays. He found that forgetting is steep at first, with a large share of the material gone within the first day, and then the curve flattens out. That shape is what we now call the forgetting curve."
+   },
+   {
+    "start": 395,
+    "text": "Ebbinghaus also noticed that each relearning session took less effort than the last, which is the savings effect. In other words, every review doesn't just restore memory, it makes the next decline slower. That's the mechanism spaced repetition exploits."
+   },
+   {
+    "start": 610,
+    "text": "In 1972 the German science journalist Sebastian Leitner published a paper-based version: the Leitner system. You keep cards in numbered boxes. Get a card right and it moves up a box, which is reviewed less often; get it wrong and it goes all the way back to box one. It's simple enough to run with a shoebox and index cards."
+   },
+   {
+    "start": 870,
+    "text": "The real turning point was Piotr Woźniak's SM-2 algorithm from 1987, used in SuperMemo and later adopted by Anki. Each card gets an ease factor starting at 2.5. The first interval is 1 day, the second is 6 days, and after that each interval is multiplied by the ease factor. Answer poorly and the ease drops, with a floor of 1.3."
+   },
+   {
+    "start": 1150,
+    "text": "Why does testing beat rereading? Roediger and Karpicke's 2006 study had students either restudy a passage or take recall tests. After five minutes, rereading looked slightly better, but after one week the testing group remembered substantially more. That's the testing effect, and it's why flashcards ask you to produce the answer, not just recognize it."
+   },
+   {
+    "start": 1420,
+    "text": "How far apart should reviews be? A large 2008 study by Cepeda and colleagues suggested the optimal gap is roughly 10 to 20 percent of how long you want to remember something. If your exam is in a month, spacing study sessions about three to six days apart is a reasonable target."
+   },
+   {
+    "start": 1660,
+    "text": "Practical takeaways: make cards that force active recall, keep each card to one fact, be honest when you grade yourself, and above all, review daily. Skipping a week creates a pile-up that's the number one reason people quit their flashcard decks."
+   }
+  ],
+  "paragraphs": [],
+  "id": "lang4",
+  "cluster": "lang"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Finally stopped mixing up シ/ツ and ソ/ン — here's the stroke trick that fixed it for me",
+  "author": "u/kana_grind_2024",
+  "folder": "Japanese Kana",
+  "description": "A r/LearnJapanese post explaining how stroke direction distinguishes the most confusing katakana pairs, plus other look-alikes and extended katakana combos.",
+  "segments": [],
+  "paragraphs": [
+   "I had hiragana down in about two weeks, but katakana kept tripping me up for months. Reading menus I'd see シャツ and freeze because I couldn't tell which character was shi and which was tsu. If you're in the same boat, the fix isn't staring at them harder, it's learning the stroke order and direction.",
+   "シ (shi) vs ツ (tsu): for シ, the two short dashes sit on the left and are more horizontal, and the long final stroke sweeps UP from the bottom-left to the top-right. For ツ, the dashes sit along the top and are more vertical, and the long stroke comes DOWN from the top-right to the bottom-left. Think of シ as a face looking sideways and ツ as a face looking down.",
+   "ソ (so) vs ン (n): same logic, single dash this time. ン's long stroke goes upward from the bottom, like シ. ソ's long stroke goes downward from the top, like ツ. Once I wrote each one twenty times while saying the direction out loud ('up, up, down, down'), the printed versions started looking obviously different too.",
+   "Other pairs worth drilling: ク (ku), ケ (ke) and タ (ta); ワ (wa), ウ (u) and フ (fu); チ (chi) and テ (te); ノ (no) and メ (me). Also watch out for カ vs the kanji 力 (power) and ロ vs the kanji 口 (mouth) — in many fonts they're nearly identical, and context is the only real clue.",
+   "Once the base set is solid, learn the long vowel mark ー and the small-vowel combos used for foreign sounds: ティ (ti) as in パーティー, ファ (fa) as in ファン, ウィ (wi) as in ウィキ. A lot of beginners can read basic katakana but stall on loanwords because these aren't in the standard chart.",
+   "My practice routine: transcribe 10 loanwords a day from real sources (Japanese product packaging, Wikipedia titles, convenience store menus) and guess the English word. It's way more fun than flashcards alone, and within about three weeks I was reading katakana at roughly the same speed as hiragana."
+  ],
+  "id": "lang5",
+  "cluster": "lang"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【硬核考据】赤壁之战到底烧了什么？曹操真的输在火攻吗｜正史vs演义",
+  "author": "历史调查局长",
+  "folder": "历史/三国",
+  "description": "对照《三国志》武帝纪、周瑜传和裴注，拆解赤壁之战的真实兵力、疾疫与火攻，区分哪些情节是《三国演义》的虚构。",
+  "segments": [
+   {
+    "start": 0,
+    "text": "大家好，今天我们只用正史来讲赤壁。先说结论：赤壁之战发生在建安十三年，也就是公元208年冬天，曹操的失败是疾疫、水战劣势和火攻三者叠加的结果，不是单靠一把火。"
+   },
+   {
+    "start": 95,
+    "text": "先看兵力。曹操自己号称八十万，但《周瑜传》裴注引《江表传》里，周瑜给孙权算过账：曹操带来的中原兵不过十五六万，而且已经疲惫，收编刘表的降兵最多七八万，人心不齐。所以周瑜只要了三万精兵。"
+   },
+   {
+    "start": 240,
+    "text": "孙刘联军这边，诸葛亮对孙权说过，关羽手下水军精甲万人，刘琦在江夏也有不下一万人。加上周瑜、程普的三万，联军总数大约五万，以少打多，但在水上是主场。"
+   },
+   {
+    "start": 410,
+    "text": "第二个关键是疾疫。《武帝纪》原文是：公至赤壁，与备战，不利。于是大疫，吏士多死者，乃引军还。注意，这里根本没提火。曹操后来给孙权写信也说，赤壁之役，值有疾病，孤烧船自退，横使周瑜虚获此名。"
+   },
+   {
+    "start": 590,
+    "text": "当然曹操这封信有甩锅的成分。《周瑜传》写得很清楚：黄盖建议诈降火攻，准备蒙冲斗舰数十艘，装满干荻枯柴，灌上油，外面用帷幕遮住，趁东南风冲向曹军，烧到了岸上的营寨。"
+   },
+   {
+    "start": 780,
+    "text": "所以比较合理的复原是：北方士兵水土不服、大疫在先，曹军被迫把船连在一起减少颠簸，黄盖的火船才有机可乘。三条史料并不矛盾，只是各自强调的角度不同。"
+   },
+   {
+    "start": 960,
+    "text": "撤退阶段也很惨。裴注引《山阳公载记》，曹操从华容道步行撤退，道路泥泞无法通过，又遇大风，只好让体弱的士兵背草铺路，很多人被人马践踏陷在泥里死了。"
+   },
+   {
+    "start": 1130,
+    "text": "最后说演义的改编：诸葛亮借东风是虚构的；草船借箭的原型其实是建安十八年，也就是213年濡须口的孙权，出自《魏略》，而且是船被射得倾斜后掉头让另一面受箭。建议大家读原文时把《三国志》和裴注分开看，裴注的可信度要逐条判断。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "hist1",
+  "cluster": "hist"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "诸葛亮五次北伐，为什么每次都卡在“粮草”两个字上？",
+  "author": "汉中老刘",
+  "folder": "历史/三国",
+  "description": "从蜀汉人口、秦岭栈道和每次北伐的撤军原因出发，回答诸葛亮北伐屡屡因粮尽退兵的问题。",
+  "segments": [],
+  "paragraphs": [
+   "先把时间线理清。诸葛亮北伐一般算五次：228年春出祁山，因马谡街亭失守而退；228年冬围陈仓，郝昭坚守二十余日，蜀军粮尽撤回；229年遣陈式取武都、阴平，这次算成功；231年再出祁山，因李严运粮不继撤军；234年出斜谷，屯兵五丈原，同年八月诸葛亮病逝。五次里至少三次直接和粮食有关。",
+   "根本原因是国力。蜀汉263年灭亡时，官方统计户二十八万、口九十四万，带甲将士十万二千，吏四万。也就是说不到十个人里就有一个兵，这个动员率已经非常高了。曹魏人口是蜀汉的四五倍，能耗得起，蜀汉耗不起，所以诸葛亮每次都想速战速决。",
+   "第二是地形。从汉中到关中要穿越秦岭，褒斜道、陈仓道、子午道都是栈道，祁山道绕远但相对平缓。人力背运粮食，走几百里山路，路上自己就要吃掉相当一部分。这也是为什么诸葛亮多次选择绕远走祁山，而不是采纳魏延的子午谷奇袭。",
+   "木牛流马就是为了解决这个问题。《三国志》记载231年第四次北伐“以木牛运”，234年第五次“以流马运”。学界多数认为木牛是一种独轮或四轮的人力推车，适合在栈道上运输，具体结构至今没有定论，网上那些能自己走路的复原模型基本不靠谱。",
+   "231年那次最冤。前线战局本来不错，负责后勤的李严因为夏秋连雨运粮不继，派人假传诏命让诸葛亮退兵，退回来又装作惊讶说“军粮饶足，何以便归”，想把责任推给诸葛亮。后来事情败露，李严被废为平民。撤军途中魏将张郃追到木门，中箭身亡，算是蜀军的一个战果。",
+   "最后一次诸葛亮终于学聪明了：在五丈原分兵屯田，让士兵和渭水边的百姓杂居耕种，打算长期对峙。可惜司马懿坚守不出，诸葛亮当年秋天病逝。所以我的看法是，北伐失败不是某个将领的问题，而是一个百万人口的政权试图持续进攻一个四五百万人口政权时，后勤上必然遇到的天花板。"
+  ],
+  "id": "hist2",
+  "cluster": "hist"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "人类离核战争最近的13天：古巴导弹危机里那些被忽略的细节",
+  "author": "冷战档案馆",
+  "folder": "历史/冷战",
+  "description": "按日期梳理1962年10月古巴导弹危机，重点讲“黑色星期六”、阿尔希波夫拒绝发射核鱼雷以及土耳其朱庇特导弹的秘密交易。",
+  "segments": [],
+  "paragraphs": [
+   "1962年10月14日，美军少校理查德·海泽驾驶U-2侦察机飞越古巴西部，拍下了圣克里斯托瓦尔附近的苏联R-12中程弹道导弹阵地。R-12射程约2000公里，可以覆盖华盛顿。10月16日早上，肯尼迪看到照片，危机的“13天”正式开始。",
+   "肯尼迪组建了执行委员会（ExComm）。参谋长联席会议主张空袭加入侵，但肯尼迪最终选择了“隔离”，也就是海上封锁，刻意避开“封锁”这个在国际法上等于战争行为的词。10月22日晚他发表电视讲话公开危机，24日隔离正式生效。",
+   "后来解密的苏联档案显示，美方当时严重低估了古巴岛上的力量：苏军实际约有4.2万人，而且已经运进了“月神”战术核武器。如果美军按原计划登陆，前线苏军指挥官很可能动用核武器，冲突会立刻升级。",
+   "10月27日被称为“黑色星期六”。这一天，美军鲁道夫·安德森少校的U-2在古巴上空被苏军萨姆-2导弹击落，他是整场危机中唯一的战斗阵亡者。同一天，另一架U-2误入苏联领空，苏联战机紧急起飞拦截。",
+   "也是在这一天，美国驱逐舰用训练深弹逼迫苏联B-59潜艇上浮。潜艇与莫斯科失联，舰长萨维茨基以为战争已经爆发，想发射携带核弹头的鱼雷。按规定需要三名军官同意，旅政委瓦西里·阿尔希波夫坚决反对，最终潜艇上浮。很多历史学家认为，这一票阻止了一场核战争。",
+   "10月28日，赫鲁晓夫通过莫斯科广播宣布撤出导弹，换取美国不入侵古巴的承诺。另一半交易是秘密的：罗伯特·肯尼迪私下向苏联大使多勃雷宁承诺，美国将撤出部署在土耳其的15枚朱庇特导弹，这些导弹在1963年4月拆除完毕。由于这部分条件多年未公开，当时外界普遍认为是赫鲁晓夫“认输”了。",
+   "危机之后，美苏在1963年6月建立了莫斯科—华盛顿直通热线，8月签署《部分禁止核试验条约》。今天回头看，这13天的结局并非某一方的高明策略，而是多次误判和侥幸叠加的结果，这也是它至今仍被反复研究的原因。"
+  ],
+  "id": "hist3",
+  "cluster": "hist"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Did Rome Fall in the West but Survive in the East? (378–476 AD)",
+  "author": "Antiquity Explained",
+  "folder": "History/Rome",
+  "description": "A 25-minute breakdown of the military, fiscal and geographic reasons the Western Roman Empire collapsed while Constantinople endured for another thousand years.",
+  "segments": [
+   {
+    "start": 0,
+    "text": "In 476, the Germanic general Odoacer deposed the teenage emperor Romulus Augustulus and sent the imperial regalia to Constantinople. The Eastern Empire, by contrast, lasted until 1453. Today we ask why two halves of the same state had such different fates."
+   },
+   {
+    "start": 140,
+    "text": "Start with Adrianople, August 9th, 378. The Eastern emperor Valens attacked the Goths without waiting for reinforcements from his nephew Gratian, and roughly two-thirds of his field army died with him. That defeat left a large Gothic population permanently settled inside the empire."
+   },
+   {
+    "start": 360,
+    "text": "Notice, though, that the East took that blow and recovered. A big reason is geography. Constantinople sits on a peninsula, and under Theodosius II, around 413, the prefect Anthemius built the Theodosian Land Walls, a double wall with a moat that no army breached until 1453."
+   },
+   {
+    "start": 560,
+    "text": "The second reason is money. The East held the richest tax base in the Roman world: Egypt, Syria and Anatolia. The West depended on Italy, Gaul, Spain and especially North Africa, and its frontier on the Rhine and upper Danube was far longer relative to its revenue."
+   },
+   {
+    "start": 780,
+    "text": "Then the West's provinces started falling. On the last day of 406, Vandals, Alans and Sueves crossed the Rhine into Gaul. In 410 Alaric's Visigoths sacked Rome itself, the first time in about 800 years. Each lost province meant fewer taxes and therefore fewer soldiers."
+   },
+   {
+    "start": 1000,
+    "text": "The decisive blow, in my view and in Peter Heather's, is 439, when Gaiseric's Vandals captured Carthage. North Africa was the West's grain supply and one of its last big revenue sources. Losing it made the Western government financially unviable."
+   },
+   {
+    "start": 1200,
+    "text": "The East understood this and tried to fix it. In 468 a joint expedition under Basiliscus sailed against the Vandals with, according to Procopius, over a thousand ships, at a reported cost of around 100,000 pounds of gold. A Vandal fire-ship attack destroyed it off Cape Bon, and the West's last chance went with it."
+   },
+   {
+    "start": 1390,
+    "text": "Finally, the East was lucky in its neighbors. For most of the fifth century relations with Sasanian Persia were relatively peaceful, and Attila's Huns were often paid off or redirected west. So if you remember one takeaway: the West didn't decay morally, it ran out of revenue after losing Africa, while the East kept its tax base and its walls."
+   }
+  ],
+  "paragraphs": [],
+  "id": "hist4",
+  "cluster": "hist"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "[r/AskHistorians] How did the Berlin Airlift actually manage to feed 2 million people by air for almost a year?",
+  "author": "u/tempelhof_ramp",
+  "folder": "History/Cold War",
+  "description": "A detailed answer on the logistics of the 1948–49 Berlin Airlift: tonnage, flight schedules, new airfields, and William Tunner's systems.",
+  "segments": [],
+  "paragraphs": [
+   "Short version: by turning a improvised emergency operation into an assembly line. The Soviets cut road, rail and canal access to West Berlin on June 24, 1948, after the Western powers introduced the Deutsche Mark. The blockade wasn't lifted until May 12, 1949, and flights continued until September to build stockpiles. Over that period the airlift delivered roughly 2.3 million tons of cargo on about 278,000 flights.",
+   "The early weeks were chaotic. The US started with C-47 Skytrains that carried only about 3 tons each, and planners estimated West Berlin needed somewhere around 4,500 tons per day at a minimum subsistence level. The real turnaround came when the US brought in Major General William Tunner, who had run the 'Hump' airlift over the Himalayas during WWII, and shifted to the larger C-54 Skymaster, which carried about 10 tons.",
+   "Tunner treated it like a factory. Aircraft flew in three corridors, each about 20 miles wide: two inbound (from Frankfurt and Hamburg areas) and the central one outbound. Planes were spaced roughly three minutes apart at staggered altitudes. If a pilot missed his landing at Tempelhof, he didn't circle; he flew back to base with the load and rejoined the queue. That rule alone prevented stacking disasters in bad weather.",
+   "Ground turnaround was ruthlessly optimized. Crews weren't allowed to wander off; snack trucks and weather briefings came to the plane while German laborers unloaded it, often in under 30 minutes. Berlin also needed more runway capacity, so a new airfield at Tegel in the French sector was built in about 90 days, largely by Berliners working by hand, many of them women.",
+   "People tend to imagine food, but the single largest item was coal, about two-thirds of total tonnage, for heating and power generation through the winter of 1948–49. Coal dust got into everything and corroded aircraft controls, and the British even used flying boats landing on the Havel for salt because their hulls were already treated against corrosion.",
+   "The showpiece was the 'Easter Parade' of April 15–16, 1949, when Tunner pushed for a record: 12,941 tons delivered in 24 hours on 1,398 flights, roughly one landing per minute. Soviet leadership understood the blockade had failed and lifted it less than a month later. Pilot Gail Halvorsen's candy drops ('Operation Little Vittles') are the famous human story, but the tonnage graphs are what actually ended the blockade.",
+   "Further reading: Richard Reeves, 'Daring Young Men' (2010), and Tunner's own memoir 'Over the Hump' (1964), which has a whole section on the airlift's scheduling system."
+  ],
+  "id": "hist5",
+  "cluster": "hist"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【自己动手】卫生间防水全流程实拍：从基层处理到48小时闭水，一次讲透",
+  "author": "老周的装修日记",
+  "folder": "装修/卫生间",
+  "description": "实拍一个4平米卫生间的防水施工，讲清楚涂料怎么选、加强层怎么做、刷多厚多高以及闭水试验的标准。",
+  "segments": [
+   {
+    "start": 0,
+    "text": "卫生间漏水，九成出在四个地方：管根、地漏周边、墙地交接的阴角，还有淋浴区的墙面。今天这个4平米的卫生间，我从基层处理一直拍到闭水试验，大家跟着做基本不会出问题。"
+   },
+   {
+    "start": 95,
+    "text": "刷防水之前，基层一定要处理好。地面先找平，把浮灰、砂浆疙瘩全部铲干净，阴阳角用水泥砂浆抹成圆弧角，管根的缝隙先用堵漏王塞实，否则涂料一刷就会在这些地方断开。"
+   },
+   {
+    "start": 260,
+    "text": "涂料怎么选？淋浴区我推荐柔性的，比如JS聚合物水泥防水涂料II型，或者K11的柔韧型，能跟着基层的细微裂缝一起变形。聚氨酯防水效果也好，但它是油性的，要求基层干燥，气味大，家里自己做不太推荐。"
+   },
+   {
+    "start": 430,
+    "text": "大面积涂刷之前先做加强层。阴角、管根、地漏一圈先刷一道涂料，趁湿贴上无纺布或者网格布，每边宽度大概10到15公分，然后再刷一道把布盖住。这一步很多师傅偷工，但恰恰是最容易漏的地方。"
+   },
+   {
+    "start": 600,
+    "text": "涂刷至少两遍，第一遍横着刷，第二遍竖着刷，交叉覆盖不留针眼。两遍之间要等表干，常温下一般4到6小时，手摸不粘就行。规范要求涂膜厚度不低于1.2毫米，我自己是做到1.5毫米左右。"
+   },
+   {
+    "start": 780,
+    "text": "高度方面，淋浴区墙面至少刷到1.8米，如果装了顶喷花洒建议直接刷到顶。非淋浴区的墙面往上翻30公分，洗手盆背后有用水的话做到1.2米比较稳妥。"
+   },
+   {
+    "start": 950,
+    "text": "防水干透以后做闭水试验。把地漏和管口堵住，门口用砂浆做个挡水坎，放水到最浅处也有2公分以上，然后保持48小时。期间重点看楼下邻居的天花板、管道周围有没有渗水印子。"
+   },
+   {
+    "start": 1180,
+    "text": "最后提醒两点：贴完瓷砖之后最好再做一次24小时闭水，因为铺砖时可能把防水层碰破；另外地面找坡要做到1%到2%坡向地漏，水排得快，防水层的压力也小很多。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "home1",
+  "cluster": "home"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "定制衣柜千万别乱画！内部尺寸照着抄，小户型也能多装一倍🧥",
+  "author": "阿七的小家收纳",
+  "folder": "收纳/衣柜",
+  "description": "整理了衣柜深度、挂衣区高度、抽屉和层板间距等常用尺寸，定制前对照着跟设计师核对。",
+  "segments": [],
+  "paragraphs": [
+   "去年定制衣柜踩了好多坑：长裙拖到底板上、抽屉太深东西全压在下面、顶柜高到够不着。今年重新改了一遍，把自己量下来真正好用的尺寸整理出来，准备定制的姐妹可以直接对照着跟设计师核对。",
+   "衣柜深度建议做550到600毫米。衣架的宽度一般在420到450毫米左右，加上衣服厚度和柜门，低于530毫米羽绒服会被门挤住。如果是推拉门，还要额外预留门轨的厚度，深度最好直接做到600毫米。",
+   "挂衣区分长短两种。长衣区净高至少1300毫米，挂大衣和连衣裙不会拖底；如果有长款羽绒服，建议做到1400到1500毫米。短衣区放衬衫、外套，净高900到1000毫米就够，下面还能再塞一层抽屉或收纳箱。",
+   "挂衣杆离柜顶留50到60毫米，衣架挂钩才能顺利取放。我原来只留了30毫米，每次取衣服都要斜着抽，特别烦。",
+   "抽屉高度控制在150到200毫米最好用，放内衣袜子T恤都刚好，太深的话东西一叠就找不到。层板间距按350到400毫米做，正好放两到三摞叠起来的毛衣，比一个大空格实用太多。",
+   "顶柜放换季被褥，高度400到500毫米即可，再高也只是堆杂物。最后一个小建议：柜内留一格装上裤架或者拉篮，裤子挂起来不起皱，比叠着省地方很多。"
+  ],
+  "id": "home2",
+  "cluster": "home"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "室内绿植叶子发黄，到底是浇多了还是浇少了？如何快速判断？",
+  "author": "植物医生小林",
+  "folder": "植物/养护问题",
+  "description": "从黄叶位置、土壤湿度、光照和水质几个角度判断绿植发黄的原因，并给出对应的处理办法。",
+  "segments": [],
+  "paragraphs": [
+   "先看黄的是哪片叶子。如果只是最下面的一两片老叶慢慢变黄脱落，而新叶正常生长，这多半是正常的新陈代谢，不用紧张。如果是新叶发黄、或者一次黄好几片，那就要找原因了。",
+   "判断浇水是否过量，最简单的方法是手指插进土里2到3厘米，或者插一根竹签半小时后拔出来看。土还湿着、叶子却发黄发软，根部可能闷坏了；如果土干得发硬、叶片打蔫卷边再发黄，就是缺水。大部分观叶植物如绿萝、龟背竹，表层土干了再浇透是最稳的节奏。",
+   "盆底没有排水孔是浇多问题的头号元凶。很多网购的陶瓷盆只是装饰盆，水积在底部，根系长期泡在水里会腐烂。建议里面套一个带孔的塑料盆，浇完水十分钟后把托盘里的积水倒掉。",
+   "光照不足也会导致黄叶，尤其是放在北向房间或离窗两米以外的植物。光少了，植物用水也少，土干得慢，又很容易叠加浇水过量。可以挪到明亮的散射光处，或者补一盏全光谱植物灯，每天开8到10小时。",
+   "叶尖焦黄的情况多见于白掌、竹芋、吊兰，常和自来水里的氯、氟以及盐分累积有关。自来水接出来放置一天再浇，每隔两三个月用大量清水把盆土淋透一次，冲掉积累的盐分。",
+   "整株叶色均匀变浅变黄、叶脉也不明显，往往是缺氮，一般出现在一两年没换土的植物上。生长季每两到四周薄施一次稀释的观叶植物液肥即可，冬季生长慢就停肥并减少浇水。"
+  ],
+  "id": "home3",
+  "cluster": "home"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Re-Caulk a Shower Like a Pro (Remove Old Moldy Caulk, Perfect Bead)",
+  "author": "Weekend Fixer",
+  "folder": "Home/Bathroom",
+  "description": "Step-by-step guide to stripping old shower caulk, killing mold underneath, and laying a clean silicone bead that lasts.",
+  "segments": [
+   {
+    "start": 0,
+    "text": "If your shower caulk is black, cracked, or peeling, you can't just put new caulk over it. New silicone won't bond to old silicone, and any mold behind it stays trapped. Today we're stripping it all and doing it right, and the whole job takes about an hour plus cure time."
+   },
+   {
+    "start": 70,
+    "text": "First, a quick rule: caulk goes at every change of plane, where the tub meets the tile, inside corners, and around the valve trim. Grout goes in the flat joints between tiles. Grout in a corner will crack because the tub and walls move slightly when the tub fills with water."
+   },
+   {
+    "start": 160,
+    "text": "To remove the old bead, I score both edges with a utility knife, then pull it out with a plastic razor blade so I don't scratch the acrylic tub. For the stubborn residue, a caulk remover gel works, let it sit for a couple hours, then scrape. Silicone film that's left behind comes off with mineral spirits."
+   },
+   {
+    "start": 290,
+    "text": "If you see mold in the joint, spray a solution of about one part bleach to ten parts water, let it sit ten minutes, then rinse. Then wipe everything down with isopropyl alcohol and let the joint dry completely, I wait a full 24 hours with the fan running. Caulking over a damp joint is the number one reason it fails early."
+   },
+   {
+    "start": 420,
+    "text": "Product choice matters. In a wet area, use 100 percent silicone labeled for kitchen and bath, with mildew resistance. Siliconized acrylic is easier to tool and paintable, but it doesn't hold up to constant water as well. For gaps wider than a quarter inch, push in foam backer rod first so the bead isn't too deep."
+   },
+   {
+    "start": 540,
+    "text": "For a dead-straight line, run painter's tape on both sides of the joint, leaving about an eighth of an inch gap. Cut the nozzle at 45 degrees with a small opening, smaller than you think. You can always run a second pass, but you can't easily take extra silicone back out."
+   },
+   {
+    "start": 650,
+    "text": "Run the bead in one continuous motion, pushing the gun slightly ahead rather than dragging it. Tool it with a caulk finishing tool or a finger dipped in soapy water, one smooth pass. Then pull the tape immediately at a low angle, away from the bead, before the silicone starts to skin over."
+   },
+   {
+    "start": 780,
+    "text": "Let it cure at least 24 hours before showering, longer if it's humid, and check the label because some brands say 48. One pro tip for tub joints: fill the tub with water before caulking. That weighs it down to its loaded position, so the bead doesn't get stretched and torn the first time someone takes a bath."
+   }
+  ],
+  "paragraphs": [],
+  "id": "home4",
+  "cluster": "home"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: How I finally got rid of fungus gnats after 4 months of losing the battle",
+  "author": "u/monstera_and_misery",
+  "folder": "Plants/Pests",
+  "description": "A r/houseplants write-up on breaking the fungus gnat life cycle with BTI, sticky traps, and changing watering habits.",
+  "segments": [],
+  "paragraphs": [
+   "I have around 40 houseplants and spent most of last winter swatting fungus gnats. I tried cinnamon, apple cider vinegar traps, and repotting a few plants, and nothing stuck. What finally worked was attacking adults and larvae at the same time and keeping it up long enough to cover more than one generation.",
+   "Key thing I didn't understand at first: the adults are just annoying, but the larvae live in the top inch or two of moist soil and feed on organic matter and fine roots. The full cycle from egg to adult is roughly three to four weeks at room temperature, so a single treatment will always look like it failed.",
+   "For the larvae I used Mosquito Bits, which contain BTI (Bacillus thuringiensis israelensis). I soaked a tablespoon or so in a gallon of water overnight, strained it, and used that water for every watering. It only affects fly larvae, and it's safe for pets and the plants. I kept using it for about six weeks.",
+   "For adults, yellow sticky traps stuck into the soil of every pot. They don't solve the problem alone, but they cut down how many adults lay eggs, and they're a good way to track progress. My traps went from dozens of gnats a week to zero by week five.",
+   "The biggest change was watering. I was keeping everything evenly moist, which is basically a gnat nursery. Now I let the top inch dry out before watering, and I bottom water the plants that tolerate it so the surface stays drier. Some people top-dress with a thin layer of sand or fine gravel, which also helps.",
+   "Things that were not worth it for me: cinnamon did nothing noticeable, and a diluted 3% hydrogen peroxide drench (1 part to 4 parts water) killed some larvae but had to be repeated and I didn't like doing it on sensitive plants. Also check new plants and bags of potting mix, because that's how I got them in the first place."
+  ],
+  "id": "home5",
+  "cluster": "home"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【乐理零基础】10分钟搞懂顺阶和弦！为什么流行歌都在用1645和卡农进行",
+  "author": "阿木的吉他与乐理",
+  "folder": "乐理学习",
+  "description": "从C大调音阶推出7个顺阶三和弦和七和弦，再用级数讲清卡农进行、1645和4536王道进行的来历和听感。",
+  "segments": [
+   {
+    "start": 0,
+    "text": "今天这期我们只讲一件事：顺阶和弦。你只要会数C大调的七个音，CDEFGAB，就能把一首流行歌里八成的和弦推出来。"
+   },
+   {
+    "start": 78,
+    "text": "做法是在每个音上往上隔一个音叠三度。C上叠E和G是C大三，D上叠F和A是Dm，依次得到C、Dm、Em、F、G、Am和Bdim。规律记住：一四五级是大三和弦，二三六级是小三和弦，七级是减三和弦。"
+   },
+   {
+    "start": 215,
+    "text": "再往上叠一个三度就是七和弦：Cmaj7、Dm7、Em7、Fmaj7、G7、Am7、Bm7b5。注意只有五级是属七和弦G7，它里面有B和F构成的三全音，这就是它特别想回到C的原因。"
+   },
+   {
+    "start": 384,
+    "text": "为什么要用级数而不是和弦名？因为换调以后级数不变。比如1645，在C调是C、Am、F、G，到了G调就是G、Em、C、D，这就是五六十年代doo-wop常用的那套进行。"
+   },
+   {
+    "start": 566,
+    "text": "卡农进行是1-5-6-3-4-1-4-5，C调就是C、G、Am、Em、F、C、F、G。帕赫贝尔原曲其实是D大调，但流行歌里大量借用这条低音下行，比如很多婚礼歌都是这个套路。"
+   },
+   {
+    "start": 768,
+    "text": "日本动漫歌最爱的是4536，也叫王道进行，C调是F、G、Em、Am，常常接一个C或者再回到F。它从四级开始，不落在主和弦上，所以听起来有种往前推、停不下来的感觉。"
+   },
+   {
+    "start": 955,
+    "text": "作业：用吉他或者钢琴，把C、G、D三个调的顺阶和弦各弹一遍，然后挑一首你喜欢的歌，试着标出它的级数。下期我们讲离调和弦，也就是为什么有时候会突然冒出一个E7。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "music1",
+  "cluster": "music"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "吉他新手F和弦横按总是按不响，到底该怎么练？",
+  "author": "指弹老周",
+  "folder": "吉他入门",
+  "description": "知乎高赞回答：从手型、拇指位置、琴的弦距到练习节奏，系统拆解F大横按按不响的原因和过渡方案。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：F和弦按不响，九成不是因为你手指力气不够，而是用力方向和接触位置不对。横按时食指不要用指腹正中间去压，而是把食指稍微向琴头方向侧转，用靠近拇指那一侧偏硬的骨头边缘去压弦，这样指纹凹槽和关节缝不会正好卡在弦上。",
+   "第二个关键是拇指。很多人把拇指翘在琴颈上方握着，这样手掌没法发力。按F的时候，拇指应该放在琴颈背面中线附近，大致对着中指的位置，形成一个钳子。同时手肘往身体方向微微收，用手臂自然的重量往后拉，而不是光靠手指捏。",
+   "第三，检查你的琴。如果十二品处六弦弦距超过3毫米，或者上弦枕偏高，第一品横按会非常吃力。正常一般在2到2.5毫米左右。去琴行花几十块做一次调琴，降弦距、调琴颈，往往比你苦练两周效果还明显。",
+   "练习方法上，不要一上来就六根弦全按。先只按食指横按一品，逐根拨弦，找出哪根闷音，微调食指的前后位置，尽量贴近品丝但不压在品丝上。然后再加中指、无名指和小指，每次练五分钟就休息，手酸硬撑容易拉伤。",
+   "过渡阶段可以先用小F：只弹一到四弦，手型是xx3211，或者更简单的Fmaj7（xx3210）。大多数流行伴奏里用小F完全听不出问题，等你一两个月后手型稳定了，再回到大横按，会轻松很多。",
+   "最后提醒一句，一般新手从完全按不响到能在扫弦里顺利切换F，大概需要三到六周的持续练习。只要每天坚持十分钟，按出来那一天其实是突然到来的，别在第二周就放弃。"
+  ],
+  "id": "music2",
+  "cluster": "music"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "人声混音处理链全解析：EQ、压缩、齿音和混响按什么顺序挂？",
+  "author": "混音笔记本",
+  "folder": "混音技巧",
+  "description": "一篇讲清楚流行人声常规插件链的长文，附带具体频段、压缩参数和混响发送的设置思路。",
+  "segments": [],
+  "paragraphs": [
+   "很多人做人声混音，一上来就挂一堆插件，结果越调越糊。比较稳妥的顺序是：修音和清理、减法EQ、压缩、齿音消除、加法EQ和音色染色，最后才是发送到混响和延迟。顺序不是铁律，但先处理问题、再做美化，是大部分工程师的共识。",
+   "减法EQ第一步是高通，男声通常切在80到100Hz，女声可以到100到120Hz，把麦克风喷麦和空调低频去掉。然后在200到400Hz找浑浊感，在800Hz到1kHz附近找鼻音，在2.5到5kHz找刺耳的点，用窄Q衰减2到4dB，不要大刀阔斧。",
+   "压缩建议从3:1到4:1的比例开始，起音10到30毫秒，让辅音的冲击保留下来，释放50到100毫秒，增益衰减控制在3到6dB。如果动态很大，可以串联两个压缩：前面用1176风格的快速压缩抓峰值，后面用LA-2A风格的光电压缩做平滑，每个只压2到3dB，比一个压到10dB自然得多。",
+   "齿音一般集中在5到8kHz，女声可能更高。去齿音器要放在压缩之后，因为压缩会把齿音相对抬起来。判断标准是：单独听人声时，“s”“sh”不再扎耳朵，但也不能听起来像漏风或者口齿不清。",
+   "混响和延迟用发送轨而不是直接插在人声通道上。流行人声常用Plate板式混响，预延迟设置在20到40毫秒，让干声先出来再进混响，咬字会更清楚。混响返回轨上再挂一个EQ，高通切300Hz左右、低通切8kHz左右，能避免低频堆积和高频嘶嘶声。",
+   "最后一定要在整首歌里听，而不是独奏人声调。人声单独听很好听，放回伴奏里可能被吉他和键盘的1到3kHz盖住，这时候与其一直推人声的推子，不如在伴奏的对应频段给人声让出一点空间。"
+  ],
+  "id": "music3",
+  "cluster": "music"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Kick vs Bass: How to Fix a Muddy Low End (Sidechain, EQ Carving & Saturation)",
+  "author": "Mixing With Mike",
+  "folder": "Mixing",
+  "description": "A walkthrough of getting kick drum and bass guitar to coexist, covering gain staging, deciding who owns the sub, sidechain compression and saturation for small speakers.",
+  "segments": [
+   {
+    "start": 0,
+    "text": "If your mixes sound great in the studio but turn to mush in the car, it's almost always the low end. Today we're fixing kick and bass on a real session: a live kick, a DI bass and a synth sub layer."
+   },
+   {
+    "start": 95,
+    "text": "First, gain staging. I trim every track so it averages around minus 18 dBFS on the meter before touching any plugin. A lot of analog-modeled compressors and saturators are calibrated so that minus 18 equals zero VU, so this keeps them behaving the way they were designed."
+   },
+   {
+    "start": 262,
+    "text": "Next decision: who owns the sub? Kick fundamentals usually sit between 50 and 80 hertz, and bass fundamentals run from about 40 to 100. In this song the kick is short and punchy, so I let the bass own 40 to 60 and give the kick a small boost around 70, with a gentle cut on the bass at that same spot."
+   },
+   {
+    "start": 475,
+    "text": "Now sidechain. I put a compressor on the bass, key it from the kick, ratio 4 to 1, fast attack around 1 millisecond, and release around 60 to 100 milliseconds timed to the tempo. You only want 2 to 4 dB of reduction, just enough for the kick's transient to poke through."
+   },
+   {
+    "start": 694,
+    "text": "The kick's click lives up around 3 to 5 kHz, and that's what lets you hear it on a phone. I boost about 2 dB there with a wide bell, and I'll high-pass the bass DI's string noise so it doesn't fight that region."
+   },
+   {
+    "start": 905,
+    "text": "Here's the trick for small speakers: earbuds basically can't reproduce 50 hertz. So I add saturation to the bass, either a tape plugin or a parallel distortion bus, to generate harmonics around 700 hertz to 1.5 kHz. Your brain fills in the missing fundamental, so the bass still reads on a laptop."
+   },
+   {
+    "start": 1142,
+    "text": "Keep everything below roughly 120 hertz in mono. I use a utility plugin on the bus to collapse the lows, because stereo sub energy can cancel on club systems and causes problems on vinyl cuts too."
+   },
+   {
+    "start": 1385,
+    "text": "Finally, reference. I pull up a commercial track in the same genre, match loudness, and flip back and forth on headphones, monitors and a phone speaker. If my kick and bass relationship holds up on all three, the low end is done."
+   }
+  ],
+  "paragraphs": [],
+  "id": "music4",
+  "cluster": "music"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Secondary dominants finally clicked for me — here's the explanation that worked",
+  "author": "u/chordnerd_42",
+  "folder": "Music Theory",
+  "description": "An r/musictheory post explaining secondary dominants as borrowed V7 chords that tonicize other diatonic chords, with C major examples and a Beatles reference.",
+  "segments": [],
+  "paragraphs": [
+   "I've been stuck on secondary dominants for months, so posting what finally made it click in case it helps someone else. The core idea: in any major key, the V7 chord pulls hard to the I chord. A secondary dominant just takes that same pull and points it at some other chord in the key, temporarily treating that chord like a new tonic. That's called tonicization.",
+   "In C major, the diatonic chords are C, Dm, Em, F, G, Am and Bdim. To find the secondary dominant of any of them, go up a perfect fifth from that chord's root and build a dominant seventh. V of V is D7, which resolves to G. V of vi is E7, resolving to Am. V of ii is A7, resolving to Dm. V of IV is C7, resolving to F.",
+   "The giveaway is the accidental. D7 contains F sharp, which isn't in C major, and that F sharp is the leading tone of G, a half step below it. E7 contains G sharp, the leading tone of A. So whenever you see a dominant chord with a note outside the key, ask what chord sits a fifth below it, and that's usually where it's headed.",
+   "A famous example is 'Yesterday' by the Beatles, in F major. The opening goes F, then Em7 to A7 to Dm. That A7 is V of vi, pulling into D minor, and the C sharp in it is exactly why that moment sounds so melancholy and inevitable compared to just going F to Dm.",
+   "Practical tip for songwriting: take a plain I–vi–ii–V like C, Am, Dm, G and swap in secondary dominants, so you get C, A7, D7, G7. Every chord now resolves down a fifth into the next one. It's the backbone of a lot of jazz standards and old pop, and it sounds instantly more sophisticated on guitar.",
+   "One caution from the comments on my last thread: not every non-diatonic major chord is a secondary dominant. If it doesn't resolve down a fifth, it might be borrowed from the parallel minor, like bVI or bVII. Function is about where the chord goes, not just how it's spelled."
+  ],
+  "id": "music5",
+  "cluster": "music"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【心理学】拖延根本不是懒！是你在逃避坏情绪｜一期讲透拖延的科学",
+  "author": "心理学研究所阿哲",
+  "folder": "效率/拖延",
+  "description": "从Pychyl和Sirois的情绪调节理论讲起，解释为什么拖延是短期情绪修复，并给出几个有研究支撑的应对方法。",
+  "segments": [
+   {
+    "start": 12,
+    "text": "先说结论：拖延不是时间管理问题，而是情绪管理问题。加拿大卡尔顿大学的Tim Pychyl研究拖延二十多年，他的核心观点是，我们拖的不是任务本身，而是任务带来的焦虑、无聊、挫败这些负面情绪。"
+   },
+   {
+    "start": 118,
+    "text": "2013年Fuschia Sirois和Pychyl发表了一篇论文，标题就叫《拖延与短期情绪修复的优先性》。意思是大脑把'现在让自己舒服一点'排在了'未来的自己会更好'之前，刷十分钟手机，焦虑立刻下降，这个即时奖励会强化拖延行为。"
+   },
+   {
+    "start": 265,
+    "text": "有个经典研究很扎心。1997年Tice和Baumeister追踪了一个学期的大学生，发现拖延者在学期初压力更小、生病更少，但到了学期末，他们的压力、症状都明显更高，论文成绩也更差。也就是说拖延只是把痛苦往后挪，还带利息。"
+   },
+   {
+    "start": 420,
+    "text": "Piers Steel在2007年做了一个汇总了691个相关研究的元分析，提出了拖延方程：动机等于期望乘以价值，再除以冲动性乘以延迟。翻译成人话：任务越觉得做不成、越没意义、截止日期越远、你越容易分心，就越会拖。"
+   },
+   {
+    "start": 610,
+    "text": "所以对应的方法也很直接。降低'延迟'，就把大截止日期拆成每周的小截止日期；提高'期望'，就把第一步设计得足够小，比如'打开文档写一个标题'，小到你不可能失败。"
+   },
+   {
+    "start": 785,
+    "text": "第二个方法反直觉：原谅自己。2010年Wohl、Pychyl和Bennett的研究发现，第一次考试前拖延了、但事后原谅了自己的学生，在第二次考试前拖延得更少。自责会制造更多负面情绪，反而让你更想逃。"
+   },
+   {
+    "start": 960,
+    "text": "第三个是Pychyl推荐的'just get started'，只承诺开始，不承诺完成。他的研究里，学生一旦真正开始任务，对任务的负面评价会明显下降，最难的永远是前五分钟。"
+   },
+   {
+    "start": 1180,
+    "text": "最后总结一下：拖延时先问自己'我现在在逃避什么感觉'，然后把任务拆小、给自己设近的截止点、搞砸了就原谅自己重新开始。下期我们聊番茄钟到底适不适合你，记得关注。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "mind1",
+  "cluster": "mind"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "番茄工作法真的有用吗？坚持用了三年，说说真实体会和踩过的坑",
+  "author": "林间写字的人",
+  "folder": "效率/番茄钟",
+  "description": "一个研究生用番茄钟三年的经验总结，包括原版规则、打断处理和自己调整后的用法。",
+  "segments": [],
+  "paragraphs": [
+   "先说背景：我是理工科研究生，写论文和读文献是主要工作，从研一开始用番茄工作法，到现在三年左右。结论是：有用，但前提是你按原版规则用，而不是只设个25分钟倒计时。",
+   "番茄工作法是意大利人Francesco Cirillo在80年代末上大学时发明的，他用的是一个番茄形状的厨房定时器，所以叫Pomodoro。原版规则是：选定一项任务，专注25分钟，休息5分钟，这算一个番茄；每完成4个番茄，休息15到30分钟。很多人忽略的是，一个番茄不可分割，被打断了就作废重来。",
+   "我觉得最有价值的其实是Cirillo书里讲的处理打断的方法：告知、协商、回拨。比如同门喊你看个东西，你说'我这边二十分钟后找你'，然后在纸上记一笔。内部打断也一样，突然想查个东西，先写在待办清单上，番茄结束再处理。用了这个之后我发现，90%的'急事'等20分钟根本没关系。",
+   "第二个价值是记录。每天结束我会写下完成了几个番茄、每个任务预估几个实际用了几个。头两个月我的预估误差非常大，写一节方法部分以为2个番茄，实际用了6个。坚持记录之后估计越来越准，这对排进度太有用了。",
+   "踩过的坑：一是写代码调试时，25分钟经常刚进入状态就被铃声打断，硬停很难受。后来我对深度任务改成50分钟加10分钟休息，对读文献、回邮件这种碎任务还是用25分钟。二是休息时刷手机，5分钟变20分钟，后来规定休息只能离开座位，站起来接水或者看窗外。",
+   "总结：番茄钟本质是三件事——把时间切小降低启动压力、把打断变得可见、用数据校准自己的估计。如果你只是用它倒计时，效果可能一般；把记录和打断处理这两块用起来，才是它真正值钱的地方。"
+  ],
+  "id": "mind2",
+  "cluster": "mind"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "别再信“21天养成一个习惯”了：伦敦大学的研究说，平均要66天",
+  "author": "认知实验室",
+  "folder": "效率/习惯养成",
+  "description": "拆解“21天习惯”说法的来源，以及Lally等人2010年关于习惯形成时间的实证研究，附几条可操作建议。",
+  "segments": [],
+  "paragraphs": [
+   "“21天养成一个习惯”几乎是成功学的标配，但它的出处其实很弱。这个说法通常追溯到整形外科医生Maxwell Maltz在1960年出版的《心理控制论》，他观察到病人大约需要至少21天才能适应自己的新面孔或截肢后的状态。“至少21天”在流传中被简化成了“21天就够”。",
+   "真正系统研究这个问题的是伦敦大学学院的Phillippa Lally团队，2010年发表在《欧洲社会心理学杂志》上。他们招募了96名志愿者，每人选一个新行为，比如午饭时吃一份水果、早餐后喝一瓶水、晚饭前做50个仰卧起坐，连续12周每天报告这个行为有多“自动化”。",
+   "结果是：行为达到自动化平台期的中位时间是66天，个体差异极大，最快18天，最慢的模型估计要254天。而且越复杂的行为越慢，做仰卧起坐比喝水需要的时间明显更长。所以如果你坚持了三周还觉得费劲，这完全正常，不是你意志力差。",
+   "另一个很有安慰作用的发现：偶尔漏掉一次，对习惯形成的进程没有显著影响。真正有影响的是长期中断。所以“断了一天就前功尽弃”这种想法反而害人，很多人就是因为一次中断产生了“反正已经破功了”的心态，才彻底放弃。",
+   "研究还提示，习惯的核心是“情境—行为”的重复绑定。所以给新习惯找一个稳定的触发点非常关键，比如“早上倒完咖啡后，打开单词App”，而不是“每天找时间背单词”。斯坦福的BJ Fogg把这叫锚点，James Clear在《掌控习惯》里叫习惯叠加，说的是一回事。",
+   "给几条实操建议：第一，按两到三个月来规划，而不是三周；第二，把行为缩小到不需要动力也能完成；第三，绑定一个每天必然发生的固定事件；第四，漏了一天别自责，第二天接着做，只要别连续断两天。"
+  ],
+  "id": "mind3",
+  "cluster": "mind"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Everything Takes Longer Than You Think (The Planning Fallacy Explained)",
+  "author": "Mind Mechanics",
+  "folder": "Productivity/Cognitive Biases",
+  "description": "A breakdown of the planning fallacy, the research behind it, and how reference class forecasting helps you make realistic estimates.",
+  "segments": [
+   {
+    "start": 8,
+    "text": "The Sydney Opera House was supposed to open in 1963 at a cost of about 7 million Australian dollars. It actually opened in 1973 and cost 102 million. That's ten years late and roughly 14 times over budget, and it's a textbook case of what psychologists call the planning fallacy."
+   },
+   {
+    "start": 95,
+    "text": "The term was coined by Daniel Kahneman and Amos Tversky in 1979. The core idea is that when we predict how long our own task will take, we underestimate, even when we know that similar tasks in the past ran over."
+   },
+   {
+    "start": 230,
+    "text": "The most famous study is from Roger Buehler, Dale Griffin and Michael Ross in 1994. They asked psychology students when they'd finish their senior thesis. The average prediction was about 34 days. The actual average was about 56 days, and only around 30 percent finished by the time they predicted."
+   },
+   {
+    "start": 395,
+    "text": "Here's the wild part. Even when students were asked for a worst-case estimate, the average was about 49 days, still less than the real completion time. Our worst case isn't actually worst case, because we imagine a slightly bumpier version of the best case."
+   },
+   {
+    "start": 560,
+    "text": "Kahneman explains this as taking the inside view. You focus on the specific steps of your plan and ignore the outside view, which is the base rate of how long projects like this usually take for people in general."
+   },
+   {
+    "start": 720,
+    "text": "The fix is called reference class forecasting, which Bent Flyvbjerg used for big infrastructure projects. Step one, pick a reference class, like the last five reports you wrote. Step two, look at how long they actually took. Step three, start from that number and only then adjust for what's specific about this one."
+   },
+   {
+    "start": 890,
+    "text": "For personal work, a simple version: keep a log of estimated versus actual time for a month. Most people find a consistent multiplier, often somewhere between 1.5 and 2. Then just apply your multiplier to every new estimate."
+   },
+   {
+    "start": 1040,
+    "text": "One more trick from the research: break the task into small subtasks before estimating. Studies on unpacking show that listing the components leads to longer, more realistic predictions, because you stop skipping the boring middle parts. And remember Hofstadter's Law: it always takes longer than you expect, even when you take into account Hofstadter's Law."
+   }
+  ],
+  "paragraphs": [],
+  "id": "mind4",
+  "cluster": "mind"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "I ditched strict 25-min Pomodoros for 52/17 and Flowtime. Here's what 6 months of tracking showed",
+  "author": "u/deepwork_throwaway",
+  "folder": "Productivity/Focus Techniques",
+  "description": "A r/productivity post comparing classic Pomodoro, the 52/17 rule and the Flowtime technique, based on six months of personal time tracking.",
+  "segments": [],
+  "paragraphs": [
+   "Long-time lurker on r/productivity. I'm a backend dev and used classic Pomodoro (25 on, 5 off, long break after 4) for about two years. It got me out of a procrastination hole, but I kept hitting the same wall: the timer would ring right when I'd finally loaded a bug into my head. So I spent the last six months testing alternatives and logging everything in Toggl.",
+   "First alternative was 52/17. It comes from a 2014 analysis by DeskTime, a time-tracking company, which found that the top 10% most productive users in their data worked an average of 52 minutes and then took 17-minute breaks. Worth being honest: that's a company blog analysis of app data, not a peer-reviewed study. But the longer block fit coding much better.",
+   "My numbers: on Pomodoro I averaged about 4.5 hours of logged focused time per day. On 52/17 it went to roughly 5.1 hours, mostly because I lost fewer minutes rebuilding context after breaks. The downside was the 17-minute break felt long, and on bad days I'd drift into Reddit during it. Ironic, I know.",
+   "Second was Flowtime, which a lot of people credit to Zoe Read-Bivens. Instead of a fixed timer, you start a stopwatch, work until you naturally lose focus, write down start and stop times and any interruptions, then take a break proportional to the session. I used roughly 5 minutes for under 25, 8 for 25 to 50, 10 for 50 to 90, and 15 for anything longer.",
+   "Flowtime was best for deep work days, with sessions often running 70 to 90 minutes. But it was terrible on days I didn't want to work at all, because there's no external structure forcing you to start. On those days, plain 25-minute Pomodoros were still the best tool, since the low commitment is exactly what gets you over the hump.",
+   "So my current setup: Pomodoro when I'm avoiding something or doing admin, Flowtime for coding and design when I'm already engaged. The biggest win across all three methods wasn't the interval length, it was writing down interruptions instead of acting on them. Happy to share my Toggl export template if anyone wants it."
+  ],
+  "id": "mind5",
+  "cluster": "mind"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "JR Pass涨价近七成后还值得买吗？2024日本铁路通票回本算法实测",
+  "author": "东京慢旅行Kenta",
+  "folder": "日本旅行/交通",
+  "description": "详细对比2023年10月JR全国通票涨价前后的价格，用东京、京都、广岛等热门线路算回本点，并介绍希望号加购票。",
+  "segments": [
+   {
+    "start": 12,
+    "text": "大家好我是Kenta。2023年10月1日起，JR全国通票普通车厢7天券从29,650日元涨到50,000日元，14天从47,250涨到80,000，21天从60,450涨到100,000，涨幅接近七成，所以以前那套“去日本无脑买JR Pass”的说法已经过时了。"
+   },
+   {
+    "start": 118,
+    "text": "先看最常见的东京往返大阪。希望号指定席东京到新大阪单程14,720日元，往返大约29,440日元，离50,000还差两万多。也就是说如果你只是东京大阪往返一趟，单买车票明显更划算。"
+   },
+   {
+    "start": 265,
+    "text": "这次改版有一个利好：以前通票完全不能坐希望号和瑞穗号，现在可以加购专用特急券。东京到新大阪或京都的加购价是4,960日元，单程坐希望号能比光号省二十分钟左右，赶时间的人可以考虑。"
+   },
+   {
+    "start": 430,
+    "text": "那什么行程能回本？我实测的是东京—京都—广岛—东京这个环线。东京到广岛希望号单程将近2万日元，再加上京都到广岛、宫岛口的JR渡轮和市内JR线，7天总价大约在5万出头，刚好压线回本。"
+   },
+   {
+    "start": 612,
+    "text": "如果你还想加北陆新干线去金泽，东京到金泽单程大约14,000多日元，这种跨关东、北陆、关西、中国地区的长线行程，全国通票才真正有优势。只玩关西或只玩东京的，请直接放弃全国券。"
+   },
+   {
+    "start": 805,
+    "text": "只在一个区域玩的话，建议看区域通票，比如JR西日本的关西广域周游券、JR东日本的东北地区周游券，价格通常只有全国券的四分之一到一半，而且能覆盖当地新干线和特急。"
+   },
+   {
+    "start": 980,
+    "text": "购买渠道上，现在推荐直接在JAPAN RAIL PASS官网或JR各公司的官方网站下单，护照信息要和入境时一致。买完以后可以在官网线上订座，到车站用护照在指定售票机取票，不用再排绿色窗口的长队。"
+   },
+   {
+    "start": 1150,
+    "text": "最后提醒两点：第一，通票是按连续天数算的，激活那天就算第一天，别在到达日晚上浪费一天；第二，单买车票的话下载smartEX，提前预约东海道新干线还能有小额折扣。我的结论是：先用Google地图把每段车费加起来，超过5万再买。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "travel1",
+  "cluster": "travel"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "申根签证到底找哪国送签？主申请国规则一次讲清楚🇪🇺（附2024材料清单）",
+  "author": "橙子在欧洲飘",
+  "folder": "欧洲旅行/签证",
+  "description": "整理申根签证主申请国判定规则、2024年新签证费和送签时间窗口，以及在职人员材料清单。",
+  "segments": [],
+  "paragraphs": [
+   "很多姐妹问我去欧洲多国到底找哪个国家签。规则其实很简单：哪个国家停留天数最长就找哪国；如果几个国家天数一样，就找第一个入境的申根国。比如法国4晚、意大利4晚、瑞士2晚，先飞巴黎，那就递法国签。千万别为了好签乱填行程，入境时被问住很麻烦。",
+   "时间窗口要记牢：最早可以在出发前6个月递签，最晚要在出发前15个工作日递交。旺季（暑假、圣诞）各大领馆的VFS或TLS预约位非常紧张，我一般提前2个月就开始抢号，法国、意大利夏天经常要等三四周才有空位。",
+   "费用方面，2024年6月11日起申根签证费从80欧元涨到90欧元，6到12岁儿童45欧元，6岁以下免费，另外还要交签证中心的服务费，人民币大概两三百块，具体看国家和城市。",
+   "材料清单（在职人员）：护照原件，离开申根区时至少还有3个月有效期且有两页空白页；近6个月工资流水并盖银行章；在职证明写明职位、收入、准假日期；往返机票预订单和全程酒店订单；旅行医疗保险，保额不低于3万欧元并覆盖整个申根区和全部行程天数。",
+   "小tips：酒店尽量订可免费取消的，行程单按天写清城市和住宿，和机票日期完全一致。流水余额没有硬性标准，但建议能覆盖每天大约500到800元人民币的花费。第一次申请的话，按规则老老实实首入主申请国，对以后申请多年多次签也有帮助。"
+  ],
+  "id": "travel2",
+  "cluster": "travel"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "带大行李箱坐新干线有什么限制？2024年实际体验和行李寄送攻略",
+  "author": "山手线上的猫",
+  "folder": "日本旅行/交通",
+  "description": "回答新干线特大行李预约规则、行李尺寸计算方法，以及用宅急便实现轻装换城的经验。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：如果你的箱子三边之和超过160厘米，在东海道、山阳、九州新干线上必须提前预约“特大行李放置处附带座位”，不额外收费，但不预约直接带上车会被收取1,000日元手续费，并被要求放到指定位置。三边和超过250厘米的行李则完全不能带上车。",
+   "怎么判断自己的箱子？28寸托运箱长宽高加起来通常在170厘米左右，基本都超标；24寸箱大多在150厘米上下，刚好不用预约。20寸登机箱放头顶行李架完全没问题。买箱子前一定要把轮子和把手算进去量一次。",
+   "预约方法：在smartEX或JR西日本e5489订票时选择带“特大荷物スペースつき座席”的座位，一般是每节车厢最后一排，座位后面就是放箱子的空间。持JR Pass的话也可以在售票机或窗口订这种座位。旺季这排位置很快被抢光，建议提前几天订。",
+   "我自己最推荐的是“行李寄送+轻装坐车”。比如东京换到京都那天，前一天晚上在酒店前台用黑猫宅急便把大箱子寄到京都酒店，费用按尺寸大概2,000到3,000日元，第二天下午就送到，人只背一个双肩包坐新干线，换乘地铁也轻松很多。",
+   "如果只是临时寄存，车站投币储物柜小号一般400日元一天，能放28寸箱的大号700日元左右，但京都站、新宿站下午经常全满，可以下载ecbo cloak提前预约商店的寄存位。总之在日本换城，箱子越小越自由。"
+  ],
+  "id": "travel3",
+  "cluster": "travel"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "My 7kg One-Bag Packing List for 6 Weeks in Europe (Fits Ryanair Priority)",
+  "author": "Lighter Pack Lauren",
+  "folder": "Packing/One bag",
+  "description": "A full walkthrough of a 40L carry-on-only packing list for six weeks of trains and budget flights across Europe, including laundry strategy and liquids rules.",
+  "segments": [
+   {
+    "start": 8,
+    "text": "Hey everyone, today I'm unpacking exactly what I carried for six weeks across nine countries in Europe, all in one 40-liter backpack weighing 6.8 kilos. The bag is an Osprey Farpoint 40, which measures 55 by 35 by 23 centimeters, so it squeaks in as a standard cabin bag on most airlines."
+   },
+   {
+    "start": 95,
+    "text": "Quick note on budget airlines: Ryanair's free bag is only an under-seat item of 40 by 30 by 20 centimeters. If you want a 40-liter backpack on board, you need to buy Priority, which allows a 10-kilo bag up to 55 by 40 by 20. I paid between 12 and 25 euros per flight for that."
+   },
+   {
+    "start": 240,
+    "text": "Clothing is the core of the system. I bring three merino wool t-shirts at around 150 gsm, one long-sleeve merino, two pairs of travel pants, one pair of shorts, four pairs of quick-dry underwear and three pairs of merino socks. Merino doesn't hold odor, so I wear each top two or three days before washing."
+   },
+   {
+    "start": 455,
+    "text": "For outer layers I carry a packable down jacket that weighs 250 grams and a thin rain shell. Layering those two over a merino long-sleeve got me through 8 degree evenings in Edinburgh without needing a bulky coat."
+   },
+   {
+    "start": 640,
+    "text": "Laundry is what makes one-bag travel work. Every three or four nights I do a sink wash with a small bottle of Dr. Bronner's and a universal flat sink stopper, then roll each item in a towel and stomp on it. Merino and synthetics are dry by morning. Once a week I'll use a laundromat for about 5 to 8 euros."
+   },
+   {
+    "start": 830,
+    "text": "Liquids: I still pack everything to the 100 milliliter rule in a one-liter clear bag, because even though some airports like Amsterdam and Rome have new CT scanners, the rules aren't consistent across Europe yet. Solid shampoo and solid deodorant free up a lot of space."
+   },
+   {
+    "start": 1010,
+    "text": "Shoes are the hardest part. I wear one pair of trail runners and pack a pair of foldable sandals, nothing else. Shoes are the heaviest clothing item, so always wear the bulkiest pair on travel days."
+   },
+   {
+    "start": 1185,
+    "text": "Tech is a phone, a 10,000 mAh power bank, a 65-watt GaN charger with two USB-C ports, and one universal adapter. My rule overall: if I haven't used something in the first week, I mail it home or leave it. See you in the next one."
+   }
+  ],
+  "paragraphs": [],
+  "id": "travel4",
+  "cluster": "travel"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: How the Schengen 90/180 rule actually works (it's a rolling window, not a calendar reset)",
+  "author": "u/overstay_anxiety",
+  "folder": "Europe trip/Visa",
+  "description": "A detailed explanation of counting days under the Schengen 90/180 rule with a worked example and tips for long-term travelers.",
+  "segments": [],
+  "paragraphs": [
+   "I see this question every week, so here's a write-up. Visa-exempt visitors (US, Canada, UK, Australia, etc.) can stay up to 90 days in any 180-day period across the whole Schengen Area combined. The key word is 'any'. It is a rolling window: on every single day you are in Schengen, you look back at the previous 180 days, including today, and count how many days you've been inside. That number must never exceed 90.",
+   "It does NOT reset after 90 days out, and it does not reset on January 1. Leaving for 90 days only frees up all 90 again if you were inside for 90 consecutive days right before that. Also, both your entry day and exit day count as full days, even if you land at 11pm.",
+   "Worked example: You're in Schengen from March 1 to April 29 (60 days). You go to the UK and Ireland, neither of which is in Schengen, from April 30 to June 9. You return June 10. Looking back 180 days from June 10, you've used 60, so you have 30 more days, but as March days start falling out of the window in late August, days free up again.",
+   "Membership has changed recently, so double-check your map. Croatia joined in January 2023, and Romania and Bulgaria became full members on January 1, 2025. Cyprus is in the EU but not yet Schengen, so time there doesn't count. Non-EU members Switzerland, Norway, Iceland and Liechtenstein do count.",
+   "Don't do the math by hand. The European Commission has an official short-stay calculator on its Home Affairs website where you enter past entries and exits and a planned date. Screenshot the result and keep your boarding passes. The EU Entry/Exit System now records entries and exits biometrically, so overstays are flagged automatically and can lead to fines or entry bans.",
+   "If you need longer, the only legit routes are a national long-stay D visa from one specific country, a residence permit, or a few old bilateral visa-waiver agreements, which are messy and not always honored at borders. 'I'll just bounce to Albania for a weekend' doesn't reset anything."
+  ],
+  "id": "travel5",
+  "cluster": "travel"
+ }
+]

@@ -1,0 +1,2302 @@
+[
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "LLaMA-Factory实战：QLoRA微调Qwen2.5-7B做垂直领域问答，r、alpha、学习率到底怎么设？",
+  "author": "炼丹小王子",
+  "description": "这期用LLaMA-Factory在一张24G显卡上跑QLoRA微调Qwen2.5-7B-Instruct，数据是3000条医疗问答。很多人问我lora_rank设8还是64、lora_alpha要不要跟着翻倍、lora_target填all还是只填q_proj,v_proj，这期全部实测对比给你看。另外讲一下4bit量化加载后显存到底占多少、为什么要开gradient checkpointing、训练loss降得太快是不是过拟合，以及训练完怎么把adapter合并导出成完整模型。最后用人工盲评对比微调前后的回答质量。",
+  "relevant": [
+   "ai1"
+  ],
+  "rationale": "Same specific subject as ai1: QLoRA fine-tuning Qwen2.5-7B on a single 24G card with LoRA rank/alpha/target_modules/learning rate choices and merging.",
+  "id": "ai-c01",
+  "cluster": "ai",
+  "judge": [
+   {
+    "id": "ai1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "vLLM部署大模型首token延迟很高、GPU利用率上不去，该调哪些参数？",
+  "author": "知乎用户 推理工程师阿杰",
+  "description": "问题描述：公司用vLLM在A100上部署Qwen2.5-14B，并发一上来首token延迟就到好几秒，nvidia-smi看GPU利用率也不高。现在启动参数基本都是默认的，想请教一下--gpu-memory-utilization、--max-model-len、--max-num-seqs这几个应该怎么设？听说开--enable-prefix-caching对共享system prompt的场景很有用，chunked prefill又是干什么的？有没有生产环境的调参经验可以分享，压测应该看哪些指标？",
+  "relevant": [
+   "ai3"
+  ],
+  "rationale": "Asks exactly what ai3 answers: tuning vLLM production parameters (memory utilization, max-num-seqs, prefix caching, chunked prefill) to fix latency/throughput.",
+  "id": "ai-c02",
+  "cluster": "ai",
+  "judge": [
+   {
+    "id": "ai3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Which quant should I run for Llama 3.1 70B on 2x 24GB cards? Q4_K_M, IQ4_XS or AWQ?",
+  "author": "u/dual3090_enjoyer",
+  "description": "Just finished my build with two used 3090s (48GB VRAM total) and want to run Llama 3.1 70B Instruct mostly for coding and summarizing long PDFs. I keep seeing conflicting advice: some say Q5_K_M is worth it, others say it won't fit with decent context. Is the quality loss from Q4_K_M actually noticeable vs Q8? And is AWQ through vLLM faster than llama.cpp GGUF on this setup? Would love real numbers on tok/s, context length and perplexity if anyone has tested.",
+  "relevant": [
+   "ai5"
+  ],
+  "rationale": "Same question as ai5: choosing between GGUF k-quants and AWQ for 70B on 48GB of VRAM with size/speed/perplexity tradeoffs.",
+  "id": "ai-c03",
+  "cluster": "ai",
+  "judge": [
+   {
+    "id": "ai5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "KV Cache到底吃多少显存？手算公式+GQA为什么能省显存，一期讲明白",
+  "author": "大模型底层原理",
+  "description": "为什么模型权重才13G，跑长上下文却OOM了？罪魁祸首就是KV Cache。自回归生成时每个新token都要和之前所有token做注意力，为了不重复计算就把K和V存下来。这期带大家推一遍每个token的KV Cache显存公式：2×层数×KV头数×头维度×字节数，以Llama 2 7B为例算出4096长度下一条序列要占多少显存，再讲分组查询注意力GQA怎么通过减少KV头数把缓存压缩好几倍，以及PagedAttention为什么能提升并发。",
+  "relevant": [
+   "ai4"
+  ],
+  "rationale": "Chinese version of ai4's subject: KV cache memory formula, Llama 2 7B example, GQA and PagedAttention.",
+  "id": "ai-c04",
+  "cluster": "ai",
+  "judge": [
+   {
+    "id": "ai4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "公司知识库问答机器人老是答非所问？问题可能出在文档拆分这一步",
+  "author": "AI落地笔记",
+  "description": "很多团队搭了内部文档问答助手，上线后发现明明文档里有答案，系统就是找不到对的段落。我们排查下来，大部分是长文档被机械地按固定字数截断，一句话被劈成两半，表格的表头和数据被分开，问答类文档也被揉成一大段。这篇讲讲中文文档应该按什么粒度拆分、相邻片段要保留多少重复内容、表格和常见问题文档怎么单独处理，以及用小片段去匹配、再把它所在的大段落交给模型的做法，最后说说怎么用一批标注好的问题来客观评估拆分方案好不好。",
+  "relevant": [
+   "ai2"
+  ],
+  "rationale": "Same subject as ai2 (Chinese document chunking for RAG retrieval: size, overlap, tables/FAQ, parent-child, evaluation) described without the terms 切块/Chunking/RAG/召回.",
+  "id": "ai-c05",
+  "cluster": "ai",
+  "judge": [
+   {
+    "id": "ai2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "DPO和PPO到底差在哪？不用奖励模型的偏好对齐是怎么做到的",
+  "author": "知乎用户 对齐研究员",
+  "description": "RLHF的经典流程是先训奖励模型再用PPO做强化学习，工程上非常复杂，训练也不稳定。DPO（Direct Preference Optimization）把偏好学习直接转化成一个分类式的损失，只需要成对的chosen/rejected数据就能训练。本文从Bradley-Terry模型推导DPO的损失函数，解释beta参数的作用，比较DPO、IPO、KTO、ORPO几种变体的适用场景，以及偏好数据怎么构造、为什么DPO后模型回答会变长。",
+  "relevant": [],
+  "rationale": "Same LLM training field but about preference alignment (DPO vs PPO), which no saved item covers; ai1 is supervised QLoRA fine-tuning only.",
+  "id": "ai-c06",
+  "cluster": "ai",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Building a Tokenizer from Scratch: How BPE Actually Works (and Why LLMs Can't Spell)",
+  "author": "Neural Notes",
+  "description": "Every LLM starts by chopping text into tokens, but most people never look at how that vocabulary is built. In this video we implement byte-pair encoding from scratch in Python: counting adjacent pairs, merging the most frequent ones, and building a vocab of 32k tokens. Then we look at why tokenization explains weird behaviors like models failing to count letters, struggling with arithmetic, and spending more tokens on Chinese text, and compare GPT-4's tiktoken with SentencePiece.",
+  "relevant": [],
+  "rationale": "LLM fundamentals but about tokenizer/BPE construction, which no saved item addresses.",
+  "id": "ai-c07",
+  "cluster": "ai",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Function Calling vs MCP: How to Give Your LLM Agent Real Tools Without Losing Your Mind",
+  "author": "Priya Raman",
+  "description": "Tool use is what turns a chatbot into an agent. This post walks through OpenAI-style function calling with JSON schemas, how the model decides when to call a tool, and the failure modes you hit in production: hallucinated arguments, infinite tool loops, and oversized tool lists. Then we compare it with the Model Context Protocol (MCP), which standardizes how tools and resources are exposed to models, and show a minimal MCP server in Python that wraps a database and a web search API.",
+  "relevant": [],
+  "rationale": "Same AI application field but about agent tool calling/MCP, not covered by fine-tuning, RAG chunking, serving or quantization items.",
+  "id": "ai-c08",
+  "cluster": "ai",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "量化交易入门：用Python回测一个双均线策略，手把手从数据到收益曲线",
+  "author": "知乎用户 宽客老周",
+  "description": "很多人对量化交易的印象是高频、复杂数学，其实入门完全可以从一个简单的双均线策略开始。本文用tushare获取沪深300成分股的日线数据，用pandas计算5日和20日均线，金叉买入死叉卖出，再用backtrader做回测，计算年化收益、最大回撤和夏普比率。最后讲讲回测里最容易踩的坑：未来函数、幸存者偏差和忽略手续费滑点。",
+  "relevant": [],
+  "rationale": "Shares the word 量化 (quantization in ai1/ai5) but is about quantitative stock trading backtesting, unrelated to any saved item.",
+  "id": "ai-c09",
+  "cluster": "ai",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Stop Memorizing Single Words: The Chunking Method for Speaking Fluent English",
+  "author": "Speak Naturally with Emma",
+  "description": "If you know thousands of words but still freeze when speaking, the problem might be that you're learning vocabulary in isolation. Native speakers think in chunks: ready-made phrases like 'to be honest', 'it depends on', or 'I was about to'. In this lesson I explain what lexical chunks are, why they make your speech faster and more natural, and give you a simple daily routine to collect, practice and reuse chunks from shows and podcasts.",
+  "relevant": [],
+  "rationale": "Shares the term 'chunking' with ai2 but is about learning lexical phrases in English, not document splitting; lang items cover connected speech and SRS, not this.",
+  "id": "ai-c10",
+  "cluster": "ai",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "猫咪剪指甲不再打架！🐱我总结的3步脱敏法，主子乖乖配合",
+  "author": "橘座的铲屎官",
+  "description": "之前每次给我家橘猫剪指甲都要两个人按着，还被挠出好几道血印😭后来跟宠物医生学了脱敏训练，现在一个人就能搞定。第一步：平时摸爪子给零食，让它习惯被碰；第二步：拿着指甲剪在旁边晃，不剪也给奖励；第三步：每次只剪一两个，看清粉色血线别剪到。附上我用的指甲剪推荐和剪到血线后的止血方法。",
+  "relevant": [],
+  "rationale": "Pet care topic with no connection to anything in the library.",
+  "id": "ai-c11",
+  "cluster": "ai",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Skate Backwards on Ice: Beginner Lesson (Lemons, Swizzles & C-Cuts)",
+  "author": "Rink Ready Coaching",
+  "description": "Skating backwards feels terrifying at first, but it's just a few simple drills put together. In this beginner lesson we start with backward lemons (swizzles) holding the boards, then move to single-foot C-cuts, and finally linking them into smooth backward strokes. I'll also cover how to look over your shoulder safely, where your weight should be on the blade, and the most common mistake that makes beginners fall.",
+  "relevant": [],
+  "rationale": "Ice skating technique, unrelated to any saved topic.",
+  "id": "ai-c12",
+  "cluster": "ai",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "热点 Key 过期瞬间 DB 被打穿？互斥锁重建 vs 逻辑过期，两种方案压测对比",
+  "author": "后端老鱼",
+  "description": "上周秒杀活动开始前一分钟，一个爆款 SKU 的缓存刚好过期，几千个请求同时回源，MySQL 连接池瞬间耗尽。这篇记录一下我们排查后对缓存击穿的两种处理方式。方案一是分布式互斥锁：SET NX PX 抢锁，只有一个线程查库重建缓存，其他线程 sleep 50ms 后重试读缓存，释放锁时用 Lua 脚本比较 value 再删除。方案二是逻辑过期：key 不设 TTL，value 里带 expireAt，发现过期后丢给线程池异步重建，当前请求直接返回旧值。压测结果：互斥锁方案 P99 延迟明显升高，但数据一致；逻辑过期 P99 稳定，代价是几秒内读到旧数据。文末附两种方案的 Java 代码和选择建议。",
+  "relevant": [
+   "prog2"
+  ],
+  "rationale": "Same specific subject as prog2: cache breakdown handled via mutex lock vs logical expiration.",
+  "id": "prog-c01",
+  "cluster": "prog",
+  "judge": [
+   {
+    "id": "prog2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "MySQL 明明建了联合索引，EXPLAIN 显示 type=ALL，为什么没走索引？",
+  "author": "数据库小白求助",
+  "description": "问题描述：表 user_order 有联合索引 (shop_id, pay_status, created_at)，查询 WHERE pay_status = 1 AND created_at > '2024-03-01' 结果 EXPLAIN 显示全表扫描。另一条 WHERE shop_id = '1024' 也没走索引，shop_id 是 int 类型。还有一条 WHERE DATE(created_at) = '2024-03-05' 同样很慢。请问是联合索引顺序建错了，还是写法有问题？高赞回答：第一条违反最左前缀，跳过了 shop_id；第二条字符串和数字比较发生隐式类型转换；第三条对索引列用了函数，应改写成范围查询。另外建议只查需要的列，争取覆盖索引避免回表，看 Extra 里有没有 Using index。",
+  "relevant": [
+   "prog3"
+  ],
+  "rationale": "Same subject as prog3: composite index failure, leftmost prefix, implicit conversion, covering index.",
+  "id": "prog-c02",
+  "cluster": "prog",
+  "judge": [
+   {
+    "id": "prog3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "Accidentally ran git reset --hard HEAD~2 and lost my last commits — how do I get them back?",
+  "author": "dev_panic_2024",
+  "description": "I was trying to undo a merge and ran git reset --hard HEAD~2 on my feature branch. Now two commits with about a day of work are gone from git log. I haven't pushed them anywhere. Is there any way to recover them? Accepted answer: Your commits are still in the object database. Run git reflog and look for the entry just before the reset, something like HEAD@{1}: commit: add validation. Inspect it with git show HEAD@{1}, then create a branch pointing at it with git branch recovered HEAD@{1} before doing anything else. If the reflog has been cleared, git fsck --lost-found can list dangling commits. Avoid running git gc until you've recovered everything.",
+  "relevant": [
+   "prog5"
+  ],
+  "rationale": "Same subject as prog5: recovering commits after reset --hard using reflog.",
+  "id": "prog-c03",
+  "cluster": "prog",
+  "judge": [
+   {
+    "id": "prog5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "Rust 所有权和借用到底是什么？一个视频看懂 move、Copy 和借用检查器报错",
+  "author": "Rust中文小课堂",
+  "description": "很多人学 Rust 第一周就被借用检查器劝退。这期我们从三条所有权规则讲起：每个值只有一个所有者，同一时间只能有一个所有者，所有者离开作用域值就被释放。接着演示 let s2 = s1 之后再用 s1 为什么报 E0382 borrow of moved value，以及为什么 i32、bool 这些类型实现了 Copy 就不会被 move。然后讲借用规则：任意多个不可变引用，或者只有一个可变引用，二者不能同时存在，违反就会看到 E0502。最后聊 clone 什么时候可以用、什么时候是在掩盖设计问题。",
+  "relevant": [
+   "prog4"
+  ],
+  "rationale": "Chinese version of prog4's topic: Rust ownership, move/copy, borrow checker errors.",
+  "id": "prog-c04",
+  "cluster": "prog",
+  "judge": [
+   {
+    "id": "prog4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "Python 协程版爬虫为什么比普通写法还慢？几百个请求要跑好几分钟",
+  "author": "爬虫入门者",
+  "description": "我把原来的爬虫改成了 async def 写法，结果速度一点没提升，跑 300 个网址还是要两三分钟。代码里是 for 循环逐个等待每个请求返回，请求用的还是 requests 库，中间加了 time.sleep(1) 防止被封。有人说我这样写其实还是一个接一个地执行，而且同步请求库会把整个程序卡住。请问正确的做法是什么？要怎么让多个请求同时发出，又能控制同时连接的数量不被对方服务器拉黑？如果某些老库没有异步版本，又该怎么调用才不会堵住其他任务？",
+  "relevant": [
+   "prog1"
+  ],
+  "rationale": "Same question as prog1 (sequential await, blocking calls, concurrency limiting) without using asyncio/gather/Semaphore terms.",
+  "id": "prog-c05",
+  "cluster": "prog",
+  "judge": [
+   {
+    "id": "prog1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "MySQL 的 MVCC 是怎么实现的？ReadView、undo log 和可重复读一次搞懂",
+  "author": "InnoDB拆解",
+  "description": "面试被问到可重复读隔离级别下为什么读不到别的事务新插入的数据，结果答得一塌糊涂。这篇从 InnoDB 每行记录的隐藏字段 DB_TRX_ID 和 DB_ROLL_PTR 讲起，说明 undo log 版本链是怎么形成的，再解释 ReadView 中 m_ids、min_trx_id、max_trx_id、creator_trx_id 四个字段如何判断某个版本是否可见。最后对比读已提交和可重复读生成 ReadView 的时机差异，以及快照读和当前读的区别，为什么 SELECT ... FOR UPDATE 会配合间隙锁防止幻读。",
+  "relevant": [],
+  "rationale": "Same field (MySQL internals) but about MVCC/isolation, not indexes; no saved item covers it.",
+  "id": "prog-c06",
+  "cluster": "prog",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Kafka Consumer Rebalancing Explained: Why Your Consumers Keep Stopping (and How Cooperative Rebalancing Helps)",
+  "author": "Priya Raman",
+  "description": "If your Kafka consumer group pauses every few minutes and lag spikes, you're probably hitting rebalances. In this post I walk through what triggers a rebalance: consumers joining or leaving, session.timeout.ms expiring, or max.poll.interval.ms being exceeded because processing takes too long. I then compare the eager protocol, where every consumer revokes all partitions, with the CooperativeStickyAssignor introduced in Kafka 2.4, which only moves the partitions that need to move. Finally I cover static group membership with group.instance.id to avoid rebalances during rolling deploys.",
+  "relevant": [],
+  "rationale": "Backend engineering topic but Kafka rebalancing is not covered by any saved item.",
+  "id": "prog-c07",
+  "cluster": "prog",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Docker Multi-Stage Builds: Shrink Your Images from 1.2GB to 80MB",
+  "author": "TechWorld Containers",
+  "description": "In this video we take a typical Python web app whose Docker image weighs over a gigabyte and cut it down step by step. First we look at why images get so big: build tools, compilers, pip caches and dev dependencies all end up in the final layer. Then we split the Dockerfile into a builder stage and a slim runtime stage, copying only the installed wheels across. We also cover choosing between slim and alpine base images, ordering layers for better cache hits, using .dockerignore, and running as a non-root user.",
+  "relevant": [],
+  "rationale": "Developer tooling topic not addressed by any cluster item.",
+  "id": "prog-c08",
+  "cluster": "prog",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "野雪党必看❄️雪崩三件套怎么选？探测器、探杆、雪铲新手避坑",
+  "author": "滑雪的阿凯",
+  "description": "第一次去长白山滑野雪，教练强调没有雪崩三件套绝对不能进林道。这篇整理一下我做的功课：雪崩信标选三天线的，搜索范围和精确定位都更稳，推荐 Mammut Barryvox 和 BCA Tracker；探杆至少 240cm，碳纤维轻但贵；雪铲一定选金属铲头，塑料的挖压实的雪根本没用。另外出发前要看雪崩风险等级预报，坡度30到45度是最容易发生雪崩的区间。还附了一份同伴搜救的基本流程。",
+  "relevant": [],
+  "rationale": "Shares '雪崩' with prog2's cache avalanche but is about ski avalanche safety gear.",
+  "id": "prog-c09",
+  "cluster": "prog",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Found my grandma's cast iron skillet covered in rust — full restoration walkthrough",
+  "author": "u/seasoned_again",
+  "description": "Picked up my late grandmother's 1950s Griswold No. 8 from her garage and it was orange with rust. Here's what worked: a vinegar and water soak (50/50, checking every 30 minutes so it doesn't eat the iron), scrubbing with steel wool, then drying immediately on the stove. For seasoning I did six very thin coats of Crisco at 450°F for an hour each, wiping off as much oil as possible before each round. It's now slick enough to fry eggs. Tips on avoiding sticky seasoning and what not to do with oven cleaner in the comments.",
+  "relevant": [],
+  "rationale": "Shares the word 'rust' with prog4 (Rust language) but is about restoring cookware.",
+  "id": "prog-c10",
+  "cluster": "prog",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "新手钩针第一课：从起针到短针，一小时钩出第一个杯垫",
+  "author": "毛线团团子",
+  "description": "零基础学钩针，这期从最基础的讲起：怎么选毛线和钩针型号，牛奶棉配 3.0mm 钩针最适合新手。先教打活结和锁针起针，再讲短针、中长针的手法，左手怎么绕线控制松紧。然后用环形起针钩一个直径10厘米的圆形杯垫，重点讲每圈怎么加针才能保持平整不起波浪。最后分享收尾藏线头的方法和新手最常见的三个错误。",
+  "relevant": [],
+  "rationale": "Crochet crafting has nothing to do with any saved item.",
+  "id": "prog-c11",
+  "cluster": "prog",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Setting Up a Planted Nano Aquarium for Shrimp: Week-by-Week Cycle Guide",
+  "author": "Shrimp Tank Diaries",
+  "description": "In this build I set up a 10-gallon planted tank for Neocaridina shrimp from scratch. We start with substrate choice, active aquasoil versus inert gravel, then hardscape with dragon stone and spider wood. I explain the nitrogen cycle and how I used bottled bacteria and ammonia dosing to cycle the tank in about four weeks, testing ammonia, nitrite and nitrate along the way. Plants include java moss, buce and floaters, plus a sponge filter and low-light LED schedule.",
+  "relevant": [],
+  "rationale": "Aquarium keeping is unrelated to anything in the library.",
+  "id": "prog-c12",
+  "cluster": "prog",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "预算1000块买手摇磨还是直接上电磨？K-Ultra、C40、ZP6 我都用了半年",
+  "author": "豆子研究所阿秋",
+  "description": "最近后台好多人问第一台手冲磨该怎么买，正好我手上 1Zpresso K-Ultra、ZP6 和 Comandante C40 都用了半年以上，这期就从实际使用说说区别。先讲刀盘：C40 锥刀偏醇厚，ZP6 出粉更集中、风味更干净，K-Ultra 调节最细。我用筛网测了同一研磨度下的细粉比例，差距比想象中大。另外也聊聊残粉、静电和换豆时怎么找零点，以及一天要冲三杯以上的人是不是该考虑平刀电磨。最后按预算给出推荐。",
+  "relevant": [
+   "food1"
+  ],
+  "rationale": "Same specific subject as food1: choosing an entry pour-over grinder among C40/K-Ultra/ZP6 with fines and consistency comparison.",
+  "id": "food-c01",
+  "cluster": "food",
+  "judge": [
+   {
+    "id": "food1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "蒸馒头总失败😭面发酸还塌，原来是水温和酵母放错了",
+  "author": "小麦妈妈的厨房",
+  "description": "之前蒸馒头十次翻车八次：要么发不起来，要么一股酸味，开锅就皱皮塌下去。后来认真查了资料才明白，酵母用量大概是面粉的1%，化酵母的水千万不能烫手，30多度最好；冬天发面可以放烤箱里配一碗热水。还有发到两倍大就要赶紧揉面排气，二次醒发别省，蒸好关火焖几分钟再开盖。下面是我现在的固定配方和步骤👇",
+  "relevant": [
+   "food3"
+  ],
+  "rationale": "Same question as food3: why mantou dough fails to rise, sours or collapses, yeast ratio and water temperature.",
+  "id": "food-c02",
+  "cluster": "food",
+  "judge": [
+   {
+    "id": "food3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Your Cacio e Pepe Turns Into a Clumpy Mess (and the 2-Minute Fix)",
+  "author": "Pasta Lab with Marco",
+  "description": "Cacio e pepe has three ingredients and somehow it's the dish people fail at most. In this video I break down what's actually happening when Pecorino turns into rubbery strings: the cheese proteins seize when the pan is too hot. I'll show you how to get extra-starchy pasta water by cooking in less water, why you should make a cheese paste in a bowl off the heat first, and how to toast the pepper properly. Side-by-side tests at different temperatures so you can see the sauce break in real time.",
+  "relevant": [
+   "food5"
+  ],
+  "rationale": "Same specific problem as food5: Pecorino clumping in cacio e pepe due to heat, fixed with starchy water and temperature control.",
+  "id": "food-c03",
+  "cluster": "food",
+  "judge": [
+   {
+    "id": "food5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "V60 手冲总是很苦，问题出在哪？配方、水温和注水节奏怎么调",
+  "author": "咖啡馆打工人老周",
+  "description": "谢邀。手冲发苦，十有八九不是豆子的问题，而是萃取过度。我自己的 V60 基础配方是 15 克粉、250 克水，浅烘用 94 到 96 度的水，中深烘降到 88 到 90 度。滤纸一定先用热水冲湿预热。闷蒸注入粉重三倍左右的水，等 45 秒让二氧化碳排出，然后分段注水，总时间控制在三分钟左右。如果喝起来苦涩、收尾干，就把研磨调粗一点；如果尖酸单薄，就调细。下面详细讲怎么根据味道判断。",
+  "relevant": [
+   "food4"
+  ],
+  "rationale": "Chinese version of food4's subject: V60 recipe and fixing bitter pour-overs by adjusting temperature, bloom and grind.",
+  "id": "food-c04",
+  "cluster": "food",
+  "judge": [
+   {
+    "id": "food4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "家常酱焖猪肉怎样才能颜色红亮又不发苦？熬焦糖那一步是关键",
+  "author": "老饭骨私房菜",
+  "description": "很多人做这道焖肉，最后颜色要么发黑要么发白。今天细说几个要点：选带皮的猪腩，肥瘦相间，切成麻将大小，冷水下锅加姜和料酒去腥。上色有两条路：一是锅里少许油把冰糖小火熬到枣红色、冒细密小泡马上下肉，再晚几秒就苦；二是先把肉干煸出油，再加糖翻炒，靠老抽补色。焖的时候一次加够开水，中途千万别添凉水，小火一个多小时，最后大火把汤汁收到油亮挂勺。",
+  "relevant": [
+   "food2"
+  ],
+  "rationale": "Same subject as food2 (braised pork, caramelizing sugar vs not, braising and reducing) without using terms like 红烧肉 or 炒糖色.",
+  "id": "food-c05",
+  "cluster": "food",
+  "judge": [
+   {
+    "id": "food2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Espresso channeling: my shots spurt and taste sour-bitter at the same time. Puck prep help?",
+  "author": "u/crema_chaser",
+  "description": "Running a Gaggia Classic Pro with a bottomless portafilter and I keep getting spurts and pinholes in the puck. 18 g in, 36 g out in about 26 seconds, but the shot tastes both sour and astringent, which I've read is classic channeling. I'm already using a WDT tool and a calibrated tamper. Is it my basket, uneven tamping, or do I need a puck screen? Also wondering whether a 9 bar OPV mod makes a real difference. Pics of the spent puck attached.",
+  "relevant": [],
+  "rationale": "Coffee field but espresso puck prep and channeling, not covered by the pour-over grinder or V60 items.",
+  "id": "food-c06",
+  "cluster": "food",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "从零养鲁邦种🍞第7天终于活了！喂养比例和失败记录",
+  "author": "面包控小鹿",
+  "description": "记录我第一次养天然酵种的过程：全麦粉+水1:1起种，前三天冒泡后突然没动静，后来知道这是正常的“假死期”。从第五天开始改成每天喂养1:1:1（种:粉:水），放在26度左右，现在4到6小时就能翻倍，闻起来是酸奶味。也分享一下表面出现灰色液体（hooch）该怎么处理，以及放冰箱后怎么唤醒。",
+  "relevant": [],
+  "rationale": "Fermentation/baking adjacent but about sourdough starter maintenance, not the yeast-based mantou guide in food3.",
+  "id": "food-c07",
+  "cluster": "food",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "How I Restored a Rusty Cast Iron Skillet and Built a Seasoning That Actually Lasts",
+  "author": "Dana Whitfield",
+  "description": "I found a 1950s Griswold skillet at a flea market covered in rust. Here's the full restoration: a lye bath to strip old gunk, vinegar soak for rust, then thin coats of oil baked at 230°C. I explain why thin layers matter (thick ones turn sticky), which oils polymerize best, and how to cook in the first few weeks so the seasoning builds instead of flaking. Also covers the myths about soap and acidic foods.",
+  "relevant": [],
+  "rationale": "Home cooking field but about cast iron care, which no saved item covers.",
+  "id": "food-c08",
+  "cluster": "food",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "汽车漆面研磨抛光全流程：粗蜡细蜡怎么选，研磨盘转速多少不伤漆",
+  "author": "车间老王说美容",
+  "description": "这期实拍一台白色轿车的漆面研磨抛光。先用漆膜仪测厚度，低于 100 微米的位置坚决不粗研磨。羊毛盘配粗蜡去除太阳纹和细划痕，再换海绵盘配细蜡出亮度，转速从 1500 慢慢加到 2500。重点讲研磨时产生的细粉怎么及时清理、温度过高为什么会烧漆，以及最后封釉和镀晶哪个更值。",
+  "relevant": [],
+  "rationale": "Shares '研磨' and '细粉' with the grinder video but is about car paint polishing.",
+  "id": "food-c09",
+  "cluster": "food",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Why does my emulsion paint go lumpy and leave clumps on the roller?",
+  "author": "u/weekend_decorator",
+  "description": "Repainting our bedroom with a matt acrylic emulsion and the paint keeps forming little clumps that drag across the wall. The tin was opened last spring and I stirred it well, but there's a skin on top and bits keep getting into the tray. Should I strain it through old tights, thin it with water, or just buy a new tin? Also, is it normal to need three coats over a dark blue?",
+  "relevant": [],
+  "rationale": "Shares 'emulsion' and 'clumps' with the cacio e pepe post but is about wall paint.",
+  "id": "food-c10",
+  "cluster": "food",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Beginner Birdwatching: 10 Backyard Birds You Can Identify by Song",
+  "author": "Field Notes Outdoors",
+  "description": "You don't need expensive binoculars to start birding. In this video I play recordings of ten common North American backyard birds, from the northern cardinal to the black-capped chickadee, and give simple memory phrases for each song. I also cover the Merlin app's sound ID feature, the best time of morning to listen, and how to keep a simple field journal.",
+  "relevant": [],
+  "rationale": "Birdwatching has no connection to anything in the library.",
+  "id": "food-c11",
+  "cluster": "food",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "新手织毛衣第一件就成功🧶从起针到收针的棒针教程",
+  "author": "线团小姐",
+  "description": "零基础织了一件落肩毛衣，记录一下全过程：选了 4 号棒针和中粗羊毛线，先织 10×10 厘米的小样算密度，再按胸围算起针数。罗纹用两上两下，身片平针，袖子从肩部挑针往下织。还整理了几个新手最容易犯的错：漏针怎么用钩针救回来、松紧不均怎么调整，以及最后怎么定型。",
+  "relevant": [],
+  "rationale": "Knitting is unrelated to every saved topic.",
+  "id": "food-c12",
+  "cluster": "food",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "深蹲时膝盖内扣、蹲完膝盖酸？高杠还是低杠更适合你｜新手深蹲纠错",
+  "author": "力量举阿杰",
+  "description": "这期专门回答弹幕里问得最多的问题：深蹲一蹲膝盖就不舒服，是不是动作错了？我们用侧面和正面慢放，看三位学员的深蹲：一位起身时膝盖明显往里扣，一位站距太窄导致蹲不下去、骨盆后卷，还有一位高杠换低杠后膝盖反而舒服了。会讲杠铃放哪、脚尖外旋多少度、蹲到多深合适，以及膝盖已经疼的时候重量该减多少、可以先用箱式深蹲过渡。最后给新手一个每周加重的节奏。",
+  "relevant": [
+   "fit1"
+  ],
+  "rationale": "Same specific subject as fit1: squat knee pain, bar position, stance, knee valgus, depth and deload.",
+  "id": "fit-c01",
+  "cluster": "fit",
+  "judge": [
+   {
+    "id": "fit1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "增肌每天到底吃多少蛋白质？75kg男生直接抄作业🍗",
+  "author": "健身小周的饭盒",
+  "description": "练了半年不长肉，后来才发现是吃不够！蛋白质按每公斤体重1.6到2克算，我75kg一天吃130克左右，分4到5顿吃。热量在维持量基础上多吃300到500大卡，每周体重涨0.2到0.3公斤就刚好，涨太快基本是长膘。碳水别怕，米饭燕麦红薯都安排上。附我一天的饮食：早餐鸡蛋燕麦牛奶，午饭鸡腿饭，练后一勺乳清，晚饭牛肉豆腐。补剂只吃乳清和肌酸，BCAA真的没必要。",
+  "relevant": [
+   "fit3"
+  ],
+  "rationale": "Same subject as fit3: bulking protein per kg, calorie surplus and a sample daily meal plan.",
+  "id": "fit-c02",
+  "cluster": "fit",
+  "judge": [
+   {
+    "id": "fit3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "New 5K PR of 22:30 — how do I turn that into tempo and interval paces?",
+  "author": "u/slow_but_stubborn",
+  "description": "Finally broke 23 minutes in the 5K last weekend (22:30). I'm starting a half marathon block and want to set my workouts properly instead of just guessing. Everyone mentions VDOT and Jack Daniels — how exactly do I go from one 5K time to threshold, interval and rep paces? Also how much tempo running per week is too much? I'm running about 45 km a week. Should I re-test every few weeks or just bump paces when workouts start feeling easy?",
+  "relevant": [
+   "fit5"
+  ],
+  "rationale": "Asks exactly what fit5 explains: deriving all training paces and volume caps from one 5K via VDOT.",
+  "id": "fit-c03",
+  "cluster": "fit",
+  "judge": [
+   {
+    "id": "fit5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "睡不够真的会掉肌肉？睡眠对减脂和增肌的影响，咖啡因几点前要喝完",
+  "author": "运动科学小科普",
+  "description": "同样的热量缺口，每天睡5个半小时和睡8个半小时，减掉的脂肪和肌肉差别有多大？这期带大家看2010年那项经典研究：睡得少的人掉的脂肪少了一半多，掉的肌肉却更多。原因跟皮质醇、饥饿素、瘦素以及深睡眠阶段的生长激素分泌有关。后半段讲实用建议：咖啡因半衰期大约5小时，下午什么时候之后别喝；卧室温度调多少；睡前喝酒为什么会毁掉深睡眠。",
+  "relevant": [
+   "fit4"
+  ],
+  "rationale": "Chinese version of fit4's subject: sleep effects on fat loss/muscle, Nedeltcheva study, caffeine timing, alcohol.",
+  "id": "fit-c04",
+  "cluster": "fit",
+  "judge": [
+   {
+    "id": "fit4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "为什么我越练越跑不动？也许你平时的慢跑一直都不够慢",
+  "author": "山野跑者老林",
+  "description": "很多人日常出门跑步都是喘着粗气跑完，觉得这样才算练到了。但高水平耐力选手大约八成时间都在用很舒服的强度练，只有少部分时间真正吃力。怎么判断够不够舒服？最简单的办法是边跑边说话：能连贯说完一整句话就对了，只能蹦几个字就太快了。手表上每分钟心跳次数也可以参考，用最大值和安静时的数值套公式算个范围。刚开始放慢会觉得慢得丢人，但坚持两三个月，同样感觉下速度会明显变快。",
+  "relevant": [
+   "fit2"
+  ],
+  "rationale": "Same subject as fit2 (how slow easy runs should be, 80/20, talk test, HR zones) described without its key terms.",
+  "id": "fit-c05",
+  "cluster": "fit",
+  "judge": [
+   {
+    "id": "fit2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "硬拉总是腰酸？传统硬拉vs相扑硬拉，起杠姿势逐帧分析",
+  "author": "杠铃研究所",
+  "description": "硬拉练完腰酸背痛，多半不是腰不够强，而是起杠那一下没准备好。这期逐帧对比传统硬拉和相扑硬拉：杠铃离小腿多远、肩膀在杠前还是杠上、背阔肌怎么收紧把杠贴着腿拉起来。还会讲握法选择（正反握、锁握）、拉完是否需要过度后仰锁定，以及相扑硬拉对髋关节活动度的要求。最后推荐罗马尼亚硬拉作为辅助训练。",
+  "relevant": [],
+  "rationale": "Strength training but deadlift technique; fit1 covers only squats, nothing saved addresses deadlifts.",
+  "id": "fit-c06",
+  "cluster": "fit",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Marathon Fueling: How Many Gels Per Hour (and Why You Hit the Wall)",
+  "author": "The Running Lab",
+  "description": "Hitting the wall at kilometre 32 is usually a fueling problem, not a fitness problem. In this video we cover how many grams of carbohydrate per hour you can actually absorb, why glucose-fructose blends let you go above 60 g/hour, how to train your gut during long runs, and when to take your first gel. We also talk about caffeine gels, sodium and fluid needs in hot races, and a simple race-day fueling plan you can test in your next long run.",
+  "relevant": [],
+  "rationale": "Running topic but in-race carbohydrate fueling; saved running items cover pace setting only.",
+  "id": "fit-c07",
+  "cluster": "fit",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "引体向上一个都拉不起来？女生从0到5个的进阶计划💪",
+  "author": "Momo在练背",
+  "description": "去年我连一个引体都做不了，现在能连续做5个！分享我的进阶路线：先练死挂和肩胛下沉，再做反向划船、离心引体（跳上去慢慢放下来5秒），最后用弹力带辅助逐步减阻。每周练3次，每次不超过4组。还讲了正握和反握哪个更容易、握距多宽合适，以及练背时手臂先酸是因为没用上背阔肌。",
+  "relevant": [],
+  "rationale": "Fitness training but pull-up progression; no saved item covers bodyweight pulling.",
+  "id": "fit-c08",
+  "cluster": "fit",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "medium",
+  "title": "The Most Underrated Recovery Tool for Dead SSDs (What Actually Works)",
+  "author": "Daniel Okafor",
+  "description": "When an SSD stops showing up, most people grab the first free recovery tool they find and make things worse. TRIM, wear levelling and controller failures make SSD data recovery very different from spinning disks. In this post I compare imaging the drive first with ddrescue, using PhotoRec for file carving, and when a dead controller means only a professional lab can help. I also cover why you should never run CHKDSK on a failing drive.",
+  "relevant": [],
+  "rationale": "Shares 'Underrated Recovery Tool' wording with fit4 but is about SSD data recovery, unrelated to sleep or git.",
+  "id": "fit-c09",
+  "cluster": "fit",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "猫咪自制生骨肉食谱🐱按体重算蛋白质和热量，附我家布偶一天怎么吃",
+  "author": "布丁妈的猫饭日记",
+  "description": "给猫换生骨肉三个月，毛色和便便都好了很多！先按体重算每日热量：成猫大约每公斤60到70大卡，我家布偶5公斤一天吃300大卡左右。蛋白质要占大头，肉、骨、内脏按80:10:10配比，心脏一定要有，保证牛磺酸。附我的实测食谱：鸡腿肉、鹌鹑、鸡心、少量牛肝，分装冷冻，每天两顿。新手过渡要慢，混着原来的猫粮逐步替换。",
+  "relevant": [],
+  "rationale": "Shares '按体重计算蛋白质+热量, 实测食谱' with fit3 but is about cat raw food diets.",
+  "id": "fit-c10",
+  "cluster": "fit",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Replace a Bike Chain (and Tell When It's Worn Out)",
+  "author": "Pedal Workshop",
+  "description": "A stretched chain wears out your cassette and chainrings fast. In this video I show how to measure chain wear with a checker tool or a ruler, how to size a new chain for your drivetrain, break the old one with a chain tool, and install it using a quick link. We'll also cover cleaning and lubing so the new chain lasts longer, plus common mistakes like routing it wrong through the rear derailleur.",
+  "relevant": [],
+  "rationale": "Bicycle maintenance; nothing in the library relates.",
+  "id": "fit-c11",
+  "cluster": "fit",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "汝窑、钧窑、哥窑怎么区分？宋代五大名窑入门",
+  "author": "瓷器爱好者老宋",
+  "description": "刚开始逛博物馆时，看到青瓷就分不清是哪个窑口。这篇整理一下宋代五大名窑的主要特征：汝窑的天青色和蟹爪纹、钧窑的窑变紫红斑、哥窑的金丝铁线、官窑的紫口铁足、定窑的白瓷刻花和泪痕。还会讲几件国内博物馆可以看到的代表器物，以及常见的仿品特征，帮助新手在展柜前快速判断。",
+  "relevant": [],
+  "rationale": "Chinese ceramics history; no saved item covers it.",
+  "id": "fit-c12",
+  "cluster": "fit",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "第一次自己做个税汇算😭租房扣除和赡养老人到底怎么填才不出错",
+  "author": "打工人小鹿的账本",
+  "description": "今年是我工作第二年，第一次认真研究个人所得税App的年度汇算。踩了几个坑记录一下：1️⃣房租扣除要按工作城市填，我在杭州上班是省会，每月1500，之前公司一直按800在扣，汇算时改过来直接多退了几百；2️⃣我有个哥哥，赡养老人只能分摊，每人最多1500，不能两个人都填3000；3️⃣去年考了个职业资格证，继续教育可以一次性扣3600，很多人不知道。还有年终奖记得两种计税方式都试一下，选税少的。3月20号以后办不用预约，人少很多～",
+  "relevant": [
+   "money2"
+  ],
+  "rationale": "Same specific subject as money2: annual individual income tax reconciliation and filling special additional deductions.",
+  "id": "money-c01",
+  "cluster": "money",
+  "judge": [
+   {
+    "id": "money2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "信用卡账单分期手续费只有0.6%，为什么说实际利率很高？",
+  "author": "理财小白的提问",
+  "description": "银行客服一直打电话推荐我把一万块的账单分12期，每期手续费0.6%，算下来一年才7.2%，感觉比消费贷还便宜。但看到有人说分期的真实年化要翻一倍，这是怎么算出来的？另外这个月手头紧想选最低还款，是不是只对没还的那部分收利息？会不会影响征信？想听听懂行的人讲讲免息期、最低还款和分期到底该怎么选。",
+  "relevant": [
+   "money3"
+  ],
+  "rationale": "Asks exactly what money3 explains: true APR of installments, minimum payment interest rules, and credit report impact.",
+  "id": "money-c02",
+  "cluster": "money",
+  "judge": [
+   {
+    "id": "money3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Is a money market fund safe enough for my emergency fund, or should I stick with a HYSA?",
+  "author": "u/frugal_fern_22",
+  "description": "I finally have about 5 months of expenses saved ($14k) sitting in a big-bank savings account earning basically nothing. I'm trying to decide between moving it to an online high-yield savings account or a Treasury money market fund at my brokerage. The MMF yields slightly more and I've read the interest might be state-tax exempt, but it's not FDIC insured and takes a day to settle. Some people also mention T-bill ladders and I Bonds. For money I might need on short notice, which would you choose and why?",
+  "relevant": [
+   "money4"
+  ],
+  "rationale": "Same question as money4: where to park an emergency fund comparing HYSA, money market funds, T-bills and I Bonds.",
+  "id": "money-c03",
+  "cluster": "money",
+  "judge": [
+   {
+    "id": "money4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "拿到一笔20万的年终奖+遗产，应该一次性买入宽基还是分12个月慢慢投？",
+  "author": "慢慢变富的老张",
+  "description": "背景：应急金已经备好，没有消费贷，打算把这笔钱长期放在全市场指数基金里。纠结点只有一个：一次性全部买入，还是分成12个月平均投入？看了先锋集团的研究，说历史上一次性投入大约三分之二的时间跑赢分批买入，原因是市场上涨的时候更多，现金等待的机会成本更高。但我心理上很怕刚买完就大跌。想问问大家实际怎么做的，有没有折中方案，比如先投一半？",
+  "relevant": [
+   "money5"
+  ],
+  "rationale": "Chinese version of money5's subject: lump sum vs spreading a windfall over 12 months, citing the Vanguard research.",
+  "id": "money-c04",
+  "cluster": "money",
+  "judge": [
+   {
+    "id": "money5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "每月工资到账就自动买一点大盘基金，这套玩法我坚持了四年的心得",
+  "author": "阿杰聊钱",
+  "description": "很多人问我每个月固定扣款买基金到底靠不靠谱。我的做法是：主仓放市值最大的那批龙头公司组成的宽基，小部分放中盘股，波动大一点。份额上有前端收手续费的和按年收服务费的两种，打算拿一年以上的话前一种更省。扣款日设在发薪后两天，金额是每月结余的四成左右，跌的时候也不停。最难的是什么时候卖，我给自己定了规则：整体赚三成就分三次卖出，或者看市盈率在近十年的位置，偏高就慢慢减。",
+  "relevant": [
+   "money1"
+  ],
+  "rationale": "Describes the same monthly index fund DCA method (index choice, share class, frequency, take-profit) without using money1's key terms.",
+  "id": "money-c05",
+  "cluster": "money",
+  "judge": [
+   {
+    "id": "money1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "房贷利率降了还要不要提前还款？等额本息和等额本金算给你看",
+  "author": "安家理财研究所",
+  "description": "最近很多人在银行排队提前还房贷。到底划不划算，要看三件事：你的房贷利率现在是多少、手里的钱能拿到多少收益、还款已经进行到第几年。等额本息前期还的多是利息，越早提前还越省；等额本金到了中后期，提前还款的意义就不大了。另外提前还款后是选择缩短年限还是减少月供，两者省下的利息差距也很大。本文用一笔100万、30年的贷款，分别计算不同情况下的节省金额。",
+  "relevant": [],
+  "rationale": "Personal finance but about mortgage prepayment, which no saved item covers.",
+  "id": "money-c06",
+  "cluster": "money",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Roth vs Traditional 401(k): Which One Should You Pick in the 22% Bracket?",
+  "author": "Plain Money Talk",
+  "description": "The Roth versus traditional debate comes down to one question: is your tax rate higher now or in retirement? In this video we walk through how pre-tax contributions lower your taxable income today, how Roth contributions grow tax-free, and why your expected retirement income, state taxes, and required minimum distributions all matter. We'll run three example savers—a 25-year-old, a 40-year-old in their peak earning years, and a couple planning early retirement—and show which split makes sense for each.",
+  "relevant": [],
+  "rationale": "Same personal finance field but about retirement account tax treatment, not covered by any saved item.",
+  "id": "money-c07",
+  "cluster": "money",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "30岁第一次给自己配保险🛡️百万医疗险+重疾险怎么搭配不踩坑",
+  "author": "保险不迷路",
+  "description": "工作几年终于想起来给自己配保险了，研究了一个月整理出思路：先配百万医疗险，一年几百块，报销住院费用；再配重疾险，确诊就一次性赔付，弥补收入损失，保额最好是年收入的3到5倍；意外险和定期寿险按家庭情况补。还有健康告知一定要如实填，否则理赔可能被拒。最后附上我的预算分配和几个常见误区，比如只买返还型、只看保费不看条款。",
+  "relevant": [],
+  "rationale": "Personal finance topic (insurance planning) that none of the saved items address.",
+  "id": "money-c08",
+  "cluster": "money",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "驾照A类C类怎么选？C1和C2到底有什么区别，新手考哪个更划算",
+  "author": "老司机驾校教练",
+  "description": "很多人报驾校前纠结考哪种。C1是手动挡小型汽车，能开手动和自动；C2只能开自动挡，但科目二、科目三更容易过。A类驾照是大型客车、牵引车，一般需要先有C1多年驾龄才能增驾。如果你只是平时开家用车，C2完全够用；以后可能开货车或者手动挡的车，就选C1。本文还整理了各类驾照的考试科目和学费区间。",
+  "relevant": [],
+  "rationale": "Shares the phrase 'A类C类怎么选' with money1 but is about driver's license classes, not fund share classes.",
+  "id": "money-c09",
+  "cluster": "money",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "medium",
+  "title": "Where Should Your Emergency Kit Actually Live? Building an Earthquake Go-Bag That Works",
+  "author": "Dana Whitfield",
+  "description": "After a 5.8 rattled our neighborhood last spring, I realized our 'emergency supplies' were scattered across three closets. This guide covers what belongs in a go-bag (water, a hand-crank radio, copies of documents, medications, a headlamp), how much water to store per person, and where to keep the kit so you can grab it in under a minute—by the door, in the car, and at work. I also cover rotating food and batteries so nothing expires.",
+  "relevant": [],
+  "rationale": "Shares 'emergency' and the 'where should it live' framing with money4 but is about disaster preparedness supplies.",
+  "id": "money-c10",
+  "cluster": "money",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "零基础织围巾🧶一根棒针学会上针下针，周末就能织完一条",
+  "author": "毛线团子",
+  "description": "冬天到了给自己织条围巾吧！新手推荐用8号棒针配粗毛线，织得快也不容易累。先学起针：用长尾起针法起40针；然后全部织下针，就是最简单的起伏针，不会卷边。织到大概150厘米长就可以收针了。常见问题：针数越织越多一般是把线绕成了两针，注意每一针线从后面带过来。最后藏线头别直接剪掉，用缝针穿回去。",
+  "relevant": [],
+  "rationale": "Knitting has nothing to do with any saved item.",
+  "id": "money-c11",
+  "cluster": "money",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Stop Your Dog Pulling on the Leash in 7 Days (Positive Reinforcement Method)",
+  "author": "Happy Paws Training",
+  "description": "Leash pulling is the number one complaint I hear from new dog owners. In this video I show the 'be a tree' technique: the moment the leash goes tight, you stop moving, and you only continue when there's slack. Combine that with high-value treats delivered right at your side and short, frequent sessions. We'll also cover choosing the right harness, practicing indoors first, and why long walks aren't the place to train in the first week.",
+  "relevant": [],
+  "rationale": "Dog training is unrelated to anything in the library.",
+  "id": "money-c12",
+  "cluster": "money",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "白天拍视频总是过曝？可调ND怎么选、快门到底锁多少｜新手视频曝光避坑",
+  "author": "影像研究所阿凯",
+  "description": "很多刚从拍照转拍视频的朋友会问：为什么白天开f/1.8一拍就全白？因为视频的快门不能像拍照那样随便拉到1/4000。我们一般按帧率来定快门，25p配1/50，50p配1/100，这样运动模糊才自然。快门锁死以后，能调的只剩光圈和ISO，ISO又不能低于原生值，这时候就只能靠ND减光。本期实测了三款可调ND，在最大挡位下都出现了不同程度的X形暗角和偏色，告诉你怎么挑、ND8/ND64分别适合什么场景，以及固定ND和可调ND哪个更适合vlog。",
+  "relevant": [
+   "photo1"
+  ],
+  "rationale": "Same specific subject as photo1: 180-degree shutter for video and using ND filters to control daylight exposure.",
+  "id": "photo-c01",
+  "cluster": "photo",
+  "judge": [
+   {
+    "id": "photo1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "S-Log3素材在达芬奇里该先套LUT还是先做色彩空间转换？",
+  "author": "调色师老周",
+  "description": "问题描述：用索尼FX3拍的S-Log3素材，直接套官方LUT总是偏灰偏绿，肤色也不对。看网上有人说要先用CST节点转换到Rec.709，再做风格化，到底节点应该怎么排？输入伽马选S-Log3、色彩空间选S-Gamut3.Cine没错吧？输出伽马应该选Gamma 2.4还是Rec.709-A？另外曝光和白平衡是在CST前调还是CST后调？用矢量示波器看肤色线时有什么技巧？求有经验的调色师讲讲完整的工作流程。",
+  "relevant": [
+   "photo2"
+  ],
+  "rationale": "Directly asks about CST node workflow for S-Log3 in DaVinci Resolve, the exact topic of photo2.",
+  "id": "photo-c02",
+  "cluster": "photo",
+  "judge": [
+   {
+    "id": "photo2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Split Edits in Premiere Pro: Make Interviews Flow Like Real Conversations",
+  "author": "Cut Theory",
+  "description": "Hard cuts where picture and audio switch on the same frame are the number one reason beginner interview edits feel jarring. In this tutorial I show you how to unlink audio and video in Premiere Pro, then drag the audio edit point ahead of the picture to create a J-cut, or let it trail behind for an L-cut. We'll use a two-person documentary interview as the example, cutting to reaction shots while the speaker finishes, and leading into B-roll with ambient sound. At the end I cover when NOT to use split edits.",
+  "relevant": [
+   "photo4"
+  ],
+  "rationale": "Same subject as photo4: J-cuts and L-cuts to fix choppy interview edits.",
+  "id": "photo-c03",
+  "cluster": "photo",
+  "judge": [
+   {
+    "id": "photo4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "拍RAW到底要不要“向右曝光”？直方图和高光警告其实在骗你",
+  "author": "光影实验室",
+  "description": "向右曝光（ETTR）不是简单地过曝一挡，而是让画面里最亮的重要部分尽量靠近直方图右侧但不溢出，后期再把曝光拉回来，从而获得更干净的暗部。原理在于传感器是线性记录光线的，14bit RAW里最亮的一挡占了一半的色阶。但要注意，相机显示的直方图和高光闪烁是基于JPEG预览生成的，带了对比度曲线和白平衡，实际RAW通常还有余量。本期教你怎么测试自己相机的真实余量，以及哪些场景下ETTR没必要。",
+  "relevant": [
+   "photo5"
+  ],
+  "rationale": "Chinese explanation of ETTR and the misleading in-camera histogram, same subject as the English photo5.",
+  "id": "photo-c04",
+  "cluster": "photo",
+  "judge": [
+   {
+    "id": "photo5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "给女朋友拍全身照，怎么让她看起来又高又瘦？男生必看📸",
+  "author": "拍照小白进化中",
+  "description": "每次给女朋友拍照都被嫌弃拍得像个矮冬瓜😂 研究了一个月终于找到窍门：①别站直了往下拍，蹲下来，手机拿低一点，稍微往上仰；②让她的脚贴着照片最下边，头上别空太多；③想要大长腿可以切到最广的那个镜头，但脸别放在照片边上，会变胖！④让她侧一点身，往她看的方向多空一点位置。拍半身就切回正常镜头。照这几步拍，女朋友终于夸我了～",
+  "relevant": [
+   "photo3"
+  ],
+  "rationale": "Covers low camera height, feet at bottom edge, ultra-wide usage and lead room for phone portraits—photo3's content without its key terms.",
+  "id": "photo-c05",
+  "cluster": "photo",
+  "judge": [
+   {
+    "id": "photo3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "一盏灯到三盏灯：室内人像布光入门，伦勃朗光、蝴蝶光怎么打",
+  "author": "棚拍日记",
+  "description": "很多人买了闪光灯却不知道怎么摆。本期从单灯开始：主光放在模特侧前方45度、略高于头部，脸上出现三角形光斑就是伦勃朗光；把灯移到正前上方，鼻子下方出现蝴蝶形阴影就是蝴蝶光。接着加一块反光板补暗部，再加一盏轮廓灯把头发和背景分离。还会讲柔光箱大小与距离对光质的影响、光比如何控制在1:2到1:4，以及家里没有影棚怎么用窗户光模拟。",
+  "relevant": [],
+  "rationale": "Studio portrait lighting setups—photography field but no saved item covers lighting patterns.",
+  "id": "photo-c06",
+  "cluster": "photo",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Lav Mic vs Shotgun Mic: Getting Clean Audio for Interviews on a Budget",
+  "author": "Run & Gun Filmmaking",
+  "description": "Viewers forgive bad video but never bad audio. In this video I compare a $60 wireless lav, a $200 shotgun on a boom, and an on-camera mic in three locations: a quiet office, a reverberant kitchen, and a windy street. We'll cover lav placement to avoid clothing rustle, how far the shotgun can be off-axis before it sounds hollow, setting gain so you peak around -12 dB, and recording a backup track at a lower level. Plus: why 32-bit float recorders are changing the game.",
+  "relevant": [],
+  "rationale": "Video production audio capture—same filmmaking field but none of the saved items covers microphones or recording.",
+  "id": "photo-c07",
+  "cluster": "photo",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Focus stacking for macro: how many frames, what step size, and Helicon vs Zerene?",
+  "author": "u/bugsnapper",
+  "description": "I've been shooting insects at 2:1 and even at f/11 the depth of field is paper thin, while f/16 gets soft from diffraction. So I started focus stacking. Here's what I learned after about 50 stacks: use a focusing rail or the camera's focus bracketing, overlap each slice by about a third, keep the step size smaller at higher magnification, and expect 30–80 frames for a full bug. I compare Helicon Focus and Zerene Stacker's depth map vs pyramid methods for handling halos around antennae.",
+  "relevant": [],
+  "rationale": "Macro focus stacking is a distinct photography technique not covered by exposure, grading, composition, editing or ETTR items.",
+  "id": "photo-c08",
+  "cluster": "photo",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "medium",
+  "title": "Exposure Therapy Explained: Why Facing Your Fear Gradually Actually Works",
+  "author": "Dr. Lena Hartmann",
+  "description": "Exposure therapy is one of the most evidence-backed treatments for anxiety disorders, phobias and OCD. The idea is simple but counterintuitive: avoidance keeps fear alive, while repeated, controlled exposure to the feared situation lets the brain learn that the threat is smaller than predicted. In this article I walk through building a fear hierarchy, the difference between graded exposure and flooding, what inhibitory learning theory says about why it works, and common mistakes like using safety behaviors during sessions.",
+  "relevant": [],
+  "rationale": "Shares the word 'exposure' with the photography items but is about psychological treatment.",
+  "id": "photo-c09",
+  "cluster": "photo",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "线上日志把磁盘写满了？logrotate 配置与 Log 分级规范实践",
+  "author": "后端老司机",
+  "description": "上周凌晨服务器告警磁盘使用率 100%，排查发现是应用 log 没有做轮转，单个文件涨到了 80G。本文整理了 logrotate 的常用配置：按天切割、保留天数、compress 压缩、copytruncate 与 create 的区别，以及和 Nginx、Java 应用配合时如何发送信号重新打开文件句柄。另外聊聊日志分级规范：DEBUG/INFO/WARN/ERROR 各该打什么，怎么避免在高并发接口里打印大对象。",
+  "relevant": [],
+  "rationale": "Shares 'LOG' with photo2's LOG footage but is about server log rotation.",
+  "id": "photo-c10",
+  "cluster": "photo",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "猫咪绝育术后护理全记录🐱伊丽莎白圈还是术后服？",
+  "author": "橘座的铲屎官",
+  "description": "我家小橘上周做了绝育，记录一下术后一周的护理经验！术前要禁食8小时、禁水4小时，接回家后先放在安静温暖的地方，麻药没过之前别喂东西。伊丽莎白圈和术后服我都试了，母猫建议用术后服，不影响吃饭。每天看一下伤口有没有红肿渗液，舔伤口一定要制止。一般7到10天拆线或者用可吸收线不用拆。饮食上少量多餐，术后容易发胖，记得换绝育猫粮～",
+  "relevant": [],
+  "rationale": "Pet care after spaying has nothing to do with any saved item.",
+  "id": "photo-c11",
+  "cluster": "photo",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "reddit",
+  "title": "How do I know when my bike chain needs replacing? (and do I need a new cassette too?)",
+  "author": "u/commuter_spokes",
+  "description": "My commuter bike has about 3,000 km on it and shifting has started to skip under load, especially on the smaller cogs. I bought a cheap chain checker tool and it drops into the 0.75 slot. Does that mean I need to replace the chain now? I've read that if you wait too long the old chain wears the cassette and a new chain will skip on the worn teeth. Also, is it worth learning to use a quick link myself or should I just take it to the shop?",
+  "relevant": [],
+  "rationale": "Bicycle maintenance is unrelated to anything in the library.",
+  "id": "photo-c12",
+  "cluster": "photo",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "为什么water听起来像wadder？一期讲透美式英语的闪音和连读",
+  "author": "口语老周Leo",
+  "description": "很多人看美剧最大的障碍不是生词，而是听不出那些“变了形”的发音。比如 water、better、a lot of，美国人说出来完全不像课本里的样子。这期视频我们专门讲美式闪音：t 夹在两个元音之间、后面音节不重读时，会弱化成一个轻快的类似 d 的音。再配合辅音+元音连读，get it out 就变成了 ge-di-dout。视频最后带大家用《老友记》片段做影子跟读，先盲听、再标注音变、最后跟读十遍，帮你把耳朵练出来。",
+  "relevant": [
+   "lang1"
+  ],
+  "rationale": "Same specific subject as lang1: American flap T and linking for listening comprehension, with shadowing practice.",
+  "id": "lang-c01",
+  "cluster": "lang",
+  "judge": [
+   {
+    "id": "lang1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "Anki 的 FSRS 算法该怎么设置？期望保留率设多少合适？",
+  "author": "背词狂魔",
+  "description": "最近升级了 Anki 24.x，看到牌组选项里有 FSRS 开关，打开之后不知道参数怎么调。期望保留率默认0.9，网上有人说调到0.95更好，但我试了一下每天复习量直接翻倍。另外学习步长是不是要改？以前一直用 1m 10m 1d，现在还需要保留跨天的步长吗？“优化”按钮多久点一次比较好？还有就是答错的时候按困难还是重来，好像对间隔影响很大，求有经验的朋友讲讲。",
+  "relevant": [
+   "lang3"
+  ],
+  "rationale": "Asks exactly the FSRS settings questions (desired retention, learning steps, optimize, Again vs Hard) answered by lang3.",
+  "id": "lang-c02",
+  "cluster": "lang",
+  "judge": [
+   {
+    "id": "lang3",
+    "grade": 2
+   },
+   {
+    "id": "lang4",
+    "grade": 1
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "How do you guys tell ツ and シ apart when reading fast? Also ソ vs ン",
+  "author": "u/konbini_survivor",
+  "description": "Three months into Japanese and hiragana feels solid, but katakana look-alikes are killing me. In handwritten menus and manga sound effects I genuinely can't tell ツ from シ, and ソ vs ン is even worse. I know there's something about the angle of the dashes but I can never remember which way is which. Did learning stroke order actually help you, or is it just mass exposure? Any mnemonics for these pairs and for other similar ones like ノ/メ or ク/ケ would be appreciated.",
+  "relevant": [
+   "lang5"
+  ],
+  "rationale": "Same subject as lang5: distinguishing shi/tsu and so/n katakana pairs via stroke direction.",
+  "id": "lang-c03",
+  "cluster": "lang",
+  "judge": [
+   {
+    "id": "lang5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "间隔重复为什么有效？从艾宾浩斯遗忘曲线到SM-2算法的来龙去脉",
+  "author": "学习科学研究所",
+  "description": "背单词软件为什么总在你快忘的时候提醒你复习？这一切要从1885年说起。艾宾浩斯用无意义音节做自我实验，画出了著名的遗忘曲线：刚学完的一天内遗忘最快，之后逐渐平缓。他还发现每次重新学习所需的时间越来越少，也就是“节省效应”。后来莱特纳发明了卡片盒系统，再到1980年代 SuperMemo 的 SM-2 算法，间隔重复一步步变成了今天的形态。本期我们还会聊到测试效应：为什么主动回忆比反复阅读更有效。",
+  "relevant": [
+   "lang4"
+  ],
+  "rationale": "Chinese version of lang4's topic: history and science of spaced repetition from Ebbinghaus through Leitner to SM-2.",
+  "id": "lang-c04",
+  "cluster": "lang",
+  "judge": [
+   {
+    "id": "lang4",
+    "grade": 2
+   },
+   {
+    "id": "lang3",
+    "grade": 1
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "日语小白的第一周📒 那些圆圆的字母我是这样一笔一笔认全的",
+  "author": "小鹿学日语中",
+  "description": "开始学日语第一件事就是认那四十多个圆乎乎的基础字母，我原来以为要背一个月，结果一周就搞定了！秘诀是：它们其实都是从咱们中文毛笔字连笔简化来的，比如“安”写快了就是那个像小人坐着的字。我每天学两行，学完马上闭眼默写，第二天先把前一天的再写一遍。第六天加上带两点和带圈的变体，第七天学小字号的组合音和停顿符号～记得一定要手写，别只刷App！",
+  "relevant": [
+   "lang2"
+  ],
+  "rationale": "Describes learning hiragana in a week via kanji-cursive origins, row grouping and dictation, without using the key terms.",
+  "id": "lang-c05",
+  "cluster": "lang",
+  "judge": [
+   {
+    "id": "lang2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "雅思写作大作文怎么从5.5提到7？四段式结构和论证展开详解",
+  "author": "Ielts阿May",
+  "description": "很多同学雅思写作卡在5.5到6分，问题往往不在词汇，而在任务回应和段落连贯。这篇文章讲 Task 2 的四段式结构：开头段改写题目并明确立场，两个主体段各用一个中心句加解释、例证，结尾段总结并回应题目。还会讲如何避免模板化表达、怎么用让步句展示论证深度，以及考官评分标准里的 Coherence and Cohesion 具体看什么。附三篇考官范文拆解。",
+  "relevant": [],
+  "rationale": "English learning but about IELTS essay writing, not listening/connected speech or flashcards.",
+  "id": "lang-c06",
+  "cluster": "lang",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Japanese Te-Form Made Easy: The Conjugation Song Rule and All the Exceptions",
+  "author": "Nihongo with Kenji",
+  "description": "The te-form is the single most important verb conjugation in Japanese — you need it for requests, ongoing actions, linking sentences and asking permission. In this lesson we break down godan verbs by their final syllable: う、つ、る become って, む、ぶ、ぬ become んで, く becomes いて, ぐ becomes いで, and す becomes して. Then we cover ichidan verbs, the irregulars する and 来る, and the famous exception 行く → 行って. Practice drills included at the end.",
+  "relevant": [],
+  "rationale": "Japanese learning but verb conjugation grammar, not kana recognition covered by saved items.",
+  "id": "lang-c07",
+  "cluster": "lang",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Learned to read Hangul in one afternoon — how the Korean alphabet is built from mouth shapes",
+  "author": "u/seoul_searching",
+  "description": "Started Korean last weekend and was shocked how logical Hangul is. Consonants are drawn from the shape of your mouth and tongue: ㄱ shows the tongue touching the back of the mouth, ㄴ the tongue tip on the ridge, ㅁ the closed lips. Adding strokes makes aspirated versions (ㄱ → ㅋ). Vowels are built from a dot (heaven), a horizontal line (earth) and a vertical line (person). Syllables stack into blocks like 한 = ㅎ+ㅏ+ㄴ. Here's the order I learned them in.",
+  "relevant": [],
+  "rationale": "Writing-system learning but for Korean Hangul; saved items only cover Japanese kana.",
+  "id": "lang-c08",
+  "cluster": "lang",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "medium",
+  "title": "Stroke Warning Signs: Remember BE FAST and Act Within the Golden Hour",
+  "author": "Dr. Hannah Ortiz",
+  "description": "Every minute during a stroke, the brain loses roughly two million neurons. Recognizing symptoms quickly can be the difference between full recovery and permanent disability. Use the acronym BE FAST: Balance loss, Eyes (sudden vision changes), Face drooping, Arm weakness, Speech difficulty, and Time to call emergency services. Ischemic strokes may be treated with clot-busting drugs if given within a few hours of onset, so note the exact time symptoms started.",
+  "relevant": [],
+  "rationale": "Shares the word 'stroke' with lang5's stroke-direction trick but is about a medical emergency.",
+  "id": "lang-c09",
+  "cluster": "lang",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "炉石传说新版本上分卡组推荐！T1快攻卡组构筑思路和对局技巧",
+  "author": "炉边酒馆老王",
+  "description": "新扩展包上线一周，天梯环境基本稳定了。这期给大家整理了目前胜率最高的五套卡组，包括快攻猎人、海盗战和控制牧。每套卡组都会讲核心卡、替换卡的选择，以及起手留牌思路。比如快攻猎人面对控制职业要留一费随从抢节奏，面对快攻则优先留解场。最后附上卡组代码，直接复制就能用，天梯冲传说没问题！",
+  "relevant": [],
+  "rationale": "Shares '卡组' with lang3's Anki deck context but is about Hearthstone card decks.",
+  "id": "lang-c10",
+  "cluster": "lang",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "新手第一次养猫必备清单🐱 别再乱买了！这些真的用得上",
+  "author": "橘子和她的猫",
+  "description": "接猫回家前我也焦虑了好久，买了一堆没用的东西。整理一份真正用得上的清单：猫砂盆选大号半封闭的，猫砂推荐混合砂；猫粮看蛋白质含量和第一成分是不是肉；水碗最好放离食盆远一点，猫咪更愿意喝水；指甲剪、梳子、猫抓板必备。刚到家的前三天让它待在一个小房间适应，别急着撸，也别马上洗澡。疫苗和驱虫记得按时间表去医院做。",
+  "relevant": [],
+  "rationale": "Pet care, nothing in the library covers it.",
+  "id": "lang-c11",
+  "cluster": "lang",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Change a Flat Tire Safely in 10 Minutes (Beginner Guide)",
+  "author": "Roadside Ready",
+  "description": "Getting a flat on the highway is stressful, but changing a tire is easy once you've done it once. First, pull over to a flat, safe spot and turn on your hazards. Loosen the lug nuts slightly while the wheel is still on the ground, then position the jack at the manufacturer's lift point. Raise the car, remove the nuts and the wheel, mount the spare, and tighten the nuts in a star pattern. Lower the car and torque them fully. Check the spare's pressure afterward.",
+  "relevant": [],
+  "rationale": "Car maintenance, unrelated to any saved item.",
+  "id": "lang-c12",
+  "cluster": "lang",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "赤壁之战复盘：黄盖火船到底怎么烧到曹营的？兵力、风向、疫病全梳理",
+  "author": "三国史料研究所",
+  "description": "这期只讲建安十三年冬天的赤壁。很多人印象里是诸葛亮借东风、曹操八十万大军一把火烧光，但翻《三国志·周瑜传》，火攻的主角是黄盖：蒙冲斗舰数十艘，装满薪草、灌油、裹上帷幕，假装来降，离曹军二里同时点火。再看《武帝纪》，只说“于是大疫，吏士多死者”，压根没提火。曹操真实带来的兵有多少？周瑜给孙权算账说中原兵十五六万加刘表降卒七八万。视频里把正史、裴注和演义逐条对比，告诉你哪些是罗贯中加的戏。",
+  "relevant": [
+   "hist1"
+  ],
+  "rationale": "Same specific subject as hist1: the historical reconstruction of the Battle of Red Cliffs, fire attack vs disease, and 正史 vs 演义.",
+  "id": "hist-c01",
+  "cluster": "hist",
+  "judge": [
+   {
+    "id": "hist1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "古巴导弹危机中，苏联B-59潜艇差点发射核鱼雷是真的吗？",
+  "author": "冷战档案馆",
+  "description": "是真的，而且这件事直到2002年才被广泛披露。1962年10月27日，也就是所谓“黑色星期六”，美国驱逐舰在隔离线附近对B-59投放训练用深水炸弹逼其上浮。潜艇已经多日与莫斯科失去联系，艇内高温缺氧，舰长萨维茨基判断战争可能已经爆发，下令准备发射T-5核鱼雷。按程序需要艇长、政委和旅参谋长三人一致同意，而随艇的瓦西里·阿尔希波夫投了反对票。下面结合当天U-2被击落、肯尼迪兄弟与多勃雷宁的秘密谈判，讲讲这一天为什么是最危险的一天。",
+  "relevant": [
+   "hist3"
+  ],
+  "rationale": "Covers the same 1962 Cuban Missile Crisis details (Black Saturday, Arkhipov, B-59) as hist3.",
+  "id": "hist-c02",
+  "cluster": "hist",
+  "judge": [
+   {
+    "id": "hist3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "The Berlin Airlift: How Planes Landed Every 3 Minutes to Save a City",
+  "author": "Logistics of War",
+  "description": "In June 1948 the Soviet Union shut every road, rail line and canal into West Berlin. The Western Allies' answer was to supply over two million people entirely by air. In this episode we look at how the operation went from chaotic early weeks with small C-47s to a precision system under General William Tunner: fixed air corridors, strict landing slots, the switch to C-54 Skymasters, the new airport at Tegel built in under 90 days, and the famous 'Easter Parade' of April 1949 when nearly 13,000 tons arrived in a single day.",
+  "relevant": [
+   "hist5"
+  ],
+  "rationale": "Same specific subject as hist5: logistics of the 1948–49 Berlin Airlift and Tunner's system.",
+  "id": "hist-c03",
+  "cluster": "hist",
+  "judge": [
+   {
+    "id": "hist5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "同一个罗马帝国，为什么西边476年就亡了，东边却撑到1453年？",
+  "author": "地中海史话",
+  "description": "公元476年，日耳曼将领奥多亚克废黜了少年皇帝罗慕路斯·奥古斯都路斯，西罗马帝国通常被认为就此终结；而以君士坦丁堡为中心的东罗马又延续了近千年。两半个帝国命运为何如此不同？这期从三个角度讲：一是378年阿德里安堡战役后哥特人入境定居的连锁反应；二是君士坦丁堡的地理位置和狄奥多西城墙；三是东部埃及、叙利亚等富庶行省带来的税收优势，让东方有钱收买或打发蛮族，而西部财政不断失血。",
+  "relevant": [
+   "hist4"
+  ],
+  "rationale": "Chinese-language treatment of the exact question in hist4 (English): why the West fell while the East survived.",
+  "id": "hist-c04",
+  "cluster": "hist",
+  "judge": [
+   {
+    "id": "hist4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "蜀汉丞相几次从汉中出兵进攻曹魏都无功而返，是打仗不行还是运输不行？",
+  "author": "读史有间",
+  "description": "我倾向于认为主要是补给。蜀国灭亡时登记人口不到百万，兵员却有十万多，动员已经到顶。汉中到关中隔着秦岭，只能走险峻的栈道或者绕远路，人力背运军需，走几百里山路自己就要消耗掉一大截。建兴九年那次前线局势不错，可负责运输的李严因雨季接济不上，假传旨意让大军撤回；陈仓之围也是城没打下来先断了吃的。后来到了渭水南岸，丞相干脆让士兵就地种地，准备长期对峙，可惜不久就病逝了。",
+  "relevant": [
+   "hist2"
+  ],
+  "rationale": "Same question as hist2 (why Zhuge Liang's Northern Expeditions failed due to supply), phrased without 诸葛亮/北伐/粮草.",
+  "id": "hist-c05",
+  "cluster": "hist",
+  "judge": [
+   {
+    "id": "hist2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "官渡之战：袁绍兵多粮足，为什么会输给曹操？乌巢一把火的前因后果",
+  "author": "汉末风云录",
+  "description": "建安五年，袁绍挟河北四州之力南下，曹操在官渡据守，兵力明显处于劣势。双方相持数月，曹军粮食一度告急，曹操甚至写信给荀彧想撤回许都。转折点是许攸叛逃，告知袁军囤粮于乌巢，曹操亲率五千步骑夜袭，烧毁袁军粮草，张郃、高览随即投降，袁军全线崩溃。本期结合《三国志》武帝纪、袁绍传和荀彧传，分析袁绍的决策失误、曹操的用人和官渡之战对北方统一的意义。",
+  "relevant": [],
+  "rationale": "Same era and field (Three Kingdoms battles), but the Battle of Guandu is not covered by any saved item.",
+  "id": "hist-c06",
+  "cluster": "hist",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "1453: How Mehmed II Finally Broke the Walls of Constantinople",
+  "author": "Siege Chronicles",
+  "description": "For a thousand years, the Theodosian Walls had turned back every army that came for Constantinople. In the spring of 1453, the 21-year-old Ottoman sultan Mehmed II arrived with around 80,000 men and enormous bronze cannon cast by the Hungarian engineer Orban. This video follows the 53-day siege day by day: the chain across the Golden Horn, the Ottoman ships dragged overland on greased logs, the failed mining attempts, the wounding of Giustiniani, and the final assault on May 29 in which Emperor Constantine XI died.",
+  "relevant": [],
+  "rationale": "Byzantine history but about the 1453 Ottoman siege itself, not why the East survived the 5th-century crisis as in hist4.",
+  "id": "hist-c07",
+  "cluster": "hist",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "[r/AskHistorians] Why did East Germany build the Berlin Wall overnight in August 1961?",
+  "author": "u/Stasi_archive_reader",
+  "description": "Great question. By 1961 the open sector border in Berlin had become an existential problem for the GDR: roughly 2.7 million people had left East Germany since 1949, many of them young, skilled workers and professionals who simply took the S-Bahn west. Ulbricht had pushed Khrushchev for months to authorize closing the border, and the Vienna summit with Kennedy convinced Moscow the US would not fight over it. On the night of August 12–13, police and workers strung barbed wire along the sector lines in Operation Rose…",
+  "relevant": [],
+  "rationale": "Cold War Berlin history, but the 1961 Berlin Wall is a different event from the 1948–49 airlift in hist5.",
+  "id": "hist-c08",
+  "cluster": "hist",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "高中语文必背｜《赤壁赋》逐句翻译+重点字词+主旨赏析",
+  "author": "语文教研小助手",
+  "description": "苏轼《赤壁赋》是高考必背篇目，写于元丰五年他被贬黄州期间。本文提供全文逐句翻译，并梳理重点实词虚词，如“属客”“冯虚御风”“渺沧海之一粟”等。文章借客之口吊古伤今，又以水与月为喻，阐发“变与不变”的哲理，表现作者旷达的人生态度。注意：苏轼所游的黄州赤鼻矶并非三国赤壁之战的古战场，答题时不要混淆。文末附历年考查题型和默写易错字。",
+  "relevant": [],
+  "rationale": "Shares the word 赤壁 but is a literature exam study guide on Su Shi's essay, not the battle history.",
+  "id": "hist-c09",
+  "cluster": "hist",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "medium",
+  "title": "A Weekend Guide to Tempelhofer Feld: Berlin's Giant Park on an Old Airport",
+  "author": "Lena Hoffmann",
+  "description": "Few cities let you skate down a former runway. Tempelhofer Feld is 300 hectares of open space where the old airport used to be, and on a sunny Saturday half of Neukölln seems to be out there. Here's how I spend a weekend there: rent a bike near the Columbiadamm entrance, grab coffee at the beer garden, bring a kite because the wind never stops, and check the community garden plots on the eastern side. I also cover opening hours, which gates are closest to the U-Bahn, and the best spots for sunset.",
+  "relevant": [],
+  "rationale": "Shares Berlin/Tempelhof with the airlift item but is a leisure travel guide, not history.",
+  "id": "hist-c10",
+  "cluster": "hist",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "猫咪绝育后第一周怎么照顾？伊丽莎白圈vs手术服实测🐱",
+  "author": "橘座的铲屎官",
+  "description": "我家妹妹上周刚做完绝育，整理一下这一周的护理经验。术后当天麻药没过，要放在安静温暖的地方，别让它跳高。伊丽莎白圈它戴着撞墙、吃不了饭，后来换成手术服方便多了，但要每天检查伤口有没有被衣服摩擦。前两天食欲差正常，可以喂点罐头加水；如果超过48小时不吃不拉要赶紧回医院。另外第7到10天复查拆线，记得提前约。",
+  "relevant": [],
+  "rationale": "Pet care, unrelated to anything in the library.",
+  "id": "hist-c11",
+  "cluster": "hist",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Fix a Flat Bike Tire in 5 Minutes (No Special Tools)",
+  "author": "Weekend Cyclist",
+  "description": "Getting a flat on a ride is inevitable, but it doesn't have to ruin your day. In this video I show you how to remove the wheel, use tire levers to pop the bead, find the cause of the puncture by running your fingers carefully around the inside of the tire, and either patch the tube or swap in a spare. We'll also cover how to seat the tire evenly so it doesn't bulge, and how to inflate to the right pressure with a mini pump.",
+  "relevant": [],
+  "rationale": "Bike repair, unrelated to any saved item.",
+  "id": "hist-c12",
+  "cluster": "hist",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "卫生间防水到底刷多高？JS和聚氨酯怎么选？装修师傅带你实操一遍",
+  "author": "老周装修日记",
+  "description": "很多业主问我卫生间防水是不是随便刷两遍就行，今天用一个刚拆完的老卫生间给大家完整演示。先说基层：地面要找平、清掉浮灰，墙角要做圆弧角，管根用堵漏宝先封住。涂料我用的是JS柔韧型，阴角、管根、地漏这些地方先贴网格布做附加层。大面刷两遍，一横一竖，厚度控制在1.5毫米左右。淋浴区墙面刷到1.8米以上，其他墙面上翻30公分。最后闭水试验蓄水48小时，下楼看邻居天花板有没有渗水，确认没问题再贴砖。",
+  "relevant": [
+   "home1"
+  ],
+  "rationale": "Same specific subject as home1: bathroom waterproofing coating process, heights and 48h water test.",
+  "id": "home-c01",
+  "cluster": "home",
+  "judge": [
+   {
+    "id": "home1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "绿萝黄叶救回来了🌿原来是我一直浇水太勤",
+  "author": "阳台小森林",
+  "description": "家里的绿萝连着黄了好几片叶子，一开始以为是缺水，结果越浇越黄😭后来把盆倒出来一看，盆底根本没孔，根都泡烂发黑了。教大家一个判断方法：用竹签插进土里，半小时后拔出来，如果还是湿的就别浇。现在我换了带孔的盆，剪掉烂根，放在窗边明亮散射光的位置，等表土干了再浇透。两周后新叶终于是绿的了！另外叶尖焦黄的话可能是自来水问题，放一天再浇会好很多。",
+  "relevant": [
+   "home3"
+  ],
+  "rationale": "Same question as home3: diagnosing yellow houseplant leaves from overwatering vs underwatering, drainage and light.",
+  "id": "home-c02",
+  "cluster": "home",
+  "judge": [
+   {
+    "id": "home3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Fungus Gnats GONE: The Only Method That Actually Works (BTI + Sticky Traps)",
+  "author": "Plant Care Weekly",
+  "description": "If tiny black flies keep crawling out of your houseplant soil, you have fungus gnats, and the reason nothing works is that you're only killing the adults. In this video I show how to break the life cycle: yellow sticky traps for the flying adults, and Mosquito Bits soaked in water to kill larvae in the top layer of soil. You need to keep it up for at least three to four weeks because that's one full generation. I'll also cover letting the soil dry out between waterings and bottom watering.",
+  "relevant": [
+   "home5"
+  ],
+  "rationale": "Same subject as home5: eliminating fungus gnats with BTI, sticky traps and watering changes.",
+  "id": "home-c03",
+  "cluster": "home",
+  "judge": [
+   {
+    "id": "home5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "medium",
+  "title": "The Closet Dimensions Cheat Sheet I Wish I Had Before Ordering Custom Wardrobes",
+  "author": "Hannah Lee",
+  "description": "Custom wardrobes are expensive, and a few millimeters can ruin them. Here are the measurements that actually work. Depth: aim for 22 to 24 inches (about 560 to 600 mm) so hangers don't hit the doors, more if you have sliding doors. Long-hang sections need at least 51 inches of clear height for dresses and coats; short-hang for shirts needs around 36 to 40 inches. Leave 2 inches between the rod and the top shelf so hangers lift off easily. Drawers are most useful at 6 to 8 inches tall, and shelf spacing of 14 to 16 inches fits two stacks of sweaters.",
+  "relevant": [
+   "home2"
+  ],
+  "rationale": "English version of home2's subject: interior dimensions for custom wardrobes (depth, hanging heights, drawers, shelves).",
+  "id": "home-c04",
+  "cluster": "home",
+  "judge": [
+   {
+    "id": "home2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Finally redid the black, peeling seam where my tub meets the tile wall - lessons learned",
+  "author": "u/weekend_fixer_88",
+  "description": "The rubbery line along the edge of my bathtub had turned black and was lifting off in places. First mistake I almost made: squeezing a fresh line right on top of the old one. Apparently new stuff won't stick to the old stuff, and the gunk underneath just keeps growing. So I sliced along both sides with a utility knife, peeled it out with a plastic scraper, used a remover gel for the leftovers, wiped with mineral spirits, then killed the dark spots with a bleach solution and let it dry fully for a day before running a new line.",
+  "relevant": [
+   "home4"
+  ],
+  "rationale": "Same subject as home4 (removing moldy shower caulk and re-sealing the tub joint) described without the key terms caulk/silicone/mold.",
+  "id": "home-c05",
+  "cluster": "home",
+  "judge": [
+   {
+    "id": "home4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "瓷砖美缝剂怎么选？环氧彩砂、聚脲和真瓷胶到底有什么区别？",
+  "author": "装修避坑指南",
+  "description": "刚铺完瓷砖，美缝师傅给了三个报价，差了一倍多。这里把几种常见美缝材料说清楚：真瓷胶便宜但容易发黄发黑；聚脲硬度高、施工快，但价格偏高；环氧彩砂哑光质感好、耐污，但施工难度大，对师傅手艺要求高。另外瓷砖缝宽至少要留2毫米，美缝前要先把旧填缝剂清到2/3深度，不然附着力不够，用一两年就会脱落。",
+  "relevant": [],
+  "rationale": "Bathroom/tile renovation field but about tile grout sealer products, which no saved item covers (home1 is waterproofing, home4 is caulk at corners).",
+  "id": "home-c06",
+  "cluster": "home",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Spider mites on my calathea and monstera - webbing everywhere, what actually kills them?",
+  "author": "u/greenthumb_struggles",
+  "description": "Noticed fine webbing under the leaves of my calathea and tiny moving dots when I tapped a leaf over white paper. Pretty sure it's spider mites. I've isolated the plant and showered it, but they keep coming back. Has anyone had luck with neem oil, insecticidal soap, or predatory mites? I've read they love dry air, so I'm also wondering if raising humidity helps. I have about 30 plants and I'm terrified it'll spread to the rest of my collection.",
+  "relevant": [],
+  "rationale": "Houseplant pest topic but spider mites, not fungus gnats; no saved item covers it.",
+  "id": "home-c07",
+  "cluster": "home",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "厨房橱柜尺寸这样定，做饭不再腰酸！台面高度、吊柜间距全整理",
+  "author": "小家改造记",
+  "description": "装修前没注意橱柜尺寸，结果切菜弯腰、吊柜撞头。现在把尺寸整理出来：操作台面高度按身高除以2再加50到100毫米，160身高的我做850毫米刚好。地柜深度600毫米，吊柜深度350毫米，吊柜底部离台面650到700毫米，油烟机离灶台650到750毫米。水槽区可以比操作区低一点，洗碗更轻松。",
+  "relevant": [],
+  "rationale": "Home cabinetry sizing but kitchen cabinets and countertop heights, not wardrobe interiors as in home2.",
+  "id": "home-c08",
+  "cluster": "home",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "手机防水等级IP67和IP68有什么区别？带着手机游泳真的没事吗？",
+  "author": "数码老K",
+  "description": "很多人看到手机标着IP68防水就敢带去游泳、泡温泉，其实这是误解。IP后面第一个数字代表防尘等级，第二个代表防水等级，IP68一般是在实验室淡水条件下1.5米深浸泡30分钟。海水、热水、带压力的水流都不在测试范围内，而且随着使用时间增加，密封胶老化，防水性能会下降。另外进水损坏通常不在保修范围内。",
+  "relevant": [],
+  "rationale": "Shares the word 防水 with home1 but is about phone water-resistance ratings, unrelated to bathroom waterproofing.",
+  "id": "home-c09",
+  "cluster": "home",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "白T恤领口发黄怎么洗白？亲测这几招有用👕",
+  "author": "洗护研究所",
+  "description": "白T恤穿一个夏天领口和腋下就开始发黄，主要是汗液里的蛋白质和油脂氧化造成的。试了很多方法，最好用的是：先用温水加洗衣粉和小苏打泡30分钟，再用含氧漂白粉（过碳酸钠）50度左右的热水浸泡，最后正常机洗。不要用含氯漂白剂，反而会让黄渍更明显。洗完翻面晾在通风处，不要暴晒。",
+  "relevant": [],
+  "rationale": "Shares 发黄 with home3 (yellowing leaves) but is about laundry stains.",
+  "id": "home-c10",
+  "cluster": "home",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Replace a Bike Chain at Home (Measuring, Breaking and Joining)",
+  "author": "Two Wheel Workshop",
+  "description": "A worn chain wears out your cassette and chainrings, so replacing it on time saves money. In this video I show how to check chain wear with a gauge, figure out the right length using the big-big method, break the old chain with a chain tool, and install a new one with a quick link. I'll also cover which direction the quick link faces and how to lube the new chain properly.",
+  "relevant": [],
+  "rationale": "Bicycle maintenance has nothing to do with any saved item.",
+  "id": "home-c11",
+  "cluster": "home",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "新手养猫第一周要准备什么？猫砂、猫粮、疫苗一次说清",
+  "author": "喵星人研究员",
+  "description": "刚接小猫回家很多人手忙脚乱，这期把第一周的准备清单讲清楚。猫砂建议先用混合猫砂，结团好又不容易带出；猫粮选择肉含量高的幼猫粮，换粮要七天过渡；到家先别急着洗澡，观察一周精神和食欲正常后再去打第一针疫苗，同时做体内外驱虫。另外家里的窗户一定要装纱窗防坠楼。",
+  "relevant": [],
+  "rationale": "Cat care is unrelated to any saved item.",
+  "id": "home-c12",
+  "cluster": "home",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "为什么动漫OP都爱用4536？拆解王道进行和1645的听感差别",
+  "author": "和声小课堂阿树",
+  "description": "很多人说日系动漫歌一听就有那味儿，其实秘密就在和弦级数上。这期我们用C大调把顺阶三和弦先排出来：C、Dm、Em、F、G、Am、Bdim，然后对比两条最常见的进行：1645（C-Am-F-G）和4536（F-G-Em-Am）。为什么4536从四级起步、迟迟不回主和弦，就会有一种一直往前冲的情绪？为什么卡农进行适合婚礼歌？视频里会用钢琴现场弹几首耳熟能详的歌，带你一起标级数，最后教你怎么把同一条进行换到G调和D调去用。",
+  "relevant": [
+   "music1"
+  ],
+  "rationale": "Same specific subject as music1: diatonic chords and the 1645/4536 progressions via scale degrees.",
+  "id": "music-c01",
+  "cluster": "music",
+  "judge": [
+   {
+    "id": "music1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "练吉他第18天｜F和弦还是闷音😭有没有姐妹救救我",
+  "author": "小鹿学琴中",
+  "description": "自学民谣吉他快三周了，C、G、Am都能换了，就卡在F大横按上。食指压得发白，二弦和三弦还是噗噗的闷音，手腕也酸得不行。试过用力捏，越捏越疼。看评论区有人说要侧一下食指、拇指放到琴颈后面，还有人说是琴的弦距太高要去调琴。想问问大家你们当时练了多久才按响？是不是可以先弹小F过渡？每天练多久合适？附上我按F的手型照片，求大佬指点哪里不对🙏",
+  "relevant": [
+   "music2"
+  ],
+  "rationale": "Beginner struggling with F barre chord buzzing, exactly what music2 answers.",
+  "id": "music-c02",
+  "cluster": "music",
+  "judge": [
+   {
+    "id": "music2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "V of V, V of vi... Secondary Dominants in 8 Minutes",
+  "author": "Theory Shortcuts",
+  "description": "Ever been playing a song in C major and suddenly hit a D7 or an E7 that doesn't belong? Those are secondary dominants. In this lesson we take the V7-to-I pull you already know and aim it at other chords in the key. We'll build V/V, V/ii, V/iii, V/IV and V/vi in C major, spot the telltale accidentals like F# and G#, and hear how they tonicize their target chord for a moment. Then we look at real examples from the Beatles and jazz standards, and finish with a quick trick for finding secondary dominants by ear.",
+  "relevant": [
+   "music5"
+  ],
+  "rationale": "Same subject as music5: secondary dominants and tonicization in C major.",
+  "id": "music-c03",
+  "cluster": "music",
+  "judge": [
+   {
+    "id": "music5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "底鼓和贝斯打架、低频一团糊？侧链压缩+EQ挖坑实战",
+  "author": "混音工程师老K",
+  "description": "混出来的歌在监听音箱上还行，一到车里或者手机上低频就糊成一片，九成是底鼓和贝斯没处理好。这期用一个真实工程演示：先做增益分级，把每轨电平拉到-18dBFS左右；然后决定谁占超低频，底鼓基频一般在50到80Hz，贝斯在40到100Hz；接着在贝斯上挂压缩，用底鼓做侧链触发；最后加一点饱和，让小音箱也能听到贝斯的线条。所有参数都会在屏幕上标出来。",
+  "relevant": [
+   "music4"
+  ],
+  "rationale": "Chinese version of music4's subject: kick vs bass low-end clashing, sidechain, EQ carving, saturation.",
+  "id": "music-c04",
+  "cluster": "music",
+  "judge": [
+   {
+    "id": "music4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "自己录的唱歌干声又闷又扎耳朵，后期插件到底该先放哪个后放哪个？",
+  "author": "录音棚打杂的",
+  "description": "题主在家用电容麦录翻唱，声音单独听发闷、带嗡嗡的低频，高音一上去又特别刺，发“丝”“诗”的时候尤其扎耳朵。网上教程每个都挂一长串效果器，看得头晕。想系统了解一下：处理人声时，先切低频还是先控动态？那个专门去掉嘶嘶声的效果放在哪一步？空间感的效果是直接插在轨道上还是另外开一条辅助轨？为什么单独听很好、和伴奏一起放就被吞掉了？希望有人给一个从头到尾的处理顺序和大致数值参考。",
+  "relevant": [
+   "music3"
+  ],
+  "rationale": "Asks for vocal processing chain order (EQ, compression, de-essing, reverb sends) without using those terms; music3 answers it.",
+  "id": "music-c05",
+  "cluster": "music",
+  "judge": [
+   {
+    "id": "music3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Mastering for Spotify: LUFS, True Peak and Loudness Normalization Explained",
+  "author": "Mix Bus Monday",
+  "description": "Should you master to -14 LUFS for streaming? In this video we break down how Spotify, Apple Music and YouTube normalize loudness, what integrated LUFS and short-term LUFS actually measure, why true peak should stay below -1 dBTP to avoid codec clipping, and whether crushing your master with a limiter still wins anything in 2024. I'll show a before and after of the same track at -8 and -14 LUFS after normalization, and how to read a loudness meter on the master bus.",
+  "relevant": [],
+  "rationale": "Audio engineering but mastering loudness, not vocal chains or kick/bass mixing.",
+  "id": "music-c06",
+  "cluster": "music",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【乐理】七种调式一次听懂：多利亚、利底亚、混合利底亚到底有什么色彩",
+  "author": "音乐人小周",
+  "description": "很多人学完大调小调就卡住了，听到别人说“这段是多利亚调式”一脸懵。这期我们从白键出发，从D开始弹就是多利亚，从F开始是利底亚，从G开始是混合利底亚。重点不是背音阶，而是听每个调式的特征音：多利亚的大六度、利底亚的升四级、混合利底亚的降七级。最后用几段电影配乐和摇滚riff演示调式在实际创作里怎么用。",
+  "relevant": [],
+  "rationale": "Music theory but about modes, which neither the diatonic chord nor secondary dominant items cover.",
+  "id": "music-c07",
+  "cluster": "music",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "指弹入门必练：拇指交替低音怎么练才不乱🎸",
+  "author": "阿柚的吉他日记",
+  "description": "从扫弦转指弹，最难的就是右手拇指要稳稳地在五弦和四弦之间交替，其他手指还要弹旋律。分享我练了两个月的方法：先只练拇指，跟节拍器60速弹C和弦的5-4-5-4；稳定后加食指弹三弦反拍；再加旋律音。还有Travis picking的几个经典练习曲推荐，以及右手指甲留多长合适。",
+  "relevant": [],
+  "rationale": "Guitar technique but right-hand fingerpicking, not the F barre chord.",
+  "id": "music-c08",
+  "cluster": "music",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Fishing for bass in muddy water after heavy rain — what actually works?",
+  "author": "u/ozarklunker",
+  "description": "Got a weekend trip planned and the lake is going to be chocolate milk after three days of storms. Visibility is maybe six inches. In clear water I throw finesse stuff, but I've read that in muddy conditions bass move shallow and hunt by vibration. Should I switch to a chartreuse spinnerbait with Colorado blades, a square-bill crankbait, or a black and blue jig? Also wondering if I should focus on inflow creeks where the mud line meets cleaner water. Any tips appreciated.",
+  "relevant": [],
+  "rationale": "Shares 'bass' and 'muddy' with music4 but is about fishing.",
+  "id": "music-c09",
+  "cluster": "music",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "前端图片压缩实践：WebP/AVIF 压缩参数怎么选，体积减少70%",
+  "author": "前端小码农",
+  "description": "项目首页图片太多，LCP一直上不去。这篇记录了我们把JPEG/PNG转成WebP和AVIF的过程：用sharp在构建阶段批量压缩，quality参数从75到85分别对比体积和肉眼画质，再配合picture标签做格式降级，以及懒加载和响应式srcset的写法。最后首屏图片总体积从3.2MB降到900KB。",
+  "relevant": [],
+  "rationale": "Shares the word '压缩' with music3's compression but is about web image compression.",
+  "id": "music-c10",
+  "cluster": "music",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "新手养猫必看｜猫咪体内外驱虫多久一次？药怎么选🐱",
+  "author": "橘子和煤球",
+  "description": "第一次养猫，被驱虫这件事搞晕了。整理一下问了宠物医生之后的结论：幼猫2月龄开始体内驱虫，每月一次到6月龄，成年室内猫一般三个月体内一次、一到三个月体外一次。常见药的区别、按体重怎么选剂量、驱虫前后要不要洗澡、吃完吐了怎么办，都写在下面了。",
+  "relevant": [],
+  "rationale": "Pet care; nothing in the library relates.",
+  "id": "music-c11",
+  "cluster": "music",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Sharpen a Kitchen Knife on a Whetstone (Beginner Guide)",
+  "author": "Edge & Steel",
+  "description": "Dull knives are dangerous. In this beginner guide I show how to soak and flatten your whetstone, find and hold a consistent 15-degree angle, raise a burr along the whole edge, then move from a 1000 grit to a 6000 grit stone to polish. We'll also cover stropping, how to test sharpness with paper, and the common mistakes that round over your edge.",
+  "relevant": [],
+  "rationale": "Knife sharpening; unrelated to any saved item.",
+  "id": "music-c12",
+  "cluster": "music",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "你不是懒，是在躲情绪：拖延症背后的心理机制和3个自救办法",
+  "author": "心理学研究所阿杰",
+  "description": "很多人觉得自己拖延是因为懒、没自制力，其实心理学研究给出的答案完全不同。拖延本质上是一种情绪调节策略：面对让人焦虑、无聊或者害怕失败的任务，大脑会选择先做点让自己舒服的事，比如刷短视频，把坏情绪暂时压下去。问题是这种短期修复会让未来的自己承受更大的压力。这期视频结合Tim Pychyl等研究者的工作，讲清楚拖延和情绪的关系，为什么越自责越拖，以及三个有实证支持的办法：只承诺开始五分钟、把任务拆成小到不会失败的第一步、拖了之后学会原谅自己。",
+  "relevant": [
+   "mind1"
+  ],
+  "rationale": "Same specific subject as mind1: procrastination as short-term mood repair, Pychyl, self-forgiveness and just-get-started.",
+  "id": "mind-c01",
+  "cluster": "mind",
+  "judge": [
+   {
+    "id": "mind1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "坚持21天就能养成习惯？我试了两个月才明白是骗人的😮‍💨",
+  "author": "自律小林同学",
+  "description": "去年跟风搞了个21天早起打卡，第22天就破功了，当时还特别自责觉得自己没毅力。后来查资料才知道，21天这个说法根本没有可靠研究支撑，伦敦大学学院有个研究追踪了志愿者每天的新行为，平均要两个多月行为才变得自动化，而且越难的事越久。今年我换了思路：把每天背单词绑在刷牙之后，目标缩小到只背5个，中间漏了一两天也不管它，第二天接着来。现在第70天，基本不用想就会做了。分享一下我的记录表和几个小心得👇",
+  "relevant": [
+   "mind3"
+  ],
+  "rationale": "Debunks the 21-day habit myth and references the UCL ~66-day research and habit anchoring, exactly mind3's subject.",
+  "id": "mind-c02",
+  "cluster": "mind",
+  "judge": [
+   {
+    "id": "mind3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "medium",
+  "title": "Flowtime: The Pomodoro Alternative for People Who Hate Being Interrupted by a Timer",
+  "author": "Dana Whitfield",
+  "description": "If you've ever had a Pomodoro timer go off right as you finally got into the zone, Flowtime might be for you. Instead of fixed 25-minute blocks, you start a stopwatch, work until your focus naturally fades, and log when you stopped. Then you take a break proportional to how long you worked, roughly 5 minutes for under 25 minutes of work and up to 15 minutes for 90. In this post I explain how to set up a simple Flowtime log, how it compares to fixed-interval approaches like 52/17, and what my data looked like after a month of using it for writing and coding.",
+  "relevant": [
+   "mind5"
+  ],
+  "rationale": "Covers Flowtime vs fixed intervals like 52/17, the specific comparison mind5 tracks.",
+  "id": "mind-c03",
+  "cluster": "mind",
+  "judge": [
+   {
+    "id": "mind5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "为什么我们总是低估完成一件事需要的时间？——聊聊“规划谬误”",
+  "author": "行为经济学笔记",
+  "description": "做项目时预估一周，结果三周才做完，这种事几乎每个人都经历过。心理学上把这叫规划谬误，由卡尼曼和特沃斯基在1979年提出：人在预测自己任务的完成时间时会系统性地偏乐观，哪怕明知道以前类似的任务都超时了。Buehler等人让学生预测毕业论文完成时间，大多数人都没能按自己的预测完成，连“最坏情况”的估计都偏乐观。本文介绍规划谬误产生的原因，以及卡尼曼推荐的“参考类别预测法”：先看同类任务过去实际花了多久，再根据自己的情况调整，而不是从内部细节一步步推算。",
+  "relevant": [
+   "mind4"
+  ],
+  "rationale": "Chinese explanation of the planning fallacy, Buehler thesis study and reference class forecasting, matching English mind4.",
+  "id": "mind-c04",
+  "cluster": "mind",
+  "judge": [
+   {
+    "id": "mind4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "定时专注的时候总被同事叫走，计时到底要不要重来？",
+  "author": "匿名用户",
+  "description": "我现在学习和写报告时会用一个定时器，专注一段时间然后休息几分钟，几轮之后再长休息一次。最大的困扰是办公室里经常有人过来问事，或者自己突然想起要查个东西，一打断这一段就乱了。想问问用这种分段计时方法比较久的人：被打断以后这一段还算不算？怎么跟同事说“稍等”比较不尴尬？自己脑子里冒出来的杂事怎么处理？另外每天记录完成了几段、每件事预计几段实际几段，这种记录真的有用吗？",
+  "relevant": [
+   "mind2"
+  ],
+  "rationale": "Asks about Pomodoro interruption handling (inform/negotiate/call back) and estimate logging without naming the technique; mind2 answers this directly.",
+  "id": "mind-c05",
+  "cluster": "mind",
+  "judge": [
+   {
+    "id": "mind2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "四象限法则用了一年：重要不紧急的事，到底怎么才能真的去做？",
+  "author": "职场效率研究社",
+  "description": "艾森豪威尔矩阵大家都听过：把事情按重要和紧急分成四个象限，先做重要又紧急的，安排重要不紧急的，委托紧急不重要的，删掉既不重要也不紧急的。但实际用起来很多人会发现，每天都被第一象限的救火事务填满。本文结合我一年的实践，讲怎么判断“重要”的标准、怎么每周固定时间给第二象限预留时间块、哪些事情其实可以大胆删掉，以及四象限和待办清单软件怎么结合使用。",
+  "relevant": [],
+  "rationale": "Productivity field but about Eisenhower matrix prioritization, which no saved item covers.",
+  "id": "mind-c06",
+  "cluster": "mind",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Ego Depletion Is (Probably) Not Real: The Willpower Replication Crisis",
+  "author": "Psych Explained",
+  "description": "For years we were told willpower is a muscle that gets tired: Baumeister's famous radish-and-cookie study suggested self-control draws on a limited resource, and later work even claimed glucose could refill it. Then came the replications. In 2016 a large multi-lab registered replication involving over 2,000 participants found an effect close to zero. In this video we walk through the original studies, what went wrong methodologically, the glucose debate, and what researchers now think self-control fatigue actually is, including the idea that beliefs about willpower shape how depleted you feel.",
+  "relevant": [],
+  "rationale": "Self-control psychology, but ego depletion replication isn't covered by the procrastination, habit, or planning items.",
+  "id": "mind-c07",
+  "cluster": "mind",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "GTD weekly review keeps falling apart after 3 weeks — how do you actually make it stick?",
+  "author": "u/inbox_zero_someday",
+  "description": "I've read Getting Things Done twice and the capture part works great: everything goes into my inbox in Todoist. Clarify and organize are mostly fine. But the weekly review is where it dies. I start strong on Fridays, then it slips to Sunday, then it stops. It takes me 90+ minutes because my project list is huge and I have no idea which 'someday/maybe' items to prune. For those who've done GTD for years: what does your weekly review checklist actually look like, how long does it take, and how do you keep the project list from bloating?",
+  "relevant": [],
+  "rationale": "Productivity system question about GTD weekly reviews, a subject none of the saved items addresses.",
+  "id": "mind-c08",
+  "cluster": "mind",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "番茄炒蛋怎么做才嫩滑出汁？饭店师傅教的3个关键步骤🍅",
+  "author": "厨房小白进化中",
+  "description": "番茄炒蛋看起来简单，但想做得蛋嫩、番茄出汁、汤汁能拌饭其实有讲究。第一，番茄顶部划十字用开水烫一下去皮，口感更好；第二，鸡蛋液里加一点点水淀粉，油温七成热下锅，凝固就盛出，不要炒老；第三，番茄先单独炒软炒出沙，加少量糖和盐提鲜，最后再把鸡蛋倒回去翻匀。喜欢酸甜口的可以加一勺番茄酱，汤汁更浓更红。附我的用量表～",
+  "relevant": [],
+  "rationale": "Shares '番茄' with Pomodoro items but is a tomato-and-egg recipe.",
+  "id": "mind-c09",
+  "cluster": "mind",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Inside the Sydney Opera House: How Utzon's Shells Were Actually Engineered",
+  "author": "Architecture Uncovered",
+  "description": "Jørn Utzon's winning 1957 design for the Sydney Opera House was a sketch of sweeping sail-like shells that nobody knew how to build. In this video we look at how Ove Arup's engineers spent years trying parabolic and elliptical geometries before Utzon's 'spherical solution' let every shell be cut from the surface of the same sphere, making precast ribs possible. We cover the 2,194 precast segments, the chevron tiles from Höganäs, and the acoustic redesign of the Concert Hall completed in recent renovations.",
+  "relevant": [],
+  "rationale": "Shares the Sydney Opera House example with mind4 but is about architecture and engineering, not planning estimates.",
+  "id": "mind-c10",
+  "cluster": "mind",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "科目二倒车入库一次过！看点位不看感觉，新手也能稳稳停进去",
+  "author": "驾校老王",
+  "description": "很多学员科目二挂在倒车入库上，其实就是没找准点位。这期视频用实车演示：起步后车身距离库边线多少、什么时候打死方向盘、从左后视镜看到库角时怎么修正，以及车身不正时的回正方法。最后讲一下考试中压线、中途停车的扣分规则，还有雨天和不同考场车型点位的差异。",
+  "relevant": [],
+  "rationale": "Driving test tips have nothing to do with anything saved.",
+  "id": "mind-c11",
+  "cluster": "mind",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "CSS grid: items overflow container when using minmax(200px, 1fr) with long words",
+  "author": "frontend_fumbler",
+  "description": "I have a grid with grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)). Everything works until a card contains a long unbroken URL, and then that column stretches and the whole grid overflows horizontally on mobile. I tried overflow: hidden on the card and word-break: break-all on the text, but the column still grows. Why does 1fr not shrink below the content size here, and what's the correct fix: minmax(0, 1fr), min-width: 0, or something else?",
+  "relevant": [],
+  "rationale": "CSS layout question unrelated to any saved item.",
+  "id": "mind-c12",
+  "cluster": "mind",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "2024去日本还要不要买JR全国通票？5万日元到底怎么回本，我把三条行程都算了一遍",
+  "author": "东京生活的阿树",
+  "description": "JR Pass从2023年10月涨价以后，7天普通车厢券变成了5万日元，很多人问我现在还值不值。这期我拿三条常见行程来算：东京大阪往返、关西+东京经典线、东京—金泽—京都—广岛大环线。结论先说：只走东海道新干线往返的话单买票便宜一大截，希望号加购特急券也要额外掏钱；只有跨好几个大区、连续坐长途新干线的行程才能压线回本。视频后半段讲官网购买、线上订座和激活日的注意事项。",
+  "relevant": [
+   "travel1"
+  ],
+  "rationale": "Same specific question as travel1: whether the post-price-hike JR Pass pays off, with route-based breakeven calculations.",
+  "id": "travel-c01",
+  "cluster": "travel",
+  "judge": [
+   {
+    "id": "travel1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Can someone sanity-check my Schengen day count? Planning to come back after 5 weeks in the UK",
+  "author": "u/slowtravel_kat",
+  "description": "US passport, no visa. I was in Spain and Portugal from Feb 10 to April 20, then flew to London and I'll be in the UK and Ireland until late May. I want to go back to Italy and Greece from May 28 through mid-July. I thought being out of Schengen for a month would reset something but a friend says it's a rolling 180-day lookback and I could overstay. Do entry and exit days both count? How many days will I actually have available on May 28? Is there a calculator people trust?",
+  "relevant": [
+   "travel5"
+  ],
+  "rationale": "Directly asks how the rolling 90/180 window is counted, exactly what travel5 explains with a worked example.",
+  "id": "travel-c02",
+  "cluster": "travel",
+  "judge": [
+   {
+    "id": "travel5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "28寸箱子坐新干线被拦了😭 特大行李座位一定要提前订！",
+  "author": "去关西的小鱼干",
+  "description": "血泪教训分享！这次东京去大阪带了个28寸托运箱，上车后乘务员说三边超过160要预约特大行李座位，没订的话要交1000日元还得挪位置。回来查了才知道订票时要选每节车厢最后一排带行李空间的座位。下次我打算直接用酒店前台的宅急便把箱子寄到下一家酒店，只背双肩包上车。有没有姐妹知道24寸箱需要预约吗？寄一次大概多少钱？",
+  "relevant": [
+   "travel3"
+  ],
+  "rationale": "Same subject as travel3: Shinkansen oversized luggage reservation rules and forwarding luggage via takkyubin.",
+  "id": "travel-c03",
+  "cluster": "travel",
+  "judge": [
+   {
+    "id": "travel3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Multi-country Europe trip: which consulate do I apply to for my Schengen visa?",
+  "author": "u/firsttimeeurope_ng",
+  "description": "I need a Schengen visa and my itinerary is 5 nights in Germany, 5 nights in Austria and 3 in Czechia, flying into Prague first. Do I apply at the German or Austrian embassy since they're tied, or Czech because it's my first entry? Also how early can I submit, and what documents do they want for employed applicants — bank statements, employer letter, hotel bookings, travel insurance coverage? I heard the visa fee went up to 90 euros this year. Any tips on getting a VFS appointment in summer?",
+  "relevant": [
+   "travel2"
+  ],
+  "rationale": "English version of travel2's topic: main-destination rule for Schengen visa applications, timing, fees and document checklist.",
+  "id": "travel-c04",
+  "cluster": "travel",
+  "judge": [
+   {
+    "id": "travel2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Six Weeks, Nine Countries, One Small Backpack: Everything I Brought",
+  "author": "Wander Light with Jonah",
+  "description": "People keep asking how I got around Europe for a month and a half without ever checking anything at the airport. Here's every item I carried in a single 40-litre rucksack that weighed under seven kilos. I'll cover which wool shirts I rotate so I can wear them several days, how I wash clothes in sinks and laundromats, how I keep toiletries within the 100ml limit, and how I handled those low-cost airlines that only let you take a tiny under-seat bag unless you pay a little extra.",
+  "relevant": [
+   "travel4"
+  ],
+  "rationale": "Same subject as travel4 (minimalist backpack-only Europe trip, merino rotation, budget airline bag rules) without its key terms like one-bag or packing list.",
+  "id": "travel-c05",
+  "cluster": "travel",
+  "judge": [
+   {
+    "id": "travel4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "日本免税购物全攻略💴 5000日元起免税、药妆店退税流程和2024新规",
+  "author": "药妆搬运工Mio",
+  "description": "去日本买买买一定要会退税！一般物品和消耗品满5000日元（不含税）就能办免税，要出示护照原件，消耗品会被装进密封袋，出境前不能拆。药妆店和百货的退税方式不一样，有的直接免、有的先付后退到柜台。另外日本正在讨论改成出境时退税的新模式，这篇也帮大家整理了时间线。最后列了我常去的几家药妆店和退税柜台位置。",
+  "relevant": [],
+  "rationale": "Japan travel but about tax-free shopping, which no saved item covers.",
+  "id": "travel-c06",
+  "cluster": "travel",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Is the Interrail Global Pass Still Worth It in 2024? Reservation Fees Changed the Math",
+  "author": "Clara Böhm",
+  "description": "Interrail used to be the default for backpackers, but mandatory seat reservations on high-speed and night trains in France, Italy and Spain now add 10–35 euros per leg. In this piece I compare a 7-days-in-1-month Global Pass against point-to-point tickets for a Berlin–Munich–Vienna–Venice–Paris route, look at the Rail Planner app's mobile pass, and explain when advance saver fares beat the pass entirely.",
+  "relevant": [],
+  "rationale": "Rail pass value analysis but for Europe's Interrail, not the JR Pass; no saved item covers it.",
+  "id": "travel-c07",
+  "cluster": "travel",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "第一次去日本，西瓜卡Suica、ICOCA和Welcome Suica怎么选？苹果钱包能用吗？",
+  "author": "旅日交通研究所",
+  "description": "实体Suica因为芯片短缺停售了一段时间，现在游客可以买限期28天的Welcome Suica，不能退押金也不能退余额。如果你是iPhone用户，直接在钱包里添加Suica或ICOCA最方便，用Visa或万事达充值时要注意有些国内卡会失败。本文讲清楚IC卡在地铁、便利店、自动售货机的使用范围，以及跨JR东日本和JR西日本区域时的注意事项。",
+  "relevant": [],
+  "rationale": "Japan transport but about IC cards, not JR Pass value or luggage rules.",
+  "id": "travel-c08",
+  "cluster": "travel",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "Xbox Game Pass涨价后还值得买吗？2024年XGPU回本算法实测",
+  "author": "游戏机实验室小周",
+  "description": "微软宣布Game Pass终极版涨价，新会员价格涨了不少，标准版还取消了首发游戏。这期我用自己一年玩过的游戏算了一笔账：如果你每年买三款以上首发3A，订阅还能回本；只玩老游戏的话，PC版或者等打折单买更划算。另外讲一下港服礼品卡叠加、升级转换的比例，以及哪些游戏即将离库。",
+  "relevant": [],
+  "rationale": "Shares '涨价后还值得买吗/回本算法/Pass' phrasing with travel1 but is about a gaming subscription.",
+  "id": "travel-c09",
+  "cluster": "travel",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "Pandas: count events in a rolling 180-day window per user without a loop",
+  "author": "datawrangler42",
+  "description": "I have a DataFrame with user_id and event_date columns and need, for each row, the number of distinct days the same user had events in the previous 180 days including the current day, then flag rows where the count exceeds 90. I tried df.groupby('user_id').rolling('180D', on='event_date') but it counts rows rather than unique days, and duplicates break it. What's an efficient vectorized way to do this on ~5 million rows?",
+  "relevant": [],
+  "rationale": "Shares 'rolling 180-day window' and '90' with travel5 but is a pandas coding question.",
+  "id": "travel-c10",
+  "cluster": "travel",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "猫咪绝育后七天怎么护理？伊丽莎白圈、伤口和饮食注意事项",
+  "author": "宠物医生老陈",
+  "description": "公猫绝育伤口小，一般三到五天就能恢复；母猫是开腹手术，需要七到十天。术后当天麻醉没过要保暖、别让它跳高，六小时后少量喂水。伊丽莎白圈或手术服要戴满七到十天，防止舔伤口导致感染。每天观察伤口有没有红肿渗液，精神食欲差超过两天要回医院复查。绝育后代谢下降，记得换绝育猫粮控制体重。",
+  "relevant": [],
+  "rationale": "Pet care topic, unrelated to anything saved.",
+  "id": "travel-c11",
+  "cluster": "travel",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Linear vs Tactile vs Clicky: Picking Your First Mechanical Keyboard Switch",
+  "author": "KeebCorner",
+  "description": "If you're buying your first mechanical keyboard, the switch is the biggest decision. I typed on Gateron Yellows, Akko Lavender Purples and Kailh Box Jades for a week each and compare actuation force, sound, typing fatigue and gaming feel. I also explain hot-swap sockets, lubing basics, and why stabilizers matter more than the switches for how a keyboard sounds.",
+  "relevant": [],
+  "rationale": "Mechanical keyboards are unrelated to the library.",
+  "id": "travel-c12",
+  "cluster": "travel",
+  "judge": []
+ }
+]

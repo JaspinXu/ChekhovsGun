@@ -219,8 +219,8 @@ class RetrievalConfig:
     min_confidence: float = 0.33
     #: The same floor when a neural encoder produced the vectors. Even after
     #: the background lift a neural model rates same-domain, different-subject
-    #: pages closer than the hashing encoder does; at 0.33 it popped on ~19% of
-    #: pages that should stay quiet, at 0.40 on ~5%, with the same hit rate.
+    #: pages closer than the hashing encoder does; at 0.33 it popped on ~21% of
+    #: pages that should stay quiet, at 0.40 on ~5%, for 3 points of hit rate.
     min_confidence_neural: float = 0.40
     #: Secondary, relative cut against the best hit of this query.
     min_score_ratio: float = 0.45

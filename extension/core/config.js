@@ -25,8 +25,8 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
   /**
    * The same floor when a neural encoder produced the vectors. Even after the
    * background lift it rates same-domain, different-subject pages closer than
-   * the hashing encoder does: at 0.33 it popped on ~19% of quiet pages, at 0.40
-   * on ~5%, with the same hit rate.
+   * the hashing encoder does: at 0.33 it popped on ~21% of quiet pages, at 0.40
+   * on ~5%, for 3 points of hit rate.
    */
   minConfidenceNeural: 0.4,
   /** Secondary, relative cut against the best hit of this query. */
