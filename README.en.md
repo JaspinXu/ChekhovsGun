@@ -197,7 +197,7 @@ checkout, the model is not committed to the repo, so fetch it once:
 
 ```bash
 npm ci
-npm install --no-save @huggingface/transformers@3.7.2  # optional model runtime
+npm install --no-save --ignore-scripts @huggingface/transformers@3.7.2  # optional model runtime, skipping an unused CUDA download
 npm run fetch-model  # vendors transformers.js + downloads multilingual-e5-small (int8)
 ```
 

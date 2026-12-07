@@ -33,7 +33,7 @@ node scripts/eval-relevance.mjs --gate          # 比 baseline.json 差就以非
 CI 每次提交都跑哈希版的 `--gate`：命中数比 `baseline.json` 少，或误弹数比它多，构建就失败。
 改动让数字变好时，脚本会提示，在同一个提交里把 `baseline.json` 和下面的结果表一起改掉。
 
-`--model` 需要先装 transformers.js、再拉模型：`npm install --no-save @huggingface/transformers@3.7.2 && npm run fetch-model`。
+`--model` 需要先装 transformers.js、再拉模型：`npm install --no-save --ignore-scripts @huggingface/transformers@3.7.2 && npm run fetch-model`。
 
 评测直接调用插件里的检索引擎（`extension/engine/local.js`），存储用 fake-indexeddb 代替，所以测到的就是浏览器里实际运行的代码。
 

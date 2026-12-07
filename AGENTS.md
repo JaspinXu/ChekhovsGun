@@ -45,7 +45,7 @@
 npm ci && npm test                                   # 扩展引擎测试，不需要浏览器
 node scripts/eval-relevance.mjs --gate               # 哈希版评测 + 基线闸门（CI 也跑）
 node scripts/eval-relevance.mjs --model --gate       # 模型版，需先拉模型
-npm install --no-save @huggingface/transformers@3.7.2 && npm run fetch-model
+npm install --no-save --ignore-scripts @huggingface/transformers@3.7.2 && npm run fetch-model
 npm run build                                        # dist/chekhovsgun-<版本>-{lite,with-model}.zip
 
 pip install -e ".[dev]" && pytest -q

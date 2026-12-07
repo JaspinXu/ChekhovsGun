@@ -180,7 +180,7 @@
 
 ```bash
 npm ci
-npm install --no-save @huggingface/transformers@3.7.2  # 可选模型运行库
+npm install --no-save --ignore-scripts @huggingface/transformers@3.7.2  # 可选模型运行库，跳过用不到的 CUDA 下载
 npm run fetch-model  # 内置 transformers.js + 下载 multilingual-e5-small（int8 量化）
 ```
 

@@ -66,7 +66,7 @@ async function vendorRuntime() {
   if (!(await exists(pkg))) {
     throw new Error(
       "@huggingface/transformers is not installed.\n" +
-        "  Run:  npm install --no-save @huggingface/transformers@3.7.2"
+        "  Run:  npm install --no-save --ignore-scripts @huggingface/transformers@3.7.2"
     );
   }
   await mkdir(VENDOR, { recursive: true });
