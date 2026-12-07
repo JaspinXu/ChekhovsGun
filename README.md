@@ -210,14 +210,22 @@ npm run fetch-model  # 内置 transformers.js + 下载 multilingual-e5-small（i
 - **批量同步** YouTube 播放列表 / Liked，以及 B 站收藏夹 / 稍后再看，
   通过它们的 API 连字幕和热评一起拿
 
-```bash
-pip install -e .
-chekhovsgun demo      # 灌一批示例收藏，并演示一次检索
-chekhovsgun tray      # 后台常驻 + 托盘图标，自动打开仪表盘
-```
+它是一个**单独的程序**，扩展没法替你启动它（浏览器不允许扩展运行本机程序）。
 
-然后在扩展的选项页里打开它——本机地址的访问权限也是在那里申请的，
-独立安装的扩展不会去要它根本用不到的网络权限。
+1. **不装 Python：** 在 [Releases](https://github.com/JaspinXu/ChekhovsGun/releases/latest) 下载你系统的包
+   （Windows 是 `ChekhovsGun-windows.zip`），解压后双击 `ChekhovsGun.exe`。托盘里出现图标、
+   浏览器打开仪表盘，就是跑起来了。重启电脑后要再双击一次。
+2. **从源码：**
+
+   ```bash
+   pip install -e .
+   chekhovsgun demo      # 灌一批示例收藏，并演示一次检索
+   chekhovsgun tray      # 后台常驻 + 托盘图标，自动打开仪表盘
+   ```
+
+然后在扩展的选项页里勾上「同时使用本机的 ChekhovsGun 服务」——本机地址的访问权限也是在那里申请的，
+独立安装的扩展不会去要它根本用不到的网络权限。服务没在运行时，选项页会显示怎么启动，
+启动后几秒内自动变成「已连上」。
 
 两边都在跑的时候，各自独立完成检索，只在结果层用 RRF 融合、按归一化 URL 去重。
 两边永远不需要共用同一个向量空间；后端没开、很慢或者挂了，就只是少贡献一些结果而已。

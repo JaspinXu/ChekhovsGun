@@ -352,6 +352,30 @@ test("stored backend address is honoured on the first request and search include
   }
 });
 
+test("a probing status sees a backend started since the last check", async () => {
+  // The settings page polls with probe:true while the user goes off to start
+  // the local service; the 30-second health cache must not hide it coming up.
+  const original = globalThis.fetch;
+  let up = false;
+  globalThis.fetch = async () => {
+    if (!up) throw new TypeError("Failed to fetch");
+    return { ok: true, json: async () => ({ ok: true }) };
+  };
+  try {
+    await chrome.storage.sync.set({ useBackend: true, serverUrl: "http://127.0.0.1:9877" });
+    const down = await send({ type: "status", probe: true });
+    assert.equal(down.status.backend, false);
+    up = true;
+    const cached = await send({ type: "status" });
+    assert.equal(cached.status.backend, false, "an ordinary status keeps the cached answer");
+    const probed = await send({ type: "status", probe: true });
+    assert.equal(probed.status.backend, true);
+  } finally {
+    globalThis.fetch = original;
+    await chrome.storage.sync.set({ useBackend: false });
+  }
+});
+
 test("disabling the model during warmup cannot be undone by its stale completion", async () => {
   const originalSend = chrome.runtime.sendMessage;
   const originalContexts = chrome.runtime.getContexts;

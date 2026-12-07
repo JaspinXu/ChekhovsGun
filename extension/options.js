@@ -133,8 +133,13 @@
     refreshState();
   });
 
+  // While the local service is ticked but unreachable, look again every few
+  // seconds, so starting it flips this page to 已连上 without a reload.
+  let backendPoll = null;
+
   async function refreshState() {
-    const result = await send({ type: "status" });
+    clearTimeout(backendPoll);
+    const result = await send({ type: "status", probe: $("useBackend").checked });
     if (!result.ok) {
       $("modelState").textContent = "读不到本地索引状态。";
       return;
@@ -168,12 +173,21 @@
     $("unmute").hidden = !parts.length;
     $("unmute").disabled = false;
 
+    const waiting = $("useBackend").checked && !status.backend;
+    $("backendHelp").hidden = !waiting;
     if ($("useBackend").checked) {
       $("backendState").textContent = status.backend
         ? "已连上本机服务。"
-        : `连不上：${status.backendError || "服务没在运行"}。不影响扩展本身。`;
+        : "还没连上本机服务，扩展本身照常可用。";
+    } else {
+      $("backendState").textContent = "默认地址 http://127.0.0.1:8700。";
     }
+    if (waiting && !document.hidden) backendPoll = setTimeout(refreshState, 3000);
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && $("useBackend").checked) refreshState();
+  });
 
   refreshState();
 })();

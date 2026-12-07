@@ -413,14 +413,16 @@ async function handleSearch(message, settings) {
   return { ok: true, hits: federate(localHits, remoteHits, { limit }).map(toWire) };
 }
 
-async function handleStatus(settings) {
+/** `probe` skips the health-check cache: the settings page sets it while it
+ *  waits for the user to start the local service. */
+async function handleStatus(settings, { probe = false } = {}) {
   const [stats, installed, mutedPages, dismissed] = await Promise.all([
     local.stats(),
     ModelEmbedder.installed(),
     recall("mutedPages"),
     recall("dismissed"),
   ]);
-  const backendUp = settings.useBackend ? await remote.available() : false;
+  const backendUp = settings.useBackend ? await remote.available({ force: probe }) : false;
   return {
     ok: true,
     status: {
@@ -529,7 +531,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse(settings);
           break;
         case "status":
-          sendResponse(await handleStatus(settings));
+          sendResponse(await handleStatus(settings, { probe: message.probe === true }));
           break;
         case "search":
           sendResponse(await handleSearch(message, settings));

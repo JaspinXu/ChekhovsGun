@@ -232,15 +232,25 @@ The extension works independently. The optional Python backend adds:
 - **Bulk sync** of YouTube playlists / Liked and Bilibili favourite folders / 稍后再看
   through their APIs, with subtitles and top comments
 
-```bash
-pip install -e .
-chekhovsgun demo      # load sample saves and run one retrieval
-chekhovsgun tray      # background daemon + tray icon, opens the dashboard
-```
+It is a **separate program**; the extension cannot start it for you (browsers do not let
+extensions run local programs).
 
-Then switch it on in the extension's options page, which is also where the loopback
-permission is requested — a standalone install never asks for network access it does not
-use.
+1. **Without Python:** download your platform's package from
+   [Releases](https://github.com/JaspinXu/ChekhovsGun/releases/latest) (`ChekhovsGun-windows.zip`
+   on Windows), unzip it and double-click `ChekhovsGun.exe`. A tray icon and the dashboard in
+   your browser mean it is running. Start it again after a reboot.
+2. **From source:**
+
+   ```bash
+   pip install -e .
+   chekhovsgun demo      # load sample saves and run one retrieval
+   chekhovsgun tray      # background daemon + tray icon, opens the dashboard
+   ```
+
+Then tick 同时使用本机的 ChekhovsGun 服务 in the extension's options page, which is also where
+the loopback permission is requested — a standalone install never asks for network access it
+does not use. While the service is not running, the options page says how to start it, and
+switches to 已连上 within seconds once it is up.
 
 When both are running, each retrieves independently and only the ranked lists are merged
 (RRF, deduplicated on a canonicalised URL). The two never need to agree on a vector

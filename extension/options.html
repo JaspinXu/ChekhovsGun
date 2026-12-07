@@ -82,7 +82,11 @@
     <p class="hint">不开也完全能用。开了之后额外获得 Whisper 本地转写和 YouTube / B 站收藏夹批量同步，两边的结果会合并去重。</p>
     <label class="field" for="serverUrl">服务地址</label>
     <input type="text" id="serverUrl" placeholder="http://127.0.0.1:8700" spellcheck="false" />
-    <p class="hint" id="backendState">由 <code>chekhovsgun serve</code> 启动，默认 8700 端口。</p>
+    <p class="hint" id="backendState">默认地址 http://127.0.0.1:8700。</p>
+    <p class="hint" id="backendHelp" hidden>它是一个单独的程序，扩展没法替你启动。到
+      <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest" target="_blank" rel="noopener">Releases</a>
+      下载你系统的包（Windows 是 <code>ChekhovsGun-windows.zip</code>），解压后双击 <code>ChekhovsGun.exe</code>，
+      托盘里出现图标就好，这里会自动变成「已连上」。从源码装的运行 <code>chekhovsgun tray</code>。</p>
   </fieldset>
 <script src="options.js"></script>
 </body>
