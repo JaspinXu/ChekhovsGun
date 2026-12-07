@@ -76,8 +76,9 @@ def _env_bool(name: str, default: bool) -> bool:
 class YouTubeConfig:
     """YouTube Data API v3 access.
 
-    ``api_key`` is enough for public/unlisted playlists. Personal collections
-    (Watch Later ``WL``, Liked ``LL``) need an OAuth access token instead.
+    ``api_key`` is enough for public/unlisted playlists. Liked videos (``LL``)
+    need an OAuth access token. Watch Later (``WL``) is not available through
+    the API at all (it returns empty since 2016), so it is not synced.
     """
 
     api_key: str = ""

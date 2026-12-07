@@ -1,10 +1,12 @@
-"""YouTube adapter: playlists (including Liked / Watch Later) + captions.
+"""YouTube adapter: playlists (including Liked videos) + captions.
 
 Two access paths, because YouTube splits them:
 
 * **YouTube Data API v3** with an API key reads any public or unlisted playlist.
-  Personal collections — Liked videos (``LL``) and Watch Later (``WL``) — are
-  private to the account, so those need an OAuth access token instead.
+  Liked videos (``LL``) are private to the account, so they need an OAuth
+  access token instead. Watch Later (``WL``) is not reachable at all: since
+  2016 the API returns it empty even with a token, so it is not synced by
+  default (list it in ``playlists`` explicitly if that ever changes).
 * **Captions** are not exposed by the Data API without OAuth *and* channel
   ownership, so we read them the way the player does: pull ``captionTracks``
   out of the watch page's ``ytInitialPlayerResponse`` and fetch the track as
@@ -126,7 +128,8 @@ class YouTubeAdapter(SourceAdapter):
             return ""
         return (
             "Set CHEKHOVSGUN_YOUTUBE_API_KEY (Google Cloud → YouTube Data API v3) for public "
-            "playlists, or CHEKHOVSGUN_YOUTUBE_OAUTH_TOKEN to read Liked (LL) / Watch Later (WL)."
+            "playlists, or CHEKHOVSGUN_YOUTUBE_OAUTH_TOKEN to read your Liked videos (LL). "
+            "Watch Later cannot be synced: YouTube's API has returned it empty since 2016."
         )
 
     # ------------------------------------------------------------------- HTTP
@@ -180,9 +183,11 @@ class YouTubeAdapter(SourceAdapter):
         if self.settings.playlists:
             return list(self.settings.playlists)
         if self.settings.oauth_token:
-            # LL = Liked videos, WL = Watch Later. These *are* the YouTube
-            # equivalent of "my favourites".
-            return ["LL", "WL"]
+            # LL = Liked videos, the YouTube equivalent of "my favourites".
+            # WL (Watch Later) is deliberately absent: the Data API has
+            # returned it empty for every account since 2016, so syncing it
+            # only cost a request and reported nothing.
+            return ["LL"]
         raise AdapterError(
             "No playlist configured. Set CHEKHOVSGUN_YOUTUBE_PLAYLISTS=PLxxxx,PLyyyy "
             "(a playlist id is the PL... part of its URL), or provide an OAuth token to "
@@ -203,7 +208,7 @@ class YouTubeAdapter(SourceAdapter):
                     )
                 )
             except AdapterError as exc:
-                # One unreadable playlist (WL is often inaccessible) must not
+                # One unreadable playlist (private, deleted, quota) must not
                 # abort the whole sync.
                 log.warning("skipping playlist %s: %s", playlist_id, exc)
                 continue
