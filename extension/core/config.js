@@ -16,9 +16,18 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
   denseWeight: 0.6,
   lexicalWeight: 0.4,
   rrfK: 60,
-  /** Minimum confidence for a result to be returned at all (hashing encoder). */
+  /**
+   * Minimum confidence for a result to be returned at all (hashing encoder).
+   * Set on the relevance eval (eval/): at 0.33 every lexical trap (same words,
+   * different subject) stays quiet; at 0.30 they start to pop.
+   */
   minConfidence: 0.33,
-  /** The same floor when a neural encoder produced the vectors. */
+  /**
+   * The same floor when a neural encoder produced the vectors. Even after the
+   * background lift it rates same-domain, different-subject pages closer than
+   * the hashing encoder does: at 0.33 it popped on ~19% of quiet pages, at 0.40
+   * on ~5%, with the same hit rate.
+   */
   minConfidenceNeural: 0.4,
   /** Secondary, relative cut against the best hit of this query. */
   minScoreRatio: 0.45,

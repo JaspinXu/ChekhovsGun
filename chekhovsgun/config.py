@@ -213,8 +213,15 @@ class RetrievalConfig:
     lexical_weight: float = 0.4
     rrf_k: int = 60
     #: Minimum :attr:`~chekhovsgun.models.ItemHit.confidence` for a result to be
-    #: returned at all. Raise it if the popup fires too eagerly.
-    min_confidence: float = 0.30
+    #: returned at all with the hashing encoder. Raise it if the popup fires too
+    #: eagerly. Set on the relevance eval (``eval/``): at 0.33 every lexical trap
+    #: (same words, different subject) stays quiet; at 0.30 they start to pop.
+    min_confidence: float = 0.33
+    #: The same floor when a neural encoder produced the vectors. Even after
+    #: the background lift a neural model rates same-domain, different-subject
+    #: pages closer than the hashing encoder does; at 0.33 it popped on ~19% of
+    #: pages that should stay quiet, at 0.40 on ~5%, with the same hit rate.
+    min_confidence_neural: float = 0.40
     #: Secondary, relative cut against the best hit of this query.
     min_score_ratio: float = 0.45
     #: How many passages one saved item may contribute to the candidate list.
@@ -433,6 +440,9 @@ def load_config(home: str | Path | None = None) -> Config:
     ret = cfg.retrieval
     ret.top_k_items = _env_int("CHEKHOVSGUN_TOP_K_ITEMS", ret.top_k_items)
     ret.min_confidence = _env_float("CHEKHOVSGUN_MIN_CONFIDENCE", ret.min_confidence)
+    ret.min_confidence_neural = _env_float(
+        "CHEKHOVSGUN_MIN_CONFIDENCE_NEURAL", ret.min_confidence_neural
+    )
     ret.exclude_digested = _env_bool("CHEKHOVSGUN_EXCLUDE_DIGESTED", ret.exclude_digested)
     ret.min_library_items = _env_int("CHEKHOVSGUN_MIN_LIBRARY_ITEMS", ret.min_library_items)
 

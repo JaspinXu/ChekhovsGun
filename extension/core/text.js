@@ -44,7 +44,10 @@ const STOPWORDS = new Set([
 const CJK_FUNCTION_CHARS = new Set(
   "的了是在和就都而及与也很到我你他她它们这那个可以什么怎样还有要会能说去来做" +
   "得着过被把让给对从向为于不没无上下中里外前后之其此但因所然则又再才只更最太" +
-  "些种时候用好大小多少等吧呢吗啊呀哦嗯如果或者且并虽且比如及至由该们哪谁咱您"
+  "些种时候用好大小多少等吧呢吗啊呀哦嗯如果或者且并虽且比如及至由该们哪谁咱您" +
+  // Numerals and measure words: 第一, 一次, 每个 and 几百 say how many, never
+  // what about, yet they are in nearly every Chinese sentence.
+  "一二三四五六七八九十百千万两几第次每各"
 );
 for (const ch of CJK_FUNCTION_CHARS) STOPWORDS.add(ch);
 

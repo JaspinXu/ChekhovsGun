@@ -135,7 +135,10 @@ class TestStubsAndHydration:
 
         assert done == {"fetched": 1, "indexed": 1, "failed": 0, "chunks": done["chunks"]}
         assert engine.pending_body_count() == 0
-        assert engine.search("RRF 融合")
+        # Asks the retriever directly: a one-item library says nothing about
+        # calibration, and the point here is that the fetched body was indexed.
+        hits = engine.retriever.search_items("RRF 融合", min_score=0.0)
+        assert hits and any("RRF" in chunk.text for chunk in hits[0].chunks)
 
     def test_an_unreadable_page_leaves_the_queue_and_is_not_retried(self, engine, monkeypatch):
         from chekhovsgun.extract import Readable

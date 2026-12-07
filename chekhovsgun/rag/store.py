@@ -704,18 +704,25 @@ class Store:
             self._rebuild_caches()
 
     def dense_search(self, query_vector: np.ndarray, limit: int) -> list[tuple[str, float]]:
+        return self.dense_scan(query_vector, limit)[0]
+
+    def dense_scan(
+        self, query_vector: np.ndarray, limit: int
+    ) -> tuple[list[tuple[str, float]], float]:
+        """Top hits plus the query's mean similarity to the whole library."""
         with self._lock:
             self._ensure_caches()
             matrix, ids = self._matrix, self._matrix_ids
             if matrix is None or not ids or matrix.shape[1] != query_vector.shape[0]:
-                return []
+                return [], 0.0
             scores = matrix @ np.asarray(query_vector, dtype=np.float32)
+        background = float(scores.mean())
         limit = min(limit, scores.shape[0])
         if limit <= 0:
-            return []
+            return [], background
         top = np.argpartition(-scores, limit - 1)[:limit]
         top = top[np.argsort(-scores[top])]
-        return [(ids[i], float(scores[i])) for i in top]
+        return [(ids[i], float(scores[i])) for i in top], background
 
     def lexical_search(self, query: str, limit: int) -> list[tuple[str, float]]:
         tokens = tokenize(query)

@@ -134,12 +134,29 @@ class Retriever:
             return []
 
         pool = max(limit * 4, 64)
-        dense = self.store.dense_search(self.embedder.embed_one(query), pool)
+        dense, background = self.store.dense_scan(self.embedder.embed_one(query), pool)
         lexical = self.store.lexical_search(query, pool)
         if not dense and not lexical:
             return []
 
-        dense_scores = dict(dense)
+        # Neural encoders are anisotropic: multilingual-e5 puts *every* pair of
+        # texts at cosine ~0.8, so raw similarity says "same subject" about
+        # anything and the confidence gate stops gating. Keeping only the lift
+        # above this query's mean similarity to the library makes one gate work
+        # for any encoder; the hashing encoder's background is ~0.02, so it
+        # barely moves. Ranking is unaffected: the map is monotonic per query.
+        # The mean only stands for "unrelated" once the library is big enough
+        # that most of it is about something else; in a handful of saves it is
+        # mostly the match itself, so small libraries keep raw scores.
+        if self.store.item_count() < cfg.min_library_items:
+            background = 0.0
+
+        def lift(score: float) -> float:
+            if background <= 0:
+                return score
+            return max(0.0, (score - background) / (1.0 - background))
+
+        dense_scores = {cid: lift(score) for cid, score in dense}
         lexical_scores = dict(lexical)
         fused_dense = _rrf([cid for cid, _ in dense], cfg.rrf_k)
         fused_lexical = _rrf([cid for cid, _ in lexical], cfg.rrf_k)
@@ -236,6 +253,7 @@ class Retriever:
         token_sets = self.store.token_sets(
             [hit.chunk.id for group in grouped.values() for hit in group[:4]]
         )
+        empty: frozenset[str] = frozenset()
 
         results: list[ItemHit] = []
         for item_hits in grouped.values():
@@ -243,13 +261,27 @@ class Retriever:
             # Extra matching passages are corroborating evidence, but with
             # sharply diminishing returns — one strong match beats five weak ones.
             support = sum(h.score for h in item_hits[1:4]) * 0.25
-            confidence = max(
+            candidates = [
                 confidence_of(
                     h.dense_score,
-                    _coverage(query_buckets, h.chunk.text, token_sets.get(h.chunk.id, frozenset())),
+                    _coverage(query_buckets, h.chunk.text, token_sets.get(h.chunk.id, empty)),
                 )
                 for h in item_hits[:4]
-            )
+            ]
+            # A page's context is a title plus a few hundred characters, and a
+            # passage is ~420 characters, so one passage can only ever echo
+            # part of it. The item's best few passages together are the fairer
+            # test of "same subject"; single passages still count on their own.
+            if len(item_hits) > 1:
+                top = item_hits[:3]
+                union = frozenset().union(*(token_sets.get(h.chunk.id, empty) for h in top))
+                candidates.append(
+                    confidence_of(
+                        max(h.dense_score for h in top),
+                        _coverage(query_buckets, top[0].chunk.text, union),
+                    )
+                )
+            confidence = max(candidates)
             results.append(
                 ItemHit(
                     item=item_hits[0].item,
@@ -274,7 +306,7 @@ class Retriever:
         # corpus-independent: it answers "is this the same subject at all?".
         # ``min_score_ratio`` is relative: once a query has one excellent match,
         # it suppresses the long tail that merely ranked next.
-        floor = cfg.min_confidence if min_score is None else min_score
+        floor = self.confidence_floor() if min_score is None else min_score
         top = results[0].score or 1.0
         kept = [
             result
@@ -284,6 +316,12 @@ class Retriever:
         for result in kept:
             result.score = round(result.score / top, 5)
         return kept
+
+    def confidence_floor(self) -> float:
+        """The hashing encoder's floor, or the stricter one for a neural model."""
+        if self.embedder.signature.startswith("local-hash"):
+            return self.config.min_confidence
+        return self.config.min_confidence_neural
 
     # ------------------------------------------------------------ live context
     def relate(

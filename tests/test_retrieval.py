@@ -2,11 +2,15 @@
 browser extension is allowed to interrupt the user at all."""
 
 import numpy as np
+import pytest
+from conftest import DEMO
 
+from chekhovsgun.adapters.local import LocalFileAdapter
 from chekhovsgun.config import EmbeddingConfig
+from chekhovsgun.engine import Engine
 from chekhovsgun.models import Context
-from chekhovsgun.rag.embeddings import HashingEmbedder, get_embedder
-from chekhovsgun.rag.retriever import confidence_of
+from chekhovsgun.rag.embeddings import Embedder, HashingEmbedder, get_embedder
+from chekhovsgun.rag.retriever import Retriever, confidence_of
 
 
 class TestEmbedder:
@@ -63,6 +67,10 @@ class TestSearch:
         assert hits, "an English query should reach the Chinese Transformer video"
         assert "Transformer" in hits[0].item.title
 
+    @pytest.mark.xfail(
+        strict=True,
+        reason="hashed vectors share no features across scripts; one shared latin word is not evidence",
+    )
     def test_finds_chinese_query_against_english_content(self, seeded):
         hits = seeded.search("向量数据库 HNSW 近似最近邻", limit=3)
         assert any("Vector Databases" in hit.item.title for hit in hits)
@@ -136,3 +144,40 @@ class TestRelate:
 
     def test_relate_url_rejects_an_unknown_host(self, seeded):
         assert seeded.relate_url("https://example.com/x")["fired"] is False
+
+
+class Anisotropic(Embedder):
+    """An encoder with e5's habit of putting every text at cosine ~0.8 of every other."""
+
+    name = "pretend-neural"
+    dimensions = 513
+
+    def __init__(self) -> None:
+        self.base = HashingEmbedder(512)
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        halved = self.base.embed(texts) * 0.5
+        shared = np.full((len(texts), 1), np.sqrt(0.75), dtype=np.float32)  # every pair gains 0.75
+        return np.hstack([halved, shared]).astype(np.float32)
+
+
+class TestNeuralCalibration:
+    @pytest.fixture
+    def neural(self, engine: Engine) -> Engine:
+        engine._embedder = Anisotropic()
+        engine.ingest(LocalFileAdapter(engine.config, DEMO), force=True)
+        return engine
+
+    def test_one_shared_word_does_not_pop_under_an_anisotropic_encoder(self, neural):
+        # Shares only "Redis" with the persistence talk; on raw cosine (~0.8 for
+        # any pair) that one word was enough to fire at confidence ~0.66.
+        assert neural.search("这家咖啡店用 Redis 存会员积分", limit=3) == []
+        hits = neural.search("MySQL 复合索引为什么失效？最左前缀原则详解", limit=3)
+        assert hits and "B-Tree" in hits[0].item.title
+
+    def test_a_neural_encoder_gets_its_own_stricter_floor(self, neural):
+        retrieval = neural.config.retrieval
+        hashed = Retriever(neural.store, HashingEmbedder(), retrieval)
+        assert hashed.confidence_floor() == retrieval.min_confidence
+        assert neural.retriever.confidence_floor() == retrieval.min_confidence_neural
+        assert retrieval.min_confidence_neural > retrieval.min_confidence

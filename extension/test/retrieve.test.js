@@ -263,7 +263,9 @@ const SHELF = [
 
 test("an anisotropic encoder does not make every page look related", () => {
   const encoder = anisotropic(embedder);
-  const retriever = new Retriever(libraryFor(encoder, SHELF), encoder);
+  // The lift needs a library big enough to estimate the background from;
+  // lower the bar so a four-item shelf qualifies.
+  const retriever = new Retriever(libraryFor(encoder, SHELF), encoder, { minLibraryItems: 1 });
   // Shares 咖啡 with the pour-over guide; with raw cosine (~0.8 for any pair)
   // that one word was enough to pop a card at confidence ~0.67.
   assert.deepEqual(retriever.relate({ title: "咖啡店的装修风格" }), []);

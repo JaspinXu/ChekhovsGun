@@ -144,7 +144,7 @@ export function confidenceOf(dense, cov) {
 
 /**
  * Penalty applied when only lexical evidence exists. Chosen so that a passage
- * still has to reach ~0.35 coverage to clear the 0.30 confidence floor — a
+ * still has to reach ~0.39 coverage to clear the 0.33 confidence floor — a
  * genuine multi-term overlap, not one shared word.
  */
 const LEXICAL_ONLY_FACTOR = 0.85;
@@ -195,7 +195,11 @@ export class Retriever {
     // library) and keeping only the lift above it makes one gate work for any
     // encoder. The hashing encoder's background is ~0.02, so this barely
     // moves it. Ranking is unaffected: the map is monotonic per query.
-    const lift = (s) => (background > 0 ? Math.max(0, (s - background) / (1 - background)) : s);
+    // The mean only stands for "unrelated" once the library is big enough that
+    // most of it is about something else; in a handful of saves it is mostly
+    // the match itself, so small libraries keep raw scores.
+    const usable = background > 0 && this.index.itemCount >= cfg.minLibraryItems;
+    const lift = (s) => (usable ? Math.max(0, (s - background) / (1 - background)) : s);
     const denseScores = new Map(dense.map(([cid, s]) => [cid, lift(s)]));
     const lexicalScores = new Map(lexical);
     const fusedDense = rrf(dense.map(([cid]) => cid), cfg.rrfK);
@@ -298,11 +302,11 @@ export class Retriever {
       // only ever echo part of it. The item's best few passages together are
       // the fairer test of "same subject"; per-passage scores still count so
       // a single strong passage is not diluted.
-      if (group.length > 1) {
-        const top = group.slice(0, 3);
-        const union = new Set(top.flatMap((h) => [...this.index.tokensOf(h.chunk.id)]));
-        const cov = coverage(queryBuckets, group[0].chunk.text, union);
-        const vectored = top.filter((h) => this.index.hasVector(h.chunk.id));
+      const windows = group.length > 1 ? [group.slice(0, 3)] : [];
+      for (const win of windows) {
+        const union = new Set(win.flatMap((h) => [...this.index.tokensOf(h.chunk.id)]));
+        const cov = coverage(queryBuckets, win[0].chunk.text, union);
+        const vectored = win.filter((h) => this.index.hasVector(h.chunk.id));
         perChunk.push(
           vectored.length
             ? confidenceOf(Math.max(...vectored.map((h) => h.denseScore)), cov)
