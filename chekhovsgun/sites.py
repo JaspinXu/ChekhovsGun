@@ -135,8 +135,9 @@ def _re_id(pattern: str) -> Callable[[str], str]:
 SITES: tuple[Site, ...] = (
     Site("zhihu", "知乎", ("zhihu.com", "zhuanlan.zhihu.com"), MEDIA_POST,
          _re_id(r"/(?:question/(\d+)/answer/(\d+)|p/(\d+)|pin/(\d+)|answer/(\d+))")),
-    Site("xiaohongshu", "小红书", ("xiaohongshu.com", "xhslink.com"), MEDIA_POST,
-         _re_id(r"/(?:explore|discovery/item|item)/([0-9a-f]+)")),
+    Site("xiaohongshu", "小红书", ("xiaohongshu.com", "rednote.com", "xhslink.com"), MEDIA_POST,
+         # A note opened from a profile's 收藏 tab is /user/profile/<user>/<note>.
+         _re_id(r"/(?:explore|discovery/item|item)/([0-9a-f]+)|/user/profile/[0-9a-f]+/([0-9a-f]+)")),
     Site("weibo", "微博", ("weibo.com", "m.weibo.cn"), MEDIA_POST,
          _re_id(r"/(?:detail|status)/(\w+)|/\d+/(\w+)$")),
     Site("wechat", "微信公众号", ("mp.weixin.qq.com",), MEDIA_POST, None),

@@ -26,7 +26,7 @@
   if (window.__chekhovsgunLoaded) return;
   window.__chekhovsgunLoaded = true;
 
-  const { recipeFor, readPage } = self.ChekhovsGunRecipes;
+  const { recipeFor, readPage, scanFolder } = self.ChekhovsGunRecipes;
   const recipe = recipeFor();
   const DEBOUNCE_MS = 1400;
   const METADATA_RETRIES = 12;
@@ -312,6 +312,12 @@
    * null when it exposes nothing readable.
    */
   function savedState(element) {
+    // Some controls only swap their icon: Xiaohongshu's star is <use
+    // href="…#collect"> until saved, then "…#collected" (the sprite file may
+    // or may not be spelled out before the #).
+    const use = element.querySelector?.("svg use");
+    const icon = use ? use.getAttribute("href") || use.getAttribute("xlink:href") || "" : "";
+    if (/#[\w-]*?(collected|liked|favou?rited|faved)$/i.test(icon)) return true;
     for (let el = element; el && el !== document.body; el = el.parentElement) {
       const pressed = el.getAttribute?.("aria-pressed") ?? el.getAttribute?.("aria-checked");
       if (pressed === "true") return true;
@@ -397,39 +403,18 @@
   }
 
   // ------------------------------------------------------ 2. scan a favourites folder
-  const SCAN_MAX_ROUNDS = 60;
-  const SCAN_SETTLE_MS = 700;
-
   async function scanFavourites() {
     const spec = recipe.favorites;
     if (!spec) return;
-    const folder = typeof spec.folder === "function" ? spec.folder() : spec.folder || "";
-    const seen = new Map();
-    let idleRounds = 0;
-
-    for (let round = 0; round < SCAN_MAX_ROUNDS; round += 1) {
-      for (const node of document.querySelectorAll(spec.item)) {
-        const anchor = node.querySelector(spec.link);
-        const href = anchor?.href;
-        if (!href || seen.has(href)) continue;
-        const title =
-          (spec.title ? node.querySelector(spec.title)?.textContent : anchor.textContent) || "";
-        seen.set(href, { url: href, title: title.trim().slice(0, 300), folder });
-      }
-      toast("正在扫描收藏夹…", `已找到 ${seen.size} 条，继续往下翻`, { sticky: true });
-
-      const before = document.documentElement.scrollHeight;
-      window.scrollTo(0, before);
-      await new Promise((resolve) => setTimeout(resolve, SCAN_SETTLE_MS));
-      // Infinite feeds keep growing; a paginated list stops. Either way, two
-      // rounds with no new height and no new items means we are at the end.
-      if (document.documentElement.scrollHeight === before) {
-        idleRounds += 1;
-        if (idleRounds >= 2) break;
-      } else {
-        idleRounds = 0;
-      }
-    }
+    // The walk itself (scrolling, next page) lives in recipes.js, next to the
+    // selectors it depends on; this side only reports and saves.
+    const { items } = await scanFolder(spec, {
+      onProgress: (found, pages) =>
+        toast("正在扫描收藏夹…", `已找到 ${found} 条${pages > 1 ? `（第 ${pages} 页）` : ""}，继续往下翻`, {
+          sticky: true,
+        }),
+    });
+    const seen = new Map(items.map((entry) => [entry.url, entry]));
 
     if (!seen.size) {
       toast("没找到可以收的条目", "这个页面的结构可能变了", { ms: 4200 });

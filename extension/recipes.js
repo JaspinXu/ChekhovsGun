@@ -20,7 +20,11 @@
  *   title/author/body/tags/thumbnail   () => string, override the generic read
  *   saveButtons selectors for the site's own bookmark control; clicking one
  *               is what "只需要收藏" hangs on
- *   favorites   { isPage, item, link, title, folder } for the folder scan
+ *   favorites   { isPage, scope, item, link, title, folder, next } for the
+ *               folder scan; `scope` returns the element holding the list when
+ *               the page keeps other lists around it, `next` the enabled
+ *               next-page control of a paginated list (nothing on an infinite
+ *               feed or the last page)
  */
 (() => {
   "use strict";
@@ -162,15 +166,25 @@
           .map((node) => node.content)
           .filter(Boolean)
           .slice(0, 20),
-      // "Save to playlist" lives behind a menu, so the reliable signal is the
-      // dialog's own confirmation rather than the button that opened it.
-      saveButtons: ["ytd-add-to-playlist-renderer tp-yt-paper-checkbox", "#flexible-item-buttons button[aria-label*='Save']"],
+      // "Save to playlist" only opens a picker, so the signal is ticking a
+      // playlist in it, not the button that opened it (whose label is also
+      // localised). The picker is a sheet of aria-pressed toggles now (checked
+      // 2026-12); the paper-checkbox dialog is the older layout.
+      saveButtons: [
+        "yt-sheet-view-model toggleable-list-item-view-model button",
+        "ytd-add-to-playlist-renderer tp-yt-paper-checkbox",
+      ],
       favorites: {
         isPage: () => location.pathname === "/playlist",
-        item: "ytd-playlist-video-renderer",
-        link: "a#video-title",
-        title: "a#video-title",
-        folder: () => text("yt-dynamic-sizing-formatted-string h1") || "YouTube playlist",
+        // Checked 2026-12: playlist rows are now yt-lockup-view-model cards and
+        // the header title no longer has an <h1>. The older layout stays as a
+        // fallback for accounts still on it.
+        item: 'ytd-browse[page-subtype="playlist"] yt-lockup-view-model, ytd-playlist-video-renderer',
+        link: "a.ytLockupMetadataViewModelTitle, a#video-title",
+        title: "a.ytLockupMetadataViewModelTitle, a#video-title",
+        folder: () =>
+          firstText("ytd-playlist-header-renderer #title-display",
+                    "yt-dynamic-sizing-formatted-string h1") || "YouTube playlist",
       },
     },
     {
@@ -188,17 +202,27 @@
         firstText(".basic-desc-info", ".desc-info-text", "#v_desc .desc-info") ||
         meta("description"),
       tags: () =>
-        Array.from(document.querySelectorAll(".tag-panel .tag-link, .video-tag-container .tag"))
-          .map((node) => (node.textContent || "").trim())
-          .filter(Boolean)
-          .slice(0, 20),
+        // Both tag containers can be present at once; keep each tag once.
+        [...new Set(
+          Array.from(document.querySelectorAll(".tag-panel .tag-link, .video-tag-container .tag"))
+            .map((node) => (node.textContent || "").trim())
+            .filter(Boolean)
+        )].slice(0, 20),
       saveButtons: [".video-fav", ".collect", ".ops .collect", "[class*='collect']"],
       favorites: {
         isPage: () => location.hostname === "space.bilibili.com" && /favlist/.test(location.href),
-        item: ".fav-video-list .small-item, .favorite-list-content .items__item",
-        link: "a.title, a[href*='/video/']",
-        title: "a.title",
-        folder: () => text(".fav-header .name") || "B站收藏夹",
+        // The space page (checked 2026-12): one .bili-video-card per
+        // .items__item, 35 to a page, numbered pages instead of infinite
+        // scroll. The older layout's selectors stay as a fallback.
+        item: ".fav-list-main .items__item, .fav-video-list .small-item",
+        link: ".bili-video-card__title a, a.title, a[href*='/video/']",
+        title: ".bili-video-card__title a, a.title",
+        folder: () =>
+          text(".favlist-info-detail__title-row") || text(".fav-header .name") || "B站收藏夹",
+        next: () =>
+          Array.from(document.querySelectorAll(".vui_pagenation--btn-side, .be-pager-next"))
+            .find((node) => /下一页/.test(node.textContent || "") && !node.disabled &&
+              !/disabled/.test(node.className)) || null,
       },
     },
     {
@@ -217,6 +241,15 @@
       // Zhihu renders answers into .RichText blocks; taking them in order keeps
       // the accepted answer first, which is what the reader actually wants.
       body: () => {
+        // An answer's own page also lists "more answers" under it; those are
+        // not what was saved, so read only the answer in the URL.
+        // A column article's comments are .RichText blocks too.
+        const own = /\/answer\/\d+/.test(location.pathname)
+          ? document.querySelector(".QuestionAnswer-content .RichText.ztext")
+          : /^\/p\/\d+/.test(location.pathname)
+            ? document.querySelector(".Post-RichText")
+            : null;
+        if (own) return blockText(own);
         const blocks = Array.from(document.querySelectorAll(".RichText.ztext"))
           .slice(0, 3)
           .map(blockText)
@@ -230,14 +263,25 @@
         link: "a[href*='/answer/'], a[href*='/p/']",
         title: ".ContentItem-title",
         folder: () => text(".CollectionDetailPageHeader-title") || "知乎收藏夹",
+        // A collection shows 20 entries a page with numbered pages (checked
+        // 2026-12); without this the scan stopped at the first 20.
+        next: () =>
+          Array.from(document.querySelectorAll(".PaginationButton-next, .Pagination button"))
+            .find((node) => /下一页/.test(node.textContent || "") && !node.disabled) || null,
       },
     },
     {
       name: "xiaohongshu",
       label: "小红书",
       kind: "post",
-      hosts: ["xiaohongshu.com"],
-      isDetail: () => /\/(explore|discovery\/item)\//.test(location.pathname),
+      // Outside mainland China xiaohongshu.com redirects to rednote.com,
+      // the same app under another name (checked 2026-12).
+      hosts: ["xiaohongshu.com", "rednote.com"],
+      // A note opened from a profile (its 收藏 tab included) keeps the
+      // profile in its path: /user/profile/<user>/<note>.
+      isDetail: () =>
+        /\/(explore|discovery\/item)\//.test(location.pathname) ||
+        /^\/user\/profile\/[0-9a-f]+\/[0-9a-f]+/.test(location.pathname),
       title: () => firstText("#detail-title", ".note-content .title") || meta("og:title"),
       author: () => firstText(".author-wrapper .username", ".author .name"),
       body: () => firstText("#detail-desc", ".note-content .desc") || readGeneric(),
@@ -250,6 +294,12 @@
           (/[?&]tab=fav/.test(location.search) ||
             [...document.querySelectorAll("[class*='tab'][class*='active']")].some((el) =>
               el.textContent.trim().startsWith("收藏"))),
+        // Every profile tab stays in the DOM as a slide; the inactive ones are
+        // squashed to height 0. Without this the scan also took the user's
+        // own notes (checked 2026-12).
+        scope: () =>
+          Array.from(document.querySelectorAll(".tab-content-item"))
+            .find((panel) => panel.getBoundingClientRect().height > 1) || null,
         item: "section.note-item",
         link: "a.cover",
         title: ".title span",
@@ -281,7 +331,10 @@
         const node = document.querySelector(".markdown-body, #article-root");
         return node ? blockText(node) : readGeneric();
       },
-      saveButtons: [".collect", "[class*='collect']"],
+      // The floating panel's 收藏 button (checked 2026-12). `[class*='collect']`
+      // also matched the collection picker it opens, so every click in the
+      // picker re-captured the page.
+      saveButtons: [".article-suspended-panel .panel-btn:has(.icon-collect)"],
     },
     {
       name: "csdn",
@@ -290,11 +343,15 @@
       hosts: ["blog.csdn.net"],
       isDetail: () => /\/article\/details\//.test(location.pathname),
       title: () => firstText("h1.title-article") || meta("og:title"),
-      author: () => firstText(".follow-nickName", ".user-info .name"),
+      author: () =>
+        firstText(".income-author__name", ".simple-sticky-userbar__name",
+                  ".follow-nickName", ".user-info .name"),
       body: () => {
         const node = document.querySelector("#content_views, #article_content");
         return node ? blockText(node) : readGeneric();
       },
+      // The right-hand rail's 收藏 (checked 2026-12).
+      saveButtons: ["#sidebar-collect"],
     },
     {
       name: "jianshu",
@@ -302,7 +359,8 @@
       kind: "post",
       hosts: ["jianshu.com"],
       isDetail: () => /^\/p\//.test(location.pathname),
-      title: () => firstText("h1._1RuRku") || meta("og:title"),
+      // The page's class names are hashed and change between builds.
+      title: () => meta("og:title") || firstText("article h1", "h1"),
       body: () => readGeneric(),
     },
     {
@@ -312,9 +370,13 @@
       hosts: ["weibo.com", "m.weibo.cn"],
       isDetail: () => /\/(detail|status)\//.test(location.pathname) ||
                       /^\/\d+\/\w+$/.test(location.pathname),
-      title: () => (firstText(".detail_wbtext_4CRf9", ".weibo-text") || document.title).slice(0, 120),
-      author: () => firstText(".head_name_24eEB", ".username"),
-      body: () => firstText(".detail_wbtext_4CRf9", ".weibo-text") || readGeneric(),
+      // Class names are CSS-module hashes (`_wbtext_gy36w_45` in 2026-12, was
+      // `detail_wbtext_4CRf9`): match the stable part, not the hash.
+      title: () => (firstText("[class*='_wbtext_']", "[class*='detail_wbtext']", ".weibo-text") ||
+                    document.title).slice(0, 120),
+      author: () => firstText("article header [class*='_name_']", "[class*='head_name']", ".username"),
+      body: () =>
+        firstText("[class*='_wbtext_']", "[class*='detail_wbtext']", ".weibo-text") || readGeneric(),
     },
     {
       name: "reddit",
@@ -357,6 +419,10 @@
           .map((node) => (node.textContent || "").trim())
           .filter(Boolean)
           .join("\n"),
+      // Bookmark on the focused post only; the replies under it have their
+      // own. Once bookmarked the control becomes data-testid=removeBookmark,
+      // so un-bookmarking never matches (checked 2026-12).
+      saveButtons: ["article[tabindex='-1'] [data-testid='bookmark']"],
     },
     {
       name: "medium",
@@ -425,5 +491,95 @@
     };
   }
 
-  self.ChekhovsGunRecipes = { RECIPES, GENERIC, recipeFor, readPage, readGeneric, blockText };
+  /**
+   * Walk a favourites folder and collect `{ url, title, folder }` per entry.
+   *
+   * Lists come in two shapes: feeds that grow as you scroll (YouTube, Zhihu,
+   * Xiaohongshu) and numbered pages (Bilibili, Zhihu collections). Many feeds
+   * are also virtual: only the cards near the viewport exist in the DOM
+   * (Xiaohongshu keeps about a dozen). So the scan walks down a screen at a
+   * time, collecting as it goes, rather than jumping to the bottom past cards
+   * that are never rendered. At the bottom, a numbered list turns to its next
+   * page straight away; a feed gets a moment to load more and two nudges in
+   * case it only loads on a fresh scroll. After a page turn the scan waits
+   * for the list to change; a page that does not turn ends the scan rather
+   * than looping on it.
+   */
+  async function scanFolder(spec, options = {}) {
+    const {
+      onProgress = () => {},
+      maxRounds = 3000,
+      stepMs = 250,
+      settleMs = 700,
+      pageTimeoutMs = 8000,
+    } = options;
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const folder = typeof spec.folder === "function" ? spec.folder() : spec.folder || "";
+    const seen = new Map();
+    const root = () => (typeof spec.scope === "function" && spec.scope()) || document;
+    const firstHref = () =>
+      root().querySelector(spec.item)?.querySelector(spec.link)?.href || "";
+    const collect = () => {
+      for (const node of root().querySelectorAll(spec.item)) {
+        const anchor = node.querySelector(spec.link);
+        const href = anchor?.href;
+        if (!href || seen.has(href)) continue;
+        const title =
+          (spec.title ? node.querySelector(spec.title)?.textContent : anchor.textContent) || "";
+        seen.set(href, { url: href, title: title.trim().slice(0, 300), folder });
+      }
+    };
+    const height = () => document.documentElement.scrollHeight;
+    const atBottom = () => window.scrollY + window.innerHeight >= height() - 4;
+
+    let idle = 0;
+    let pages = 1;
+    for (let round = 0; round < maxRounds; round += 1) {
+      collect();
+      onProgress(seen.size, pages);
+      if (!atBottom()) {
+        window.scrollBy(0, Math.max(200, Math.round(window.innerHeight * 0.8)));
+        await sleep(stepMs);
+        continue;
+      }
+      const before = height();
+      await sleep(settleMs);
+      if (height() !== before) {
+        idle = 0;
+        continue;
+      }
+      idle += 1;
+      // A numbered list does not grow at the bottom: turn the page at once.
+      const next = typeof spec.next === "function" ? spec.next() : null;
+      if (!next && idle < 3) {
+        // Back off half a screen and return: a loader watching for a scroll
+        // event, or for its sentinel to come into view, sees a fresh one.
+        window.scrollBy(0, -Math.round(window.innerHeight / 2));
+        await sleep(stepMs);
+        window.scrollTo(0, height());
+        continue;
+      }
+      if (!next) break;
+      const was = firstHref();
+      // Some lists empty themselves while the next page loads; an empty list
+      // has not turned yet, and pressing again then would skip a page.
+      const turned = () => {
+        const now = firstHref();
+        return Boolean(now) && now !== was;
+      };
+      next.click();
+      const deadline = Date.now() + pageTimeoutMs;
+      while (Date.now() < deadline && !turned()) await sleep(200);
+      if (!turned()) break;
+      await sleep(stepMs);
+      pages += 1;
+      idle = 0;
+    }
+    collect();
+    return { items: [...seen.values()], pages };
+  }
+
+  self.ChekhovsGunRecipes = {
+    RECIPES, GENERIC, recipeFor, readPage, readGeneric, blockText, scanFolder,
+  };
 })();

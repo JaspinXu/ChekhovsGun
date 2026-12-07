@@ -1,6 +1,6 @@
 {
   "name": "chekhovsgun-extension",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Browser-native ChekhovsGun: the retrieval core and the extension that runs it.",
   "type": "module",

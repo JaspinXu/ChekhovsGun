@@ -48,6 +48,30 @@
   "digest": "b6bc1e831c8726ed"
  },
  {
+  "url": "https://www.rednote.com/discovery/item/65a1b2c3d4e5f6?xsec_token=abc",
+  "canonical": "https://rednote.com/discovery/item/65a1b2c3d4e5f6?xsec_token=abc",
+  "source": "xiaohongshu",
+  "source_id": "65a1b2c3d4e5f6",
+  "media_kind": "post",
+  "digest": "66f6ccf3ace716ca"
+ },
+ {
+  "url": "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d/65a1b2c3d4e5f6?xsec_token=abc",
+  "canonical": "https://xiaohongshu.com/user/profile/5f0a1b2c3d/65a1b2c3d4e5f6?xsec_token=abc",
+  "source": "xiaohongshu",
+  "source_id": "65a1b2c3d4e5f6",
+  "media_kind": "post",
+  "digest": "8624bfc6c03e0db0"
+ },
+ {
+  "url": "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d?tab=fav",
+  "canonical": "https://xiaohongshu.com/user/profile/5f0a1b2c3d?tab=fav",
+  "source": "xiaohongshu",
+  "source_id": "e5a855dae46d8aab",
+  "media_kind": "post",
+  "digest": "e5a855dae46d8aab"
+ },
+ {
   "url": "https://mp.weixin.qq.com/s/AbCdEfGh?scene=23",
   "canonical": "https://mp.weixin.qq.com/s/AbCdEfGh",
   "source": "wechat",

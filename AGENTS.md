@@ -16,11 +16,13 @@
 
 ## 当前状态（2026-12-07）
 
-- 已发布 **0.3.0**。Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
-  main 上还有未发布的改动，见 `docs/history.md` 的「未发布」一节。
+- 已发布 **0.3.1**。Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
+- 站点规则 2026-12 在真实页面上核对过一遍（Reddit 除外），结果见 `docs/history.md` 的 v0.3.1。
+  收藏按钮自动收：B 站、知乎、小红书 / rednote、掘金、CSDN、YouTube（勾选播放列表）、X（书签）；
+  收藏夹扫描：B 站、知乎、小红书「收藏」、YouTube 播放列表。其余站点只有正文规则，走工具栏按钮。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 158 项全过；`pytest` 341 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 158 项全过；`pytest` 343 项通过、3 项 strict xfail（跨语言用例）。
 
 ## 仓库结构
 
@@ -110,6 +112,17 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
    移除会删掉 IndexedDB 收藏库；manifest 没有 `key`，扩展 ID 由目录路径决定，换目录就是一个空的新扩展。
    将来要加 `key` 或上架商店，ID 会变，必须先让用户在收藏库页导出、再导入。
 
+### 站点规则
+
+- 选择器会过期，改 `recipes.js` 前后都要在真实页面上验，并在选择器旁写上核对月份（`checked 2026-12`）。
+  新版选择器放前面，旧版留作兜底。CSS Modules 的哈希类名只匹配不变的那一段（`[class*='_wbtext_']`）。
+- 验证方法：把推到 GitHub 的某个提交的 `recipes.js` 从 `raw.githubusercontent.com` 拉下来，
+  在页面里 `(0, eval)(src)`，再调 `readPage` / `scanFolder`。YouTube（Trusted Types）和
+  Stack Overflow（CSP）不能这样做，就直接跑选择器；不要想办法绕过站点的安全策略。
+- 只读 DOM。不替用户点真正的收藏 / 书签 / 勾选播放列表；打开选择框看结构可以，看完关掉。
+- 扫描结果要和站点自己的数字对账：分页看页数，虚拟列表一屏一屏滚，带标签页的页面用 `scope` 只看可见面板。
+- 直接从仓库的 `extension/` 加载的扩展，切分支就等于换了扩展代码；改完要在扩展页点刷新、再刷新网页。
+
 ### 测试扩展的坑
 
 - 用 Playwright 加载扩展、覆盖文件后直接重启浏览器，Chrome 可能继续跑**旧版 service worker**，
@@ -126,7 +139,10 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 跨语言提醒基本不工作（1/12）。可能方向：更大的多语言模型，或查询翻译；都要先过评测。
 - 评审遗留（低优先级、有争议）：帖子只带评论、正文为空的重复采集会被当作「内容更少」，
   只刷新元数据，新评论进不来（`chekhovsgun/engine.py` 的 `_merge_capture`）。
-- 收藏夹扫描对分页 / 虚拟列表不一定能扫全；独立模式不在后台抓正文。
+- 收藏夹扫描拿不到网站自己不再返回的条目（已删除、私密）；独立模式不在后台抓正文。
+- 知乎有 `/answer/<id>` 短链，身份是 `<id>`，和 `/question/X/answer/<id>` 的 `X-<id>` 不同；
+  收藏夹和回答页用的都是长链，暂不迁移已有数据。
+- Medium 自有域名的专栏、Reddit 没有核对过；公众号、微博、简书、Reddit、Stack Overflow、Medium 没挂收藏按钮。
 - 扩展 ID 跟着解压目录走（manifest 没有 `key`），见上面发布规则第 6 条。
 - B 站 SESSDATA 约一个月过期，YouTube OAuth token 一小时过期，需要用户自己续。
 - 评测是合成数据，60 个正例，一页约 1.7 个百分点；只适合比较前后，不是线上指标。

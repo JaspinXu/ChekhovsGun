@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ChekhovsGun",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "刷视频和帖子时，提醒你「这个你收藏过」，并把当时收藏的内容讲给你听。只需要收藏，剩下的交给它。",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -51,6 +51,8 @@
         "https://zhihu.com/*",
         "https://*.xiaohongshu.com/*",
         "https://xiaohongshu.com/*",
+        "https://*.rednote.com/*",
+        "https://rednote.com/*",
         "https://*.mp.weixin.qq.com/*",
         "https://mp.weixin.qq.com/*",
         "https://*.weibo.com/*",

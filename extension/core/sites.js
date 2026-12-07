@@ -156,8 +156,9 @@ function reId(pattern) {
 const SITES = [
   { name: "zhihu", label: "知乎", hosts: ["zhihu.com", "zhuanlan.zhihu.com"],
     id: reId("/(?:question/(\\d+)/answer/(\\d+)|p/(\\d+)|pin/(\\d+)|answer/(\\d+))") },
-  { name: "xiaohongshu", label: "小红书", hosts: ["xiaohongshu.com", "xhslink.com"],
-    id: reId("/(?:explore|discovery/item|item)/([0-9a-f]+)") },
+  { name: "xiaohongshu", label: "小红书", hosts: ["xiaohongshu.com", "rednote.com", "xhslink.com"],
+    // A note opened from a profile's 收藏 tab is /user/profile/<user>/<note>.
+    id: reId("/(?:explore|discovery/item|item)/([0-9a-f]+)|/user/profile/[0-9a-f]+/([0-9a-f]+)") },
   { name: "weibo", label: "微博", hosts: ["weibo.com", "m.weibo.cn"],
     id: reId("/(?:detail|status)/(\\w+)|/\\d+/(\\w+)$") },
   { name: "wechat", label: "微信公众号", hosts: ["mp.weixin.qq.com"], id: null },

@@ -83,7 +83,7 @@ runs locally by default; optional backend integrations are described below.
 <tr>
 <td width="33%" valign="top"><b>Bookmarking is the only step</b><br>Click the site's own save button and that page is in. Nothing to export, nothing to file, no reading list to revisit.</td>
 <td width="33%" valign="top"><b>It finds you while you scroll</b><br>The extension recognizes the page you're on and pops a card on a hit — a video seeks to the second that covers it, a post scrolls to and highlights the passage that does.</td>
-<td width="33%" valign="top"><b>Take in the backlog at once</b><br>A one-click scan collects links loaded while scrolling a favourites page. Standalone mode initially stores titles and links.</td>
+<td width="33%" valign="top"><b>Take in the backlog at once</b><br>A one-click scan scrolls and pages through a whole favourites folder and collects every link. Standalone mode initially stores titles and links.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><b>Hybrid retrieval</b><br>A BM25 inverted index and vector recall run side by side, fused by rank with RRF, with a separate confidence score deciding whether this is worth interrupting you at all.</td>
@@ -163,11 +163,15 @@ against a local IndexedDB that never leaves your machine.
 
 ### Then just use the web normally
 
-- **Click a site's own 收藏 / save / bookmark button** and the page comes in. Zhihu,
-  Xiaohongshu, WeChat articles, Weibo, Juejin, CSDN, Jianshu, Reddit, X, Stack Overflow
-  and Medium ship with recipes; YouTube and Bilibili work too.
-- **On a favourites page**, a button appears: *把这个收藏夹收进 ChekhovsGun*. It scrolls the whole
-  folder and collects every link — this is how you bring in the backlog you already have.
+- **Click a site's own 收藏 / save / bookmark button** and the page comes in: the save
+  button on Bilibili, Zhihu, Xiaohongshu (including rednote.com outside China), Juejin and
+  CSDN; ticking a playlist under YouTube's *Save*; bookmarking on X. WeChat articles, Weibo,
+  Jianshu, Reddit, Stack Overflow and Medium have reading recipes but no save-button hook
+  (WeChat's favourites live in the app), so save those from the extension icon.
+- **On a favourites page**, a button appears: *把这个收藏夹收进 ChekhovsGun*. It works on
+  Bilibili folders, Zhihu collections, the 收藏 tab of a Xiaohongshu profile and YouTube
+  playlists, scrolling and turning pages until it has every link — this is how you bring in
+  the backlog you already have.
 - **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`,
   so the extension is granted access for that one click and holds no standing permission
   to read your browsing.
@@ -682,7 +686,11 @@ by hand once its notes are written.
 ## Known limitations
 
 - Standalone video capture stores titles and descriptions; subtitles, top comments and Whisper transcripts come from optional backend sync.
-- Folder scanning may miss paginated or virtualized entries. Standalone mode does not fetch article bodies in the background.
+- Folder scanning turns pages and handles virtualized lists, but cannot see entries the site
+  itself no longer returns (deleted or made private): a Xiaohongshu 收藏 tab showing 190 yields 149.
+  Standalone mode does not fetch article bodies in the background.
+- Medium publications on their own domains (such as itnext.io) are outside the built-in
+  recipes' hosts; save them from the extension icon.
 - Until you run `npm run fetch-model`, the extension retrieves with BM25 plus a hashed
   encoder, which has no real semantics, so most paraphrased content goes unmatched.
 - **Cross-language matching barely works.** A Chinese page looking for an English save (or

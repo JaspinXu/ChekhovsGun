@@ -61,6 +61,21 @@ class TestIdentify:
     def test_zhihu_column_post(self):
         assert identify("https://zhuanlan.zhihu.com/p/987654")[:2] == ("zhihu", "987654")
 
+    def test_rednote_is_xiaohongshu(self):
+        # Outside mainland China xiaohongshu.com redirects to rednote.com; a
+        # note saved on either domain must be one item, not two.
+        assert identify("https://www.rednote.com/discovery/item/65a1b2c3d4e5f6?xsec_token=a") == (
+            identify("https://www.xiaohongshu.com/explore/65a1b2c3d4e5f6")
+        ) == ("xiaohongshu", "65a1b2c3d4e5f6", "post")
+
+    def test_xiaohongshu_note_opened_from_a_profile(self):
+        # The 收藏 tab links each note as /user/profile/<user>/<note>; it is
+        # the same note as /explore/<note>, while the profile itself is not one.
+        assert identify("https://www.xiaohongshu.com/user/profile/5f0a1b2c3d/65a1b2c3d4e5f6")[:2] == (
+            "xiaohongshu", "65a1b2c3d4e5f6",
+        )
+        assert identify("https://www.xiaohongshu.com/user/profile/5f0a1b2c3d")[1] != "5f0a1b2c3d"
+
     def test_subdomains_resolve_to_the_parent_site(self):
         # m.zhihu.com is the same site; a phone share link must not create a
         # second copy of an answer already saved from the desktop.
