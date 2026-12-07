@@ -211,7 +211,7 @@ def test_capture_stores_a_page_the_browser_read(client):
     assert payload["state"] == "added"
     assert payload["source"] == "zhihu"
     assert payload["media_kind"] == "post"
-    assert payload["url"] == "https://zhihu.com/question/9/answer/9"
+    assert payload["canonical_url"] == "https://zhihu.com/question/9/answer/9"
     assert payload["needs_body"] is False
 
     item = client.get(f"/api/items/{payload['item_id']}").json()["item"]

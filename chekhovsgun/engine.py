@@ -17,12 +17,13 @@ from typing import Any, Callable, Iterable
 from . import sites
 from .adapters import AdapterError, SourceAdapter, build_adapter, context_from_url, identify_url
 from .config import Config, load_config
-from .ingest import IngestPipeline, IngestReport
+from .ingest import IngestPipeline, IngestReport, ItemOutcome
 from .llm.explain import Explainer, Explanation
 from .models import (
     MEDIA_POST,
     STATUS_DIGESTED,
     STATUS_MUTED,
+    Chunk,
     Comment,
     Context,
     ItemHit,
@@ -61,6 +62,110 @@ def _paragraph_segments(text: str) -> list[Segment]:
         return []
     paragraphs = [" ".join(part.split()) for part in text.replace("\r", "").split("\n")]
     return [Segment(text=part) for part in paragraphs if part]
+
+
+def _stored_url(url: str) -> str:
+    """The address to keep for an item: what the user visited, minus our own noise.
+
+    Only the text-fragment directive (``#:~:text=…``, which our deep links
+    append) is removed; scheme, port, query and any app route in the fragment
+    are kept, because those are what make the link open the right page.
+    """
+    if "://" not in url:
+        url = f"https://{url}"
+    base, hash_mark, fragment = url.partition("#")
+    if hash_mark and ":~:" in fragment:
+        fragment = fragment.split(":~:", 1)[0]
+        return f"{base}#{fragment}" if fragment else base
+    return url
+
+
+#: Fields a thinner capture may refresh. Content-bearing state (chunks, the
+#: content hash, transcript_source) is deliberately absent.
+_METADATA_FIELDS = (
+    "title", "url", "author", "author_id", "description", "thumbnail", "duration",
+    "published_at", "saved_at", "folder", "lang", "tags", "media_kind",
+)
+
+
+def _body_chars(chunks: list[Chunk], overlap: int) -> int:
+    """Rough length of an item's indexed body/transcript, net of chunk overlap."""
+    body = [chunk for chunk in chunks if chunk.kind in ("body", "transcript")]
+    if not body:
+        return 0
+    return max(1, sum(len(chunk.text) for chunk in body) - overlap * (len(body) - 1))
+
+
+def _is_thinner(
+    existing: SavedItem,
+    existing_chunks: list[Chunk],
+    segments: list[Segment],
+    comments: list[Comment],
+    overlap: int,
+) -> bool:
+    """Would indexing this capture leave the item with less than it has now?"""
+    body = _body_chars(existing_chunks, overlap)
+    if body and not existing.is_post and existing.transcript_source in ("captions", "whisper"):
+        # A real transcript beats whatever text a page capture carries.
+        return True
+    new_body = sum(len(segment.text) for segment in segments)
+    if body and new_body < body * 0.5:
+        # No body at all (a stub), or a fraction of the one we hold — most
+        # likely a truncated or logged-out view of the same page. A capture
+        # sent with ``force`` skips this check.
+        return True
+    has_comments = any(chunk.kind == "comment" for chunk in existing_chunks)
+    return has_comments and not segments and not comments
+
+
+def _merge_capture(
+    existing: SavedItem,
+    new: SavedItem,
+    *,
+    title_given: bool,
+    kind_given: bool,
+    saved_at_given: bool,
+    prefer_existing: bool,
+) -> SavedItem:
+    """Combine a capture with what is already stored, never blanking a field.
+
+    For a thinner capture the stored values win wherever they exist; otherwise
+    the capture's non-empty values win. Folder and tags are the user's own
+    organisation and follow the latest non-empty value either way.
+    """
+
+    def pick(old: Any, fresh: Any) -> Any:
+        if prefer_existing:
+            return old or fresh
+        return fresh or old
+
+    title = new.title if title_given else ""
+    if prefer_existing and existing.title and existing.title != existing.url:
+        title = existing.title
+    merged = SavedItem(
+        source=existing.source,
+        source_id=existing.source_id,
+        title=title or existing.title or new.title,
+        url=pick(existing.url, new.url),
+        author=pick(existing.author, new.author),
+        author_id=pick(existing.author_id, new.author_id),
+        description=pick(existing.description, new.description),
+        thumbnail=pick(existing.thumbnail, new.thumbnail),
+        duration=existing.duration or new.duration,
+        published_at=pick(existing.published_at, new.published_at),
+        saved_at=new.saved_at if saved_at_given else existing.saved_at,
+        folder=new.folder or existing.folder,
+        lang=existing.lang or new.lang,
+        tags=new.tags or existing.tags,
+        extra={**existing.extra, **new.extra},
+        media_kind=new.media_kind if kind_given else existing.media_kind,
+    )
+    merged.transcript_source = existing.transcript_source
+    return merged
+
+
+def _metadata_differs(existing: SavedItem, merged: SavedItem) -> bool:
+    return any(getattr(existing, name) != getattr(merged, name) for name in _METADATA_FIELDS)
 
 
 class Engine:
@@ -334,14 +439,18 @@ class Engine:
         url = (url or "").strip()
         if not url:
             raise ValueError("capture needs a url")
+        # The canonical form is identity only — it decides which item this is.
+        # What gets stored and linked to is the address the user actually
+        # visited, so an http:// intranet page or a hash-routed app still opens.
         canonical = sites.canonical_url(url)
         detected_source, source_id, detected_kind = identify_url(canonical)
+        stored_url = _stored_url(url)
         item = SavedItem(
             source=source or detected_source or sites.GENERIC_SOURCE,
             source_id=source_id,
             media_kind=media_kind or detected_kind or MEDIA_POST,
-            title=(title or canonical)[:300],
-            url=canonical,
+            title=(title or stored_url)[:300],
+            url=stored_url,
             author=author[:120],
             # The excerpt is metadata; the body goes in as segments. For a post
             # the chunker drops the description when a body is present, so
@@ -350,7 +459,7 @@ class Engine:
             thumbnail=thumbnail,
             folder=folder[:120],
             published_at=published_at,
-            saved_at=saved_at or time.time(),
+            saved_at=saved_at,
             tags=[str(t)[:40] for t in (tags or []) if t][:20],
             extra={"captured_via": origin},
         )
@@ -365,13 +474,52 @@ class Engine:
             for row in (comments or [])
             if str(row.get("text", "")).strip()
         ]
-        outcome = self.pipeline.ingest_one(
-            item,
-            segments,
-            comment_objects,
-            transcript_source="capture" if segments else "pending",
-            force=force,
-        )
+
+        existing = self.store.get_item(item.id)
+        thinner = False
+        if existing is not None:
+            # Never downgrade. The favourites scan sends bare links, and the
+            # extension captures video pages the backend already synced with a
+            # transcript and comments; re-indexing from either would throw that
+            # content away. A thinner capture refreshes metadata and nothing else.
+            existing_chunks = self.store.item_chunks(item.id)
+            thinner = not force and _is_thinner(
+                existing, existing_chunks, segments, comment_objects,
+                self.config.retrieval.chunk_overlap_chars,
+            )
+            item = _merge_capture(
+                existing, item,
+                title_given=bool(title), kind_given=bool(media_kind),
+                saved_at_given=bool(saved_at), prefer_existing=thinner,
+            )
+            if not thinner and not comment_objects:
+                # A body-only capture must not silently drop the comment
+                # threads an earlier capture or sync indexed.
+                comment_objects = [
+                    Comment(text=chunk.text) for chunk in existing_chunks if chunk.kind == "comment"
+                ]
+        if not item.saved_at:
+            item.saved_at = time.time()
+
+        if thinner:
+            assert existing is not None
+            changed = _metadata_differs(existing, item)
+            if changed:
+                self.store.update_item_metadata(item)
+            outcome = ItemOutcome("updated" if changed else "skipped")
+        else:
+            outcome = self.pipeline.ingest_one(
+                item,
+                segments,
+                comment_objects,
+                # Only a post's page is worth fetching later. A video page is a
+                # player, and "hydrating" it would index the watch page's chrome
+                # as if it were a transcript.
+                transcript_source="capture" if segments else ("pending" if item.is_post else ""),
+                force=force,
+            )
+        stored = self.store.get_item(item.id)
+        needs_body = bool(stored and stored.transcript_source == Store.AWAITING_BODY)
         if outcome.state != "skipped":
             self.invalidate_cache()
             self.store.log_event(
@@ -390,10 +538,11 @@ class Engine:
             "state": outcome.state,
             "chunks": outcome.chunks,
             "error": outcome.error,
-            "url": canonical,
+            "url": item.url,
+            "canonical_url": canonical,
             "source": item.source,
             "media_kind": item.media_kind,
-            "needs_body": not segments,
+            "needs_body": needs_body,
         }
 
     def capture_many(

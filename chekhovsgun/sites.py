@@ -68,13 +68,19 @@ def canonical_url(url: str) -> str:
         parts = urlsplit(url)
     except ValueError:
         return url
+    try:
+        port = parts.port
+    except ValueError:
+        # "example.com:abc" — the JS port's `new URL()` rejects it and keeps
+        # the raw string, so do the same rather than raising into a capture.
+        return url
     host = (parts.hostname or "").lower()
     if host.startswith("www."):
         host = host[4:]
     # A non-default port is part of the identity; the default one is noise.
     netloc = host
-    if parts.port and parts.port not in (80, 443):
-        netloc = f"{host}:{parts.port}"
+    if port and port not in (80, 443):
+        netloc = f"{host}:{port}"
     query = urlencode([(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
                        if not _is_junk(k)])
     path = parts.path.rstrip("/") or "/"

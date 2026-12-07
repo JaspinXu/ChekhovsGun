@@ -357,6 +357,34 @@ class Store:
             self._conn.commit()
             self._touch()
 
+    def update_item_metadata(self, item: SavedItem) -> None:
+        """Refresh an item's descriptive fields without touching its content.
+
+        Used when a capture arrives with less than the library already holds
+        (a bare link from the favourites scan, a page view of a video whose
+        transcript was synced). Chunks, ``content_hash``, ``has_transcript``
+        and ``transcript_source`` stay exactly as they were.
+        """
+        with self._lock:
+            self._conn.execute(
+                """
+                UPDATE items SET title=?, url=?, author=?, author_id=?, description=?,
+                    thumbnail=?, duration=?, published_at=?, saved_at=?, folder=?, lang=?,
+                    tags=?, extra=?, media_kind=?
+                WHERE id=?
+                """,
+                (
+                    item.title, item.url, item.author, item.author_id, item.description,
+                    item.thumbnail, int(item.duration), float(item.published_at),
+                    float(item.saved_at), item.folder, item.lang,
+                    json.dumps(item.tags, ensure_ascii=False),
+                    json.dumps(item.extra, ensure_ascii=False),
+                    item.media_kind or MEDIA_VIDEO, item.id,
+                ),
+            )
+            self._conn.commit()
+            self._touch()
+
     def set_item_status(
         self,
         item_id: str,
@@ -450,15 +478,17 @@ class Store:
         """Captured links whose page text has not been fetched yet, oldest first."""
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM items WHERE transcript_source=? ORDER BY saved_at ASC LIMIT ?",
-                (self.AWAITING_BODY, int(limit)),
+                "SELECT * FROM items WHERE transcript_source=? AND media_kind!=? "
+                "ORDER BY saved_at ASC LIMIT ?",
+                (self.AWAITING_BODY, MEDIA_VIDEO, int(limit)),
             ).fetchall()
         return [_row_to_item(row) for row in rows]
 
     def count_items_awaiting_body(self) -> int:
         with self._lock:
             row = self._conn.execute(
-                "SELECT COUNT(*) c FROM items WHERE transcript_source=?", (self.AWAITING_BODY,)
+                "SELECT COUNT(*) c FROM items WHERE transcript_source=? AND media_kind!=?",
+                (self.AWAITING_BODY, MEDIA_VIDEO),
             ).fetchone()
         return int(row["c"])
 

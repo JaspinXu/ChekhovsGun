@@ -46,12 +46,26 @@ class TestCapture:
         assert item.folder == "知乎收藏夹/检索"
         assert item.transcript_source == "capture"
 
-    def test_the_stored_url_is_canonical(self, engine):
-        # Tracking parameters are stripped before storage, so the same answer
-        # reached from a share link and from search is one item, not two.
+    def test_identity_is_canonical_but_the_stored_url_is_the_real_one(self, engine):
+        # Tracking parameters are stripped for identity, so the same answer
+        # reached from a share link and from search is one item, not two...
         result = capture_answer(engine)
-        assert result["url"] == "https://zhihu.com/question/123/answer/456"
-        assert engine.store.get_item(result["item_id"]).url == result["url"]
+        assert result["canonical_url"] == "https://zhihu.com/question/123/answer/456"
+        again = capture_answer(engine, url="https://zhihu.com/question/123/answer/456")
+        assert again["item_id"] == result["item_id"]
+        # ...but the link we keep is the address the user visited.
+        stored = engine.store.get_item(result["item_id"]).url
+        assert stored == "https://www.zhihu.com/question/123/answer/456?utm_source=wechat"
+
+    def test_scheme_and_app_routes_survive_storage(self, engine):
+        result = engine.capture("http://intranet.local/wiki/page", title="内网", text=ANSWER)
+        assert engine.store.get_item(result["item_id"]).url == "http://intranet.local/wiki/page"
+        result = engine.capture("https://x.example/p#:~:text=hello", title="t", text=ANSWER)
+        assert engine.store.get_item(result["item_id"]).url == "https://x.example/p"
+
+    def test_a_non_numeric_port_does_not_raise(self, engine):
+        result = engine.capture("https://example.com:abc/", title="bad port", text=ANSWER)
+        assert result["state"] == "added"
 
     def test_recapturing_the_same_page_is_a_no_op(self, engine):
         capture_answer(engine)
@@ -138,6 +152,89 @@ class TestStubsAndHydration:
         assert engine.pending_body_count() == 0
         assert engine.store.get_item("web:" + engine.store.list_items()[0].source_id) is not None
         assert engine.hydrate_pending()["fetched"] == 0
+
+    def test_a_video_stub_is_never_queued_for_page_hydration(self, engine):
+        result = engine.capture("https://www.youtube.com/watch?v=dQw4w9WgXcQ", title="v")
+        assert result["media_kind"] == MEDIA_VIDEO
+        assert result["needs_body"] is False
+        assert engine.pending_body_count() == 0
+
+
+class TestNeverDowngrade:
+    """A thinner capture must not throw away content the library already holds."""
+
+    def test_a_stub_after_a_full_capture_keeps_the_body(self, engine):
+        full = capture_answer(engine, excerpt="摘要")
+        engine.mark(full["item_id"], status="digested", note="my note")
+        before = [c.text for c in engine.store.item_chunks(full["item_id"])]
+
+        stub = engine.capture("https://www.zhihu.com/question/123/answer/456",
+                              title="为什么混合检索比纯向量好", origin="scan")
+        item = engine.store.get_item(full["item_id"])
+        assert stub["state"] == "skipped"
+        assert stub["needs_body"] is False
+        assert [c.text for c in engine.store.item_chunks(full["item_id"])] == before
+        assert item.transcript_source == "capture"
+        assert item.folder == "知乎收藏夹/检索"
+        assert item.description == "摘要"
+        assert (item.status, item.note) == ("digested", "my note")
+        assert engine.pending_body_count() == 0
+
+    def test_a_stub_may_still_refresh_the_folder(self, engine):
+        full = capture_answer(engine)
+        result = engine.capture(
+            "https://www.zhihu.com/question/123/answer/456", folder="新收藏夹", origin="scan"
+        )
+        assert result["state"] == "updated"
+        item = engine.store.get_item(full["item_id"])
+        assert item.folder == "新收藏夹"
+        assert item.title == "为什么混合检索比纯向量好"
+        assert any(c.kind == "body" for c in engine.store.item_chunks(full["item_id"]))
+
+    def test_a_page_capture_of_a_synced_video_keeps_transcript_and_comments(self, engine):
+        from chekhovsgun.models import Comment, Segment
+
+        video = SavedItem(
+            source="youtube", source_id="dQw4w9WgXcQ", title="KV cache explained",
+            url="https://www.youtube.com/watch?v=dQw4w9WgXcQ", description="desc", folder="LL",
+        )
+        engine.pipeline.ingest_one(
+            video,
+            [Segment("the kv cache stores keys and values for every layer", 10, 20)],
+            [Comment("great explanation of paged attention and the kv cache", likes=99)],
+            transcript_source="captions",
+        )
+        before = sorted({c.kind for c in engine.store.item_chunks(video.id)})
+        engine.capture(
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=abc",
+            title="KV cache explained - YouTube", excerpt="short",
+        )
+        item = engine.store.get_item(video.id)
+        assert sorted({c.kind for c in engine.store.item_chunks(video.id)}) == before
+        assert item.transcript_source == "captions"
+        assert item.folder == "LL"
+        assert item.title == "KV cache explained"
+        assert item.description == "desc"
+        assert item.url == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+
+    def test_a_much_shorter_body_does_not_replace_the_full_one(self, engine):
+        full = capture_answer(engine, text=ANSWER * 4)
+        result = capture_answer(engine, text=ANSWER.strip().splitlines()[0])
+        assert result["state"] == "skipped"
+        texts = " ".join(c.text for c in engine.store.item_chunks(full["item_id"]))
+        assert "RRF" in texts
+        # ...unless the caller insists.
+        forced = capture_answer(engine, text=ANSWER.strip().splitlines()[0], force=True)
+        assert forced["state"] == "updated"
+
+    def test_a_body_only_recapture_keeps_earlier_comments(self, engine):
+        first = capture_answer(
+            engine,
+            comments=[{"text": "补充一点：RRF 的 k 取 60 是经验值，不是推导出来的。", "likes": 120}],
+        )
+        capture_answer(engine, text=ANSWER + "\n补充：实测中 MMR 会删掉最该保留的那段。")
+        kinds = {c.kind for c in engine.store.item_chunks(first["item_id"])}
+        assert "comment" in kinds and "body" in kinds
 
     def test_scan_batches_report_per_state_counts(self, engine):
         summary = engine.capture_many(
