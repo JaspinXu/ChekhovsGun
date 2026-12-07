@@ -7,15 +7,21 @@ built-in local embedder; credentials only unlock the two source adapters.
 
 from __future__ import annotations
 
+import logging
 import os
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
 try:  # Python 3.11+
     import tomllib
-except ModuleNotFoundError:  # pragma: no cover
-    tomllib = None  # type: ignore[assignment]
+except ModuleNotFoundError:  # pragma: no cover - Python 3.10
+    try:
+        import tomli as tomllib  # type: ignore[no-redef]
+    except ModuleNotFoundError:
+        tomllib = None  # type: ignore[assignment]
+
+log = logging.getLogger(__name__)
 
 APP_NAME = "chekhovsgun"
 
@@ -308,20 +314,82 @@ class Config:
         return data
 
 
+_TRUE = {"1", "true", "yes", "on"}
+_FALSE = {"0", "false", "no", "off", ""}
+
+
+def _coerce(value: Any, type_name: str) -> Any:
+    """Convert a TOML value to the type a config field declares.
+
+    Hand-written config files say ``folders = "123,456"`` or ``port = "8701"``
+    as often as they use the proper TOML types; either way the rest of the
+    code must get a list or an int, not a string it will iterate character by
+    character. Raises ValueError when there is no sensible conversion.
+    """
+    kind = type_name.replace(" ", "")
+    if kind.startswith("list"):
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        if isinstance(value, (list, tuple)):
+            return [str(part).strip() for part in value if str(part).strip()]
+        raise ValueError(f"expected a list, got {value!r}")
+    if kind == "bool":
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)):
+            return bool(value)
+        if isinstance(value, str) and value.strip().lower() in _TRUE | _FALSE:
+            return value.strip().lower() in _TRUE
+        raise ValueError(f"expected true/false, got {value!r}")
+    if kind == "int":
+        if isinstance(value, bool):
+            raise ValueError(f"expected a number, got {value!r}")
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        return int(str(value).strip()) if not isinstance(value, int) else value
+    if kind == "float":
+        if isinstance(value, bool):
+            raise ValueError(f"expected a number, got {value!r}")
+        return float(str(value).strip()) if isinstance(value, str) else float(value)
+    if kind == "str":
+        if isinstance(value, (dict, list)):
+            raise ValueError(f"expected text, got {value!r}")
+        return str(value)
+    return value
+
+
 def _merge_file(cfg: Config, path: Path) -> None:
-    if tomllib is None or not path.is_file():
+    """Overlay ``config.toml`` onto the defaults.
+
+    A broken file is never fatal — the server must still start — but it is
+    never silent either: a parse error or a value of the wrong shape is logged
+    with the file and key, because "my setting is ignored" is otherwise
+    impossible to debug.
+    """
+    if not path.is_file():
+        return
+    if tomllib is None:  # pragma: no cover - Python 3.10 without tomli
+        log.warning("ignoring %s: reading TOML on Python 3.10 needs `pip install tomli`", path)
         return
     try:
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
-    except Exception:  # pragma: no cover - a broken file should not be fatal
+    except Exception as exc:
+        log.warning("ignoring %s: not valid TOML (%s); using defaults and env vars", path, exc)
         return
     for section_name, section in raw.items():
         target = getattr(cfg, section_name, None)
-        if target is None or not isinstance(section, dict):
+        if target is None or not isinstance(section, dict) or not hasattr(target, "__dataclass_fields__"):
+            log.warning("%s: unknown section [%s] ignored", path, section_name)
             continue
+        types = {f.name: str(f.type) for f in fields(target)}
         for key, value in section.items():
-            if hasattr(target, key):
-                setattr(target, key, value)
+            if key not in types:
+                log.warning("%s: unknown key %s.%s ignored", path, section_name, key)
+                continue
+            try:
+                setattr(target, key, _coerce(value, types[key]))
+            except (TypeError, ValueError) as exc:
+                log.warning("%s: %s.%s ignored (%s)", path, section_name, key, exc)
 
 
 def load_config(home: str | Path | None = None) -> Config:
