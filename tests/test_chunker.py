@@ -35,7 +35,10 @@ def test_chunk_segments_keeps_timestamps_monotonic():
 
 def test_chunk_segments_terminates_on_a_single_huge_segment():
     chunks = chunk_segments("item", [Segment(text="x" * 5000, start=0, end=10)], max_chars=100)
-    assert len(chunks) == 1
+    # Terminates, and — since long segments are now split — in sized pieces
+    # rather than as one 5000-character chunk.
+    assert len(chunks) == 50
+    assert all(len(chunk.text) == 100 for chunk in chunks)
 
 
 def test_chunk_segments_on_empty_input():
@@ -53,6 +56,28 @@ def test_chunk_item_always_emits_a_title_chunk_first():
     chunks = chunk_item(item, [])
     assert chunks[0].kind == "title"
     assert "标题" in chunks[0].text and "作者" in chunks[0].text and "x" in chunks[0].text
+
+
+def test_one_long_paragraph_becomes_several_chunks():
+    # A post with no line breaks used to arrive as one segment and leave as
+    # one chunk of several thousand characters.
+    paragraph = "这是一段没有换行的很长的知乎回答，" * 400
+    chunks = chunk_segments("p:1", [Segment(text=paragraph)], max_chars=420)
+    assert len(chunks) > 10
+    assert max(len(chunk.text) for chunk in chunks) <= 420
+    assert "".join(chunk.text for chunk in chunks) == paragraph
+
+
+def test_a_long_paragraph_splits_on_sentences_before_cutting():
+    paragraph = "第一句话讲的是向量检索。" * 80
+    chunks = chunk_segments("p:2", [Segment(text=paragraph)], max_chars=420)
+    assert all(chunk.text.endswith("。") for chunk in chunks)
+    assert max(len(chunk.text) for chunk in chunks) <= 420 + 80
+
+
+def test_a_punctuation_free_description_is_cut_to_size():
+    chunks = chunk_text("d:1", "word " * 400, max_chars=420)
+    assert len(chunks) > 1 and max(len(c.text) for c in chunks) <= 420
 
 
 def test_chunk_item_deduplicates_repeated_text():

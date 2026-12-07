@@ -18,6 +18,42 @@ def _clean(text: str) -> str:
     return " ".join(text.replace("\u200b", " ").split())
 
 
+class _LongPiece(Segment):
+    """A slice of a split paragraph too long to carry as chunk overlap."""
+
+    __slots__ = ()
+
+
+def _hard_cut(text: str, max_chars: int) -> list[str]:
+    """Slices of at most ``max_chars`` characters, stripped, none empty."""
+    pieces = []
+    while len(text) > max_chars:
+        pieces.append(text[:max_chars])
+        text = text[max_chars:]
+    pieces.append(text)
+    return [piece.strip() for piece in pieces if piece.strip()]
+
+
+def _split_long(text: str, max_chars: int) -> list[str]:
+    """Break text longer than ``max_chars`` into pieces that fit.
+
+    Sentence boundaries first, and a hard cut only for a single sentence that
+    is itself too long. The merger never splits *inside* a segment, so one
+    long paragraph — a post with no line breaks, a description with no
+    punctuation — used to become one enormous chunk: unreadable on the card
+    and, embedded as a whole, too diluted to match anything specific.
+
+    Ported character for character to ``extension/core/chunker.js``
+    (``splitLong``); lengths are counted in code points on both sides.
+    """
+    if len(text) <= max_chars:
+        return [text]
+    pieces: list[str] = []
+    for sentence in sentences(text) or [text]:
+        pieces.extend(_hard_cut(sentence, max_chars))
+    return pieces
+
+
 def chunk_segments(
     item_id: str,
     segments: list[Segment],
@@ -61,7 +97,7 @@ def chunk_segments(
         carry: list[Segment] = []
         carried = 0
         for seg in reversed(buffer):
-            if carried >= overlap_chars:
+            if carried >= overlap_chars or isinstance(seg, _LongPiece):
                 break
             carry.insert(0, seg)
             carried += len(seg.text)
@@ -69,15 +105,22 @@ def chunk_segments(
         buffer_len = sum(len(s.text) for s in buffer)
 
     for segment in segments:
-        text = _clean(segment.text)
-        if not text:
+        cleaned = _clean(segment.text)
+        if not cleaned:
             continue
-        seg = Segment(text=text, start=segment.start, end=segment.end)
-        span = (seg.end or seg.start) - (buffer[0].start if buffer else seg.start)
-        if buffer and (buffer_len + len(text) > max_chars or span > max_seconds):
-            flush()
-        buffer.append(seg)
-        buffer_len += len(text)
+        pieces = _split_long(cleaned, max_chars)
+        for text in pieces:
+            # A big slice of a split paragraph is never carried as overlap:
+            # carrying 400 characters into the next chunk would double it.
+            long_piece = len(pieces) > 1 and len(text) > max_chars // 2
+            seg = (_LongPiece if long_piece else Segment)(
+                text=text, start=segment.start, end=segment.end
+            )
+            span = (seg.end or seg.start) - (buffer[0].start if buffer else seg.start)
+            if buffer and (buffer_len + len(text) > max_chars or span > max_seconds):
+                flush()
+            buffer.append(seg)
+            buffer_len += len(text)
 
     # Final flush must not re-carry, or we would loop forever.
     if buffer:
@@ -111,7 +154,10 @@ def chunk_text(
     chunks: list[Chunk] = []
     buffer = ""
     ordinal = start_ordinal
-    for sentence in sentences(text) or [text]:
+    # A single sentence longer than max_chars (a description with no
+    # punctuation) is hard-cut rather than emitted as one oversized chunk.
+    pieces = [piece for s in (sentences(text) or [text]) for piece in _hard_cut(s, max_chars)]
+    for sentence in pieces:
         if buffer and len(buffer) + len(sentence) > max_chars:
             chunks.append(Chunk(item_id=item_id, ordinal=ordinal, text=buffer.strip(), kind=kind))
             ordinal += 1

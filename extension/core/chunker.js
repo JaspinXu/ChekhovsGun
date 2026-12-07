@@ -17,6 +17,41 @@ function clean(text) {
   return String(text || "").replace(/​/g, " ").split(/\s+/).filter(Boolean).join(" ");
 }
 
+/**
+ * Slices of at most `maxChars` characters, trimmed, none empty. Counts and
+ * cuts in code points (`Array.from`), not UTF-16 units, so the slices are the
+ * ones Python's `len`/slicing produce even for emoji and other astral text.
+ */
+/** Python's `len`: code points, so an astral character counts once, not twice. */
+function cpLength(text) {
+  let n = 0;
+  for (const _ of text) n += 1;
+  return n;
+}
+
+function hardCut(text, maxChars) {
+  let chars = Array.from(text);
+  const pieces = [];
+  while (chars.length > maxChars) {
+    pieces.push(chars.slice(0, maxChars).join(""));
+    chars = chars.slice(maxChars);
+  }
+  pieces.push(chars.join(""));
+  return pieces.map((piece) => piece.trim()).filter(Boolean);
+}
+
+/**
+ * Break text longer than `maxChars` into pieces that fit: sentence boundaries
+ * first, a hard cut only for a single sentence that is itself too long. The
+ * merger never splits *inside* a segment, so one long paragraph used to become
+ * one enormous chunk. Port of `_split_long` in `chekhovsgun/rag/chunker.py`.
+ */
+function splitLong(text, maxChars) {
+  if (cpLength(text) <= maxChars) return [text];
+  const parts = sentences(text);
+  return (parts.length ? parts : [text]).flatMap((sentence) => hardCut(sentence, maxChars));
+}
+
 function makeChunk(itemId, ordinal, text, { start = 0, end = 0, kind = "transcript" } = {}) {
   return { id: makeChunkId(itemId, ordinal, text), itemId, ordinal, text, start, end, kind };
 }
@@ -62,24 +97,31 @@ export function chunkSegments(
     const carry = [];
     let carried = 0;
     for (let i = buffer.length - 1; i >= 0; i -= 1) {
-      if (carried >= overlapChars) break;
+      if (carried >= overlapChars || buffer[i].longPiece) break;
       carry.unshift(buffer[i]);
-      carried += buffer[i].text.length;
+      carried += cpLength(buffer[i].text);
     }
     buffer = carry.length < buffer.length ? carry : [];
-    bufferLen = buffer.reduce((n, s) => n + s.text.length, 0);
+    bufferLen = buffer.reduce((n, s) => n + cpLength(s.text), 0);
   };
 
   for (const segment of segments) {
-    const text = clean(segment.text);
-    if (!text) continue;
-    const seg = { text, start: segment.start || 0, end: segment.end || 0 };
-    const span = (seg.end || seg.start) - (buffer.length ? buffer[0].start : seg.start);
-    if (buffer.length && (bufferLen + text.length > maxChars || span > maxSeconds)) {
-      flush();
+    const cleaned = clean(segment.text);
+    if (!cleaned) continue;
+    const pieces = splitLong(cleaned, maxChars);
+    for (const text of pieces) {
+      const length = cpLength(text);
+      // A big slice of a split paragraph is never carried as overlap:
+      // carrying 400 characters into the next chunk would double it.
+      const longPiece = pieces.length > 1 && length > Math.floor(maxChars / 2);
+      const seg = { text, start: segment.start || 0, end: segment.end || 0, longPiece };
+      const span = (seg.end || seg.start) - (buffer.length ? buffer[0].start : seg.start);
+      if (buffer.length && (bufferLen + length > maxChars || span > maxSeconds)) {
+        flush();
+      }
+      buffer.push(seg);
+      bufferLen += length;
     }
-    buffer.push(seg);
-    bufferLen += text.length;
   }
 
   // The final flush must not re-carry, or we would loop forever.
@@ -98,9 +140,12 @@ export function chunkText(
   const chunks = [];
   let buffer = "";
   let ordinal = startOrdinal;
+  // A single sentence longer than maxChars (a description with no
+  // punctuation) is hard-cut rather than emitted as one oversized chunk.
   const parts = sentences(text);
-  for (const sentence of parts.length ? parts : [text]) {
-    if (buffer && buffer.length + sentence.length > maxChars) {
+  const pieces = (parts.length ? parts : [text]).flatMap((s) => hardCut(s, maxChars));
+  for (const sentence of pieces) {
+    if (buffer && cpLength(buffer) + cpLength(sentence) > maxChars) {
       chunks.push(makeChunk(itemId, ordinal, buffer.trim(), { kind }));
       ordinal += 1;
       buffer = "";

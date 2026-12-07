@@ -170,12 +170,31 @@ def chunker_fixtures() -> None:
             for c in chunks
         ]
 
+    # Paragraphs longer than chunk_chars: split on sentences, hard-cut a
+    # sentence that is itself too long. The emoji case pins code-point (not
+    # UTF-16) counting, which is where a JS port drifts first.
+    long_segments = [
+        Segment(text="这是一段没有换行的很长的知乎回答，" * 60, start=0.0, end=10.0),
+        Segment(text="第一句话讲的是向量检索。Second sentence is English. " * 25,
+                start=10.0, end=20.0),
+        Segment(text="🎉表情 and text " * 80, start=20.0, end=30.0),
+        Segment(text="a short closing line after the long ones", start=30.0, end=31.0),
+    ]
+    long_text = "description without any punctuation at all " * 30
+
     write(
         "fixtures-chunker.json",
         {
             "segments": dump(chunk_segments("t:1", segs)),
             "segments_slow": dump(chunk_segments("t:2", slow)),
             "text": dump(chunk_text("t:3", prose)),
+            "segments_long": {
+                "input": [
+                    {"text": s.text, "start": s.start, "end": s.end} for s in long_segments
+                ],
+                "chunks": dump(chunk_segments("t:4", long_segments)),
+            },
+            "text_long": {"input": long_text, "chunks": dump(chunk_text("t:5", long_text))},
             "item": dump(chunk_item(post, body, None, comments)),
             "item_video": dump(chunk_item(video, segs[:6])),
         },

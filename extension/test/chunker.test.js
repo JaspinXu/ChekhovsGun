@@ -52,6 +52,27 @@ test("chunkText matches Python", () => {
   got.forEach((c, i) => assert.equal(c.text, fx.text[i].text, `chunk ${i}`));
 });
 
+test("a paragraph longer than maxChars is split exactly as Python splits it", () => {
+  const { input, chunks } = fx.segments_long;
+  const got = chunkSegments("t:4", input);
+  assert.equal(got.length, chunks.length);
+  got.forEach((c, i) => {
+    assert.equal(c.text, chunks[i].text, `chunk ${i} text`);
+    assert.equal(c.start, chunks[i].start, `chunk ${i} start`);
+    assert.equal(c.id, chunks[i].id, `chunk ${i} id`);
+  });
+  // The point of the split: no chunk is wildly over the size limit any more.
+  const longest = Math.max(...got.map((c) => Array.from(c.text).length));
+  assert.ok(longest < 2 * 420, `longest chunk is ${longest} characters`);
+});
+
+test("chunkText hard-cuts a sentence longer than maxChars like Python", () => {
+  const { input, chunks } = fx.text_long;
+  const got = chunkText("t:5", input);
+  assert.deepEqual(got.map((c) => c.text), chunks.map((c) => c.text));
+  assert.ok(got.length > 1);
+});
+
 test("chunkItem matches Python for a post with body and comments", () => {
   const item = {
     id: "zhihu:42",
