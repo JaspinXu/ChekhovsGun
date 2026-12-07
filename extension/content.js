@@ -167,7 +167,6 @@
       .go { color: #1b1d22 !important; }
       .quote { color: #5e6472 !important; border-left-color: #e4e0d7 !important; }
       .meta, .foot, .lede { color: #6f7586 !important; }
-      .why { background: rgba(169,112,58,.09) !important; }
       .item:hover { background: rgba(0,0,0,.035) !important; }
     }
     header {
@@ -184,11 +183,6 @@
     }
     .iconbtn:hover { opacity: 1; background: rgba(128,128,128,.16); }
     .body { max-height: 64vh; overflow-y: auto; }
-    .why {
-      margin: 0; padding: 12px 14px; font-size: 13.5px; line-height: 1.6;
-      background: rgba(224,164,88,.11);
-      border-bottom: 1px solid rgba(128,128,128,.14);
-    }
     .item { position: relative; padding: 12px 14px;
             border-bottom: 1px solid rgba(128,128,128,.1); }
     .item:last-child { border-bottom: 0; }
@@ -497,7 +491,6 @@
     card = { ...mountHost("chekhovsgun-host", 2147483000), href: location.href };
     const { root } = card;
     const hits = result.hits || [];
-    const why = result.explanation?.text || "";
     const contextKey = result.contextKey || `${context.source}:${context.source_id}`;
 
     const items = hits
@@ -544,7 +537,6 @@
           <button class="iconbtn" id="close" title="关闭" aria-label="关闭">×</button>
         </header>
         <div class="body">
-          ${why ? `<p class="why">${escapeHtml(why)}</p>` : ""}
           ${items}
         </div>
         <div class="foot">

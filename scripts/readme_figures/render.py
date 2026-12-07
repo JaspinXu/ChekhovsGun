@@ -1,38 +1,59 @@
-"""Render the README figures in docs/assets/v2 (zh/en x light/dark).
+"""Render the README figures into docs/assets/v2, in Chinese and English.
 
 Usage: pip install playwright && playwright install chromium
-       python scripts/readme_figures/render.py [hero pipeline retrieval lifecycle stats]
-CJK text uses Noto Sans/Serif CJK SC if installed. Fonts: Fraunces, IBM Plex Sans, JetBrains Mono (SIL OFL).
+       python scripts/readme_figures/render.py [hero pipeline retrieval]
+CJK text uses Noto Sans/Serif CJK SC if installed. Fonts: Fraunces, IBM Plex Sans,
+JetBrains Mono (SIL OFL).
 """
-import sys,os,asyncio,tempfile
+
+import asyncio
+import sys
+import tempfile
 from pathlib import Path
-sys.path.insert(0,os.path.dirname(__file__))
-from style import CSS,fontface,FONTS
-from figs import FIGS
+
 from playwright.async_api import async_playwright
-D=os.path.dirname(os.path.abspath(__file__))
-urlmap={f:Path(D,"fonts",f).as_uri() for *_,f in FONTS}
-def page(name,lang,theme):
-    W,H,body=FIGS[name](lang)
-    return W,H,f'<!doctype html><html lang="{"zh-CN" if lang=="zh" else "en"}"><head><meta charset="utf-8"><style>{fontface(urlmap)}{CSS}</style></head><body><div id="fig" class="fig {theme}" style="width:{W}px;height:{H}px">{body}</div></body></html>'
-async def main(only=None):
-    out=os.path.join(D,"..","..","docs","assets","v2"); os.makedirs(out,exist_ok=True); tmp=tempfile.mkdtemp()
-    jobs=[]
-    for n in FIGS:
-        if only and n not in only: continue
-        for lang in ("zh","en"):
-            themes=["dark"] if n=="hero" else ["light","dark"]
-            for th in themes: jobs.append((n,lang,th))
-    async with async_playwright() as p:
-        b=await p.chromium.launch()
-        pg=await b.new_page(device_scale_factor=2,viewport={"width":1400,"height":900})
-        for n,lang,th in jobs:
-            W,H,html=page(n,lang,th)
-            fn=os.path.join(tmp,f"_{n}.html"); open(fn,"w",encoding="utf-8").write(html)
-            await pg.goto(Path(fn).as_uri()); await pg.evaluate("document.fonts.ready")
-            await pg.wait_for_timeout(150)
-            name=f"{n}-{lang}.png" if n=="hero" else f"{n}-{lang}-{th}.png"
-            await pg.locator("#fig").screenshot(path=os.path.join(out,name))
-            print(name)
-        await b.close()
-asyncio.run(main(sys.argv[1:] or None))
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from figs import FIGS  # (needs HERE on the path; E402 is off for scripts/)
+from style import CSS, FONTS, fontface
+
+OUT = HERE.parent.parent / "docs" / "assets" / "v2"
+FONT_URLS = {file: (HERE / "fonts" / file).as_uri() for *_, file in FONTS}
+
+
+def page(name: str, lang: str) -> tuple[int, int, str]:
+    width, height, body = FIGS[name](lang)
+    html_lang = "zh-CN" if lang == "zh" else "en"
+    html = (
+        f'<!doctype html><html lang="{html_lang}"><head><meta charset="utf-8">'
+        f"<style>{fontface(FONT_URLS)}{CSS}</style></head><body>"
+        f'<div id="fig" class="fig" style="width:{width}px;height:{height}px">{body}</div>'
+        "</body></html>"
+    )
+    return width, height, html
+
+
+async def main(only: list[str]) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp())
+    jobs = [(name, lang) for name in FIGS if not only or name in only for lang in ("zh", "en")]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        tab = await browser.new_page(device_scale_factor=2, viewport={"width": 1400, "height": 900})
+        for name, lang in jobs:
+            _, _, html = page(name, lang)
+            source = tmp / f"_{name}.html"
+            source.write_text(html, encoding="utf-8")
+            await tab.goto(source.as_uri())
+            await tab.evaluate("document.fonts.ready")
+            await tab.wait_for_timeout(150)
+            target = OUT / f"{name}-{lang}.png"
+            await tab.locator("#fig").screenshot(path=str(target))
+            print(target.name)
+        await browser.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main(sys.argv[1:]))

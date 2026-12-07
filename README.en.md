@@ -87,11 +87,11 @@ runs locally by default; optional backend integrations are described below.
 </tr>
 <tr>
 <td width="33%" valign="top"><b>Hybrid retrieval</b><br>A BM25 inverted index and vector recall run side by side, fused by rank with RRF, with a separate confidence score deciding whether this is worth interrupting you at all.</td>
-<td width="33%" valign="top"><b>Mixed Chinese/English retrieval</b><br>CJK character unigrams + bigrams shared by both retrieval paths; optional multilingual-e5-small adds semantic vectors. Pure cross-language results can still be filtered by the confidence gate.</td>
+<td width="33%" valign="top"><b>Built for Chinese</b><br>CJK character unigrams + bigrams shared by both retrieval paths; counters and numerals such as 一个 or 三次 do not count as evidence. Optional multilingual-e5-small adds semantic vectors.</td>
 <td width="33%" valign="top"><b>Four content sources</b><br>Subtitles (Bilibili CC and AI tracks, YouTube player tracks), top comments, local Whisper transcription as a fallback, and heuristic article extraction for posts.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><b>The life of a save</b><br>Active, digested or muted. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
+<td width="33%" valign="top"><b>The life of a save</b><br>"学完了" on the card retires a save; "不相关" silences it on that page only. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
 <td width="33%" valign="top"><b>Local by default</b><br>Saves and retrieval stay on-device. Optional platform sync and remote AI providers use network requests; no telemetry.</td>
 <td width="33%" valign="top"><b>Extensible site recipes</b><br>Zhihu, Xiaohongshu, WeChat articles, Weibo, Juejin, CSDN, Jianshu, Reddit, X, Stack Overflow, Medium, YouTube and Bilibili ship built in; a new site is one entry in <code>extension/recipes.js</code>.</td>
 </tr>
@@ -101,12 +101,7 @@ runs locally by default; optional backend integrations are described below.
 
 ## How it works
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/v2/pipeline-en-dark.png">
-  <img src="docs/assets/v2/pipeline-en-light.png" alt="System overview: capture → index → retrieve → surface → close the loop; the optional Python backend joins through result-level RRF" width="100%">
-</picture>
-
-*The default path runs in the browser. Dashed paths are optional. Click to expand.*
+<img src="docs/assets/v2/pipeline-en.png" alt="System overview: capture → index → retrieve → surface → close the loop; the optional Python backend joins through result-level RRF" width="100%">
 
 1. **Take things in**, two ways that meet in the same place:
    - **The browser extension**, on its own, captures whatever you save on any site. It
@@ -114,7 +109,7 @@ runs locally by default; optional backend integrations are described below.
      to hand over. There is also a one-click scan that walks an existing favourites
      folder and takes in the backlog you already have.
    - **Adapters**, if you run the optional Python backend, pull saved videos from YouTube
-     playlists / Liked / Watch Later and from Bilibili favourite folders, with subtitles
+     playlists / Liked and from Bilibili favourite folders / 稍后再看, with subtitles
      (both Bilibili's human CC tracks and its AI-generated ones) and **top comments**.
      Videos with no subtitles fall back to local Whisper transcription.
 2. **Index** — Cut the content into passages (timestamped for a video, paragraph-shaped
@@ -125,8 +120,9 @@ runs locally by default; optional backend integrations are described below.
 4. **Surface** — The extension recognizes the page you're on; on a hit it floats a card.
    Clicking through jumps to the exact second of a video, or scrolls to and highlights
    the exact paragraph of a post.
-5. **Close the loop** — When you've read it, hit "学完了" and it stops bothering you.
-   That number — not the number of popups — is this project's success metric.
+5. **Close the loop** — When you've read it, hit "学完了" and it stops bothering you; if it
+   has nothing to do with this page, hit "不相关" and it stays out of this page only. The
+   digested count — not the number of popups — is this project's success metric.
 
 The division of labour:
 
@@ -164,6 +160,9 @@ against a local IndexedDB that never leaves your machine.
 - **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`,
   so the extension is granted access for that one click and holds no standing permission
   to read your browsing.
+- **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
+  there, searchable by title, author or folder and filterable by state and source. While the
+  library is still empty, the page opens with a three-step getting-started guide.
 
 > [!IMPORTANT]
 > The card stays quiet until your library holds 15 saves. That is deliberate, not a bug —
@@ -183,10 +182,14 @@ text that isn't inside links, which is the article on nearly any page.
 ## Turn on semantic search
 
 Out of the box the extension retrieves with BM25 plus a hashed embedder — no download,
-works offline, good at exact terms. What it cannot do is match *across languages*: a
-Chinese question will not find the English talk that answers it.
+works offline, good at exact terms. What it handles badly is a *paraphrase*: the same idea
+told in different words.
 
-A ~120MB on-device encoder adds semantic vectors, although the lexical confidence gate can still filter pure cross-language matches. It is not committed to the repo, so fetch it once:
+A ~120MB on-device encoder fills that gap. On the [evaluation set](eval/README.md) it lifts
+paraphrased pages from 5/12 to 10/12 and the overall hit rate from 55% to 72%, with a 4.8%
+false-popup rate. It does little for *cross-language* matching (a Chinese page finding an
+English save scores 1/12 in both modes), so don't count on that. The model is not committed
+to the repo, so fetch it once:
 
 ```bash
 npm ci
@@ -209,7 +212,7 @@ The extension works independently. The optional Python backend adds:
 
 - **Body hydration** for supported links captured by folder scans
 - **Whisper transcription** for videos with no subtitle track
-- **Bulk sync** of YouTube playlists / Liked / Watch Later and Bilibili favourite folders
+- **Bulk sync** of YouTube playlists / Liked and Bilibili favourite folders / 稍后再看
   through their APIs, with subtitles and top comments
 
 ```bash
@@ -288,13 +291,15 @@ export CHEKHOVSGUN_YOUTUBE_PLAYLISTS="PLxxxxxxxx,PLyyyyyyyy"
 chekhovsgun ingest --source youtube
 ```
 
-Liked (`LL`) and Watch Later (`WL`) are private to the account and need an OAuth access
-token:
+Liked (`LL`) is private to the account and needs an OAuth access token:
 
 ```bash
 export CHEKHOVSGUN_YOUTUBE_OAUTH_TOKEN="ya29..."
-chekhovsgun ingest --source youtube      # with no playlists set, grabs LL and WL
+chekhovsgun ingest --source youtube      # with no playlists set, syncs Liked
 ```
+
+Watch Later (`WL`) cannot be synced: since 2016 the YouTube Data API returns it empty. To
+take it in, open that list on YouTube and use the extension's one-click folder scan.
 
 For better subtitle coverage, install the community transcript library:
 
@@ -368,11 +373,6 @@ chekhovsgun hydrate                                    # fetch text for links al
 
 A save has three states, which exist to answer "what happens after it fires":
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/v2/lifecycle-en-dark.png">
-  <img src="docs/assets/v2/lifecycle-en-light.png" alt="The life of a save: active → digested / muted; the success metric is the digested rate" width="100%">
-</picture>
-
 | State | Meaning | Still pops? | Counts as done? |
 | --- | --- | --- | --- |
 | Active (还欠着) | Default | Yes | — |
@@ -385,8 +385,16 @@ chekhovsgun items --status active          # what you still owe yourself
 chekhovsgun items --tag attention
 ```
 
-The card has a "✓ digested" button right on it, and the dashboard filters by state and
-tag.
+The card has a "✓ 学完了" (digested) button right on it; the extension's library page and
+the backend dashboard both filter by state.
+
+Two more controls on the card decide *where* not to pop up, without touching the save's state:
+
+- **不相关 (not relevant)**: this save stays out of *this page*, and is retrieved as usual
+  everywhere else. It is also the only "that was wrong" signal the product gets, so it is
+  logged locally.
+- **这个页面不再提醒 (not on this page)**: nothing pops up on this page again. The options page
+  can undo all of them at once.
 
 Two design details: **muting stops interruptions but not retrieval** — it still shows up
 when you search deliberately; and **re-syncing never overwrites your marks**. `upsert`
@@ -421,10 +429,7 @@ export CHEKHOVSGUN_MIN_LIBRARY_ITEMS=0    # if you would rather judge for yourse
 
 This is the part of the project that actually required thinking.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/v2/retrieval-en-dark.png">
-  <img src="docs/assets/v2/retrieval-en-light.png" alt="Retrieval: RRF ranks, an independent confidence gates, final order is score × (0.2 + 0.8·conf)" width="100%">
-</picture>
+<img src="docs/assets/v2/retrieval-en.png" alt="Retrieval: RRF ranks, an independent confidence gates, final order is score × (0.2 + 0.8·conf)" width="100%">
 
 **Hybrid retrieval.** The default vector backend is a zero-dependency hashed n-gram
 encoder — it works straight out of a clone, with no API key and no model download. The
@@ -443,7 +448,9 @@ routes see identical text.
 **Confidence and ranking are two different things.** An RRF score can order results but
 can't answer "should this pop up at all" — its range drifts with corpus size. So
 confidence is computed separately on a 0–1 scale: a blend of vector cosine and IDF-weighted coverage of
-the query terms (a linear part plus a √(cos·cov) geometric term, so both signals must fire); below 0.30 the result is judged irrelevant. A few details
+the query terms (a linear part plus a √(cos·cov) geometric term, so both signals must fire).
+Below the floor the result is judged irrelevant: 0.33 for the hashed encoder, 0.40 for the
+on-device model, both chosen by sweeping the [evaluation set](eval/README.md). A few details
 matter:
 
 - **Terms absent from the corpus don't count in the denominator.** "How I made my React
@@ -451,10 +458,16 @@ matter:
   never appear in your saves.
 - **Coverage is computed per writing system.** Chinese query terms can never appear in
   English subtitles; counting them in the denominator would make every cross-language hit
-  look irrelevant — and cross-language is exactly this project's most valuable case.
+  look irrelevant. (Cross-language matching is still weak in practice; see
+  [Known limitations](#known-limitations).)
 - **A single matching term is not evidence.** "How do I braise pork" and a Redis explainer
   both contain "how do I." Coverage decays with saturation over the number of matched
   terms, so one term earns at most about 56% of the score.
+- **The model's cosine has a noise floor.** Encoders like e5 are *anisotropic*: any two
+  pieces of text land around 0.8 cosine, so read raw, every page fires (a 100% false-popup
+  rate on the evaluation set). The fix takes this query's mean cosine against the whole
+  library as the background and only counts what rises above it. Under 15 saves that mean
+  is unreliable, so nothing is subtracted.
 
 **At most 4 passages per save.** A 40-minute lecture cuts into dozens of near-identical
 chunks. The textbook answer is MMR, and it's wrong here: results are aggregated **by
@@ -480,14 +493,24 @@ export CHEKHOVSGUN_EMBEDDING_MODEL=text-embedding-v3
 chekhovsgun reindex
 ```
 
+### Quality
+
+[`eval/`](eval/README.md) holds a synthetic evaluation set of 60 saves and 144 pages, run
+directly against the extension's retrieval engine. Every retrieval change runs it before and
+after, and a change that makes the numbers worse doesn't merge:
+
+| | Hit rate | False popups | Top result right when it pops |
+| --- | --- | --- | --- |
+| Hashed encoder (out of the box) | 55.0% | 2.4% | 94.3% |
+| On-device model | 71.7% | 4.8% | 87.8% |
+
+The floors lean conservative: a wrong popup costs more than a missed one. Raising the hashed
+floor from 0.30 to 0.33 gave up 10 points of hit rate and in exchange kept every
+"same word, different topic" trap page quiet.
+
 ### Performance
 
 On a synthetic library of 2,000 saves / 15,555 passages (`python scripts/benchmark.py`):
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/v2/stats-en-dark.png">
-  <img src="docs/assets/v2/stats-en-light.png" alt="Performance: 6.1 ms query p50, 1.5 s cold start, 32 MB resident" width="100%">
-</picture>
 
 | Metric | Value |
 | --- | --- |
@@ -517,10 +540,12 @@ The things that made it fast, all measured rather than guessed:
 
 ## That little "read"
 
-On a hit, the card carries a sentence explaining how the save relates to what you're
-watching and what you'd gain from going back. With an LLM configured it's generated;
-without one it quotes the subtitle text directly — **quoting can never fabricate**, so the
-default path is safe and the popup never hangs on a loading spinner.
+The backend's `relate` (CLI, dashboard and `/api/relate`) writes a sentence for each hit,
+explaining how the save relates to what you're watching and what you'd gain from going back.
+With an LLM configured it's generated; without one it quotes the subtitle text directly —
+**quoting can never fabricate**, so the default path is safe. The extension's card skips this
+step and shows the saved passage itself with the matched terms highlighted, so the popup
+never hangs on a loading spinner.
 
 ```bash
 export CHEKHOVSGUN_LLM_API_KEY=sk-...
@@ -537,7 +562,7 @@ export CHEKHOVSGUN_LLM_BASE_URL=            # any OpenAI-compatible endpoint
 | `chekhovsgun demo` | Load sample data and run one retrieval |
 | `chekhovsgun status` | Inventory, digestion rate, which sources are configured |
 | `chekhovsgun ingest [--source X] [--limit N] [--force]` | Sync bookmarks |
-| `chekhovsgun ingest --whisper` / `--no-comments` | Force local transcription / skip comments |
+| `chekhovsgun ingest --whisper` / `--no-comments` / `--no-transcripts` | Force local transcription / skip comments / titles and descriptions only |
 | `chekhovsgun import <file>` | Import from json/jsonl/csv/txt |
 | `chekhovsgun capture <url> [--file urls.txt]` | Take a page in by URL — what the extension does |
 | `chekhovsgun hydrate` | Fetch the article text of saves stored as bare links |
@@ -584,6 +609,7 @@ npm install && npm test     # the extension engine, no browser needed
 pip install -e ".[dev]"
 pytest                      # the backend
 pytest tests/test_relevance.py -v   # golden-set regression for retrieval quality
+node scripts/eval-relevance.mjs     # the extension's evaluation set, see eval/README.md
 ```
 
 The JavaScript engine in `extension/core/` is a port of the Python one, and the port is
@@ -598,8 +624,9 @@ and a test enforces that. Storage sits behind one file (`extension/platform/idb.
 the planned Android app can take the engine unchanged and supply SQLite instead.
 
 `tests/test_relevance.py` is the file worth reading: it pins down concrete examples of
-what *should* fire and what *shouldn't*, cross-language cases included. Any retrieval
-change that breaks one of them goes red.
+what *should* fire and what *shouldn't*. Any retrieval change that breaks one of them goes
+red. The cross-language cases are marked strict xfail (expected to fail): the day they start
+passing, the test goes red to tell you to remove the mark.
 
 Adding a third source (Xiaohongshu, Zhihu, Pocket…) means implementing three methods from
 `chekhovsgun/adapters/base.py`: list saves, fetch content, recognize a URL. The rest of
@@ -641,11 +668,12 @@ both. Pushing a tag has CI build artifacts for all three platforms plus the exte
 
 - Standalone video capture stores titles and descriptions; subtitles, top comments and Whisper transcripts come from optional backend sync.
 - Folder scanning may miss paginated or virtualized entries. Standalone mode does not fetch article bodies in the background.
-- Even with the semantic model, the lexical confidence gate can suppress pure cross-language or paraphrase matches.
-
 - Until you run `npm run fetch-model`, the extension retrieves with BM25 plus a hashed
-  encoder, which has no real semantics — cross-language and paraphrase matching need the
-  on-device model.
+  encoder, which has no real semantics, so most paraphrased content goes unmatched.
+- **Cross-language matching barely works.** A Chinese page looking for an English save (or
+  the reverse) scores 1/12 in both modes on the evaluation set: the hashed vectors share no
+  features across the two languages, and at this floor multilingual-e5-small cannot tell
+  "related" from "same field".
 - Bilibili SESSDATA expires in about a month; YouTube OAuth tokens expire in an hour, so
   long-running syncs need your own refresh.
 - The Whisper fallback needs ffmpeg on the machine and is CPU-bound; the first run

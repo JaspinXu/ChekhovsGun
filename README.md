@@ -84,11 +84,11 @@
 </tr>
 <tr>
 <td width="33%" valign="top"><b>混合检索</b><br>BM25 倒排与向量召回并行，RRF 按排名融合，再由一个独立的置信度决定「到底要不要打扰你」。</td>
-<td width="33%" valign="top"><b>中英混合检索</b><br>CJK 字符一元组 + 二元组分词，向量与 BM25 共用同一套；可选的本地 multilingual-e5-small 提供语义向量，纯跨语言召回仍受置信度门槛限制。</td>
+<td width="33%" valign="top"><b>中文友好</b><br>CJK 字符一元组 + 二元组分词，「一个」「三次」这类数量词不算命中证据；向量与 BM25 共用同一套。可选的本地 multilingual-e5-small 提供语义向量。</td>
 <td width="33%" valign="top"><b>四个内容源</b><br>字幕（B 站 CC 与 AI 字幕、YouTube 播放器轨）、高赞评论、本地 Whisper 转写兜底，以及网页正文的启发式抽取。</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><b>收藏的一生</b><br>还欠着 / 已学完 / 已静音三个状态。学完率而不是弹出次数才是成功指标，重新同步永远不会覆盖你的标记。</td>
+<td width="33%" valign="top"><b>收藏的一生</b><br>卡片上点「学完了」就不再提醒，点「不相关」只让它在这一页闭嘴。学完率而不是弹出次数才是成功指标，重新同步永远不会覆盖你的标记。</td>
 <td width="33%" valign="top"><b>默认本地</b><br>收藏与检索在设备上完成；可选的平台同步和远程 AI 服务会发起网络请求。没有遥测。</td>
 <td width="33%" valign="top"><b>站点规则可扩展</b><br>知乎、小红书、公众号、微博、掘金、CSDN、简书、Reddit、X、Stack Overflow、Medium、YouTube、B 站已内置；加一个新站点只要在 <code>extension/recipes.js</code> 里加一条记录。</td>
 </tr>
@@ -98,26 +98,21 @@
 
 ## 它是怎么工作的
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/v2/pipeline-zh-dark.png">
-  <img src="docs/assets/v2/pipeline-zh-light.png" alt="系统总览：收进来 → 建索引 → 检索 → 提醒 → 收口；可选 Python 后端在结果层用 RRF 融合接入" width="100%">
-</picture>
-
-*默认路径在浏览器内完成；虚线为可选后端。点击图片可查看大图。*
+<img src="docs/assets/v2/pipeline-zh.png" alt="系统总览：收进来 → 建索引 → 检索 → 提醒 → 收口；可选 Python 后端在结果层用 RRF 融合接入" width="100%">
 
 1. **收进来**，两条路最后汇到同一个地方：
    - **浏览器扩展**自己就能干完全部的活。它读的是你**已经登录的浏览器**看得到的页面，
      所以不需要你交出任何凭据。另外还有一键扫描，把你收藏夹里积压的存量整个收进来。
-   - **适配器**（如果你跑了可选的 Python 后端）从 YouTube 播放列表 / Liked /
-     Watch Later 和 B 站收藏夹拉取你保存过的视频，连同字幕（B 站 CC 字幕与 AI 字幕
+   - **适配器**（如果你跑了可选的 Python 后端）从 YouTube 播放列表 / Liked
+     和 B 站收藏夹 / 稍后再看拉取你保存过的视频，连同字幕（B 站 CC 字幕与 AI 字幕
      都要）和**高赞评论**。完全没有字幕的，用本地 Whisper 转写兜底。
 2. **索引** — 把内容切成段落（视频带时间戳，帖子按自然段），算向量，同时建 BM25 倒排。
    在扩展里这些存在 IndexedDB，在后端则是 SQLite。
 3. **检索** — 混合检索 + RRF 融合，再用一个独立的**置信度**决定「到底要不要打扰你」。
 4. **提醒** — 扩展识别你当前在看的页面，命中就弹一张卡片。点进去：视频跳到讲这件事的
    那一秒，帖子滚动到并高亮出讲这件事的那一段。
-5. **收口** — 看完了点一下「学完了」，它就不会再来烦你。
-   这个数字（而不是弹出次数）才是这个项目的成功指标。
+5. **收口** — 看完了点一下「学完了」，它就不会再来烦你；跟这一页无关就点「不相关」，
+   它只在这一页不再出现。学完的数字（而不是弹出次数）才是这个项目的成功指标。
 
 分工大致是这样：
 
@@ -153,6 +148,8 @@
   把每一条链接都收进来——**你积压的存量就是这样一次性收进来的**。
 - **其它任何页面**，点扩展图标再点*收进 ChekhovsGun*。这条路走的是 `activeTab`：
   只在你点的那一下授权，扩展平时没有读取你浏览记录的权限。
+- **想看收进来了什么**，点扩展图标里的「收藏库」：每一条都在那里，可以按标题、
+  作者、收藏夹搜，按待看 / 已学完和来源筛。刚装好、库还是空的时候，这一页先给你三步上手说明。
 
 > [!IMPORTANT]
 > **收藏不满 15 条之前卡片不会弹**。这是故意的，不是坏了——原因见
@@ -172,9 +169,11 @@
 ## 打开语义检索
 
 开箱状态下，扩展用的是 BM25 加一个哈希向量：不用下载、完全离线、对精确术语很准。
-它做不到的是**跨语言**——中文问题找不到回答它的那个英文视频。
+它做不好的是**换了说法**的内容：同一件事用另一套词讲，哈希向量认不出来。
 
-一个约 120MB 的本地模型可以提供语义向量，但纯跨语言命中仍可能被词面覆盖率门槛过滤。它没有提交进仓库，需要拉一次：
+一个约 120MB 的本地模型可以补上这一块。在[评测集](eval/README.md)上，换说法的页面从 5/12 命中
+提到 10/12，整体命中率从 55% 提到 72%，误弹率是 4.8%。它对**跨语言**帮助不大
+（中文页面找英文收藏，两种模式都只有 1/12），这一点别指望它。模型没有提交进仓库，需要拉一次：
 
 ```bash
 npm ci
@@ -196,7 +195,7 @@ npm run fetch-model  # 内置 transformers.js + 下载 multilingual-e5-small（i
 
 - **链接正文补全**，尝试抓取收藏夹扫描得到的链接；登录墙或动态页面可能抓不到
 - **Whisper 本地转写**，给没有字幕轨的视频用
-- **批量同步** YouTube 播放列表 / Liked / 稍后再看，以及 B 站收藏夹，
+- **批量同步** YouTube 播放列表 / Liked，以及 B 站收藏夹 / 稍后再看，
   通过它们的 API 连字幕和热评一起拿
 
 ```bash
@@ -271,12 +270,15 @@ export CHEKHOVSGUN_YOUTUBE_PLAYLISTS="PLxxxxxxxx,PLyyyyyyyy"
 chekhovsgun ingest --source youtube
 ```
 
-Liked（`LL`）和 Watch Later（`WL`）是账号私有的，需要 OAuth access token：
+Liked（`LL`）是账号私有的，需要 OAuth access token：
 
 ```bash
 export CHEKHOVSGUN_YOUTUBE_OAUTH_TOKEN="ya29..."
-chekhovsgun ingest --source youtube      # 不指定播放列表时自动抓 LL 和 WL
+chekhovsgun ingest --source youtube      # 不指定播放列表时同步 Liked
 ```
+
+Watch Later（`WL`）同步不了：YouTube Data API 从 2016 年起不再返回它的内容。
+想收稍后再看，在 YouTube 打开那个列表，用扩展的一键扫描。
 
 字幕推荐装上官方社区的库，覆盖率更高：
 
@@ -343,11 +345,6 @@ chekhovsgun hydrate                                    # 给只有链接的收�
 
 一件收藏有三个状态，用来回答「弹出来之后呢」：
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/v2/lifecycle-zh-dark.png">
-  <img src="docs/assets/v2/lifecycle-zh-light.png" alt="收藏的一生：还欠着 → 已学完 / 已静音，成功指标是学完率" width="100%">
-</picture>
-
 | 状态 | 含义 | 还会弹吗 | 算进学完率吗 |
 | --- | --- | --- | --- |
 | 还欠着 | 默认 | 会 | — |
@@ -360,9 +357,15 @@ chekhovsgun items --status active          # 还欠着的
 chekhovsgun items --tag 注意力
 ```
 
-卡片上直接有「✓ 学完了」按钮，仪表盘里也能按状态、类型和标签筛。
+卡片上直接有「✓ 学完了」按钮；扩展的收藏库页和后端仪表盘里都能按状态筛。
 （命令行里的标志仍然叫 `--digested`，状态值仍然是 `digested`——
 那是 API 和脚本会用到的标识符，为了改个措辞去动它不值得。）
+
+卡片上另外两个开关管的是「在哪儿别弹」，不改收藏本身的状态：
+
+- **不相关**：这条收藏在**这一页**别再出现，换个页面照常检索。它也是产品能拿到的唯一一种
+  「弹错了」的反馈，会记进本地日志。
+- **这个页面不再提醒**：这一页以后什么都不弹。选项页里可以一键全部恢复。
 
 两个设计细节：**静音只停止打扰，不影响检索**——你主动搜的时候它照样出来；
 **重新同步永远不会覆盖你的标记**，`upsert` 刻意不碰 `status` / `user_tags` / `note`
@@ -393,10 +396,7 @@ export CHEKHOVSGUN_MIN_LIBRARY_ITEMS=0    # 你要是想自己判断
 
 这部分是整个项目里真正需要动脑子的地方。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/v2/retrieval-zh-dark.png">
-  <img src="docs/assets/v2/retrieval-zh-light.png" alt="检索：RRF 负责排序，独立的置信度负责门控，最终按 score × (0.2 + 0.8·conf) 排序" width="100%">
-</picture>
+<img src="docs/assets/v2/retrieval-zh.png" alt="检索：RRF 负责排序，独立的置信度负责门控，最终按 score × (0.2 + 0.8·conf) 排序" width="100%">
 
 **混合检索。** 默认的向量后端是一个零依赖的哈希 n-gram 编码器——克隆下来就能用，
 不需要 API key，不需要下模型。代价是它没有真正的语义，
@@ -411,16 +411,19 @@ export CHEKHOVSGUN_MIN_LIBRARY_ITEMS=0    # 你要是想自己判断
 
 **置信度与排序是两件事。** RRF 分数只能排序，不能回答「这到底要不要弹出来」——
 它的取值范围随语料规模漂移。所以另算了一个 0~1 的**置信度**：
-由向量余弦和查询词的 IDF 加权覆盖率混合而成（线性项加一个 √(cos·cov) 几何项，两路信号缺一就上不去），低于 0.30 就判定为无关。
+由向量余弦和查询词的 IDF 加权覆盖率混合而成（线性项加一个 √(cos·cov) 几何项，两路信号缺一就上不去），
+低于门槛就判定为无关：哈希向量是 0.33，本地模型是 0.40。两个数都是在[评测集](eval/README.md)上扫出来的。
 几个关键细节：
 
 - **语料里没出现过的词不计入分母。** "How I made my React app 10x faster"
   只应该按 `react` 来判断，而不是被四个收藏里根本不可能出现的词稀释掉。
 - **按书写系统分开算覆盖率。** 中文查询词永远不可能出现在英文字幕里，
-  把它算进分母会让所有跨语言命中看起来都不相关——
-  而跨语言恰恰是这个项目最有价值的场景。
+  把它算进分母会让所有跨语言命中看起来都不相关。（跨语言本身目前仍然很弱，见[已知限制](#已知限制)。）
 - **单个词的匹配不算证据。**「红烧肉的做法」和一个 Redis 讲解都含有「做法」。
   覆盖率按命中词数做饱和衰减，一个词最多只能拿到约 56% 的分。
+- **模型的余弦要先扣掉底噪。** e5 这类模型有「各向异性」：随便两段文字的余弦都在 0.8 上下，
+  直接拿来当证据，每一页都会弹（评测里误弹率 100%）。所以先算出这次查询对整个库的平均余弦，
+  只看高出这条底线的部分。库不满 15 条时平均值不可靠，就不扣。
 
 **每个收藏最多贡献 4 个片段。** 一个 40 分钟的讲座会切出几十个几乎一样的块。
 教科书答案是 MMR，但在这里是错的：结果最终要按**收藏**聚合，
@@ -445,14 +448,22 @@ export CHEKHOVSGUN_EMBEDDING_MODEL=text-embedding-v3
 chekhovsgun reindex
 ```
 
+### 效果
+
+[`eval/`](eval/README.md) 里有一套 60 条收藏、144 个页面的合成评测集，直接跑扩展里的检索引擎。
+改动检索之前和之后都跑一遍，数字变差的改动不合入：
+
+| | 命中率 | 误弹率 | 弹出时第一条正确 |
+| --- | --- | --- | --- |
+| 哈希向量（开箱） | 55.0% | 2.4% | 94.3% |
+| 本地模型 | 71.7% | 4.8% | 87.8% |
+
+门槛定得偏保守：主动弹出的提醒，弹错一次比漏掉一条更伤。哈希版把门槛从 0.30 提到 0.33，
+命中率少了 10 个点，换来所有「同词不同义」的陷阱页面全部保持安静。
+
 ### 性能
 
 在一个合成的 2000 条收藏 / 15555 个片段的库上（`python scripts/benchmark.py`）：
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/v2/stats-zh-dark.png">
-  <img src="docs/assets/v2/stats-zh-light.png" alt="性能：检索 p50 6.1 ms，冷启动 1.5 s，常驻内存 32 MB" width="100%">
-</picture>
 
 | 指标 | 数值 |
 | --- | --- |
@@ -478,9 +489,10 @@ chekhovsgun reindex
 
 ## 那段"解读"
 
-命中之后卡片上会有一段话，说明这条收藏和你正在看的东西是什么关系、
-回去看能多得到什么。配了 LLM 就用 LLM 生成，没配就直接摘录字幕原文——
-**摘录永远不会编造内容**，所以默认路径是安全的，弹窗也不会卡在加载中。
+后端的 `relate`（命令行、仪表盘和 `/api/relate`）会给命中写一段话，说明这条收藏和你正在看的东西
+是什么关系、回去看能多得到什么。配了 LLM 就用 LLM 生成，没配就直接摘录字幕原文——
+**摘录永远不会编造内容**，所以默认路径是安全的。扩展的卡片不走这一步，只显示收藏里那一段原文，
+关键词高亮，弹窗因此不会卡在加载中。
 
 ```bash
 export CHEKHOVSGUN_LLM_API_KEY=sk-...
@@ -497,7 +509,7 @@ export CHEKHOVSGUN_LLM_BASE_URL=            # 任何 OpenAI 兼容端点
 | `chekhovsgun demo` | 灌示例数据并跑一次检索 |
 | `chekhovsgun status` | 看库存、学完率、各来源是否配好 |
 | `chekhovsgun ingest [--source X] [--limit N] [--force]` | 同步收藏 |
-| `chekhovsgun ingest --whisper` / `--no-comments` | 强制本地转写 / 跳过评论 |
+| `chekhovsgun ingest --whisper` / `--no-comments` / `--no-transcripts` | 强制本地转写 / 跳过评论 / 只要标题简介 |
 | `chekhovsgun import <file>` | 从 json/jsonl/csv/txt 导入 |
 | `chekhovsgun capture <url> [--file urls.txt]` | 按 URL 收一页进来（扩展做的就是这件事） |
 | `chekhovsgun hydrate` | 给只存了链接的收藏补抓正文 |
@@ -543,6 +555,7 @@ npm install && npm test     # 扩展的引擎，不需要浏览器
 pip install -e ".[dev]"
 pytest                      # 后端
 pytest tests/test_relevance.py -v   # 检索质量的黄金集回归
+node scripts/eval-relevance.mjs     # 扩展检索的评测集，说明见 eval/README.md
 ```
 
 `extension/core/` 里的 JavaScript 引擎是 Python 那套的移植，靠**从真实 Python 函数
@@ -557,7 +570,8 @@ coverage/confidence 的算术，全都必须逐字节一致。改了任何一边
 换成 SQLite 实现就行。
 
 `tests/test_relevance.py` 是最值得看的一个文件：它把「该弹」和「不该弹」
-的具体例子钉死了，包括跨语言的。任何检索改动只要破坏了其中一条就会红。
+的具体例子钉死了。任何检索改动只要破坏了其中一条就会红。跨语言的几条现在标成
+strict xfail（预期失败）：哪天真的修好了，测试会变红，提醒你把标记摘掉。
 
 想加第三个来源（小红书、知乎、Pocket……），只需要实现
 `chekhovsgun/adapters/base.py` 里的三个方法：列出收藏、取正文、认 URL。
@@ -597,8 +611,10 @@ pyinstaller chekhovsgun.spec        # → dist/ChekhovsGun(.exe)
 
 ## 已知限制
 
-- 在你跑 `npm run fetch-model` 之前，扩展用的是 BM25 加哈希编码器，没有真正的语义；
-  本地模型提供语义向量，但纯跨语言和同义改写仍可能被置信度门槛过滤。
+- 在你跑 `npm run fetch-model` 之前，扩展用的是 BM25 加哈希编码器，没有真正的语义，
+  换了说法的内容大多找不到。
+- **跨语言基本不工作。** 中文页面想找英文收藏（或者反过来），评测里两种模式都只命中 1/12：
+  哈希向量里中英文没有共享特征，multilingual-e5-small 在这个门槛下也分不开「相关」和「同领域」。
 - 扩展直接采集视频时保存标题和简介；字幕、热评和 Whisper 转写来自可选后端同步。
 - 收藏夹扫描只覆盖已加载的列表，分页、虚拟列表或站点限流可能使扫描不完整；独立模式不会后台抓正文。
 - B 站 SESSDATA 约一个月过期；YouTube OAuth token 一小时过期，长期同步需要自己刷新。
