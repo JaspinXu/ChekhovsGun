@@ -44,8 +44,11 @@
   $("dashboard").hidden = !settings.useBackend;
   $("dashboard").href = settings.serverUrl || "http://127.0.0.1:8700";
 
-  $("enabled").addEventListener("change", () =>
-    chrome.storage.sync.set({ enabled: $("enabled").checked }));
+  $("enabled").addEventListener("change", async () => {
+    settings.enabled = $("enabled").checked;
+    await chrome.storage.sync.set({ enabled: settings.enabled });
+    refresh();
+  });
   $("captureOnSave").addEventListener("change", () =>
     chrome.storage.sync.set({ captureOnSave: $("captureOnSave").checked }));
   $("options").addEventListener("click", (event) => {
@@ -78,6 +81,22 @@
   }
 
   const peek = await readActivePage();
+  const IDLE_LABEL = "收进 ChekhovsGun";
+  if (!peek?.page?.url) {
+    $("capture").disabled = true;
+    $("capture").textContent = "这个页面收不了";
+  } else if (peek.isDetail === false) {
+    // A feed holds many items; saving "the page" would store the feed itself.
+    $("capture").disabled = true;
+    $("capture").textContent = "先打开一条具体内容再收";
+  } else {
+    const known = await send({ type: "has", url: peek.page.url });
+    if (known.ok && known.saved) {
+      $("capture").textContent = "再收一次，更新内容";
+      $("known").hidden = false;
+      $("known").textContent = "这个页面已经在你的收藏里";
+    }
+  }
   if (peek?.canScan) {
     $("scan").hidden = false;
     $("scan").addEventListener("click", async () => {
@@ -92,19 +111,20 @@
     button.textContent = "正在收…";
     const current = peek || (await readActivePage());
     if (!current?.page?.url) {
-      button.textContent = "收进 ChekhovsGun";
+      button.textContent = IDLE_LABEL;
       button.disabled = false;
       note("读不到这个页面的内容（浏览器内置页面不支持）", "bad");
       return;
     }
     const saved = await send({ type: "capture", payload: { ...current.page, origin: "toolbar" } });
     if (saved.ok === false) {
-      button.textContent = "收进 ChekhovsGun";
+      button.textContent = IDLE_LABEL;
       button.disabled = false;
       note(saved.error || "没能收进来，再试一次", "bad");
       return;
     }
-    button.textContent = saved.state === "skipped" ? "已经收过了 ✓" : "已收进 ChekhovsGun ✓";
+    button.textContent = saved.state === "updated" ? "已更新 ✓" : "已收进 ChekhovsGun ✓";
+    $("known").hidden = true;
     refresh();
   });
 
@@ -113,8 +133,7 @@
   $("search-query").addEventListener("input", () => {
     searchVersion += 1;
     $("search-results").replaceChildren();
-    $("search-state").textContent = $("search-query").value.trim()
-      ? "按回车搜索" : "从第一条收藏起就能搜索";
+    $("search-state").textContent = "";
   });
   $("search-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -159,18 +178,35 @@
       return;
     }
     const stats = result.status;
+    if (!stats.items) {
+      // The first-run state: nothing is wrong, there is just nothing yet.
+      $("progress").hidden = true;
+      $("note").className = "note warm";
+      $("note").replaceChildren(
+        "在 B站、知乎、YouTube 等网站点「收藏」，就会自动收进来；已有的收藏夹打开后可以一次导入。",
+        document.createElement("br"),
+        Object.assign(document.createElement("a"), {
+          href: "library.html?welcome=1",
+          target: "_blank",
+          textContent: "看看怎么开始 →",
+        })
+      );
+      return;
+    }
     $("progress").hidden = false;
+    const digested = stats.digested || 0;
+    const rate = Math.round((digested / stats.items) * 100);
     $("items").textContent = stats.items;
-    $("digested").textContent = stats.digested ?? 0;
-    $("bar").style.width = `${stats.items ? Math.round(((stats.digested || 0) / stats.items) * 100) : 0}%`;
-    $("pending").textContent = stats.chunks ? `${stats.chunks} 个片段` : "";
+    $("digested").textContent = digested;
+    $("rate").textContent = `学完率 ${rate}%`;
+    $("bar").style.width = `${rate}%`;
 
     if (!stats.ready) {
       // Without this the extension looks broken: it is working exactly as
       // designed, and saying nothing at all.
       const left = Math.max(0, (stats.minLibraryItems || 0) - stats.items);
       note(
-        `再收 ${left} 条就会开始提醒你。收藏太少时判断不准，宁可先不打扰你 —— 搜索随时可用。`,
+        `再收 ${left} 条就会开始提醒你。收藏太少时判断不准，宁可先不打扰你；搜索随时可用。`,
         "warm"
       );
       return;
@@ -179,12 +215,18 @@
     // The encoder is the one piece that can be "working, but not at full
     // strength", and that is worth saying out loud rather than leaving the user
     // to wonder why results feel shallow.
-    const parts = [`${stats.items} 条收藏 · ${stats.chunks} 个可检索片段`];
+    const parts = [settings.enabled === false ? "提醒已关闭" : "提醒已开启"];
     if (stats.model) {
       const pct = Math.round((stats.vectorCoverage || 0) * 100);
       parts.push(pct >= 100 ? "语义模型已就绪" : `语义模型建索引中 ${pct}%`);
+    } else if (stats.modelInstalled && stats.modelLoading) {
+      parts.push("语义模型加载中");
+    } else if (stats.modelInstalled && settings.useModel !== false) {
+      parts.push("语义模型没能加载，先用关键词匹配");
+    } else if (stats.modelInstalled) {
+      parts.push("语义模型已关闭");
     } else {
-      parts.push("关键词检索中（语义模型未装）");
+      parts.push("轻量版：按关键词匹配");
     }
     if (stats.backend) parts.push("已接上本地服务");
     note(parts.join(" · "));

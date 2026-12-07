@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ChekhovsGun 收藏库</title>
+<link rel="icon" href="icons/icon32.png" />
+<style>
+  :root { color-scheme: light dark; --accent: #e0a458; --line: rgba(128,128,128,.2); --muted: rgba(128,128,128,.95); }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { max-width: 860px; margin: 0 auto; padding: 36px 22px 80px;
+         font: 14.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: #0d0f14; color: #e8eaf0; }
+  @media (prefers-color-scheme: light) { body { background: #f7f6f3; color: #1c1d21; } }
+  a { color: inherit; }
+  header { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; display: flex; align-items: center; gap: 9px; }
+  .mark { width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+          box-shadow: 0 0 0 4px rgba(224,164,88,.18); }
+  #summary { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .grow { flex: 1; }
+  button, .button {
+    padding: 7px 14px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer;
+    border: 1px solid rgba(224,164,88,.55); background: transparent; color: var(--accent);
+  }
+  button:hover, .button:hover { background: rgba(224,164,88,.12); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.danger { border-color: rgba(220,80,80,.6); color: #e06464; }
+  button.danger:hover { background: rgba(220,80,80,.12); }
+  .quiet { border-color: var(--line); color: inherit; opacity: .8; }
+  .quiet:hover { opacity: 1; background: rgba(128,128,128,.1); }
+
+  .welcome { margin: 22px 0 6px; padding: 18px 20px; border-radius: 14px;
+             background: rgba(224,164,88,.1); border: 1px solid rgba(224,164,88,.28); }
+  .welcome h2 { font-size: 16px; margin: 0 0 8px; }
+  .welcome ol { margin: 0; padding-left: 20px; }
+  .welcome li { margin: 6px 0; }
+  .welcome p { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 22px 0 8px; }
+  .toolbar input[type=search], .toolbar select {
+    padding: 8px 11px; border-radius: 8px; font: inherit; font-size: 13.5px;
+    border: 1px solid rgba(128,128,128,.35); background: rgba(128,128,128,.08); color: inherit;
+  }
+  .toolbar input[type=search] { flex: 1; min-width: 180px; }
+  .seg { display: inline-flex; border: 1px solid rgba(128,128,128,.35); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; color: inherit; opacity: .7; padding: 7px 12px; }
+  .seg button[aria-pressed=true] { background: rgba(224,164,88,.18); color: var(--accent); opacity: 1; }
+  #notice { font-size: 13px; margin: 6px 0 0; min-height: 1.6em; color: var(--muted); }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  .item { padding: 14px 2px; border-top: 1px solid var(--line); }
+  .item:last-child { border-bottom: 1px solid var(--line); }
+  .item.done .title { opacity: .6; }
+  .title { font-weight: 600; font-size: 15px; text-decoration: none; }
+  .title:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 3px;
+          font-size: 12.5px; color: var(--muted); }
+  .src { padding: 0 7px; border-radius: 20px; border: 1px solid currentColor; font-size: 11.5px; }
+  .badge { color: #3f9d58; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+  .actions button { padding: 4px 11px; font-size: 12.5px; }
+  .passages { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(128,128,128,.08);
+              font-size: 13px; max-height: 320px; overflow-y: auto; }
+  .passages p { margin: 0 0 8px; }
+  .passages p:last-child { margin-bottom: 0; }
+  .passages .ts { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .passages .kind { font-size: 11.5px; color: var(--muted); margin-right: 6px; }
+  .empty { padding: 40px 0; text-align: center; color: var(--muted); }
+  #more { display: block; margin: 16px auto 0; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="grow">
+      <h1><span class="mark"></span>收藏库</h1>
+      <p id="summary">正在读取…</p>
+    </div>
+    <button class="quiet" id="export">导出</button>
+    <button class="quiet" id="import">导入</button>
+    <input type="file" id="file" accept="application/json,.json" hidden />
+  </header>
+
+  <section class="welcome" id="welcome" hidden>
+    <h2>三步用起来</h2>
+    <ol>
+      <li><b>照常收藏。</b>在 B站、知乎、YouTube、小红书等网站点它们自己的「收藏」，那个页面会连正文或字幕一起收进来。别的网站点浏览器右上角的 ChekhovsGun 图标手动收。</li>
+      <li><b>导入已有的收藏夹。</b>打开知乎收藏夹、B站收藏夹或 YouTube 播放列表，右下角会出现「把这个收藏夹收进 ChekhovsGun」，点一下就整夹收进来。</li>
+      <li><b>收满 15 条后开始提醒。</b>之后刷到相关内容，右下角会告诉你「你收藏过相关的」，一键跳到当时那一段。</li>
+    </ol>
+    <p>收藏、索引和检索都只在这个浏览器里，不上传任何地方。</p>
+  </section>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <input type="search" id="filter" placeholder="按标题、作者、收藏夹筛选" aria-label="筛选收藏" />
+    <div class="seg" role="group" aria-label="按状态筛选">
+      <button type="button" data-status="all" aria-pressed="true">全部</button>
+      <button type="button" data-status="active" aria-pressed="false">待看</button>
+      <button type="button" data-status="digested" aria-pressed="false">已学完</button>
+    </div>
+    <select id="source" aria-label="按来源筛选"><option value="">全部来源</option></select>
+  </div>
+  <p id="notice" role="status" aria-live="polite"></p>
+
+  <ul id="list"></ul>
+  <button class="quiet" id="more" hidden>显示更多</button>
+<script src="library.js"></script>
+</body>
+</html>

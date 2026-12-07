@@ -13,7 +13,7 @@
  *
  * Both sites and all the post sites are single-page apps that swap content
  * without a page load, so there is no one navigation event to hang this on. We
- * watch three things at once (history API patches, the site's own navigation
+ * watch three things at once (the Navigation API, the site's own navigation
  * event, and a slow href poll as a backstop) and funnel them into one debounced
  * handler.
  *
@@ -64,6 +64,71 @@
   };
   const label = (source) => SOURCE_LABEL[source] || source || "网页";
 
+  /** Only web links reach an href; a backend hit is data, not markup. */
+  const safeUrl = (value) => {
+    try {
+      const url = new URL(String(value || ""));
+      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+    } catch {
+      return "";
+    }
+  };
+
+  /** "3 个月前收藏": the whole premise is that you saved it and moved on. */
+  const savedAgo = (seconds) => {
+    if (!seconds) return "";
+    const days = (Date.now() / 1000 - seconds) / 86400;
+    if (days < 1) return "今天收藏";
+    if (days < 2) return "昨天收藏";
+    if (days < 30) return `${Math.floor(days)} 天前收藏`;
+    if (days < 365) return `${Math.floor(days / 30)} 个月前收藏`;
+    return `${Math.floor(days / 365)} 年前收藏`;
+  };
+
+  const termPattern = (terms) => {
+    const usable = (terms || []).filter((t) => t && t.length >= 2).sort((a, b) => b.length - a.length);
+    if (!usable.length) return null;
+    return new RegExp(usable.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+  };
+
+  /** A short window of the passage, centred on the first shared term. */
+  function excerpt(text, terms, size = 150) {
+    text = String(text || "").replace(/\s+/g, " ").trim();
+    if (text.length <= size) return text;
+    const pattern = termPattern(terms);
+    const first = pattern ? text.search(pattern) : -1;
+    const start = first > 40 ? first - 40 : 0;
+    const piece = text.slice(start, start + size);
+    return `${start > 0 ? "…" : ""}${piece}${start + size < text.length ? "…" : ""}`;
+  }
+
+  /**
+   * Escape, then mark the terms this page and the saved passage share.
+   * Characters are marked rather than matches, because CJK terms are
+   * overlapping bigrams: 注意 and 意力 together should light up 注意力.
+   */
+  function highlight(text, terms) {
+    const usable = (terms || []).filter((t) => t && t.length >= 2);
+    if (!usable.length) return escapeHtml(text);
+    const lower = text.toLowerCase();
+    const marked = new Uint8Array(text.length);
+    for (const term of usable) {
+      const needle = term.toLowerCase();
+      for (let at = lower.indexOf(needle); at !== -1; at = lower.indexOf(needle, at + 1)) {
+        marked.fill(1, at, at + needle.length);
+      }
+    }
+    let out = "";
+    for (let i = 0; i < text.length;) {
+      let j = i;
+      while (j < text.length && marked[j] === marked[i]) j += 1;
+      const piece = escapeHtml(text.slice(i, j));
+      out += marked[i] ? `<mark>${piece}</mark>` : piece;
+      i = j;
+    }
+    return out;
+  }
+
   function readContext() {
     const page = readPage(recipe);
     if (!page.title) return null;
@@ -98,6 +163,8 @@
     @media (prefers-color-scheme: light) {
       .root { color: #1b1d22; background: #fffdf9; border-color: #e4e0d7;
               box-shadow: 0 20px 52px rgba(0,0,0,.16); }
+      mark { background: rgba(224,164,88,.3) !important; }
+      .go { color: #1b1d22 !important; }
       .quote { color: #5e6472 !important; border-left-color: #e4e0d7 !important; }
       .meta, .foot, .lede { color: #6f7586 !important; }
       .why { background: rgba(169,112,58,.09) !important; }
@@ -110,8 +177,7 @@
     }
     .mark { width: 8px; height: 8px; border-radius: 50%; background: #e0a458; flex: none;
             box-shadow: 0 0 0 3px rgba(224,164,88,.18); }
-    .brand { font-weight: 640; font-size: 13.5px; letter-spacing: .01em; }
-    .count { font-size: 11.5px; opacity: .55; margin-left: auto; font-variant-numeric: tabular-nums; }
+    .brand { font-weight: 640; font-size: 13.5px; letter-spacing: .01em; margin-right: auto; }
     .iconbtn {
       border: 0; background: transparent; color: inherit; opacity: .5;
       cursor: pointer; font-size: 15px; line-height: 1; padding: 3px 6px; border-radius: 7px;
@@ -127,9 +193,10 @@
             border-bottom: 1px solid rgba(128,128,128,.1); }
     .item:last-child { border-bottom: 0; }
     .item:hover { background: rgba(255,255,255,.04); }
-    .item .open { display: block; text-decoration: none; color: inherit; }
     .item.done { opacity: .4; }
     .t { font-weight: 600; font-size: 13.5px; margin: 0 0 4px; }
+    .t a { color: inherit; text-decoration: none; }
+    .t a:hover { text-decoration: underline; text-underline-offset: 3px; }
     .meta { font-size: 11.5px; color: #99a1b3; display: flex; gap: 6px; flex-wrap: wrap;
             align-items: center; }
     .src { padding: .5px 6px; border-radius: 20px; border: 1px solid currentColor;
@@ -139,7 +206,14 @@
       border-left: 2px solid #2a2f3c; padding-left: 10px;
     }
     .ts { color: #e0a458; font-variant-numeric: tabular-nums; margin-right: 6px; }
-    .actions { display: flex; gap: 7px; margin-top: 9px; }
+    mark { background: rgba(224,164,88,.26); color: inherit; border-radius: 3px; padding: 0 1px; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+    .go {
+      padding: 4.5px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+      background: #e0a458; color: #14171f; text-decoration: none;
+    }
+    .go:hover { background: #ecb771; }
+    .actions .linkish { margin-left: auto; font-size: 11.5px; }
     .btn {
       padding: 4.5px 11px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 11.5px;
       border: 1px solid rgba(128,128,128,.34); background: transparent; color: inherit; opacity: .78;
@@ -170,7 +244,7 @@
     @media (prefers-color-scheme: light) {
       .toast { color: #1b1d22; background: #fffdf9; border-color: #e4e0d7; }
     }
-    .toast .mark { animation: pulse 1.4s ease-in-out infinite; }
+    .toast.busy .mark { animation: pulse 1.4s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity: .35; } }
     .toast .lede { font-size: 11.5px; color: #99a1b3; }
 
@@ -187,73 +261,118 @@
   `;
 
   // --------------------------------------------------------------- card shell
-  let host = null;
-  let shadow = null;
-
-  function ensureHost() {
-    if (host && document.documentElement.contains(host)) return;
-    host = document.createElement("div");
-    host.id = "chekhovsgun-host";
-    host.style.cssText = "all:initial;position:fixed;z-index:2147483000;";
-    shadow = host.attachShadow({ mode: "open" });
-    document.documentElement.appendChild(host);
+  // Closed shadow roots: the card lists what you saved elsewhere, and the page
+  // it sits on has no business reading that out of the DOM.
+  function mountHost(id, z) {
+    const element = document.createElement("div");
+    element.id = id;
+    element.style.cssText = `all:initial;position:fixed;z-index:${z};`;
+    const root = element.attachShadow({ mode: "closed" });
+    document.documentElement.appendChild(element);
+    return { element, root };
   }
+
+  let card = null; // { element, root, href }
 
   function dismiss() {
-    if (host) host.remove();
-    host = null;
-    shadow = null;
+    if (card) card.element.remove();
+    card = null;
   }
 
-  /** A transient message. `sticky` keeps it until something replaces it. */
+  let toastHost = null;
+  let toastToken = 0;
+
+  /**
+   * A transient message, on its own host so a save confirmation never wipes
+   * the card. `sticky` keeps it until the next toast replaces it.
+   */
   function toast(title, detail = "", { sticky = false, ms = 3200 } = {}) {
-    ensureHost();
-    shadow.innerHTML = `
+    if (!toastHost || !document.documentElement.contains(toastHost.element)) {
+      toastHost = mountHost("chekhovsgun-toast", 2147483001);
+    }
+    const token = ++toastToken;
+    // Stack above the card rather than on top of it.
+    const panel = card && card.root.querySelector(".root");
+    const lift = panel ? Math.round(panel.getBoundingClientRect().height) + 32 : 20;
+    toastHost.root.innerHTML = `
       <style>${CSS}</style>
-      <div class="toast" role="status">
+      <div class="toast${sticky ? " busy" : ""}" role="status" style="bottom:${lift}px">
         <span class="mark"></span>
         <div><div>${escapeHtml(title)}</div>
              ${detail ? `<div class="lede">${escapeHtml(detail)}</div>` : ""}</div>
       </div>`;
-    if (!sticky) setTimeout(() => { if (shadow && shadow.querySelector(".toast")) dismiss(); }, ms);
+    if (!sticky) {
+      setTimeout(() => {
+        if (token !== toastToken || !toastHost) return;
+        toastHost.element.remove();
+        toastHost = null;
+      }, ms);
+    }
   }
 
   // ------------------------------------------------------- 1. collect on save
   const ACTIVE = /(^|[\s_-])(active|selected|checked|on|liked|collected|fav(ou?rite)?d?)([\s_-]|$)/i;
 
-  /** Did that click turn the bookmark ON, or off again?
-   *
-   * Sites toggle one control for both, and capturing on un-save would add the
-   * thing the user just threw away. Where the control exposes its state we
-   * honour it; where it does not, we capture — a spurious save is recoverable
-   * from the dashboard, a missed one is invisible.
+  /**
+   * What the control says about itself: true (saved), false (not saved), or
+   * null when it exposes nothing readable.
    */
-  function looksSaved(element) {
+  function savedState(element) {
     for (let el = element; el && el !== document.body; el = el.parentElement) {
       const pressed = el.getAttribute?.("aria-pressed") ?? el.getAttribute?.("aria-checked");
       if (pressed === "true") return true;
       if (pressed === "false") return false;
       if (typeof el.className === "string" && ACTIVE.test(el.className)) return true;
     }
+    return null;
+  }
+
+  /**
+   * Did that click turn the bookmark ON, or off again? Sites toggle one
+   * control for both, and capturing on un-save would add the thing the user
+   * just threw away. The state is read before the site handles the click and
+   * again after, so a control that was already on and is now off (or now
+   * unreadable) counts as an un-save. With nothing readable at all we capture:
+   * a spurious save is one click to delete, a missed one is invisible.
+   */
+  function turnedOn(before, after) {
+    if (after === false) return false;
+    if (before === true && after !== true) return false;
     return true;
   }
 
-  async function captureThisPage(origin, { quiet = false } = {}) {
+  /**
+   * `[class*='collect']` also matches whole panels and list items. Only a
+   * control-sized element, or a real button, counts as the bookmark button.
+   */
+  function isControl(element) {
+    if (element.closest("button,[role='button'],[role='switch'],[role='checkbox']")) return true;
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.width <= 260 && box.height <= 96;
+  }
+
+  async function captureThisPage(origin) {
     const page = readPage(recipe);
     if (!page.title) return { ok: false };
-    if (!quiet) toast("正在收进 ChekhovsGun…", page.title.slice(0, 60), { sticky: true });
+    if (origin === "save-click") {
+      // Ask before saying anything: a switched-off site must stay silent.
+      const settings = await send({ type: "settings" });
+      if (!settings || settings.enabled === false || settings.captureOnSave === false) return { ok: true, state: "skipped" };
+      if (settings.sites && settings.sites[page.source] === false) return { ok: true, state: "skipped" };
+    }
+    toast("正在收进 ChekhovsGun…", page.title.slice(0, 60), { sticky: true });
     const result = await send({ type: "capture", payload: { ...page, origin } });
-    if (result && result.ok === false) {
-      toast("没能收进来", result.error || "本地服务没启动？", { ms: 4200 });
+    if (!result || result.ok === false) {
+      toast("没能收进来", (result && result.error) || "扩展刚更新过？刷新一下页面再试", { ms: 4200 });
       return result;
     }
-    const state = result?.state;
-    toast(
-      state === "skipped" ? "已经在 ChekhovsGun 里了" : "已收进 ChekhovsGun",
-      state === "skipped"
-        ? page.title.slice(0, 60)
-        : `${page.title.slice(0, 44)} · 之后刷到相关内容会提醒你`
-    );
+    if (result.state === "skipped") {
+      toast("这次没有收进来", "自动收藏在设置里关掉了", { ms: 3000 });
+    } else if (result.state === "updated") {
+      toast("已更新这条收藏", page.title.slice(0, 60));
+    } else {
+      toast("已收进 ChekhovsGun", `${page.title.slice(0, 44)} · 之后刷到相关内容会提醒你`);
+    }
     return result;
   }
 
@@ -263,10 +382,20 @@
       "click",
       (event) => {
         const target = event.target?.closest?.(selector);
-        if (!target) return;
+        if (!target || !isControl(target)) return;
+        if (recipe.isDetail && !recipe.isDetail(location.href)) {
+          // A 收藏 inside a feed saves one card among many; this page is not
+          // that item, and reading it would store the feed. Say so once.
+          if (!sessionStorage.getItem("chekhovsgun-feed-hint")) {
+            sessionStorage.setItem("chekhovsgun-feed-hint", "1");
+            toast("在信息流里收藏的不会收进来", "打开那条内容再点一次收藏，就能连正文一起收进 ChekhovsGun", { ms: 5200 });
+          }
+          return;
+        }
+        const before = savedState(target);
         // Let the site update its own state before reading it back.
         setTimeout(() => {
-          if (looksSaved(target)) captureThisPage("save-click");
+          if (turnedOn(before, savedState(target))) captureThisPage("save-click");
         }, 700);
       },
       true
@@ -332,12 +461,17 @@
   }
 
   function mountScanButton() {
-    if (!recipe.favorites?.isPage?.()) return;
-    if (document.getElementById("chekhovsgun-scan")) return;
+    const existing = document.getElementById("chekhovsgun-scan");
+    if (!recipe.favorites?.isPage?.()) {
+      // These are single-page apps: leaving the favourites page keeps the DOM.
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
     const mount = document.createElement("div");
     mount.id = "chekhovsgun-scan";
     mount.style.cssText = "all:initial;position:fixed;z-index:2147482000;";
-    const root = mount.attachShadow({ mode: "open" });
+    const root = mount.attachShadow({ mode: "closed" });
     root.innerHTML = `<style>${CSS}</style><button class="scan">把这个收藏夹收进 ChekhovsGun</button>`;
     root.querySelector(".scan").addEventListener("click", () => {
       mount.remove();
@@ -347,49 +481,66 @@
   }
 
   // ------------------------------------------------------------- 3. surface
+  /** The one action that answers "where was that?": jump to the moment, or the paragraph. */
+  function primaryAction(hit, quote) {
+    const href = safeUrl(hit.deep_link) || safeUrl(hit.item.url);
+    if (!href) return "";
+    const isPost = hit.item.media_kind === "post";
+    const text = quote && !isPost && quote.start
+      ? `跳到 ${stamp(quote.start)} →`
+      : quote && isPost && quote.kind !== "comment" ? "读那一段 →" : "打开 →";
+    return `<a class="go" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+  }
+
   function render(result, context, settings) {
-    ensureHost();
+    dismiss();
+    card = { ...mountHost("chekhovsgun-host", 2147483000), href: location.href };
+    const { root } = card;
     const hits = result.hits || [];
     const why = result.explanation?.text || "";
+    const contextKey = result.contextKey || `${context.source}:${context.source_id}`;
 
     const items = hits
       .map((hit) => {
         const item = hit.item;
+        const terms = hit.terms || [];
         const quote = (hit.chunks || []).find((chunk) => chunk.kind !== "title");
-        const isPost = item.media_kind === "post";
-        const ts = quote && !isPost && quote.start
-          ? `<span class="ts">${stamp(quote.start)}</span>` : "";
+        // The moment itself is on the 跳到 button; the quote is just the words.
         const quoteHtml = quote
-          ? `<p class="quote">${ts}${escapeHtml(quote.text.slice(0, 160))}</p>` : "";
+          ? `<p class="quote">${highlight(excerpt(quote.text, terms), terms)}</p>` : "";
         const badge = quote?.kind === "comment" ? `<span class="src">评论</span>` : "";
+        const href = safeUrl(hit.deep_link) || safeUrl(item.url);
+        const title = href
+          ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>`
+          : escapeHtml(item.title);
+        const when = savedAgo(item.saved_at);
         return `
-          <div class="item">
-            <a class="open" href="${escapeHtml(hit.deep_link || item.url)}" target="_blank" rel="noopener">
-              <p class="t">${escapeHtml(item.title)}</p>
-              <div class="meta">
-                <span class="src">${escapeHtml(label(item.source))}</span>
-                ${badge}
-                ${item.author ? `<span>${escapeHtml(item.author)}</span>` : ""}
-                ${item.folder ? `<span>· ${escapeHtml(item.folder)}</span>` : ""}
-              </div>
-              ${quoteHtml}
-            </a>
+          <div class="item" data-item="${escapeHtml(item.id)}">
+            <p class="t">${title}</p>
+            <div class="meta">
+              <span class="src">${escapeHtml(label(item.source))}</span>
+              ${badge}
+              ${item.author ? `<span>${escapeHtml(item.author)}</span>` : ""}
+              ${item.folder ? `<span>· ${escapeHtml(item.folder)}</span>` : ""}
+              ${when ? `<span>· ${when}</span>` : ""}
+            </div>
+            ${quoteHtml}
             <div class="actions">
-              <button class="btn digest" data-item="${escapeHtml(item.id)}"
-                      title="看完了，以后不用再提醒我">✓ 学完了</button>
+              ${primaryAction(hit, quote)}
+              <button class="btn digest" title="看完了，以后不再因为它提醒你">✓ 学完了</button>
+              <button class="linkish unrelated" title="它和这个页面没关系，在这里别再提它">不相关</button>
             </div>
           </div>`;
       })
       .join("");
 
-    shadow.innerHTML = `
+    root.innerHTML = `
       <style>${CSS}</style>
       <section class="root${settings.autoCollapse ? " collapsed" : ""}" role="complementary"
-               aria-label="ChekhovsGun">
+               aria-label="ChekhovsGun：你收藏过相关的">
         <header id="head" title="点击折叠 / 展开">
           <span class="mark"></span>
-          <span class="brand">你收藏过相关的</span>
-          <span class="count">${hits.length}</span>
+          <span class="brand">你收藏过 ${hits.length} 条相关的</span>
           <button class="iconbtn" id="close" title="关闭" aria-label="关闭">×</button>
         </header>
         <div class="body">
@@ -397,44 +548,44 @@
           ${items}
         </div>
         <div class="foot">
-          <button class="linkish" id="mute">这条不用再提醒</button>
+          <button class="linkish" id="mute" title="以后打开这个页面不再弹出">这个页面不再提醒</button>
           <span class="spacer"></span>
-          <button class="iconbtn" id="bad" title="没关系，别再这样推给我">👎</button>
+          <button class="linkish" id="library">收藏库</button>
         </div>
       </section>`;
 
-    shadow.getElementById("head").addEventListener("click", (event) => {
+    root.getElementById("head").addEventListener("click", (event) => {
       if (event.target.id === "close") return;
-      shadow.querySelector(".root").classList.toggle("collapsed");
+      root.querySelector(".root").classList.toggle("collapsed");
     });
-    shadow.getElementById("close").addEventListener("click", dismiss);
-    shadow.getElementById("mute").addEventListener("click", () => {
-      chrome.runtime.sendMessage({ type: "mute", key: result.contextKey || `${context.source}:${context.source_id}` });
+    root.getElementById("close").addEventListener("click", dismiss);
+    root.getElementById("mute").addEventListener("click", () => {
+      send({ type: "mute", key: contextKey });
       dismiss();
+      toast("这个页面不会再提醒", "在收藏库里可以恢复", { ms: 2600 });
     });
+    root.getElementById("library").addEventListener("click", () => send({ type: "openLibrary" }));
+
+    const settle = (row) => {
+      row.classList.add("done");
+      if (!root.querySelectorAll(".item:not(.done)").length) setTimeout(dismiss, 700);
+    };
     // Marking something learned is the only action here that means the product
-    // worked, so it gets the prominent affordance and immediate feedback.
-    shadow.querySelectorAll(".digest").forEach((button) => {
-      button.addEventListener("click", async (event) => {
-        event.preventDefault();
-        event.stopPropagation();
+    // worked, so it gets a real button and immediate feedback.
+    root.querySelectorAll(".item").forEach((row) => {
+      const itemId = row.dataset.item;
+      row.querySelector(".digest").addEventListener("click", async (event) => {
+        const button = event.currentTarget;
         button.disabled = true;
         button.textContent = "已学完 ✓";
-        await send({ type: "mark", itemId: button.dataset.item, status: "digested" });
-        button.closest(".item")?.classList.add("done");
-        if (!shadow.querySelectorAll(".item:not(.done)").length) setTimeout(dismiss, 700);
+        await send({ type: "mark", itemId, status: "digested" });
+        settle(row);
       });
-    });
-    shadow.getElementById("bad").addEventListener("click", () => {
-      chrome.runtime.sendMessage({
-        type: "feedback",
-        payload: {
-          item_id: hits[0]?.item?.id || "",
-          context_id: `${context.source}:${context.source_id}`,
-          useful: false,
-        },
+      row.querySelector(".unrelated").addEventListener("click", async (event) => {
+        event.currentTarget.disabled = true;
+        await send({ type: "dismiss", key: contextKey, itemId });
+        settle(row);
       });
-      dismiss();
     });
   }
 
@@ -481,6 +632,9 @@
   }
 
   function schedule() {
+    // A card belongs to the page it was raised on. The new page's own answer
+    // is a debounce away; the old card should not sit over it meanwhile.
+    if (card && card.href !== location.href) dismiss();
     clearTimeout(timer);
     timer = setTimeout(() => evaluate(0), DEBOUNCE_MS);
   }
@@ -497,26 +651,27 @@
       return true;
     }
     if (message?.type === "peek") {
-      sendResponse({ ok: true, page: readPage(recipe), canScan: !!recipe.favorites?.isPage?.() });
+      sendResponse({
+        ok: true,
+        page: readPage(recipe),
+        canScan: !!recipe.favorites?.isPage?.(),
+        isDetail: !recipe.isDetail || recipe.isDetail(location.href),
+      });
       return true;
     }
     return false;
   });
 
-  // 1. the site's own SPA navigation event (YouTube fires this reliably)
+  // 1. the Navigation API sees every same-document navigation, including the
+  //    page's own history.pushState. (Patching `history` from here would not:
+  //    a content script has its own copy of that object, so the page's calls
+  //    never pass through the patch.)
+  if (window.navigation) window.navigation.addEventListener("currententrychange", schedule);
+
+  // 2. the site's own SPA navigation event (YouTube fires this reliably)
   window.addEventListener("yt-navigate-finish", schedule, true);
   window.addEventListener("popstate", schedule);
   window.addEventListener("hashchange", schedule);
-
-  // 2. history API patches — most of these sites expose no navigation event
-  for (const method of ["pushState", "replaceState"]) {
-    const original = history[method];
-    history[method] = function (...args) {
-      const result = original.apply(this, args);
-      schedule();
-      return result;
-    };
-  }
 
   // 3. a slow href poll as the backstop for everything the above misses
   let lastHref = location.href;

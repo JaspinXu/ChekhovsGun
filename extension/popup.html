@@ -37,13 +37,15 @@
   .bar i { display: block; height: 100%; background: #e0a458; border-radius: 99px;
            transition: width .4s ease; }
   .legend { display: flex; justify-content: space-between; font-size: 11.5px;
-            opacity: .65; margin-top: 6px; }
+            opacity: .7; margin-top: 6px; }
   .legend b { font-variant-numeric: tabular-nums; }
 
   .note { margin: 10px 0 0; padding: 9px 11px; border-radius: 9px; font-size: 11.5px;
           line-height: 1.5; background: rgba(128,128,128,.12); }
   .note.bad { background: rgba(255,75,75,.14); color: #ff9b9b; }
   .note.warm { background: rgba(224,164,88,.14); }
+  .note a { color: #e0a458; }
+  .known { font-size: 11.5px; opacity: .7; margin: -2px 0 10px; text-align: center; }
 
   .rows { margin-top: 12px; border-top: 1px solid rgba(128,128,128,.16); }
   .row { display: flex; align-items: center; gap: 8px; padding: 7px 0; font-size: 12.5px; }
@@ -62,6 +64,7 @@
   .search button { border: 0; border-radius: 8px; padding: 8px 12px;
     background: #e0a458; color: #17130c; cursor: pointer; }
   #search-state { font-size: 12px; opacity: .7; margin: 7px 0; }
+  #search-state:empty { display: none; }
   #search-results { max-height: 250px; overflow-y: auto; }
   .result { padding: 10px 0; border-top: 1px solid #8884; }
   .result a { color: inherit; font-weight: 600; text-decoration: none; }
@@ -74,13 +77,14 @@
   <p class="sub">只需要收藏，剩下的交给它</p>
 
   <button class="primary" id="capture">收进 ChekhovsGun</button>
+  <p class="known" id="known" hidden></p>
   <button class="secondary" id="scan" hidden>把这个收藏夹整个收进来</button>
 
   <div class="progress" id="progress" hidden>
     <div class="bar"><i id="bar" style="width:0%"></i></div>
     <div class="legend">
-      <span>已学完 <b id="digested">0</b> / <b id="items">0</b></span>
-      <span id="pending"></span>
+      <span><b id="items">0</b> 条收藏 · 已学完 <b id="digested">0</b> 条</span>
+      <span id="rate"></span>
     </div>
   </div>
 
@@ -93,7 +97,7 @@
       <button type="submit">搜索</button>
     </div>
   </form>
-  <p id="search-state" role="status" aria-live="polite">从第一条收藏起就能搜索</p>
+  <p id="search-state" role="status" aria-live="polite"></p>
   <div id="search-results" aria-label="搜索结果"></div>
 
   <div class="rows">
@@ -102,8 +106,9 @@
   </div>
 
   <div class="links">
-    <a id="dashboard" href="#" target="_blank" rel="noopener" hidden>打开本地服务</a>
+    <a id="library" href="library.html" target="_blank">收藏库</a>
     <a id="options" href="#">全部设置</a>
+    <a id="dashboard" href="#" target="_blank" rel="noopener" hidden>本地服务</a>
   </div>
 <script src="popup.js"></script>
 </body>

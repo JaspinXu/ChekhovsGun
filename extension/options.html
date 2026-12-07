@@ -5,78 +5,85 @@
 <title>ChekhovsGun 设置</title>
 <style>
   :root { color-scheme: light dark; }
-  body { max-width: 560px; margin: 40px auto; padding: 0 20px;
+  * { box-sizing: border-box; }
+  body { max-width: 600px; margin: 40px auto 80px; padding: 0 20px;
          font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
          background: #0d0f14; color: #e8eaf0; }
   @media (prefers-color-scheme: light) { body { background: #f7f6f3; color: #1c1d21; } }
-  h1 { font-size: 20px; margin-bottom: 4px; }
-  .sub { opacity: .6; font-size: 13px; margin-top: 0; }
-  fieldset { border: 1px solid rgba(128,128,128,.28); border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { opacity: .6; font-size: 13px; margin: 0; }
+  fieldset { border: 1px solid rgba(128,128,128,.28); border-radius: 12px; padding: 14px 18px 16px; margin: 18px 0; }
   legend { padding: 0 6px; font-size: 13px; opacity: .75; }
-  label { display: block; margin: 12px 0 5px; font-size: 13.5px; }
+  .field { display: block; margin: 12px 0 5px; font-size: 13.5px; }
   input[type=text], input[type=number] {
     width: 100%; padding: 8px 11px; border-radius: 8px; font: inherit; font-size: 14px;
     border: 1px solid rgba(128,128,128,.35); background: rgba(128,128,128,.08); color: inherit;
   }
-  .hint { font-size: 12px; opacity: .55; margin: 4px 0 0; }
-  .check { display: flex; align-items: center; gap: 9px; margin: 10px 0; }
-  .check input { width: 16px; height: 16px; accent-color: #e0a458; }
-  button { margin-top: 6px; padding: 9px 20px; border-radius: 9px; border: 0;
-           background: #e0a458; color: #17130c; font: inherit; font-weight: 600; cursor: pointer; }
-  #saved { margin-left: 12px; font-size: 13px; color: #56c271; opacity: 0; transition: opacity .2s; }
+  input[type=number] { width: 120px; }
+  .hint { font-size: 12px; opacity: .6; margin: 4px 0 0; }
+  .check { display: flex; align-items: center; gap: 9px; margin: 8px 0; font-size: 14px; cursor: pointer; }
+  .check input { width: 16px; height: 16px; margin: 0; accent-color: #e0a458; flex: none; cursor: pointer; }
+  .sites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; }
+  @media (max-width: 480px) { .sites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+  button { padding: 7px 14px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer;
+           border: 1px solid rgba(224,164,88,.55); background: transparent; color: #e0a458; }
+  button:hover { background: rgba(224,164,88,.12); }
+  button:disabled { opacity: .5; cursor: default; background: transparent; }
+  a { color: #e0a458; }
+  code { font-size: 12px; }
+  #saved { position: fixed; top: 16px; right: 18px; padding: 5px 12px; border-radius: 99px;
+           font-size: 12.5px; background: rgba(86,194,113,.16); color: #3f9d58;
+           opacity: 0; transition: opacity .2s; pointer-events: none; }
   #saved.show { opacity: 1; }
 </style>
 </head>
 <body>
   <h1>ChekhovsGun 设置</h1>
-  <p class="sub">收藏、索引和检索全部在这个浏览器里完成，不会把收藏和浏览记录发到任何别的地方。</p>
+  <p class="sub">收藏、索引和检索全部在这个浏览器里完成，不会把收藏和浏览记录发到任何别的地方。改动会自动保存。</p>
+  <p id="saved" role="status" aria-live="polite">已保存</p>
 
   <fieldset>
-    <legend>语义模型</legend>
-    <div class="check"><input type="checkbox" id="useModel" /><label for="useModel">用本地语义模型提升检索质量</label></div>
-    <p class="hint" id="modelState">正在检查…</p>
-    <p class="hint">模型跑在你自己的机器上，不联网。没装模型时扩展照常工作，
-       只是退化成关键词检索，中文问题就不容易命中英文收藏了。
-       安装方式见 <code>npm run fetch-model</code>。</p>
-  </fieldset>
-
-  <fieldset>
-    <legend>本地 Python 服务（可选）</legend>
-    <div class="check"><input type="checkbox" id="useBackend" /><label for="useBackend">同时使用本机的 ChekhovsGun 服务</label></div>
-    <p class="hint">不开也完全能用。开了之后可以额外获得 Whisper 本地转写、
-       YouTube / B 站收藏夹批量同步——这些是浏览器做不到的。两边的检索结果会合并去重。</p>
-    <label for="serverUrl">服务地址</label>
-    <input type="text" id="serverUrl" placeholder="http://127.0.0.1:8700" />
-    <p class="hint" id="backendState">默认由 <code>chekhovsgun serve</code> 启动在 8700 端口。</p>
+    <legend>提醒</legend>
+    <label class="check"><input type="checkbox" id="enabled" />刷到相关内容时提醒我</label>
+    <label class="check"><input type="checkbox" id="autoCollapse" />卡片默认折叠，只露出标题栏</label>
+    <label class="field" for="cooldownMinutes">同一个页面多久之内不重复提醒（分钟）</label>
+    <input type="number" id="cooldownMinutes" min="0" max="1440" step="5" />
+    <p class="hint">填 0 表示每次打开都提醒。</p>
+    <label class="field" for="maxItems">卡片上最多列几条收藏</label>
+    <input type="number" id="maxItems" min="1" max="10" />
+    <div class="row">
+      <span class="hint" id="mutedState" style="margin:0"></span>
+      <button type="button" id="unmute" hidden>全部恢复提醒</button>
+    </div>
   </fieldset>
 
   <fieldset>
     <legend>收藏采集</legend>
-    <div class="check"><input type="checkbox" id="captureOnSave" /><label for="captureOnSave">点网站自己的「收藏」按钮时，自动收进 ChekhovsGun</label></div>
-    <p class="hint">这是「只需要收藏」的关键。关掉之后仍可以点扩展图标手动收。
-       部分网站用同一个按钮收藏和取消收藏，无法判断状态时会按「收藏」处理，多收的条目可以在 ChekhovsGun 里删除。</p>
+    <label class="check"><input type="checkbox" id="captureOnSave" />点网站自己的「收藏」按钮时，自动收进 ChekhovsGun</label>
+    <p class="hint">关掉之后仍可以点扩展图标手动收。有的网站收藏和取消收藏是同一个按钮，读不出状态时按「收藏」处理，多收的可以在<a href="library.html" target="_blank">收藏库</a>里删掉。</p>
   </fieldset>
 
   <fieldset>
     <legend>在哪些网站上启用</legend>
-    <div id="sites"></div>
-    <p class="hint">关掉某个网站后，ChekhovsGun 在那里既不提醒也不采集。</p>
+    <div class="sites" id="sites"></div>
+    <p class="hint">关掉某个网站后，ChekhovsGun 在那里既不提醒也不自动采集。</p>
   </fieldset>
 
   <fieldset>
-    <legend>提醒行为</legend>
-    <div class="check"><input type="checkbox" id="enabled" /><label for="enabled">启用提醒</label></div>
-    <div class="check"><input type="checkbox" id="autoCollapse" /><label for="autoCollapse">默认折叠卡片</label></div>
-
-    <label for="cooldownMinutes">同一个视频的冷却时间（分钟）</label>
-    <input type="number" id="cooldownMinutes" min="0" max="1440" />
-    <p class="hint">在冷却时间内重复刷到同一个视频不会再弹出。</p>
-
-    <label for="maxItems">最多显示几条收藏</label>
-    <input type="number" id="maxItems" min="1" max="10" />
+    <legend>语义模型</legend>
+    <label class="check"><input type="checkbox" id="useModel" />有模型时用它来判断相关性</label>
+    <p class="hint" id="modelState">正在检查…</p>
   </fieldset>
 
-  <button id="save">保存</button><span id="saved">已保存</span>
+  <fieldset>
+    <legend>本地 Python 服务（可选）</legend>
+    <label class="check"><input type="checkbox" id="useBackend" />同时使用本机的 ChekhovsGun 服务</label>
+    <p class="hint">不开也完全能用。开了之后额外获得 Whisper 本地转写和 YouTube / B 站收藏夹批量同步，两边的结果会合并去重。</p>
+    <label class="field" for="serverUrl">服务地址</label>
+    <input type="text" id="serverUrl" placeholder="http://127.0.0.1:8700" spellcheck="false" />
+    <p class="hint" id="backendState">由 <code>chekhovsgun serve</code> 启动，默认 8700 端口。</p>
+  </fieldset>
 <script src="options.js"></script>
 </body>
 </html>

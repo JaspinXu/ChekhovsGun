@@ -59,29 +59,32 @@
     return Math.round(value.length - cjk + cjk * 2.5);
   };
 
-  function measure(node) {
-    let total = 0;
-    let links = 0;
-    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, {
-      acceptNode(textNode) {
-        for (let el = textNode.parentElement; el && el !== node; el = el.parentElement) {
-          if (SKIP.has(el.tagName)) return NodeFilter.FILTER_REJECT;
-        }
-        return textNode.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
-      },
-    });
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      const length = weigh(n.nodeValue.trim());
-      total += length;
-      if (n.parentElement && n.parentElement.closest("a")) links += length;
-    }
-    return { total, links };
-  }
-
   /** The element holding the most text that is NOT inside links is the article.
    *  Navigation, sidebars and related-post rails are almost entirely anchors. */
   function readGeneric(root = document.body) {
     if (!root) return "";
+    // One walk over the text, crediting each run to every ancestor up to the
+    // nearest skipped element. Measuring each candidate separately re-walked
+    // the same text once per enclosing <div>: quadratic on a long thread.
+    const totals = new Map();
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const value = n.nodeValue.trim();
+      if (!value) continue;
+      const length = weigh(value);
+      const linked = n.parentElement && n.parentElement.closest("a") ? length : 0;
+      for (let el = n.parentElement; el; el = el.parentElement) {
+        const sum = totals.get(el);
+        if (sum) {
+          sum.total += length;
+          sum.links += linked;
+        } else {
+          totals.set(el, { total: length, links: linked });
+        }
+        if (el === root || SKIP.has(el.tagName)) break;
+      }
+    }
+
     let best = null;
     let bestScore = 0;
     const candidates = root.querySelectorAll(
@@ -89,7 +92,7 @@
     );
     for (const node of candidates) {
       if (SKIP.has(node.tagName)) continue;
-      const { total, links } = measure(node);
+      const { total, links } = totals.get(node) || { total: 0, links: 0 };
       if (total < 80) continue;
       let score = total - 2 * links;
       if (node.tagName === "ARTICLE" || node.tagName === "MAIN") score *= 1.6;
@@ -240,7 +243,13 @@
       body: () => firstText("#detail-desc", ".note-content .desc") || readGeneric(),
       saveButtons: [".collect-wrapper", "[class*='collect']"],
       favorites: {
-        isPage: () => /\/user\/profile\//.test(location.pathname),
+        // A profile page shows notes by default; only its 收藏 tab is a
+        // favourites list worth scanning.
+        isPage: () =>
+          /\/user\/profile\//.test(location.pathname) &&
+          (/[?&]tab=fav/.test(location.search) ||
+            [...document.querySelectorAll("[class*='tab'][class*='active']")].some((el) =>
+              el.textContent.trim().startsWith("收藏"))),
         item: "section.note-item",
         link: "a.cover",
         title: ".title span",
