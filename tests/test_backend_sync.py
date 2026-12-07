@@ -5,9 +5,9 @@ from __future__ import annotations
 import threading
 
 import pytest
-import tomllib
 
 from chekhovsgun.adapters.base import ContentUnavailable, SourceAdapter
+from chekhovsgun.config import tomllib  # stdlib on 3.11+, tomli on 3.10
 from chekhovsgun.http import HttpError
 from chekhovsgun.ingest import IngestReport, summarize_reports
 from chekhovsgun.models import SavedItem, Segment

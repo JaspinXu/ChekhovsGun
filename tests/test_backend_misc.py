@@ -189,6 +189,7 @@ def test_bind_permission_error_marks_the_port_reserved(config, monkeypatch):
     from chekhovsgun import tray
 
     err = OSError(10013, "forbidden")
+    monkeypatch.setattr(tray, "_ON_WINDOWS", True)  # WSAEACCES is a Windows error
     monkeypatch.setattr(tray, "_port_error", lambda host, port: err)
     app = tray.TrayApp(config)
     try:

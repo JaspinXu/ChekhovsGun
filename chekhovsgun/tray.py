@@ -170,10 +170,14 @@ def _port_error(host: str, port: int) -> OSError | None:
     return None
 
 
+#: Module-level so tests can play Windows on a Linux runner.
+_ON_WINDOWS = os.name == "nt"
+
+
 def _is_reserved(exc: OSError, *, windows: bool | None = None) -> bool:
     """WSAEACCES on Windows: a reserved range or an exclusive bind. Elsewhere EACCES is a port < 1024."""
     if windows is None:
-        windows = os.name == "nt"
+        windows = _ON_WINDOWS
     return windows and (getattr(exc, "winerror", None) == 10013 or exc.errno in (10013, errno.EACCES))
 
 
