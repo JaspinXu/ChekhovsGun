@@ -13,7 +13,7 @@ import hashlib
 import logging
 import time
 from dataclasses import dataclass, field
-from typing import Callable, Iterable, Sequence
+from typing import Callable, Iterator, Sequence
 
 from .adapters.base import SourceAdapter
 from .config import Config
@@ -218,6 +218,12 @@ class IngestPipeline:
             return ItemOutcome("failed", error=f"{item.id}: {exc}")
         return ItemOutcome("updated" if existing else "added", chunks=count)
 
+    @staticmethod
+    def _listing_failed(report: IngestReport, adapter: SourceAdapter, exc: Exception) -> None:
+        report.failed += 1
+        report.errors.append(f"list_saved failed: {exc}")
+        log.warning("listing saved items failed for %s: %s", adapter.name, exc)
+
     def run(
         self,
         adapter: SourceAdapter,
@@ -247,17 +253,25 @@ class IngestPipeline:
                 except Exception:  # pragma: no cover - progress must never break ingest
                     log.debug("progress callback failed", exc_info=True)
 
-        items: Iterable[SavedItem]
+        # list_saved is a generator for every real adapter, so an AdapterError
+        # (an expired cookie, a -352 risk-control page, one unreadable folder)
+        # surfaces from ``next()`` partway through, not from the call. Pull
+        # items one at a time so such an error lands in the report and the
+        # items already indexed in this run still count.
         try:
-            items = adapter.list_saved(limit=limit)
+            iterator: Iterator[SavedItem] = iter(adapter.list_saved(limit=limit))
         except Exception as exc:
-            report.failed += 1
-            report.errors.append(f"list_saved failed: {exc}")
-            report.finished_at = time.time()
-            log.exception("listing saved items failed for %s", adapter.name)
-            return report
+            iterator = iter(())
+            self._listing_failed(report, adapter, exc)
 
-        for item in items:
+        while True:
+            try:
+                item = next(iterator)
+            except StopIteration:
+                break
+            except Exception as exc:
+                self._listing_failed(report, adapter, exc)
+                break
             report.seen += 1
             emit("item", {"title": item.title, "seen": report.seen})
             try:

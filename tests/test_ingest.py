@@ -109,3 +109,41 @@ def test_unconfigured_adapter_reports_its_hint(engine):
 def test_reindex_reembeds_every_chunk(seeded):
     before = seeded.store.stats()["chunks"]
     assert seeded.reindex() == before
+
+
+def test_an_adapter_error_mid_listing_is_reported_not_raised(engine):
+    class Flaky(FakeAdapter):
+        def list_saved(self, *, limit=None):
+            yield _item(1)
+            raise AdapterError("folder 2 returned -352")
+
+    report = engine.ingest(Flaky(engine.config, []), fetch_transcripts=False)
+    assert report.added == 1
+    assert report.failed == 1
+    assert any("-352" in error for error in report.errors)
+    assert engine.store.get_item("fake:v1") is not None
+
+
+def test_cli_ingest_runs_end_to_end(engine, monkeypatch, capsys):
+    """`chekhovsgun ingest` used to crash on unknown keyword arguments."""
+    import argparse
+
+    from chekhovsgun import cli
+
+    seen = {}
+
+    class Recording(FakeAdapter):
+        def fetch_comments(self, item):
+            seen["comments"] = True
+            return iter(())
+
+    adapter = Recording(engine.config, [_item(1), _item(2)])
+    monkeypatch.setattr(engine, "adapters", lambda names=None: [adapter])
+    args = argparse.Namespace(
+        source=None, limit=None, force=False, no_transcripts=True,
+        no_comments=True, whisper=False,
+    )
+    assert cli.cmd_ingest(engine, args) == 0
+    assert "new" in capsys.readouterr().out
+    assert engine.store.item_count() == 2
+    assert "comments" not in seen  # --no-comments reached the pipeline

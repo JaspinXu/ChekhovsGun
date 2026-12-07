@@ -478,8 +478,11 @@ class Engine:
         limit: int | None = None,
         force: bool = False,
         fetch_transcripts: bool = True,
+        fetch_comments: bool | None = None,
+        transcribe: bool | None = None,
         progress: Callable[[str, dict], None] | None = None,
     ) -> IngestReport:
+        """Sync one source. ``None`` for comments/whisper means "use the config"."""
         adapter = build_adapter(source, self.config) if isinstance(source, str) else source
         if not adapter.configured:
             report = IngestReport(source=adapter.name)
@@ -493,6 +496,8 @@ class Engine:
                 limit=limit,
                 force=force,
                 fetch_transcripts=fetch_transcripts,
+                fetch_comments=fetch_comments,
+                transcribe=transcribe,
                 progress=progress,
             )
         finally:
