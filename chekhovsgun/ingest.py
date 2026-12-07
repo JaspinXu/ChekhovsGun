@@ -112,6 +112,14 @@ class ItemOutcome:
     error: str = ""
 
 
+def _legacy_openai_label(previous: str, embedder: Embedder) -> bool:
+    """``openai:<model>:<n>`` from before the size was ever sent to the API."""
+    signature = embedder.signature
+    if not signature.startswith("openai:") or getattr(embedder, "requested_dimensions", 0):
+        return False
+    return previous.startswith(signature + ":") and previous[len(signature) + 1 :].isdigit()
+
+
 class Indexer:
     """Embeds and stores items. Usable standalone for imports without an adapter."""
 
@@ -121,6 +129,13 @@ class Indexer:
         self.embedder = embedder
         signature = embedder.signature
         previous = store.get_meta("embedding_signature")
+        if _legacy_openai_label(previous, embedder):
+            # Before 0.3 the OpenAI signature carried a configured size that
+            # was never sent to the API, so the vectors on disk are the
+            # model's native size: the very space this embedder produces.
+            # Relabel them rather than ask for a paid re-embed of everything.
+            store.set_meta("embedding_signature", signature)
+            previous = signature
         if previous and previous != signature and store.has_vectors():
             # Keep the old signature: it describes the vectors actually on
             # disk. Overwriting it here (as this used to) made the mismatch

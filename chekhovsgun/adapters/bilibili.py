@@ -210,10 +210,12 @@ class BilibiliAdapter(SourceAdapter):
         if not bvid:
             return None
         # A favourite whose video was deleted or taken down stays in the
-        # folder as a husk: a non-zero ``attr`` and the title "已失效视频".
-        # Indexing it would put a contentless title in the library that can
-        # only ever produce a dead link.
-        if int(media.get("attr", 0) or 0) != 0 or media.get("title") == "已失效视频":
+        # folder as a husk: ``attr`` 9 (removed by the uploader) or 1 (taken
+        # down), and the title "已失效视频". Indexing it would put a
+        # contentless title in the library that can only ever produce a dead
+        # link. Only the documented codes count: an unknown flag on a live
+        # video must not make a bookmark vanish.
+        if int(media.get("attr", 0) or 0) in (1, 9) or media.get("title") == "已失效视频":
             return None
         media_type = media.get("type", MEDIA_TYPE_VIDEO)
         upper = media.get("upper") or media.get("owner") or {}

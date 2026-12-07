@@ -84,3 +84,12 @@ test("a post with nothing to anchor links to the page itself", () => {
   const hit = { item: { url: "https://x/1#old", mediaKind: "post" }, chunks: [] };
   assert.equal(deepLink(hit), "https://x/1");
 });
+
+test("a hash-routed app keeps its route in front of the text directive", () => {
+  const hit = {
+    item: { url: "https://notes.example.com/#/note/42", mediaKind: "post" },
+    chunks: [{ kind: "body", text: "Raft elects a leader by randomised timeouts" }],
+  };
+  assert.match(deepLink(hit), /^https:\/\/notes\.example\.com\/#\/note\/42:~:text=Raft/);
+  assert.equal(deepLink({ ...hit, chunks: [] }), "https://notes.example.com/#/note/42");
+});

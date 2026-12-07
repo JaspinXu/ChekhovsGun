@@ -9,6 +9,7 @@
  */
 
 import { MEDIA_POST } from "./ids.js";
+import { appRoute } from "./sites.js";
 
 /**
  * `-`, `,` and `&` are syntax inside a text fragment. `encodeURIComponent`
@@ -81,11 +82,14 @@ export function deepLink(hit) {
   const item = hit.item || {};
   const url = item.url || "";
   if (item.mediaKind === MEDIA_POST) {
-    const base = url.split("#")[0];
+    const route = appRoute(url);
+    const base = url.split("#")[0] + (route ? `#${route}` : "");
     const chunk = anchorChunk(hit.chunks);
     if (!chunk) return base;
     const fragment = textFragment(chunk.text);
-    return fragment ? `${base}#${fragment}` : base;
+    if (!fragment) return base;
+    // The directive may follow an existing fragment, so an app route stays.
+    return route ? `${base}${fragment}` : `${base}#${fragment}`;
   }
   const timestamps = hit.timestamps || [];
   if (!timestamps.length) return url;

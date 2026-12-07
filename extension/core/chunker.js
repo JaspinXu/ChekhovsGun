@@ -75,7 +75,7 @@ export function chunkSegments(
 
   const emit = () => {
     const text = clean(buffer.map((s) => s.text).join(" "));
-    if (normalize(text).length >= 8) {
+    if (cpLength(normalize(text)) >= 8) {
       chunks.push(
         makeChunk(itemId, ordinal, text, {
           start: buffer[0].start,
@@ -165,8 +165,9 @@ export function chunkComments(itemId, comments, { maxChars = 600, startOrdinal =
       .map((p) => String(p || "").trim())
       .filter(Boolean)
       .join("\n");
-    const text = clean(passage.replace(/\n/g, " ")).slice(0, maxChars);
-    if (normalize(text).length < 8) continue;
+    // Code points, not UTF-16 units, as in Python: an emoji is one character.
+    const text = Array.from(clean(passage.replace(/\n/g, " "))).slice(0, maxChars).join("");
+    if (cpLength(normalize(text)) < 8) continue;
     chunks.push(makeChunk(itemId, ordinal, text, { kind: "comment" }));
     ordinal += 1;
   }

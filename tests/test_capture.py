@@ -63,6 +63,15 @@ class TestCapture:
         result = engine.capture("https://x.example/p#:~:text=hello", title="t", text=ANSWER)
         assert engine.store.get_item(result["item_id"]).url == "https://x.example/p"
 
+    def test_two_routes_of_one_app_are_two_items(self, engine):
+        first = engine.capture("https://notes.example.com/#/note/42", title="Raft", text=ANSWER)
+        second = engine.capture("https://notes.example.com/#/note/43", title="Paxos", text=ANSWER)
+        assert first["item_id"] != second["item_id"]
+        assert second["state"] == "added"
+        hits = engine.retriever.search_items("RRF 融合", min_score=0.0)
+        link = next(h for h in hits if h.item.id == first["item_id"]).deep_link()
+        assert link.startswith("https://notes.example.com/#/note/42:~:text=")
+
     def test_a_non_numeric_port_does_not_raise(self, engine):
         result = engine.capture("https://example.com:abc/", title="bad port", text=ANSWER)
         assert result["state"] == "added"
@@ -155,6 +164,32 @@ class TestStubsAndHydration:
         assert engine.pending_body_count() == 0
         assert engine.store.get_item("web:" + engine.store.list_items()[0].source_id) is not None
         assert engine.hydrate_pending()["fetched"] == 0
+
+    def test_a_teaser_does_not_replace_a_synced_description(self, engine):
+        long = "这期视频把向量检索从召回到重排完整走了一遍。" * 30
+        url = "https://www.bilibili.com/video/BV1xx411c7mD"
+        engine.capture(url, title="向量检索实战", excerpt=long, media_kind="video")
+        engine.capture(url, title="向量检索实战", excerpt="向量检索从召回到重排", media_kind="video")
+        item = engine.store.list_items()[0]
+        assert item.description == long
+
+    def test_a_network_failure_keeps_the_page_queued(self, engine, monkeypatch):
+        from chekhovsgun.extract import Readable
+
+        engine.capture("https://zhihu.com/p/2", title="断网时收的", origin="scan")
+        monkeypatch.setattr(
+            "chekhovsgun.extract.fetch_readable",
+            lambda url, **_k: Readable(note="timed out", transient=True),
+        )
+        assert engine.hydrate_pending()["failed"] == 1
+        # Offline is not the page's fault: the next run tries again.
+        assert engine.pending_body_count() == 1
+        monkeypatch.setattr(
+            "chekhovsgun.extract.fetch_readable",
+            lambda url, **_k: Readable(title="t", text=ANSWER),
+        )
+        assert engine.hydrate_pending()["indexed"] == 1
+        assert engine.pending_body_count() == 0
 
     def test_a_video_stub_is_never_queued_for_page_hydration(self, engine):
         result = engine.capture("https://www.youtube.com/watch?v=dQw4w9WgXcQ", title="v")

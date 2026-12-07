@@ -26,7 +26,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from typing import Callable
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 MEDIA_VIDEO = "video"
 MEDIA_POST = "post"
@@ -52,12 +52,29 @@ def _is_junk(key: str) -> bool:
     return lowered in _JUNK_PARAMS or lowered.startswith(_JUNK_PREFIXES)
 
 
+#: What the WHATWG URL parser leaves unescaped in a fragment, so a route
+#: canonicalises to the same string here as in the extension.
+_FRAGMENT_SAFE = "!#$%&'()*+,-./:;=?@[\\]^_{|}~"
+
+
+def app_route(url: str) -> str:
+    """The route of a hash-routed app (``#/note/42``, ``#!/inbox``), or "".
+
+    In such an app the fragment *is* the page, unlike an ordinary
+    ``#comment-42`` anchor. Our own ``:~:text=`` directive is never part of it.
+    """
+    fragment = url.partition("#")[2].split(":~:", 1)[0]
+    if fragment.lstrip("!").startswith("/") and fragment.lstrip("!/"):
+        return fragment
+    return ""
+
+
 def canonical_url(url: str) -> str:
     """Strip tracking noise so the same page always produces the same string.
 
-    Keeps the fragment out entirely: a ``#comment-42`` anchor is a position on a
-    page, not a different page, and text-fragment deep links we generate later
-    would otherwise round-trip back in as new items.
+    Keeps the fragment out unless it is an app route: a ``#comment-42`` anchor
+    is a position on a page, not a different page, and text-fragment deep
+    links we generate later would otherwise round-trip back in as new items.
     """
     url = (url or "").strip()
     if not url:
@@ -84,7 +101,8 @@ def canonical_url(url: str) -> str:
     query = urlencode([(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
                        if not _is_junk(k)])
     path = parts.path.rstrip("/") or "/"
-    return urlunsplit(("https", netloc, path, query, ""))
+    route = quote(app_route(url), safe=_FRAGMENT_SAFE)
+    return urlunsplit(("https", netloc, path, query, route))
 
 
 def url_digest(url: str) -> str:

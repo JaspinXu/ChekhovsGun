@@ -94,6 +94,9 @@ class Readable:
     text: str = ""
     #: Why extraction produced what it did — surfaced in job progress, not UI.
     note: str = ""
+    #: The failure was the network's (offline, timeout, rate limit, server
+    #: error), not the page's: trying again later may well work.
+    transient: bool = False
 
     def __bool__(self) -> bool:
         return weighted_len(self.text) >= MIN_BODY_CHARS
@@ -271,7 +274,9 @@ def fetch_readable(url: str, *, timeout: float = 20.0) -> Readable:
     a meaningful share of any real bookmark folder, so a failure here has to
     leave the item in the library with its title rather than abort the scan.
     """
-    from .http import fetch_public_page
+    import httpx
+
+    from .http import UnresolvedHost, fetch_public_page
 
     def is_html(content_type: str) -> bool:
         return not content_type or "html" in content_type.lower()
@@ -296,10 +301,15 @@ def fetch_readable(url: str, *, timeout: float = 20.0) -> Readable:
             accept=is_html,
         )
         if page.status >= 400:
-            return Readable(note=f"HTTP {page.status}")
+            return Readable(
+                note=f"HTTP {page.status}", transient=page.status == 429 or page.status >= 500
+            )
         if not is_html(page.content_type):
             return Readable(note=f"not html ({page.content_type.split(';')[0]})")
         return extract(page.text, url=url)
+    except (UnresolvedHost, httpx.TransportError) as exc:
+        log.debug("fetch failed for %s, will retry: %s", url, exc)
+        return Readable(note=str(exc)[:160], transient=True)
     except Exception as exc:
         log.debug("fetch failed for %s: %s", url, exc)
         return Readable(note=str(exc)[:160])

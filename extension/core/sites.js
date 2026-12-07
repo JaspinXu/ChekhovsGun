@@ -52,6 +52,20 @@ function isJunk(key) {
  * page, not a different page, and the text-fragment deep links we generate
  * would otherwise round-trip back in as new items.
  */
+/**
+ * The route of a hash-routed app (`#/note/42`, `#!/inbox`), or "".
+ *
+ * In such an app the fragment *is* the page, unlike an ordinary `#comment-42`
+ * anchor. Our own `:~:text=` directive is never part of it.
+ */
+export function appRoute(url) {
+  const at = String(url || "").indexOf("#");
+  if (at < 0) return "";
+  const fragment = url.slice(at + 1).split(":~:")[0];
+  const bare = fragment.replace(/^!+/, "");
+  return bare.startsWith("/") && bare.replace(/^\/+/, "") ? fragment : "";
+}
+
 export function canonicalUrl(url) {
   url = String(url || "").trim();
   if (!url) return "";
@@ -76,7 +90,10 @@ export function canonicalUrl(url) {
   }
   const query = kept.map(([k, v]) => `${encodeParam(k)}=${encodeParam(v)}`).join("&");
   const path = parts.pathname.replace(/\/+$/, "") || "/";
-  return `https://${netloc}${path}${query ? `?${query}` : ""}`;
+  // `parts.hash` is the fragment as the URL parser escaped it, which is what
+  // Python's quote(…, safe=_FRAGMENT_SAFE) reproduces.
+  const route = appRoute(parts.hash);
+  return `https://${netloc}${path}${query ? `?${query}` : ""}${route ? `#${route}` : ""}`;
 }
 
 /** `urlencode` in Python quotes with `quote_plus` semantics. */

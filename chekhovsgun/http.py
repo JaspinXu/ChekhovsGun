@@ -100,6 +100,10 @@ class HttpClient:
 
 
 # --------------------------------------------------------- fetching user URLs
+class UnresolvedHost(HttpError):
+    """DNS gave no answer. Usually the network, not the page: worth retrying."""
+
+
 class UnsafeURL(HttpError):
     """The URL points somewhere a server fetching on a web page's behalf must not go."""
 
@@ -126,16 +130,39 @@ class FetchedPage:
             return self.body.decode("utf-8", errors="replace")
 
 
+#: Where fake-IP proxies (Clash, Surge and many corporate setups) answer every
+#: DNS query: RFC 2544's benchmarking range. Nothing real lives there; the proxy
+#: takes the connection and forwards it to the real host. Refusing it would
+#: refuse every page for exactly the users who browse Bilibili and Zhihu
+#: through such a proxy. Only a *name* may resolve here — an IP literal in this
+#: range is still refused.
+_FAKE_IP = ipaddress.ip_network("198.18.0.0/15")
+
+
 def _resolve(host: str, port: int) -> list[str]:
     """Every address ``host`` resolves to. Patched in tests."""
     infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     return [str(info[4][0]) for info in infos]
 
 
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
+def _embedded_ipv4(ip: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
+    """The IPv4 address an IPv6 transition form actually reaches, if any."""
+    if ip.ipv4_mapped is not None:  # ::ffff:a.b.c.d
+        return ip.ipv4_mapped
+    if ip.sixtofour is not None:  # 2002:aabb:ccdd::
+        return ip.sixtofour
+    if ip in _NAT64 or int(ip) >> 32 == 0:  # 64:ff9b::a.b.c.d, ::a.b.c.d
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return None
+
+
 def _is_public(address: str) -> bool:
     ip = ipaddress.ip_address(address.split("%", 1)[0])
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-        ip = ip.ipv4_mapped
+    if isinstance(ip, ipaddress.IPv6Address):
+        ip = _embedded_ipv4(ip) or ip
     return not (
         ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
         or ip.is_reserved or ip.is_unspecified or not ip.is_global
@@ -151,6 +178,8 @@ def assert_public_url(url: str) -> None:
     service. Residual risk: a host that resolves to a public address here and
     to a private one at connect time (DNS rebinding against the fetcher) is
     not caught; pinning the connection to the checked address would close it.
+    Behind a fake-IP proxy the real address is the proxy's to know, so there
+    the check cannot see where a name finally points.
     """
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https"):
@@ -163,12 +192,21 @@ def assert_public_url(url: str) -> None:
     except ValueError as exc:
         raise UnsafeURL(f"bad port in url: {url}") from exc
     try:
+        ipaddress.ip_address(host.split("%", 1)[0])
+        literal = True
+    except ValueError:
+        literal = False
+    try:
         addresses = _resolve(host, port)
-    except (OSError, UnicodeError) as exc:
+    except UnicodeError as exc:
         raise UnsafeURL(f"cannot resolve {host}: {exc}") from exc
+    except OSError as exc:
+        raise UnresolvedHost(f"cannot resolve {host}: {exc}") from exc
     if not addresses:
-        raise UnsafeURL(f"cannot resolve {host}")
+        raise UnresolvedHost(f"cannot resolve {host}")
     for address in addresses:
+        if not literal and ipaddress.ip_address(address.split("%", 1)[0]) in _FAKE_IP:
+            continue
         if not _is_public(address):
             raise UnsafeURL(f"refusing to fetch {host}: resolves to non-public address {address}")
 

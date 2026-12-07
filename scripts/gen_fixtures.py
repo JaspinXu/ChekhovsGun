@@ -41,7 +41,7 @@ from chekhovsgun.models import (
     text_fragment,
     with_timestamp,
 )
-from chekhovsgun.rag.chunker import chunk_item, chunk_segments, chunk_text
+from chekhovsgun.rag.chunker import chunk_comments, chunk_item, chunk_segments, chunk_text
 from chekhovsgun.rag.retriever import (
     _coverage,
     _partition_by_script,
@@ -183,6 +183,14 @@ def chunker_fixtures() -> None:
         Segment(text="a short closing line after the long ones", start=30.0, end=31.0),
     ]
     long_text = "description without any punctuation at all " * 30
+    # Emoji are one code point but two UTF-16 units: a five-emoji passage is
+    # too short to keep in Python and must be in JS too, and a long comment
+    # is cut at the same character in both.
+    emoji_segments = [
+        Segment(text="🎉🎉🎉🎉🎉", start=0.0, end=1.0),
+        Segment(text="a normal passage that is long enough to keep", start=200.0, end=201.0),
+    ]
+    emoji_comments = [Comment(text="👍👍👍👍👍"), Comment(text="🎉好" * 400)]
 
     write(
         "fixtures-chunker.json",
@@ -197,6 +205,14 @@ def chunker_fixtures() -> None:
                 "chunks": dump(chunk_segments("t:4", long_segments)),
             },
             "text_long": {"input": long_text, "chunks": dump(chunk_text("t:5", long_text))},
+            "emoji": {
+                "segments": [
+                    {"text": s.text, "start": s.start, "end": s.end} for s in emoji_segments
+                ],
+                "chunks": dump(chunk_segments("t:6", emoji_segments)),
+                "comments": [c.text for c in emoji_comments],
+                "comment_chunks": dump(chunk_comments("t:7", emoji_comments)),
+            },
             "item": dump(chunk_item(post, body, None, comments)),
             "item_video": dump(chunk_item(video, segs[:6])),
         },
@@ -250,6 +266,12 @@ def site_fixtures() -> None:
         "https://m.weibo.cn/detail/4899887766",
         "https://www.jianshu.com/p/abc123def",
         "https://news.ycombinator.com/item?id=123",
+        # A hash-routed app: the route is the page, an anchor is not.
+        "https://notes.example.com/#/note/42",
+        "https://notes.example.com/#/笔记/4 2",
+        "https://app.example.com/#!/inbox?x=1:~:text=foo",
+        "https://example.com/post#comment-42",
+        "https://example.com/#/",
     ]
     rows = []
     for url in urls:

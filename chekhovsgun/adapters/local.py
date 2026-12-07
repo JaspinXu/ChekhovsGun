@@ -125,11 +125,12 @@ class LocalFileAdapter(SourceAdapter):
         a positional id makes row 0 of every imported file the *same* item, so
         importing a second file silently replaced the first file's row 0 —
         and the status and note the user had set on it moved to a stranger.
+        The whole row counts, so two notes that share a title but not a body
+        stay two items; two identical rows are one.
         """
         stem = self.path.stem if self.path else ""
-        basis = "".join(
-            (stem, title, _pick(row, "author"), _pick(row, "description"))
-        )
+        row_text = json.dumps(row, sort_keys=True, ensure_ascii=False, default=str)
+        basis = "\x1f".join((stem, title, row_text))
         return f"{self.name}-{hashlib.sha1(basis.encode('utf-8')).hexdigest()[:12]}"
 
     def fetch_comments(self, item: SavedItem) -> Iterator[Comment]:

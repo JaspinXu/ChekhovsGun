@@ -139,6 +139,13 @@ def _merge_capture(
             return old or fresh
         return fresh or old
 
+    description = pick(existing.description, new.description)
+    if existing.description and len(new.description) < len(existing.description) * 0.5:
+        # A page's meta description is a teaser of the one a sync stored: a
+        # fraction of it is a truncation, not an edit. For a video without
+        # captions the description is most of what is indexed.
+        description = existing.description
+
     title = new.title if title_given else ""
     if prefer_existing and existing.title and existing.title != existing.url:
         title = existing.title
@@ -149,7 +156,7 @@ def _merge_capture(
         url=pick(existing.url, new.url),
         author=pick(existing.author, new.author),
         author_id=pick(existing.author_id, new.author_id),
-        description=pick(existing.description, new.description),
+        description=description,
         thumbnail=pick(existing.thumbnail, new.thumbnail),
         duration=existing.duration or new.duration,
         published_at=pick(existing.published_at, new.published_at),
@@ -648,8 +655,11 @@ class Engine:
             readable = fetch_readable(item.url)
             done["fetched"] += 1
             if not readable:
-                # Mark it resolved-but-empty so the next run skips it.
-                self.store.set_transcript_source(item.id, "none")
+                # A page that has nothing to extract is resolved-but-empty, so
+                # the next run skips it. A network failure is not the page's
+                # fault: it stays queued and the next run tries again.
+                if not readable.transient:
+                    self.store.set_transcript_source(item.id, "none")
                 done["failed"] += 1
                 continue
             if readable.title and (not item.title or item.title == item.url):

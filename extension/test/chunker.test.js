@@ -52,6 +52,14 @@ test("chunkText matches Python", () => {
   got.forEach((c, i) => assert.equal(c.text, fx.text[i].text, `chunk ${i}`));
 });
 
+test("emoji count as one character each, as in Python", () => {
+  const { segments, chunks, comments, comment_chunks: commentChunks } = fx.emoji;
+  const got = chunkSegments("t:6", segments);
+  assert.deepEqual(got.map((c) => [c.id, c.text]), chunks.map((c) => [c.id, c.text]));
+  const threads = chunkComments("t:7", comments.map((text) => ({ text })));
+  assert.deepEqual(threads.map((c) => [c.id, c.text]), commentChunks.map((c) => [c.id, c.text]));
+});
+
 test("a paragraph longer than maxChars is split exactly as Python splits it", () => {
   const { input, chunks } = fx.segments_long;
   const got = chunkSegments("t:4", input);

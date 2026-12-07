@@ -97,3 +97,24 @@ def test_openai_does_not_send_dimensions_to_other_models():
     embedder.embed(["a"])
     assert "dimensions" not in seen[0]
     assert embedder.signature == "openai:bge-m3"
+
+
+def test_a_pre_0_3_openai_label_is_relabelled_not_reindexed(tmp_path):
+    from chekhovsgun.ingest import Indexer
+
+    engine = Engine(Config(home=tmp_path / "home"))
+    try:
+        engine.capture("https://example.org/kv", title="KV cache explained", text=BODY)
+        # The old label claimed 512 but never sent it: the vectors are native.
+        engine.store.set_meta("embedding_signature", "openai:text-embedding-3-small:512")
+        embedder = OpenAIEmbedder(EmbeddingConfig(backend="openai", api_key="k"))
+        Indexer(engine.config, engine.store, embedder)
+        assert engine.store.get_meta("embedding_signature") == "openai:text-embedding-3-small"
+
+        # A size the user now asks for is a different space: still flagged.
+        engine.store.set_meta("embedding_signature", "openai:text-embedding-3-small:512")
+        sized = OpenAIEmbedder(EmbeddingConfig(backend="openai", api_key="k", dimensions=256))
+        Indexer(engine.config, engine.store, sized)
+        assert engine.store.get_meta("embedding_signature") == "openai:text-embedding-3-small:512"
+    finally:
+        engine.close()

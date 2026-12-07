@@ -147,3 +147,9 @@ def test_cli_ingest_runs_end_to_end(engine, monkeypatch, capsys):
     assert "new" in capsys.readouterr().out
     assert engine.store.item_count() == 2
     assert "comments" not in seen  # --no-comments reached the pipeline
+
+    # Without the flag the config decides, and it can say no too.
+    engine.config.comments.enabled = False
+    args.no_comments, args.force = False, True
+    assert cli.cmd_ingest(engine, args) == 0
+    assert "comments" not in seen

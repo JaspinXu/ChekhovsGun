@@ -164,7 +164,8 @@ def cmd_ingest(engine: Engine, args: argparse.Namespace) -> int:
             limit=args.limit,
             force=args.force,
             fetch_transcripts=not args.no_transcripts,
-            fetch_comments=not args.no_comments,
+            # None defers to `[comments] enabled`; the flag can only turn it off.
+            fetch_comments=False if args.no_comments else None,
             transcribe=args.whisper,
             progress=progress,
         )

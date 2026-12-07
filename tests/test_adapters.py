@@ -169,6 +169,18 @@ class TestLocalImportIdentity:
         second = [i.id for i in LocalFileAdapter(config, path).list_saved()]
         assert set(first) <= set(second)
 
+    def test_rows_that_share_a_title_stay_apart(self, config, tmp_path):
+        path = tmp_path / "notes.json"
+        rows = [
+            {"title": "Weekly notes", "transcript": "Raft elects a leader."},
+            {"title": "Weekly notes", "transcript": "Paxos needs a quorum."},
+            {"transcript": "only a body here"},
+            {"transcript": "and another body"},
+        ]
+        path.write_text(json.dumps(rows), encoding="utf-8")
+        ids = [i.id for i in LocalFileAdapter(config, path).list_saved()]
+        assert len(set(ids)) == 4
+
     def test_csv_tags_are_split_on_commas(self, config, tmp_path):
         path = tmp_path / "c.csv"
         path.write_text('title,url,tags\nX,https://example.com/x,"python, ml"\n', encoding="utf-8")

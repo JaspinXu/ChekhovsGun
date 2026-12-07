@@ -255,12 +255,18 @@ class ItemHit:
         return with_timestamp(self.item.url, value)
 
     def _post_link(self) -> str:
+        from .sites import app_route
+
         chunk = self._anchor_chunk()
-        base = self.item.url.split("#", 1)[0]
+        route = app_route(self.item.url)
+        base = self.item.url.split("#", 1)[0] + (f"#{route}" if route else "")
         if chunk is None:
             return base
         fragment = text_fragment(chunk.text)
-        return f"{base}#{fragment}" if fragment else base
+        if not fragment:
+            return base
+        # The directive may follow an existing fragment, so an app route stays.
+        return f"{base}{fragment}" if route else f"{base}#{fragment}"
 
     def _anchor_chunk(self) -> Chunk | None:
         """The chunk whose text the deep link should scroll to.

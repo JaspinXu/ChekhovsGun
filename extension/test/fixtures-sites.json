@@ -134,5 +134,45 @@
   "source_id": "355794d502692d5a",
   "media_kind": "post",
   "digest": "355794d502692d5a"
+ },
+ {
+  "url": "https://notes.example.com/#/note/42",
+  "canonical": "https://notes.example.com/#/note/42",
+  "source": "web",
+  "source_id": "df62fe7a07b7b2e5",
+  "media_kind": "post",
+  "digest": "df62fe7a07b7b2e5"
+ },
+ {
+  "url": "https://notes.example.com/#/笔记/4 2",
+  "canonical": "https://notes.example.com/#/%E7%AC%94%E8%AE%B0/4%202",
+  "source": "web",
+  "source_id": "9c9c168d8b795f09",
+  "media_kind": "post",
+  "digest": "9c9c168d8b795f09"
+ },
+ {
+  "url": "https://app.example.com/#!/inbox?x=1:~:text=foo",
+  "canonical": "https://app.example.com/#!/inbox?x=1",
+  "source": "web",
+  "source_id": "8d9dff13d06ac986",
+  "media_kind": "post",
+  "digest": "8d9dff13d06ac986"
+ },
+ {
+  "url": "https://example.com/post#comment-42",
+  "canonical": "https://example.com/post",
+  "source": "web",
+  "source_id": "833d03178109cdfc",
+  "media_kind": "post",
+  "digest": "833d03178109cdfc"
+ },
+ {
+  "url": "https://example.com/#/",
+  "canonical": "https://example.com/",
+  "source": "web",
+  "source_id": "b559c7edd3fb6737",
+  "media_kind": "post",
+  "digest": "b559c7edd3fb6737"
  }
 ]

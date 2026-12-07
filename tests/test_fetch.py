@@ -9,13 +9,20 @@ from chekhovsgun import http
 from chekhovsgun.extract import fetch_readable
 from chekhovsgun.http import UnsafeURL, assert_public_url, fetch_public_page
 
-PUBLIC = {"public.example": ["93.184.216.34"], "rebind.example": ["10.0.0.5"]}
+PUBLIC = {
+    "public.example": ["93.184.216.34"],
+    "rebind.example": ["10.0.0.5"],
+    # What a Clash/Surge fake-IP DNS answers for every name.
+    "behind-clash.example": ["198.18.0.7"],
+}
 ARTICLE = "<html><body><article><p>" + "a sentence about vector search. " * 40 + "</p></article></body></html>"
 
 
 @pytest.fixture(autouse=True)
 def fake_dns(monkeypatch):
     def resolve(host, port):
+        if host == "offline.example":
+            raise OSError("getaddrinfo failed")
         if host in PUBLIC:
             return PUBLIC[host]
         return [host]  # IP literals resolve to themselves
@@ -32,6 +39,10 @@ def fake_dns(monkeypatch):
     "http://0.0.0.0/",
     "http://224.0.0.1/",
     "http://[::ffff:127.0.0.1]/",
+    "http://198.18.0.7/",  # the fake-IP range is only trusted as a DNS answer
+    "http://[64:ff9b::7f00:1]/",  # NAT64 of 127.0.0.1
+    "http://[2002:7f00:1::]/",  # 6to4 of 127.0.0.1
+    "http://[::127.0.0.1]/",  # IPv4-compatible loopback
     "http://rebind.example/",
     "file:///etc/passwd",
     "ftp://public.example/",
@@ -43,6 +54,15 @@ def test_non_public_targets_are_refused(url):
 
 def test_a_public_host_is_allowed():
     assert_public_url("https://public.example/post")
+
+
+def test_a_name_behind_a_fake_ip_proxy_is_allowed():
+    assert_public_url("https://behind-clash.example/post")
+
+
+def test_a_dns_failure_is_reported_as_worth_retrying():
+    readable = fetch_readable("https://offline.example/post")
+    assert not readable and readable.transient
 
 
 def test_a_redirect_into_the_private_network_is_refused():
@@ -91,3 +111,4 @@ def test_fetch_readable_reports_a_refusal_as_an_unreadable_page():
     readable = fetch_readable("http://127.0.0.1:9/secret")
     assert not readable
     assert "non-public" in readable.note
+    assert not readable.transient
