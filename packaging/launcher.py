@@ -102,21 +102,19 @@ def main() -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     from chekhovsgun.config import load_config
-    from chekhovsgun.tray import PortInUse, TrayUnavailable, run_tray
+    from chekhovsgun.tray import PortInUse, TrayUnavailable, port_advice, run_tray
 
     config = load_config()
     port = config.server.port
     try:
         try:
             run_tray(config, open_browser=True)
-        except PortInUse:
-            # Taken by something other than ChekhovsGun (run_tray already opens
-            # the dashboard when it is our own server). The plain server would
+        except PortInUse as exc:
+            # Taken by something other than this version (run_tray already opens
+            # the dashboard when it is the same version). The plain server would
             # fail to bind the same port, so do not start it.
-            tell(
-                f"端口 {port} 被别的程序占用了，ChekhovsGun 没能启动。\n\n"
-                f"关掉占用它的程序后再打开。详情在日志里：\n{log_path()}"
-            )
+            logging.getLogger(__name__).warning("port %s unavailable: %s", port, exc)
+            tell(f"{port_advice(exc, port, config.config_file)}\n\n详情在日志里：\n{log_path()}")
             return 2
         except TrayUnavailable:
             # No tray on this system: fall back to the plain server so the

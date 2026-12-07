@@ -11,16 +11,20 @@ still works exactly as before for anyone who prefers a terminal.
 
 from __future__ import annotations
 
+import errno
 import logging
 import os
 import socket
 import threading
 import time
 import webbrowser
+from collections.abc import Callable
 from typing import Any
 
+from . import __version__
 from .config import Config, load_config
 from .engine import Engine
+from .ingest import summarize_reports
 
 log = logging.getLogger(__name__)
 
@@ -30,7 +34,56 @@ class TrayUnavailable(RuntimeError):
 
 
 class PortInUse(TrayUnavailable):
-    """Something already listens on the configured port."""
+    """The configured port cannot be listened on.
+
+    ``reserved`` is set when no program holds it but Windows refuses the bind
+    (WSAEACCES, e.g. a Hyper-V / WSL / Docker excluded port range).
+    """
+
+    def __init__(self, message: str = "", *, reserved: bool = False) -> None:
+        super().__init__(message)
+        self.reserved = reserved
+
+
+class OldVersionRunning(PortInUse):
+    """Our own server answers on the port, but it is another version."""
+
+    def __init__(self, running: str, current: str) -> None:
+        super().__init__(f"ChekhovsGun {running} is running; this is {current}")
+        self.running = running
+        self.current = current
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    parts = []
+    for part in str(version).split("."):
+        digits = "".join(ch for ch in part if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts)
+
+
+def port_advice(exc: PortInUse, port: int, config_file: Any) -> str:
+    """What to tell a user who cannot start because of the port."""
+    if isinstance(exc, OldVersionRunning) and _version_key(exc.running) > _version_key(exc.current):
+        return (
+            f"更新的版本 {exc.running} 已经在运行（托盘里有它的图标），不用再打开 {exc.current}。\n\n"
+            "想换回旧版，先在托盘图标上右键 → 退出。"
+        )
+    if isinstance(exc, OldVersionRunning):
+        return (
+            f"旧版 {exc.running} 还在运行（托盘里有它的图标）。\n\n"
+            f"请在托盘图标上右键 → 退出，再重新打开新版 {exc.current}。"
+        )
+    how_to_switch = (
+        f"换一个端口：在 {config_file} 里写\n[server]\nport = 8711\n"
+        "然后在浏览器扩展设置里把「服务地址」改成同一个端口。"
+    )
+    if exc.reserved:
+        return (
+            f"端口 {port} 被 Windows 保留了（常见于 Hyper-V、WSL、Docker），或者被别的程序独占。\n\n"
+            + how_to_switch
+        )
+    return f"端口 {port} 被别的程序占用了，ChekhovsGun 没能启动。\n\n关掉占用它的程序，或者" + how_to_switch
 
 
 def _import_pillow():
@@ -97,12 +150,12 @@ def build_icon_image(size: int = 64):
     return image.resize((size, size), Image.LANCZOS)
 
 
-def port_problem(host: str, port: int) -> str:
-    """Why ``host:port`` cannot be listened on, or '' if it can."""
+def _port_error(host: str, port: int) -> OSError | None:
+    """The error from trying to bind ``host:port``, or None if it can be bound."""
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError as exc:
-        return str(exc)
+        return exc
     family, _, _, _, address = infos[0]
     with socket.socket(family, socket.SOCK_STREAM) as probe:
         if os.name != "nt":
@@ -113,8 +166,21 @@ def port_problem(host: str, port: int) -> str:
         try:
             probe.bind(address)
         except OSError as exc:
-            return exc.strerror or str(exc)
-    return ""
+            return exc
+    return None
+
+
+def _is_reserved(exc: OSError, *, windows: bool | None = None) -> bool:
+    """WSAEACCES on Windows: a reserved range or an exclusive bind. Elsewhere EACCES is a port < 1024."""
+    if windows is None:
+        windows = os.name == "nt"
+    return windows and (getattr(exc, "winerror", None) == 10013 or exc.errno in (10013, errno.EACCES))
+
+
+def port_problem(host: str, port: int) -> str:
+    """Why ``host:port`` cannot be listened on, or '' if it can."""
+    exc = _port_error(host, port)
+    return "" if exc is None else (exc.strerror or str(exc))
 
 
 class TrayApp:
@@ -124,6 +190,8 @@ class TrayApp:
         self._server: Any = None
         self._syncing = False
         self._last_sync = ""
+        self._icon: Any = None
+        self._stop = threading.Event()
 
     @property
     def url(self) -> str:
@@ -148,12 +216,14 @@ class TrayApp:
         host, port = self.config.server.host, self.config.server.port
         # uvicorn reports a bind failure by exiting its thread, which in a
         # tray app leaves an icon in front of nothing. Check first, and say so.
-        problem = port_problem(host, port)
-        if problem:
+        error = _port_error(host, port)
+        if error is not None:
+            log.warning("cannot listen on %s:%s: %r", host, port, error)
             raise PortInUse(
-                f"cannot listen on {host}:{port} ({problem}). Is ChekhovsGun already "
-                "running? Quit it from its tray icon, or start this one with --port."
-            )
+                f"cannot listen on {host}:{port} ({error.strerror or error}). Is ChekhovsGun already "
+                "running? Quit it from its tray icon, or start this one with --port.",
+                reserved=_is_reserved(error),
+            ) from error
         thread = threading.Thread(target=self._serve, name="chekhovsgun-server", daemon=True)
         thread.start()
         # Give uvicorn a moment to bind, so "open dashboard" right after launch
@@ -167,19 +237,42 @@ class TrayApp:
             time.sleep(0.05)
         return thread
 
-    def already_running(self) -> bool:
-        """Whether the thing on our port is a ChekhovsGun server."""
+    def running_version(self) -> str | None:
+        """The version of the ChekhovsGun server on our port, or None if it is not one."""
         import httpx
 
         try:
             response = httpx.get(f"{self.url}healthz", timeout=1.5)
-            return response.status_code == 200 and response.json().get("ok") is True
+            body = response.json()
+            if response.status_code == 200 and body.get("ok") is True:
+                return str(body.get("version") or "?")
         except Exception:
-            return False
+            pass
+        return None
+
+    def already_running(self) -> bool:
+        """Whether the thing on our port is a ChekhovsGun server."""
+        return self.running_version() is not None
 
     # ----------------------------------------------------------------- menu
     def open_dashboard(self, *_args: Any) -> None:
         webbrowser.open(self.url)
+
+    def _refresh_menu(self) -> None:
+        # pystray draws the right-click menu from the last update_menu(), so
+        # the counts and "同步中…" go stale unless this is called.
+        if self._icon is not None:
+            try:
+                self._icon.update_menu()
+            except Exception:  # pragma: no cover - backend specific
+                log.debug("update_menu failed", exc_info=True)
+
+    def _notify(self, message: str) -> None:
+        if self._icon is not None:
+            try:
+                self._icon.notify(message, "ChekhovsGun")
+            except Exception:  # pragma: no cover - not every backend can notify
+                log.debug("notify failed", exc_info=True)
 
     def sync_now(self, *_args: Any) -> None:
         if self._syncing:
@@ -189,17 +282,27 @@ class TrayApp:
         self._syncing = True
 
         def worker() -> None:
+            # Shared with the dashboard's sync button: never two walks at once.
+            if not self.engine.sync_lock.acquire(blocking=False):
+                self._last_sync = "已有同步在进行（仪表盘里），稍后再试"
+                self._syncing = False
+                self._refresh_menu()
+                return
             try:
                 reports = self.engine.ingest_all()
-                added = sum(r.added for r in reports)
-                updated = sum(r.updated for r in reports)
-                self._last_sync = f"上次同步：新增 {added} · 更新 {updated}"
+                self._last_sync = summarize_reports(reports)
+                if not reports or any(r.needs_login or r.failed for r in reports):
+                    self._notify(self._last_sync)
             except Exception as exc:  # pragma: no cover - surfaced in the menu
                 log.exception("tray sync failed")
                 self._last_sync = f"同步失败：{exc}"
+                self._notify(self._last_sync)
             finally:
+                self.engine.sync_lock.release()
                 self._syncing = False
+                self._refresh_menu()
 
+        self._refresh_menu()
         threading.Thread(target=worker, name="chekhovsgun-sync", daemon=True).start()
 
     def status_text(self, *_args: Any) -> str:
@@ -212,22 +315,30 @@ class TrayApp:
     def quit(self, icon: Any, *_args: Any) -> None:
         if self._server is not None:
             self._server.should_exit = True
+        self._stop.set()
         icon.stop()
 
     # ------------------------------------------------------------------ run
-    def run(self, *, open_browser: bool = False) -> None:
+    def run(self, *, open_browser: bool = False, on_ready: Callable[[], None] | None = None) -> None:
         pystray = _import_pystray()
         try:
             self.start_server()
         except PortInUse:
             # By far the usual cause: the app was launched twice. The first
             # copy is serving already, so show it instead of failing.
-            if not self.already_running():
+            running = self.running_version()
+            if running is None:
                 raise
+            # After an upgrade the old tray is still serving; opening its
+            # dashboard would look like the new version started.
+            if running != __version__:
+                raise OldVersionRunning(running, __version__) from None
             log.info("ChekhovsGun is already running at %s", self.url)
             if open_browser:
                 self.open_dashboard()
             return
+        if on_ready is not None:
+            on_ready()
         if open_browser:
             self.open_dashboard()
 
@@ -250,8 +361,21 @@ class TrayApp:
             title=f"ChekhovsGun · {self.url}",
             menu=menu,
         )
+        self._icon = icon
+
+        def tick() -> None:
+            # Keep the count line current while the dashboard adds items.
+            while not self._stop.wait(30):
+                self._refresh_menu()
+
+        threading.Thread(target=tick, name="chekhovsgun-tray-tick", daemon=True).start()
         icon.run()
 
 
-def run_tray(config: Config | None = None, *, open_browser: bool = False) -> None:
-    TrayApp(config).run(open_browser=open_browser)
+def run_tray(
+    config: Config | None = None,
+    *,
+    open_browser: bool = False,
+    on_ready: Callable[[], None] | None = None,
+) -> None:
+    TrayApp(config).run(open_browser=open_browser, on_ready=on_ready)

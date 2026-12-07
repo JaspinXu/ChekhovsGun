@@ -66,7 +66,7 @@ def test_transcribe_raises_rather_than_running_when_declined():
 
 
 def test_setup_hint_explains_what_is_missing():
-    assert "disabled" in WhisperTranscriber(WhisperConfig(enabled=False)).setup_hint()
+    assert "enabled = true" in WhisperTranscriber(WhisperConfig(enabled=False)).setup_hint()
 
 
 def test_ingest_continues_when_transcription_is_unavailable(engine):

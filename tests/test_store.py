@@ -250,3 +250,96 @@ def test_migrates_an_older_index_in_place(tmp_path):
         assert store.lexical_search("注意力", 5)
         assert store.set_item_status("youtube:old", status="digested") is not None
         assert store.item_ids_with_status(["digested"]) == {"youtube:old"}
+
+
+def _count_rebuilds(store, monkeypatch):
+    calls = {"n": 0}
+    real = store._rebuild_caches
+
+    def counting(*a, **k):
+        calls["n"] += 1
+        return real(*a, **k)
+
+    monkeypatch.setattr(store, "_rebuild_caches", counting)
+    return calls
+
+
+def test_user_marks_and_metadata_writes_do_not_invalidate_the_search_index(tmp_path, monkeypatch):
+    with Store(tmp_path / "x.db") as store:
+        item = _item()
+        store.upsert_item(item)
+        store.replace_chunks(item.id, [Chunk(item_id=item.id, ordinal=0, text="react rendering")], None)
+        store.lexical_search("react", 3)
+        calls = _count_rebuilds(store, monkeypatch)
+        store.set_item_status(item.id, status="digested", add_tags=["x"], note="n")
+        item.title = "New title"
+        store.upsert_item(item)
+        store.update_item_metadata(item)
+        store.set_transcript_source(item.id, "whisper")
+        store.lexical_search("react", 3)
+        store.dense_scan(np.ones(4, dtype=np.float32), 3)
+        assert calls["n"] == 0
+
+
+def test_chunk_writes_still_refresh_the_index(tmp_path):
+    with Store(tmp_path / "x.db") as store:
+        item = _item()
+        store.upsert_item(item)
+        store.replace_chunks(item.id, [Chunk(item_id=item.id, ordinal=0, text="react rendering")], None)
+        assert store.lexical_search("react", 3)
+        store.replace_chunks(item.id, [Chunk(item_id=item.id, ordinal=0, text="kubernetes pods")], None)
+        assert not store.lexical_search("react", 3)
+        assert store.lexical_search("kubernetes", 3)
+        store.delete_item(item.id)
+        assert not store.lexical_search("kubernetes", 3)
+
+
+def test_index_rebuild_does_not_hold_the_store_lock(tmp_path, monkeypatch):
+    import threading
+    import time as _time
+
+    from chekhovsgun.rag import store as store_mod
+
+    with Store(tmp_path / "x.db") as store:
+        item = _item()
+        store.upsert_item(item)
+        store.replace_chunks(item.id, [Chunk(item_id=item.id, ordinal=0, text="react rendering")], None)
+        real = store_mod._LexicalIndex
+        started = threading.Event()
+
+        def slow(*a, **k):
+            started.set()
+            _time.sleep(1.0)
+            return real(*a, **k)
+
+        monkeypatch.setattr(store_mod, "_LexicalIndex", slow)
+        t = threading.Thread(target=lambda: store.lexical_search("react", 3))
+        t.start()
+        assert started.wait(5)
+        t0 = _time.perf_counter()
+        store.stats()
+        store.item_count()
+        waited = _time.perf_counter() - t0
+        t.join()
+        assert waited < 0.5
+
+
+def test_token_sets_match_chunk_text(tmp_path):
+    with Store(tmp_path / "x.db") as store:
+        item = _item()
+        store.upsert_item(item)
+        chunk = Chunk(item_id=item.id, ordinal=0, text="react rendering 注意力")
+        store.replace_chunks(item.id, [chunk], None)
+        sets = store.token_sets([chunk.id, "missing"])
+        assert "react" in sets[chunk.id] and sets["missing"] == frozenset()
+
+
+def test_tokenless_chunks_do_not_break_the_index(tmp_path):
+    from chekhovsgun.rag.store import _LexicalIndex
+
+    assert _LexicalIndex(["a"], [[]]).postings == {}
+    with Store(tmp_path / "x.db") as store:
+        item = _item()
+        store.upsert_item(item)
+        store.replace_chunks(item.id, [Chunk(item_id=item.id, ordinal=0, text="!!! ...")], None)
+        assert store.lexical_search("react", 5) == []

@@ -7,6 +7,7 @@ built-in local embedder; credentials only unlock the two source adapters.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from dataclasses import asdict, dataclass, field, fields
@@ -291,6 +292,8 @@ class Config:
             self.db_path = self.home / "index.db"
         else:
             self.db_path = Path(self.db_path).expanduser()
+        #: Plain-language notes about settings that were dropped; shown in the dashboard.
+        self.config_warnings: list[str] = []
 
     # ------------------------------------------------------------------ IO --
     def ensure_home(self) -> Path:
@@ -366,6 +369,22 @@ def _coerce(value: Any, type_name: str) -> Any:
     return value
 
 
+def _decode_config(data: bytes) -> str:
+    """Text of a config file saved by whatever Windows tool the user had.
+
+    Notepad adds a UTF-8 BOM, PowerShell 5 / ``echo >`` write UTF-16, and a
+    Chinese-locale editor may save GBK; plain ``utf-8`` rejects all three.
+    """
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        import locale
+
+        return data.decode(locale.getpreferredencoding(False) or "gbk", errors="replace")
+
+
 def _merge_file(cfg: Config, path: Path) -> None:
     """Overlay ``config.toml`` onto the defaults.
 
@@ -380,9 +399,10 @@ def _merge_file(cfg: Config, path: Path) -> None:
         log.warning("ignoring %s: reading TOML on Python 3.10 needs `pip install tomli`", path)
         return
     try:
-        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+        raw = tomllib.loads(_decode_config(path.read_bytes()))
     except Exception as exc:
         log.warning("ignoring %s: not valid TOML (%s); using defaults and env vars", path, exc)
+        cfg.config_warnings.append(f"config.toml 读不了（{exc}），已忽略，当前用的是默认设置。")
         return
     for section_name, section in raw.items():
         target = getattr(cfg, section_name, None)
@@ -398,6 +418,94 @@ def _merge_file(cfg: Config, path: Path) -> None:
                 setattr(target, key, _coerce(value, types[key]))
             except (TypeError, ValueError) as exc:
                 log.warning("%s: %s.%s ignored (%s)", path, section_name, key, exc)
+
+
+def _bad_cookie_value(name: str, value: str) -> bool:
+    if not value:
+        return False
+    if not value.isascii() or any(ord(c) <= 32 or ord(c) == 127 or c == ";" for c in value):
+        return True
+    return name == "dedeuserid" and not value.isdigit()
+
+
+def _validate_bilibili(cfg: Config) -> None:
+    """Drop cookie values an HTTP header cannot carry, and say which.
+
+    A full-width colon or a nickname pasted into a cookie field would otherwise
+    crash every request that builds the Bilibili client, including /api/status.
+    """
+    bi = cfg.bilibili
+    for name, label in (("sessdata", "sessdata"), ("bili_jct", "bili_jct"), ("dedeuserid", "dedeuserid"), ("buvid3", "buvid3")):
+        value = getattr(bi, name)
+        if _bad_cookie_value(name, value):
+            setattr(bi, name, "")
+            cfg.config_warnings.append(
+                f"哔哩哔哩的 {label} 里有不能用的字符（中文、全角符号或空格？）"
+                + ("，UID 应是纯数字" if name == "dedeuserid" else "")
+                + "，已忽略。请重新从浏览器复制。"
+            )
+
+
+def _toml_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_toml_value(v) for v in value) + "]"
+    # JSON leaves DEL raw, but TOML basic strings forbid it.
+    return json.dumps(str(value), ensure_ascii=False).replace("\x7f", "\\u007f")
+
+
+def _dump_toml(data: dict[str, Any]) -> str:
+    """Minimal TOML writer for the flat sections config.toml uses."""
+    lines: list[str] = []
+    for section, table in data.items():
+        if not isinstance(table, dict):
+            continue
+        lines.append(f"[{section}]")
+        for key, value in table.items():
+            if not isinstance(value, dict):
+                lines.append(f"{key} = {_toml_value(value)}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def save_settings(cfg: Config, updates: dict[str, dict[str, Any]]) -> None:
+    """Merge ``updates`` ({section: {key: value}}) into config.toml and the live config.
+
+    The file is rewritten from its parsed form, so comments in it are lost;
+    keeping the user's own values and sections is the part that matters.
+    """
+    existing: dict[str, Any] = {}
+    path = cfg.config_file
+    if path.is_file() and tomllib is not None:
+        try:
+            existing = tomllib.loads(_decode_config(path.read_bytes()))
+        except Exception as exc:
+            # Rewriting from only the new values would silently drop every other setting.
+            raise OSError(f"config.toml 解析不了（{exc}），为免丢掉你的其他设置，没有改它。请先修好或删掉它。") from exc
+    for name, value in updates.get("bilibili", {}).items():
+        if _bad_cookie_value(name, str(value)):
+            raise ValueError(f"哔哩哔哩的 {name} 里有不能用的字符（中文、全角符号或空格？）。请重新从浏览器复制。")
+    for section, values in updates.items():
+        existing.setdefault(section, {}).update(values)
+    text = _dump_toml(existing)
+    if tomllib is not None:
+        tomllib.loads(text)  # never replace a good file with one the next load would drop
+    cfg.ensure_home()
+    tmp = path.with_suffix(".toml.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+    # Only now: a failed write must not leave syncs running on an unsaved value.
+    for section, values in updates.items():
+        target = getattr(cfg, section)
+        for key, value in values.items():
+            setattr(target, key, value)
+    try:
+        path.chmod(0o600)
+    except OSError:  # pragma: no cover - not supported everywhere (Windows)
+        pass
 
 
 def load_config(home: str | Path | None = None) -> Config:
@@ -418,6 +526,7 @@ def load_config(home: str | Path | None = None) -> Config:
     bi.buvid3 = _env("CHEKHOVSGUN_BILIBILI_BUVID3", default=bi.buvid3)
     if folders := _env("CHEKHOVSGUN_BILIBILI_FOLDERS"):
         bi.folders = [f.strip() for f in folders.split(",") if f.strip()]
+    _validate_bilibili(cfg)
 
     emb = cfg.embedding
     emb.backend = _env("CHEKHOVSGUN_EMBEDDING_BACKEND", default=emb.backend)

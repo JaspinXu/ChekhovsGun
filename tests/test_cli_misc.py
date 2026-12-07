@@ -118,3 +118,45 @@ def test_a_second_sync_click_does_not_start_a_second_sync(config, monkeypatch):
         assert app._syncing is False
     finally:
         app.engine.close()
+
+
+def _tray_args(**overrides):
+    values = {"port": None, "no_open": True}
+    values.update(overrides)
+    return argparse.Namespace(**values)
+
+
+def test_tray_says_running_only_once_it_is(engine, monkeypatch, capsys):
+    """The banner used to print before the tray started, so a failed start still said 正在后台运行."""
+    from chekhovsgun import tray
+
+    def no_tray(*_args, **_kwargs):
+        raise tray.TrayUnavailable("no system tray available on this machine")
+
+    monkeypatch.setattr(tray, "run_tray", no_tray)
+    assert cli.cmd_tray(engine, _tray_args()) == 2
+    assert "正在后台运行" not in capsys.readouterr().out
+
+
+def test_tray_prints_the_banner_when_the_server_is_up(engine, monkeypatch, capsys):
+    from chekhovsgun import tray
+
+    def started(_config, *, open_browser=False, on_ready=None):
+        assert on_ready is not None
+        on_ready()
+
+    monkeypatch.setattr(tray, "run_tray", started)
+    assert cli.cmd_tray(engine, _tray_args()) == 0
+    assert "正在后台运行" in capsys.readouterr().out
+
+
+def test_tray_explains_a_taken_port_instead_of_a_traceback(engine, monkeypatch, capsys):
+    from chekhovsgun import tray
+
+    def taken(*_args, **_kwargs):
+        raise tray.PortInUse("port 8700 is in use")
+
+    monkeypatch.setattr(tray, "run_tray", taken)
+    assert cli.cmd_tray(engine, _tray_args()) == 2
+    err = capsys.readouterr().err
+    assert "被别的程序占用" in err

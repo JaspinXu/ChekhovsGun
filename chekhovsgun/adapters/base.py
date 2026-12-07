@@ -25,6 +25,18 @@ class AdapterError(RuntimeError):
     """Raised when an adapter cannot do its job (bad credentials, API change…)."""
 
 
+class AuthExpired(AdapterError):
+    """The account's login or key was refused: the user must re-enter it."""
+
+
+class ContentUnavailable(AdapterError):
+    """The item has no text and never will (no caption track exists).
+
+    Anything else raised while fetching content is treated as transient and
+    retried on a later sync.
+    """
+
+
 class SourceAdapter(ABC):
     #: stable identifier, used as the ``source`` field on every item
     name: str = "base"
@@ -35,6 +47,20 @@ class SourceAdapter(ABC):
 
     def __init__(self, config: Config) -> None:
         self.config = config
+        #: Skips an adapter swallowed to keep a sync going (one folder, one
+        #: playlist). The ingest run copies them into its report so the user
+        #: sees "login expired" instead of a successful empty sync.
+        self.problems: list[str] = []
+        self.auth_problem = False
+
+    def note_problem(self, message: str, *, auth: bool = False) -> None:
+        if message not in self.problems:
+            self.problems.append(message)
+        self.auth_problem = self.auth_problem or auth
+
+    def relogin_hint(self) -> str:
+        """Plain-language fix shown when the login was refused."""
+        return f"{self.label} 登录已失效，请重新填写账号信息"
 
     # ------------------------------------------------------------- capability
     @property

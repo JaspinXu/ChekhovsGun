@@ -17,19 +17,20 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from ..config import Config, load_config
+from ..config import Config, load_config, save_settings
 from ..engine import Engine
 from ..models import Context
-from .guard import AccessGuard, NoFraming, extension_origin_regex
+from .guard import AccessGuard, BodyLimit, NoFraming, extension_origin_regex
 
 log = logging.getLogger(__name__)
 STATIC_DIR = Path(__file__).parent / "static"
 
+_MAX_TEXT_CHARS = 400_000
 _LONE_SURROGATE = re.compile("[\ud800-\udfff]")
 
 
@@ -107,6 +108,23 @@ class IngestRequest(RequestBody):
     fetch_transcripts: bool = True
 
 
+class CredentialsRequest(RequestBody):
+    """Source logins typed into the dashboard. A blank field keeps the stored value."""
+
+    bilibili_sessdata: str = Field(default="", max_length=4000)
+    bilibili_uid: str = Field(default="", max_length=40)
+    youtube_api_key: str = Field(default="", max_length=400)
+    youtube_playlists: str = Field(default="", max_length=2000)
+
+    @field_validator("*")
+    @classmethod
+    def _no_control_characters(cls, value: str) -> str:
+        # A key or cookie never contains them; a stray one is a bad paste.
+        if any(ord(c) < 32 or 127 <= ord(c) < 160 for c in value):
+            raise ValueError("有看不见的控制字符，请重新复制")
+        return value
+
+
 class CaptureComment(RequestBody):
     text: str = ""
     author: str = ""
@@ -137,6 +155,12 @@ class CaptureRequest(RequestBody):
     saved_at: float = 0.0
     origin: str = "extension"
     force: bool = False
+
+    @field_validator("text")
+    @classmethod
+    def _cap_text(cls, value: str) -> str:
+        # Far more than any page needs; keeps chunking time bounded.
+        return value[:_MAX_TEXT_CHARS]
 
     def to_kwargs(self) -> dict[str, Any]:
         data = self.model_dump(exclude={"url"})
@@ -233,6 +257,8 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
     app.state.engine = engine
     app.state.jobs = jobs
 
+    # Inside CORS, so a 413 still carries the CORS headers the extension needs to read it.
+    app.add_middleware(BodyLimit)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.server.cors_origins,
@@ -271,6 +297,62 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
     @app.get("/api/status")
     def status() -> dict[str, Any]:
         return engine.status()
+
+    def _from_dashboard(http_request: Request) -> bool:
+        """This server's own page. Any installed extension also passes the guard."""
+        origin = http_request.headers.get("origin")
+        host = http_request.headers.get("host", "").strip().lower()
+        if origin is not None and origin.strip().rstrip("/").lower().split("://", 1)[-1] != host:
+            return False
+        site = http_request.headers.get("sec-fetch-site")
+        return site is None or site == "same-origin"
+
+    def _credentials(full: bool) -> dict[str, Any]:
+        """Which fields are filled. Secrets never leave the server; ids only to the dashboard."""
+        bi, yt = config.bilibili, config.youtube
+        return {
+            "bilibili_sessdata": bool(bi.sessdata),
+            "bilibili_uid": bi.dedeuserid if full else bool(bi.dedeuserid),
+            "youtube_api_key": bool(yt.api_key),
+            "youtube_playlists": ", ".join(yt.playlists) if full else bool(yt.playlists),
+            "config_file": str(config.config_file),
+        }
+
+    @app.get("/api/credentials")
+    def show_credentials(http_request: Request) -> dict[str, Any]:
+        return _credentials(_from_dashboard(http_request))
+
+    @app.post("/api/credentials")
+    def save_credentials(request: CredentialsRequest, http_request: Request) -> dict[str, Any]:
+        # The guard lets any browser extension through (ids unpinned by default);
+        # logins are only ever typed into this server's own dashboard.
+        if not _from_dashboard(http_request):
+            raise HTTPException(status_code=403, detail="只能在 ChekhovsGun 自己的仪表盘里修改登录信息")
+        bilibili: dict[str, Any] = {}
+        youtube: dict[str, Any] = {}
+        if request.bilibili_sessdata.strip():
+            bilibili["sessdata"] = request.bilibili_sessdata.strip()
+        if request.bilibili_uid.strip():
+            bilibili["dedeuserid"] = request.bilibili_uid.strip()
+        if request.youtube_api_key.strip():
+            youtube["api_key"] = request.youtube_api_key.strip()
+        playlists = [p.strip() for p in request.youtube_playlists.split(",") if p.strip()]
+        if playlists:
+            youtube["playlists"] = playlists
+        updates = {k: v for k, v in (("bilibili", bilibili), ("youtube", youtube)) if v}
+        if updates:
+            try:
+                save_settings(config, updates)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            except OSError as exc:
+                raise HTTPException(status_code=500, detail=f"写不进 config.toml：{exc}") from exc
+            # A fresh login clears the "log in again" note on the source card.
+            for name in ("bilibili", "youtube"):
+                if name in updates:
+                    engine.store.set_meta(f"needs_login:{name}", "")
+            engine.invalidate_cache()
+        return _credentials(True)
 
     @app.get("/api/config")
     def show_config() -> dict[str, Any]:
@@ -397,19 +479,24 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
         def worker() -> None:
             try:
                 reports = []
-                for adapter in engine.adapters(sources):
-                    if not adapter.configured:
-                        adapter.close()
-                        continue
-                    reports.append(
-                        engine.ingest(
-                            adapter,
-                            limit=request.limit,
-                            force=request.force,
-                            fetch_transcripts=request.fetch_transcripts,
-                            progress=lambda stage, payload: jobs.progress(job_id, stage, payload),
+                # Shared with the tray's sync: wait for it instead of walking
+                # the same account at the same time.
+                with engine.sync_lock:
+                    for adapter in engine.adapters(sources):
+                        if not adapter.configured:
+                            adapter.close()
+                            continue
+                        reports.append(
+                            engine.ingest(
+                                adapter,
+                                limit=request.limit,
+                                force=request.force,
+                                fetch_transcripts=request.fetch_transcripts,
+                                progress=lambda stage, payload: jobs.progress(
+                                    job_id, stage, payload
+                                ),
+                            )
                         )
-                    )
                 jobs.update(
                     job_id,
                     state="done",
@@ -487,7 +574,14 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
 
     @app.get("/api/events")
     def events(limit: int = Query(50, ge=1, le=500)) -> dict[str, Any]:
-        return {"events": engine.store.recent_events(limit)}
+        rows = engine.store.recent_events(limit)
+        # A deleted save should not linger in 最近 as if it were still there.
+        gone = {
+            row["item_id"] for row in rows
+            if row["kind"] in ("captured", "status") and row["item_id"]
+            and engine.store.get_item(row["item_id"]) is None
+        }
+        return {"events": [row for row in rows if row["item_id"] not in gone]}
 
     @app.post("/api/feedback")
     def feedback(request: FeedbackRequest) -> dict[str, Any]:

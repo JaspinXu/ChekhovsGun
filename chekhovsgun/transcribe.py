@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -38,13 +39,19 @@ class TranscriptionUnavailable(RuntimeError):
     """Raised when the fallback cannot run at all (missing deps, no audio)."""
 
 
+def _missing(package: str) -> str:
+    # The Windows exe leaves Whisper out (hundreds of MB); a pip command would
+    # send its users to a tool they do not have.
+    if getattr(sys, "frozen", False):
+        return "安装包（exe）版不带本地转写（Whisper）；需要的话请改用 Python 版安装"
+    return f'没有安装 {package}，请运行：pip install -e ".[whisper]"'
+
+
 def _import_faster_whisper():
     try:
         from faster_whisper import WhisperModel  # type: ignore
     except ImportError as exc:  # pragma: no cover - depends on the environment
-        raise TranscriptionUnavailable(
-            "faster-whisper is not installed — run: pip install -e \".[whisper]\""
-        ) from exc
+        raise TranscriptionUnavailable(_missing("faster-whisper")) from exc
     return WhisperModel
 
 
@@ -52,9 +59,7 @@ def _import_ytdlp():
     try:
         import yt_dlp  # type: ignore
     except ImportError as exc:  # pragma: no cover - depends on the environment
-        raise TranscriptionUnavailable(
-            "yt-dlp is not installed — run: pip install -e \".[whisper]\""
-        ) from exc
+        raise TranscriptionUnavailable(_missing("yt-dlp")) from exc
     return yt_dlp
 
 
@@ -86,7 +91,7 @@ class WhisperTranscriber:
 
     def setup_hint(self) -> str:
         if not self.config.enabled:
-            return "Whisper fallback is disabled (set whisper.enabled = true)."
+            return "本地转写（Whisper）已关闭：在 config.toml 的 [whisper] 里设 enabled = true"
         try:
             _import_faster_whisper()
             _import_ytdlp()

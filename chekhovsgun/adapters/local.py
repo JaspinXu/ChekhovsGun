@@ -20,7 +20,7 @@ from .base import PLACEHOLDER_FIELDS, AdapterError, SourceAdapter
 
 _FIELD_ALIASES = {
     "title": ("title", "name", "video_title"),
-    "url": ("url", "link", "video_url", "href"),
+    "url": ("url", "link", "video_url", "href", "titleUrl"),
     "author": ("author", "channel", "uploader", "up", "owner"),
     "description": ("description", "desc", "intro", "summary", "note", "notes"),
     "folder": ("folder", "playlist", "collection", "category"),
@@ -47,6 +47,27 @@ def _pick(row: dict, field: str) -> str:
     return ""
 
 
+def _takeout(row: dict) -> dict:
+    """Normalise Google Takeout rows (playlist CSV, watch-history JSON).
+
+    The playlist CSV has only a ``Video ID``; watch history has ``titleUrl``,
+    a "Watched " title prefix and the channel in ``subtitles``.
+    """
+    row = dict(row)
+    video_id = str(row.get("Video ID") or row.get("video id") or "").strip()
+    if video_id and not row.get("url"):
+        row["url"] = f"https://www.youtube.com/watch?v={video_id}"
+    title = row.get("title")
+    if row.get("titleUrl") and isinstance(title, str):
+        for prefix in ("Watched ", "已观看 "):
+            if title.startswith(prefix):
+                row["title"] = title[len(prefix):]
+    subtitles = row.get("subtitles")
+    if not row.get("author") and isinstance(subtitles, list) and subtitles and isinstance(subtitles[0], dict):
+        row["author"] = subtitles[0].get("name", "")
+    return row
+
+
 class LocalFileAdapter(SourceAdapter):
     name = "local"
     label = "本地导入 / Local import"
@@ -67,7 +88,8 @@ class LocalFileAdapter(SourceAdapter):
         if self.path is None or not self.path.exists():
             raise AdapterError(f"import file not found: {self.path}")
         suffix = self.path.suffix.lower()
-        text = self.path.read_text(encoding="utf-8")
+        # utf-8-sig: Excel's "CSV UTF-8" starts with a BOM that would rename the first column.
+        text = self.path.read_text(encoding="utf-8-sig")
         if suffix == ".jsonl":
             for line in text.splitlines():
                 line = line.strip()
@@ -91,6 +113,7 @@ class LocalFileAdapter(SourceAdapter):
         for index, row in enumerate(self._rows()):
             if limit and index >= limit:
                 return
+            row = _takeout(row)
             url = _pick(row, "url")
             # identify_url names the site for a post link too, so a plain list of
             # Zhihu URLs imports as Zhihu posts rather than an undifferentiated
@@ -99,6 +122,12 @@ class LocalFileAdapter(SourceAdapter):
             transcript = row.get("transcript") or row.get("segments") or []
             comments = row.get("comments") or []
             title = _pick(row, "title")
+            if not (url or title or row.get("id") or transcript):
+                # An unrecognised layout would otherwise import as untitled "Item N".
+                self.note_problem(
+                    f"第 {index + 1} 行没有链接也没有标题，已跳过（认得的列名：url、title、link、Video ID、titleUrl 等）"
+                )
+                continue
             given = {
                 # A plain list of links gives each url as its own title.
                 "title": "" if title == url else title,

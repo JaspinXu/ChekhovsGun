@@ -15,7 +15,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterator, Sequence
 
-from .adapters.base import PLACEHOLDER_FIELDS, SourceAdapter
+from .adapters.base import PLACEHOLDER_FIELDS, AuthExpired, ContentUnavailable, SourceAdapter
 from .config import Config
 from .models import Chunk, Comment, SavedItem, Segment
 from .rag.chunker import chunk_item
@@ -26,6 +26,17 @@ from .transcribe import TranscriptionUnavailable, WhisperTranscriber
 log = logging.getLogger(__name__)
 
 ProgressFn = Callable[[str, dict], None]
+
+#: Marks an item whose transcript fetch failed for a passing reason, so the
+#: early skip below lets the next sync try again instead of treating it as done.
+RETRY_SOURCE = "retry"
+#: Whisper ran on this item and heard nothing; not worth retrying.
+WHISPER_NONE = "whisper-none"
+#: Cap on re-fetches per run: each is a rate-limited request.
+MAX_RETRIES_PER_RUN = 50
+#: Syncs a transcript is retried before it counts as permanently unavailable
+#: (age-restricted, login-only): otherwise it would hold a retry slot forever.
+MAX_ATTEMPTS_PER_ITEM = 5
 
 #: Chunk kinds that carry an item's main text: a video's transcript, a post's body.
 _BODY_KINDS = ("transcript", "body")
@@ -48,6 +59,11 @@ class IngestReport:
     with_comments: int = 0
     chunks: int = 0
     errors: list[str] = field(default_factory=list)
+    #: The login or key was refused: the user has to re-enter it.
+    needs_login: bool = False
+    #: Items still missing text because a fetch failed this time (rate limit,
+    #: expired cookie), not because none exists; the next sync tries them again.
+    retry_pending: int = 0
     started_at: float = field(default_factory=time.time)
     finished_at: float = 0.0
 
@@ -68,6 +84,8 @@ class IngestReport:
             "with_comments": self.with_comments,
             "chunks": self.chunks,
             "errors": self.errors[:20],
+            "needs_login": self.needs_login,
+            "retry_pending": self.retry_pending,
             "duration": round(self.duration, 2),
         }
 
@@ -82,7 +100,34 @@ class IngestReport:
         self.with_comments += other.with_comments
         self.chunks += other.chunks
         self.errors.extend(other.errors)
+        self.needs_login = self.needs_login or other.needs_login
+        self.retry_pending += other.retry_pending
         return self
+
+
+def summarize_reports(reports: Sequence[IngestReport]) -> str:
+    """One Chinese line for the tray and notifications: what a sync did or why not."""
+    if not reports:
+        return "没有可同步的来源：还没填 B 站或 YouTube 账号"
+    parts = []
+    for r in reports:
+        if r.needs_login:
+            hint = next((e for e in r.errors if "登录" in e or "失效" in e), "")
+            parts.append(hint or f"{r.source} 登录已失效，请重新填写")
+        elif r.failed and not (r.added or r.updated):
+            parts.append(f"{r.source} 同步失败：{r.errors[0] if r.errors else '未知原因'}")
+    if parts:
+        return "同步失败：" + "；".join(parts)
+    added = sum(r.added for r in reports)
+    updated = sum(r.updated for r in reports)
+    text = f"上次同步：新增 {added} · 更新 {updated}"
+    failed = sum(r.failed for r in reports)
+    if failed:
+        text += f" · 失败 {failed}"
+    pending = sum(r.retry_pending for r in reports)
+    if pending:
+        text += f" · {pending} 条正文下次重试"
+    return text
 
 
 def content_hash(item: SavedItem, segments: Sequence[Segment] | None = None) -> str:
@@ -354,9 +399,27 @@ class IngestPipeline:
     @staticmethod
     def _listing_failed(report: IngestReport, adapter: SourceAdapter, exc: Exception) -> None:
         report.failed += 1
-        report.errors.append(f"list_saved failed: {exc}")
+        report.errors.append(f"读取收藏列表失败：{exc}")
+        if isinstance(exc, AuthExpired):
+            report.needs_login = True
         log.warning("listing saved items failed for %s: %s", adapter.name, exc)
 
+
+    def _settle_retry(self, item_id: str, transcript_source: str) -> bool:
+        """Store how a transcript retry ended; True while it should be tried again."""
+        if transcript_source != RETRY_SOURCE:
+            # Permanently absent ("") or Whisper heard nothing: final.
+            self.store.set_transcript_source(item_id, transcript_source)
+            self.store.set_meta(f"retry_attempts:{item_id}", "")
+            return False
+        key = f"retry_attempts:{item_id}"
+        attempts = int(self.store.get_meta(key, "0") or 0) + 1
+        if attempts >= MAX_ATTEMPTS_PER_ITEM:
+            self.store.set_transcript_source(item_id, "")
+            self.store.set_meta(key, "")
+            return False
+        self.store.set_meta(key, str(attempts))
+        return True
     def run(
         self,
         adapter: SourceAdapter,
@@ -369,8 +432,12 @@ class IngestPipeline:
         progress: ProgressFn | None = None,
     ) -> IngestReport:
         report = IngestReport(source=adapter.name)
+        adapter.problems = []
+        adapter.auth_problem = False
+        retries_left = MAX_RETRIES_PER_RUN
         known = self.store.item_hashes(adapter.name)
         want_comments = self.config.comments.enabled if fetch_comments is None else fetch_comments
+        whisper_notes: set[str] = set()
         want_whisper = (
             (self.config.whisper.enabled and self.transcriber.available)
             if transcribe is None
@@ -418,14 +485,28 @@ class IngestPipeline:
                 # below, which is the slow, rate-limited, ban-prone part. A post
                 # has no such fetch — its body travels with it — so the real
                 # decision is left to ingest_one, which hashes the body too.
+                retrying = False
                 if (
                     not item.is_post
                     and existing
                     and existing == content_hash(item)
                     and not force
                 ):
-                    report.skipped += 1
-                    continue
+                    # A transcript that failed to arrive for a passing reason
+                    # (or Whisper installed since) is not "unchanged".
+                    stored = self.store.get_item(item.id) if fetch_transcripts else None
+                    source = stored.transcript_source if stored else "x"
+                    if source == RETRY_SOURCE or (want_whisper and source in ("", "none")):
+                        if retries_left <= 0:
+                            report.skipped += 1
+                            if source == RETRY_SOURCE:
+                                report.retry_pending += 1
+                            continue
+                        retries_left -= 1
+                        retrying = True
+                    else:
+                        report.skipped += 1
+                        continue
 
                 segments: list[Segment] = []
                 transcript_source = ""
@@ -435,8 +516,13 @@ class IngestPipeline:
                         transcript_source = "captions" if segments else ""
                     except Exception as exc:
                         # A missing transcript is normal, not a failure: the item
-                        # still indexes from its title and description.
+                        # still indexes from its title and description. Only a
+                        # permanent absence is final; anything else is retried.
                         log.debug("transcript unavailable for %s: %s", item.id, exc)
+                        if not isinstance(exc, ContentUnavailable):
+                            transcript_source = RETRY_SOURCE
+                        if isinstance(exc, AuthExpired):
+                            report.needs_login = True
                         emit("no_transcript", {"title": item.title, "reason": str(exc)})
 
                 if not segments and want_whisper:
@@ -446,24 +532,40 @@ class IngestPipeline:
                         if segments:
                             transcript_source = "whisper"
                             report.transcribed += 1
+                        elif transcript_source != RETRY_SOURCE:
+                            # Remember Whisper already looked, or every sync
+                            # would re-download the same silent videos.
+                            transcript_source = WHISPER_NONE
                     except TranscriptionUnavailable as exc:
                         log.debug("whisper skipped %s: %s", item.id, exc)
+                        whisper_notes.add(str(exc))
                     except Exception as exc:
                         log.warning("whisper failed for %s: %s", item.id, exc)
 
+                if segments and transcript_source == RETRY_SOURCE:
+                    transcript_source = "captions"
                 comments: list[Comment] = []
                 if want_comments:
                     try:
                         comments = list(adapter.fetch_comments(item))
                     except Exception as exc:
                         log.debug("comments unavailable for %s: %s", item.id, exc)
+                        if isinstance(exc, AuthExpired):
+                            report.needs_login = True
+
+                if retrying and not segments and not comments:
+                    # Nothing new to index; only the retry state moves on.
+                    if self._settle_retry(item.id, transcript_source):
+                        report.retry_pending += 1
+                    report.skipped += 1
+                    continue
 
                 outcome = self.ingest_one(
                     item,
                     segments,
                     comments,
                     transcript_source=transcript_source,
-                    force=force,
+                    force=force or (retrying and bool(segments)),
                     known_hash=existing,
                     keep_existing=True,
                 )
@@ -477,6 +579,15 @@ class IngestPipeline:
                         report.with_transcript += 1
                     if comments:
                         report.with_comments += 1
+                if retrying and not segments:
+                    # ingest_one skips an unchanged item without writing, so the
+                    # outcome of this retry has to be stored here.
+                    if self._settle_retry(item.id, transcript_source):
+                        report.retry_pending += 1
+                elif transcript_source == RETRY_SOURCE and not segments:
+                    report.retry_pending += 1
+                if retrying and segments:
+                    self.store.set_meta(f"retry_attempts:{item.id}", "")
                 setattr(report, outcome.state, getattr(report, outcome.state) + 1)
             except Exception as exc:
                 report.failed += 1
@@ -486,6 +597,16 @@ class IngestPipeline:
             if limit and (report.added + report.updated + report.skipped) >= limit:
                 break
 
+        if transcribe and whisper_notes:
+            # Asked for explicitly, so say why nothing was transcribed.
+            report.errors.append(
+                "转写（Whisper）没有运行：" + (self.transcriber.setup_hint() or "；".join(sorted(whisper_notes)))
+            )
+        report.errors.extend(adapter.problems)
+        if adapter.auth_problem:
+            report.needs_login = True
+        if report.needs_login:
+            report.errors.insert(0, adapter.relogin_hint())
         report.finished_at = time.time()
         self.store.log_event("ingest", source=adapter.name, payload=report.to_dict())
         return report

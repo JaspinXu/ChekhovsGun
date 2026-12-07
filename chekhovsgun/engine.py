@@ -10,6 +10,7 @@ about the same video every time the user scrolls back to it, and because the
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from typing import Any, Callable, Iterable
@@ -62,6 +63,17 @@ def _paragraph_segments(text: str) -> list[Segment]:
         return []
     paragraphs = [" ".join(part.split()) for part in text.replace("\r", "").split("\n")]
     return [Segment(text=part) for part in paragraphs if part]
+
+
+_WEB_URL = re.compile(r"^https?://[^\s\x00-\x1f\x7f]+$", re.I)
+
+
+def _check_web_url(url: str) -> None:
+    """Allow only plain http(s) addresses: the dashboard renders the url as a link
+    (a ``javascript:`` href would run in its origin), and browsers ignore tabs and
+    newlines inside a scheme, so a blocklist is not enough."""
+    if not _WEB_URL.match(url):
+        raise ValueError("capture needs an http(s) url")
 
 
 def _stored_url(url: str) -> str:
@@ -188,6 +200,9 @@ class Engine:
         self._cache: dict[str, tuple[float, dict[str, Any]]] = {}
         self._cache_lock = threading.Lock()
         self._hydrate_lock = threading.Lock()
+        #: One sync at a time across the dashboard and the tray: two walks of the
+        #: same account only repeat every request and invite rate limiting.
+        self.sync_lock = threading.Lock()
 
     # ------------------------------------------------------------ lazy wiring
     @property
@@ -469,6 +484,7 @@ class Engine:
         url = (url or "").strip()
         if not url:
             raise ValueError("capture needs a url")
+        _check_web_url(url)
         # The canonical form is identity only — it decides which item this is.
         # What gets stored and linked to is the address the user actually
         # visited, so an http:// intranet page or a hash-routed app still opens.
@@ -738,6 +754,11 @@ class Engine:
             )
         finally:
             adapter.close()
+        # Remembered so the dashboard card can say "log in again" later; a run
+        # without an auth failure clears it, however the login was fixed.
+        self.store.set_meta(
+            f"needs_login:{adapter.name}", adapter.relogin_hint() if report.needs_login else ""
+        )
         self.store.set_meta("cache_epoch", str(int(time.time())))
         self.invalidate_cache()
         return report
@@ -764,14 +785,19 @@ class Engine:
     def status(self) -> dict[str, Any]:
         adapters = []
         for adapter in self.adapters():
-            adapters.append(
-                {
+            # One adapter with a bad setting must not take the whole dashboard down.
+            try:
+                row = {
                     "name": adapter.name,
                     "label": adapter.label,
                     "configured": adapter.configured,
                     "hint": adapter.setup_hint(),
+                    "needs_login": self.store.get_meta(f"needs_login:{adapter.name}") or "",
                 }
-            )
+            except Exception as exc:
+                row = {"name": adapter.name, "label": adapter.label, "configured": False,
+                       "needs_login": "", "hint": f"这个来源的设置有问题：{exc}"}
+            adapters.append(row)
             adapter.close()
         stats = self.store.stats()
         stats["pending_body"] = self.store.count_items_awaiting_body()
@@ -780,6 +806,7 @@ class Engine:
             "version": __import__("chekhovsgun").__version__,
             "stats": stats,
             "adapters": adapters,
+            "config_warnings": list(getattr(self.config, "config_warnings", [])),
             "embedding": self.embedder.signature,
             # The index was embedded with a different backend than the one
             # configured now; dense retrieval cannot match until a reindex.
@@ -795,7 +822,18 @@ class Engine:
                 "usable": self.config.llm.usable,
                 "model": self.config.llm.model if self.config.llm.usable else "",
             },
+            "whisper": self._whisper_status(),
             "home": str(self.config.home),
+        }
+
+    def _whisper_status(self) -> dict[str, Any]:
+        from .transcribe import WhisperTranscriber
+
+        transcriber = WhisperTranscriber(self.config.whisper)
+        return {
+            "enabled": self.config.whisper.enabled,
+            "available": transcriber.available,
+            "hint": transcriber.setup_hint(),
         }
 
 

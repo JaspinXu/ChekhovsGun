@@ -20,7 +20,7 @@ import math
 import sqlite3
 import threading
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -178,19 +178,33 @@ class _LexicalIndex:
         self.total = len(chunk_ids)
         self.doc_len = np.zeros(self.total, dtype=np.float32)
 
-        raw: dict[str, list[tuple[int, int]]] = defaultdict(list)
+        # Encode tokens to ints and count (token, doc) pairs with one numpy
+        # sort: no per-occurrence Python tuples, which cost minutes at 100k chunks.
+        vocab: dict[str, int] = {}
+        names: list[str] = []
+        parts: list[np.ndarray] = []
         for index, tokens in enumerate(token_lists):
             self.doc_len[index] = len(tokens)
-            for token, count in Counter(tokens).items():
-                raw[token].append((index, count))
-
-        self.postings: dict[str, tuple[np.ndarray, np.ndarray]] = {
-            token: (
-                np.fromiter((i for i, _ in entries), dtype=np.int32, count=len(entries)),
-                np.fromiter((c for _, c in entries), dtype=np.float32, count=len(entries)),
-            )
-            for token, entries in raw.items()
-        }
+            ids = np.empty(len(tokens), dtype=np.int64)
+            for pos, token in enumerate(tokens):
+                tid = vocab.get(token)
+                if tid is None:
+                    tid = vocab[token] = len(names)
+                    names.append(token)
+                ids[pos] = tid
+            parts.append(ids * self.total + index)
+        self.postings: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        # Chunks can exist yet have no tokens (punctuation-only text).
+        if parts and any(len(p) for p in parts):
+            keys, counts = np.unique(np.concatenate(parts), return_counts=True)
+            parts.clear()
+            token_of = keys // self.total
+            docs = (keys % self.total).astype(np.int32)
+            counts = counts.astype(np.float32)
+            starts = np.flatnonzero(np.r_[True, token_of[1:] != token_of[:-1]])
+            ends = np.r_[starts[1:], len(keys)]
+            for tid, lo, hi in zip(token_of[starts].tolist(), starts.tolist(), ends.tolist(), strict=True):
+                self.postings[names[tid]] = (docs[lo:hi], counts[lo:hi])
         self.avg_len = float(self.doc_len.mean()) if self.total else 1.0
         self.max_df = max(8, int(self.total * self.MAX_DF_RATIO))
 
@@ -228,6 +242,15 @@ class _LexicalIndex:
         return [(int(i), float(scores[i])) for i in top if scores[i] > 0.0]
 
 
+class _Snapshot:
+    """An immutable index build, tagged with the revision it was read at."""
+
+    __slots__ = ("ids", "lexical", "matrix", "revision")
+
+    def __init__(self, revision, matrix, ids, lexical) -> None:
+        self.revision, self.matrix, self.ids, self.lexical = revision, matrix, ids, lexical
+
+
 class Store:
     """Thread-safe SQLite store with cached vector and lexical indexes."""
 
@@ -244,11 +267,9 @@ class Store:
         self._migrate()
         self._conn.commit()
         self._revision = 0
-        self._cache_revision: tuple[int, int] = (-1, -1)
-        self._matrix: np.ndarray | None = None
-        self._matrix_ids: list[str] = []
-        self._lexical: _LexicalIndex | None = None
-        self._token_sets: dict[str, frozenset[str]] = {}
+        self._chunk_revision = 0
+        self._snap: _Snapshot | None = None
+        self._build_lock = threading.Lock()
         self.set_meta("schema_version", str(SCHEMA_VERSION))
 
     def _migrate(self) -> None:
@@ -303,8 +324,19 @@ class Store:
         """
         return self._lock
 
-    def _touch(self) -> None:
+    def _touch(self, chunks: bool = True) -> None:
+        """Bump the revision. ``chunks=False`` for writes the search index ignores."""
         self._revision += 1
+        if chunks:
+            self._chunk_revision += 1
+
+    @property
+    def index_revision(self) -> tuple[int, int]:
+        """Like :attr:`revision`, but moves only when chunks change (or another
+        process writes), so status/tag/note marks never force an index rebuild."""
+        with self._lock:
+            external = int(self._conn.execute("PRAGMA data_version").fetchone()[0])
+            return (self._chunk_revision, external)
 
     @property
     def revision(self) -> tuple[int, int]:
@@ -381,7 +413,7 @@ class Store:
                 ),
             )
             self._conn.commit()
-            self._touch()
+            self._touch(chunks=False)
 
     def update_item_metadata(self, item: SavedItem) -> None:
         """Refresh an item's descriptive fields without touching its content.
@@ -409,7 +441,7 @@ class Store:
                 ),
             )
             self._conn.commit()
-            self._touch()
+            self._touch(chunks=False)
 
     def set_item_status(
         self,
@@ -448,7 +480,7 @@ class Store:
                 ),
             )
             self._conn.commit()
-            self._touch()
+            self._touch(chunks=False)
         return self.get_item(item_id)
 
     def item_ids_with_status(self, statuses: Sequence[str]) -> set[str]:
@@ -525,7 +557,7 @@ class Store:
                 "UPDATE items SET transcript_source=? WHERE id=?", (value, item_id)
             )
             self._conn.commit()
-            self._touch()
+            self._touch(chunks=False)
 
     def has_vectors(self) -> bool:
         """Whether any chunk carries an embedding (i.e. the vector space is in use)."""
@@ -664,53 +696,57 @@ class Store:
         return [_row_to_chunk(row) for row in rows]
 
     # --------------------------------------------------------------- indexes
-    def _rebuild_caches(self) -> None:
-        """Load every chunk once and build both the vector matrix and BM25 index."""
+    def _rebuild_caches(self) -> _Snapshot:
+        """Load every chunk once and build the vector matrix and BM25 index.
+
+        Only the row read holds the store lock; the heavy build runs outside it
+        so captures, marks and /api/status keep moving.
+        """
         with self._lock:
             # Taken before the read, so a write landing mid-rebuild leaves the
             # cache marked stale rather than wrongly current.
-            revision = self.revision
+            revision = self.index_revision
             rows = self._conn.execute(
                 "SELECT id, text, tokens, embedding, dim FROM chunks ORDER BY rowid"
             ).fetchall()
 
         ids: list[str] = []
-        vectors: list[np.ndarray] = []
+        vectors: list[bytes | None] = []
         token_lists: list[Sequence[str]] = []
-        token_sets: dict[str, frozenset[str]] = {}
         dim = 0
         for row in rows:
             ids.append(row["id"])
             # Stored at write time; only fall back for rows written before the
             # tokens column existed and somehow missed the migration.
-            tokens = row["tokens"].split() if row["tokens"] else tokenize(row["text"])
-            token_lists.append(tokens)
-            token_sets[row["id"]] = frozenset(tokens)
+            token_lists.append(row["tokens"].split() if row["tokens"] else tokenize(row["text"]))
             blob, row_dim = row["embedding"], row["dim"]
             if blob and row_dim:
                 dim = dim or row_dim
-                vectors.append(np.frombuffer(blob, dtype=np.float32))
+                vectors.append(blob)
             else:
-                vectors.append(np.zeros(0, dtype=np.float32))
+                vectors.append(None)
 
+        matrix = None
         if dim:
             matrix = np.zeros((len(ids), dim), dtype=np.float32)
-            for index, vector in enumerate(vectors):
-                if vector.shape[0] == dim:
-                    matrix[index] = vector
-            self._matrix = matrix
-        else:
-            self._matrix = None
-
-        self._matrix_ids = ids
-        self._token_sets = token_sets
-        self._lexical = _LexicalIndex(ids, token_lists)
-        self._cache_revision = revision
+            for index, blob in enumerate(vectors):
+                if blob is not None and len(blob) == dim * 4:
+                    matrix[index] = np.frombuffer(blob, dtype=np.float32)
         log.debug("rebuilt caches: %d chunks, dim=%d", len(ids), dim)
+        return _Snapshot(revision, matrix, ids, _LexicalIndex(ids, token_lists))
 
-    def _ensure_caches(self) -> None:
-        if self._lexical is None or self._cache_revision != self.revision:
-            self._rebuild_caches()
+    def _snapshot(self) -> _Snapshot:
+        """The current immutable index, rebuilt (off the store lock) if stale."""
+        snap = self._snap
+        revision = self.index_revision
+        if snap is not None and snap.revision == revision:
+            return snap
+        with self._build_lock:
+            snap = self._snap
+            if snap is not None and snap.revision == revision:
+                return snap
+            snap = self._snap = self._rebuild_caches()
+            return snap
 
     def dense_search(self, query_vector: np.ndarray, limit: int) -> list[tuple[str, float]]:
         return self.dense_scan(query_vector, limit)[0]
@@ -719,12 +755,11 @@ class Store:
         self, query_vector: np.ndarray, limit: int
     ) -> tuple[list[tuple[str, float]], float]:
         """Top hits plus the query's mean similarity to the whole library."""
-        with self._lock:
-            self._ensure_caches()
-            matrix, ids = self._matrix, self._matrix_ids
-            if matrix is None or not ids or matrix.shape[1] != query_vector.shape[0]:
-                return [], 0.0
-            scores = matrix @ np.asarray(query_vector, dtype=np.float32)
+        snap = self._snapshot()
+        matrix, ids = snap.matrix, snap.ids
+        if matrix is None or not ids or matrix.shape[1] != query_vector.shape[0]:
+            return [], 0.0
+        scores = matrix @ np.asarray(query_vector, dtype=np.float32)
         background = float(scores.mean())
         limit = min(limit, scores.shape[0])
         if limit <= 0:
@@ -737,12 +772,11 @@ class Store:
         tokens = tokenize(query)
         if not tokens:
             return []
-        with self._lock:
-            self._ensure_caches()
-            lexical, ids = self._lexical, self._matrix_ids
-            if lexical is None or not ids:
-                return []
-            ranked = lexical.search(tokens, limit)
+        snap = self._snapshot()
+        lexical, ids = snap.lexical, snap.ids
+        if not ids:
+            return []
+        ranked = lexical.search(tokens, limit)
         return [(ids[index], score) for index, score in ranked]
 
     def idf_weights(self, tokens: Sequence[str]) -> dict[str, float]:
@@ -753,17 +787,15 @@ class Store:
         score. Dropping it is what lets "how I made my React app faster" be
         judged on the word ``react`` alone.
         """
-        with self._lock:
-            self._ensure_caches()
-            lexical = self._lexical
-            if lexical is None or not lexical.total:
-                return {}
-            total = lexical.total
-            weights: dict[str, float] = {}
-            for token in set(tokens):
-                freq = lexical.doc_freq(token)
-                if freq:
-                    weights[token] = math.log(1.0 + total / freq)
+        lexical = self._snapshot().lexical
+        if not lexical.total:
+            return {}
+        total = lexical.total
+        weights: dict[str, float] = {}
+        for token in set(tokens):
+            freq = lexical.doc_freq(token)
+            if freq:
+                weights[token] = math.log(1.0 + total / freq)
         return weights
 
 
@@ -771,9 +803,20 @@ class Store:
         """Cached token sets for scoring. Avoids re-tokenising candidate text on
         every query — with 160 candidates that was the single largest cost in
         the hot path."""
+        wanted = list(dict.fromkeys(chunk_ids))
+        out: dict[str, frozenset[str]] = {cid: frozenset() for cid in wanted}
         with self._lock:
-            self._ensure_caches()
-            return {cid: self._token_sets.get(cid, frozenset()) for cid in chunk_ids}
+            for start in range(0, len(wanted), 400):
+                batch = wanted[start : start + 400]
+                rows = self._conn.execute(
+                    f"SELECT id, text, tokens FROM chunks WHERE id IN ({','.join('?' * len(batch))})",
+                    batch,
+                ).fetchall()
+                for row in rows:
+                    out[row["id"]] = frozenset(
+                        row["tokens"].split() if row["tokens"] else tokenize(row["text"])
+                    )
+        return out
 
     # ---------------------------------------------------------------- events
     def log_event(self, kind: str, *, source: str = "", item_id: str = "", payload: dict | None = None) -> None:

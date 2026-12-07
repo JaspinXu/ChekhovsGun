@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import logging
 import sys
@@ -138,6 +139,9 @@ def cmd_status(engine: Engine, args: argparse.Namespace) -> int:
         print(f"  评论片段         {stats['comment_chunks']}")
     if stats.get("items_transcribed"):
         print(f"  whisper 转写     {stats['items_transcribed']}")
+    whisper = status.get("whisper") or {}
+    if whisper.get("enabled") and not whisper.get("available"):
+        print(style.yellow(f"  whisper 转写     不可用：{whisper['hint']}"))
     print(f"  embedding       {status['embedding']}")
     if status.get("needs_reindex"):
         print(style.yellow(
@@ -149,7 +153,10 @@ def cmd_status(engine: Engine, args: argparse.Namespace) -> int:
     print()
     print(style.bold("  sources"))
     for adapter in status["adapters"]:
-        mark = style.green("ready") if adapter["configured"] else style.yellow("not configured")
+        if adapter.get("needs_login"):
+            mark = style.red("需要重新登录")
+        else:
+            mark = style.green("ready") if adapter["configured"] else style.yellow("not configured")
         print(f"    {adapter['label']:<16} {mark}")
         if adapter["hint"]:
             print(style.dim(f"      {adapter['hint']}"))
@@ -201,7 +208,7 @@ def cmd_ingest(engine: Engine, args: argparse.Namespace) -> int:
         print(style.dim(f"  {', '.join(extras)}, {report.chunks} chunks, {report.duration:.1f}s"))
         for error in report.errors[:5]:
             print(style.red(f"  ! {error}"))
-        total_failed += report.failed
+        total_failed += report.failed + (1 if report.needs_login else 0)
     return 1 if total_failed else 0
 
 
@@ -272,8 +279,21 @@ def cmd_hydrate(engine: Engine, args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_demo(engine: Engine, args: argparse.Namespace) -> int:
+def cmd_demo(real_engine: Engine, args: argparse.Namespace) -> int:
+    # Sample saves live in their own throwaway index: in the real one they would
+    # surface as popup cards for videos the user never saved.
+    demo_config = dataclasses.replace(real_engine.config, home=real_engine.config.home / "demo", db_path=None)
+    demo_config.ensure_home()
+    engine = Engine(demo_config)
+    try:
+        return _run_demo(engine)
+    finally:
+        engine.close()
+
+
+def _run_demo(engine: Engine) -> int:
     print(style.bold("seeding a sample library so you can try retrieval right now…"))
+    print(style.dim(f"  (kept apart from your own library, in {engine.config.home})"))
     adapter = LocalFileAdapter(engine.config, DEMO_DATA, source="local")
     report = engine.ingest(adapter, force=True)
     print(f"  indexed {report.added + report.updated} items, {report.chunks} chunks\n")
@@ -296,7 +316,7 @@ def cmd_demo(engine: Engine, args: argparse.Namespace) -> int:
         print()
     hits = engine.search(probe.as_query(), limit=3)
     _print_hits(hits)
-    print(style.dim("Next: `chekhovsgun serve`, then load extension/ in your browser."))
+    print(style.dim("Your own library was not touched. Next: `chekhovsgun serve`, then load extension/ in your browser."))
     return 0
 
 
@@ -432,17 +452,24 @@ def cmd_serve(engine: Engine, args: argparse.Namespace) -> int:
 
 def cmd_tray(engine: Engine, args: argparse.Namespace) -> int:
     """Run in the background with a tray icon — no terminal required."""
-    from .tray import TrayUnavailable, run_tray
+    from . import tray
 
     config = engine.config
     if args.port:
         config.server.port = args.port
-    print(style.bold("ChekhovsGun 正在后台运行"))
-    print(f"  仪表盘  {style.cyan(f'http://{config.server.host}:{config.server.port}/')}")
-    print(style.dim("  托盘图标右键可以同步收藏或退出"))
+
+    def announce() -> None:
+        # Only once the server is listening: a failed start must not claim to be running.
+        print(style.bold("ChekhovsGun 正在后台运行"))
+        print(f"  仪表盘  {style.cyan(f'http://{config.server.host}:{config.server.port}/')}")
+        print(style.dim("  托盘图标右键可以同步收藏或退出"), flush=True)
+
     try:
-        run_tray(config, open_browser=not args.no_open)
-    except TrayUnavailable as exc:
+        tray.run_tray(config, open_browser=not args.no_open, on_ready=announce)
+    except tray.PortInUse as exc:
+        print(style.red(tray.port_advice(exc, config.server.port, config.config_file)), file=sys.stderr)
+        return 2
+    except tray.TrayUnavailable as exc:
         print(style.red(f"error: {exc}"), file=sys.stderr)
         print(style.dim("  你也可以直接用 `chekhovsgun serve`，功能完全一样。"))
         return 2

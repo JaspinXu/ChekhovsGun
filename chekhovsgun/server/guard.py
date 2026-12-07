@@ -156,6 +156,62 @@ class NoFraming:
         await self.app(scope, receive, send_with_headers)
 
 
+#: A page the extension captures is capped far below this; anything bigger is a
+#: misbehaving client, and parsing 200 MB of JSON pins the server for minutes.
+MAX_BODY_BYTES = 8 * 1024 * 1024
+
+
+class _TooLarge(Exception):
+    pass
+
+
+class BodyLimit:
+    """Refuse request bodies over :data:`MAX_BODY_BYTES`, declared or streamed."""
+
+    def __init__(self, app: ASGIApp, limit: int = MAX_BODY_BYTES) -> None:
+        self.app = app
+        self.limit = limit
+
+    async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        for name, value in scope["headers"]:
+            if name == b"content-length" and value.isdigit() and int(value) > self.limit:
+                await _reject(send, 413, "request body too large")
+                return
+        seen = 0
+        exceeded = False
+        replied = False
+
+        async def counting_receive() -> dict:
+            nonlocal seen, exceeded
+            message = await receive()
+            if message["type"] == "http.request":
+                seen += len(message.get("body", b""))
+                if seen > self.limit:
+                    exceeded = True
+                    raise _TooLarge
+            return message
+
+        async def guarded_send(message: dict) -> None:
+            # The framework turns a failed body read into its own 400; the
+            # client should hear 413 instead.
+            nonlocal replied
+            if exceeded:
+                if not replied:
+                    replied = True
+                    await _reject(send, 413, "request body too large")
+                return
+            await send(message)
+
+        try:
+            await self.app(scope, counting_receive, guarded_send)
+        except _TooLarge:
+            if not replied:
+                await _reject(send, 413, "request body too large")
+
+
 async def _reject(send: Any, status: int, message: str) -> None:
     body = message.encode("utf-8")
     await send(
@@ -171,4 +227,4 @@ async def _reject(send: Any, status: int, message: str) -> None:
     await send({"type": "http.response.body", "body": body})
 
 
-__all__ = ["AccessGuard", "NoFraming", "extension_origin_regex", "split_host"]
+__all__ = ["MAX_BODY_BYTES", "AccessGuard", "BodyLimit", "NoFraming", "extension_origin_regex", "split_host"]

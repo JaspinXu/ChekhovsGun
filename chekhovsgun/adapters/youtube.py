@@ -25,7 +25,7 @@ from typing import Any, Iterable, Iterator
 from ..config import Config
 from ..http import HttpClient
 from ..models import Comment, SavedItem, Segment
-from .base import AdapterError, SourceAdapter
+from .base import AdapterError, AuthExpired, ContentUnavailable, SourceAdapter
 
 log = logging.getLogger(__name__)
 
@@ -127,10 +127,13 @@ class YouTubeAdapter(SourceAdapter):
         if self.settings.configured:
             return ""
         return (
-            "Set CHEKHOVSGUN_YOUTUBE_API_KEY (Google Cloud → YouTube Data API v3) for public "
-            "playlists, or CHEKHOVSGUN_YOUTUBE_OAUTH_TOKEN to read your Liked videos (LL). "
-            "Watch Later cannot be synced: YouTube's API has returned it empty since 2016."
+            "还没填 YouTube 信息：在仪表盘「来源」里填 API key 和播放列表 ID，"
+            "或在 config.toml 的 [youtube] 里写 api_key = \"…\"、playlists = [\"PL…\"]。"
+            "「稍后观看」YouTube 接口自 2016 年起返回空，同步不了。"
         )
+
+    def relogin_hint(self) -> str:
+        return "YouTube 的 API key 或授权已失效，请在仪表盘「来源」里重新填写"
 
     # ------------------------------------------------------------------- HTTP
     def _auth(self) -> tuple[dict[str, str], dict[str, str]]:
@@ -148,6 +151,10 @@ class YouTubeAdapter(SourceAdapter):
         headers, auth_params = self._auth()
         merged = {**params, **auth_params}
         response = self._api.get(f"{API_ROOT}/{path}", params=merged, headers=headers)
+        if response.status_code == 401 or (
+            response.status_code == 400 and "API key" in response.text
+        ):
+            raise AuthExpired(f"YouTube 登录或 API key 失效（HTTP {response.status_code}）：{response.text[:200]}")
         if response.status_code == 403:
             raise AdapterError(
                 "YouTube API refused the request (quota exhausted, or this playlist is "
@@ -156,7 +163,8 @@ class YouTubeAdapter(SourceAdapter):
         if response.status_code == 404:
             raise AdapterError(f"YouTube API: not found — {params.get('playlistId', path)}")
         if response.status_code >= 400:
-            raise AdapterError(f"YouTube API {response.status_code}: {response.text[:200]}")
+            # Auth failures were raised above; this is an outage or a rate limit.
+            raise AdapterError(f"YouTube 接口出错（HTTP {response.status_code}）：{response.text[:200]}")
         return response.json()
 
     def _paginate(self, path: str, params: dict[str, Any], limit: int | None) -> Iterator[dict]:
@@ -189,9 +197,8 @@ class YouTubeAdapter(SourceAdapter):
             # only cost a request and reported nothing.
             return ["LL"]
         raise AdapterError(
-            "No playlist configured. Set CHEKHOVSGUN_YOUTUBE_PLAYLISTS=PLxxxx,PLyyyy "
-            "(a playlist id is the PL... part of its URL), or provide an OAuth token to "
-            "read your Liked videos automatically."
+            "还没填播放列表：在仪表盘「来源」里填播放列表 ID（网址里 PL 开头的那串），"
+            "或在 config.toml 的 [youtube] 里写 playlists = [\"PLxxxx\"]。"
         )
 
     def list_saved(self, *, limit: int | None = None) -> Iterable[SavedItem]:
@@ -211,6 +218,9 @@ class YouTubeAdapter(SourceAdapter):
                 # One unreadable playlist (private, deleted, quota) must not
                 # abort the whole sync.
                 log.warning("skipping playlist %s: %s", playlist_id, exc)
+                self.note_problem(
+                    f"跳过播放列表 {playlist_id}：{exc}", auth=isinstance(exc, AuthExpired)
+                )
                 continue
 
             video_ids: list[str] = []
@@ -338,7 +348,7 @@ class YouTubeAdapter(SourceAdapter):
             .get("captionTracks", [])
         )
         if not tracks:
-            raise AdapterError("this video has no caption tracks")
+            raise ContentUnavailable("this video has no caption tracks")
 
         track = self._pick_track(tracks)
         base_url = track.get("baseUrl", "")
