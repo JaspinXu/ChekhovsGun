@@ -7,16 +7,30 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { deepLink, textFragment } from "../core/deeplink.js";
+import { deepLink, textFragment, withTimestamp } from "../core/deeplink.js";
 
 const fx = JSON.parse(
   readFileSync(new URL("./fixtures-deeplink.json", import.meta.url), "utf-8")
 );
 
 test("textFragment matches Python", () => {
-  for (const c of fx) {
+  for (const c of fx.fragments) {
     assert.equal(textFragment(c.text), c.fragment, JSON.stringify(c.text.slice(0, 40)));
   }
+});
+
+test("withTimestamp matches Python, replacing any start time already present", () => {
+  for (const c of fx.timestamps) {
+    assert.equal(withTimestamp(c.url, c.value), c.link, c.url);
+  }
+});
+
+test("a video saved mid-way does not get a second t parameter", () => {
+  const hit = {
+    item: { url: "https://www.youtube.com/watch?v=abc&t=95s", source: "youtube", mediaKind: "video" },
+    timestamps: [1000],
+  };
+  assert.equal(deepLink(hit), "https://www.youtube.com/watch?v=abc&t=1000s");
 });
 
 test("a video link carries the timestamp of the matching passage", () => {

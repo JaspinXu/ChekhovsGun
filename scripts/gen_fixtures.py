@@ -39,6 +39,7 @@ from chekhovsgun.models import (
     Segment,
     make_chunk_id,
     text_fragment,
+    with_timestamp,
 )
 from chekhovsgun.rag.chunker import chunk_item, chunk_segments, chunk_text
 from chekhovsgun.rag.retriever import (
@@ -274,9 +275,26 @@ def deeplink_fixtures() -> None:
         "a,b&c-d with syntax characters",
         "混合 mixed 中英文 passage with enough length to trigger the two-ended form of the fragment",
     ]
+    # Video links: a stored URL may already carry a start time (saved
+    # mid-video), a fragment, or other parameters that must survive verbatim.
+    timestamp_cases = [
+        ("https://www.youtube.com/watch?v=abc", "1000s"),
+        ("https://www.youtube.com/watch?v=abc&t=95s", "1000s"),
+        ("https://www.youtube.com/watch?t=95&v=abc&list=PL1", "12s"),
+        ("https://www.youtube.com/embed/abc?start=30", "40s"),
+        ("https://www.bilibili.com/video/BV1xx?p=2&t=10", "65"),
+        ("https://www.bilibili.com/video/BV1xx", "65"),
+        ("https://www.bilibili.com/video/BV1xx?p=2#reply123", "65"),
+        ("https://example.com/v?q=a%20b&tt=1&t", "5s"),
+    ]
     write(
         "fixtures-deeplink.json",
-        [{"text": c, "fragment": text_fragment(c)} for c in cases],
+        {
+            "fragments": [{"text": c, "fragment": text_fragment(c)} for c in cases],
+            "timestamps": [
+                {"url": u, "value": v, "link": with_timestamp(u, v)} for u, v in timestamp_cases
+            ],
+        },
     )
 
 

@@ -69,6 +69,26 @@ def text_fragment(text: str, limit: int = 48) -> str:
     return f":~:text={_escape_fragment(start)}"
 
 
+#: Query parameters that already carry a start time. A link to a stored URL
+#: that was saved mid-video (``…&t=95s``) must not end up with two of them.
+_TIME_PARAMS = frozenset({"t", "start"})
+
+
+def with_timestamp(url: str, value: str) -> str:
+    """``url`` with its start-time parameter set to ``t=value``.
+
+    Works on the raw string — splitting on ``&``, never re-encoding — so every
+    other parameter survives byte for byte and the JavaScript port
+    (``withTimestamp`` in ``extension/core/deeplink.js``) can match it
+    exactly. The fragment, if any, stays at the end where it belongs.
+    """
+    base, hash_mark, fragment = url.partition("#")
+    path, _, query = base.partition("?")
+    kept = [part for part in query.split("&") if part and part.split("=", 1)[0] not in _TIME_PARAMS]
+    kept.append(f"t={value}")
+    return f"{path}?{'&'.join(kept)}{hash_mark}{fragment}"
+
+
 @dataclass(slots=True)
 class Segment:
     """One timed slice of a transcript / subtitle track."""
@@ -231,10 +251,8 @@ class ItemHit:
         seconds = int(max(0.0, self.timestamps[0]))
         if seconds <= 0:
             return self.item.url
-        sep = "&" if "?" in self.item.url else "?"
-        if self.item.source == "bilibili":
-            return f"{self.item.url}{sep}t={seconds}"
-        return f"{self.item.url}{sep}t={seconds}s"
+        value = f"{seconds}" if self.item.source == "bilibili" else f"{seconds}s"
+        return with_timestamp(self.item.url, value)
 
     def _post_link(self) -> str:
         chunk = self._anchor_chunk()

@@ -272,6 +272,12 @@ class TestPostDeepLinks:
         hit = ItemHit(item=item, score=1.0, timestamps=[1000.0])
         assert hit.deep_link() == "https://bilibili.com/video/BV1?t=1000"
 
+    def test_a_video_saved_mid_way_gets_one_timestamp_not_two(self):
+        item = SavedItem(source="youtube", source_id="abc", title="T",
+                         url="https://www.youtube.com/watch?v=abc&t=95s#x", media_kind=MEDIA_VIDEO)
+        hit = ItemHit(item=item, score=1.0, timestamps=[1000.0])
+        assert hit.deep_link() == "https://www.youtube.com/watch?v=abc&t=1000s#x"
+
     def test_body_text_is_preferred_over_a_comment_for_the_anchor(self):
         item = SavedItem(source="zhihu", source_id="1", title="T",
                          url="https://zhihu.com/p/1", media_kind=MEDIA_POST)

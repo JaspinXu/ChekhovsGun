@@ -91,8 +91,29 @@ export function deepLink(hit) {
   if (!timestamps.length) return url;
   const seconds = Math.floor(Math.max(0, timestamps[0]));
   if (seconds <= 0) return url;
-  const sep = url.includes("?") ? "&" : "?";
-  return item.source === "bilibili"
-    ? `${url}${sep}t=${seconds}`
-    : `${url}${sep}t=${seconds}s`;
+  return withTimestamp(url, item.source === "bilibili" ? `${seconds}` : `${seconds}s`);
+}
+
+/** Query parameters that already carry a start time. */
+const TIME_PARAMS = new Set(["t", "start"]);
+
+/**
+ * `url` with its start-time parameter set to `t=value` — port of
+ * `with_timestamp` in `chekhovsgun/models.py`. A URL saved mid-video already
+ * carries `t=`/`start=`; appending a second one made the player pick either.
+ * Works on the raw string (no re-encoding) so the output matches Python's
+ * byte for byte, and keeps any fragment at the end.
+ */
+export function withTimestamp(url, value) {
+  const hashAt = url.indexOf("#");
+  const base = hashAt === -1 ? url : url.slice(0, hashAt);
+  const fragment = hashAt === -1 ? "" : url.slice(hashAt);
+  const queryAt = base.indexOf("?");
+  const path = queryAt === -1 ? base : base.slice(0, queryAt);
+  const query = queryAt === -1 ? "" : base.slice(queryAt + 1);
+  const kept = query
+    .split("&")
+    .filter((part) => part && !TIME_PARAMS.has(part.split("=")[0]));
+  kept.push(`t=${value}`);
+  return `${path}?${kept.join("&")}${fragment}`;
 }
