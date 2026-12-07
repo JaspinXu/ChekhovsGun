@@ -120,6 +120,11 @@ def cmd_status(engine: Engine, args: argparse.Namespace) -> int:
     if stats.get("items_transcribed"):
         print(f"  whisper 转写     {stats['items_transcribed']}")
     print(f"  embedding       {status['embedding']}")
+    if status.get("needs_reindex"):
+        print(style.yellow(
+            f"  需要重建索引     index was built with {stats.get('embedding_signature')}; "
+            "run `chekhovsgun reindex`"
+        ))
     llm = status["llm"]
     print(f"  llm             {llm['model'] or 'extractive fallback (no API key)'}")
     print()

@@ -124,7 +124,10 @@ class EmbeddingConfig:
     model: str = ""
     api_key: str = ""
     base_url: str = ""
-    dimensions: int = 512
+    #: 0 means "the backend's own size" (512 for ``local``, the model's native
+    #: size for the others). Set it to shrink a ``text-embedding-3-*`` model's
+    #: vectors via the API's ``dimensions`` parameter, or to resize ``local``.
+    dimensions: int = 0
     batch_size: int = 64
 
 

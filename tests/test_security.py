@@ -168,9 +168,12 @@ class _SlowLLM(BaseHTTPRequestHandler):
         length = int(self.headers["Content-Length"])
         _SlowLLM.last = json.loads(self.rfile.read(length))
         time.sleep(3)
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b'{"choices": [{"message": {"content": "late"}}]}')
+        try:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"choices": [{"message": {"content": "late"}}]}')
+        except OSError:
+            pass  # the client gave up first, which is the point
 
     def log_message(self, *args):
         pass

@@ -746,11 +746,17 @@ class Engine:
             adapter.close()
         stats = self.store.stats()
         stats["pending_body"] = self.store.count_items_awaiting_body()
+        stored_signature = stats.get("embedding_signature") or ""
         return {
             "version": __import__("chekhovsgun").__version__,
             "stats": stats,
             "adapters": adapters,
             "embedding": self.embedder.signature,
+            # The index was embedded with a different backend than the one
+            # configured now; dense retrieval cannot match until a reindex.
+            "needs_reindex": bool(
+                stored_signature and stored_signature != self.embedder.signature
+            ),
             # How many saves the popup needs before it trusts itself. Clients
             # show the gap so a deliberately quiet extension does not read as a
             # broken one.

@@ -121,14 +121,19 @@ class Indexer:
         self.embedder = embedder
         signature = embedder.signature
         previous = store.get_meta("embedding_signature")
-        if previous and previous != signature:
+        if previous and previous != signature and store.has_vectors():
+            # Keep the old signature: it describes the vectors actually on
+            # disk. Overwriting it here (as this used to) made the mismatch
+            # invisible while dense retrieval silently stopped matching.
+            # ``status`` reports ``needs_reindex`` until a reindex runs.
             log.warning(
                 "embedding backend changed (%s -> %s); existing vectors will not match. "
                 "Run `chekhovsgun reindex` to rebuild.",
                 previous,
                 signature,
             )
-        store.set_meta("embedding_signature", signature)
+        elif previous != signature:
+            store.set_meta("embedding_signature", signature)
 
     def index_item(
         self,

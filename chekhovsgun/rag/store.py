@@ -518,6 +518,13 @@ class Store:
             self._conn.commit()
             self._touch()
 
+    def has_vectors(self) -> bool:
+        """Whether any chunk carries an embedding (i.e. the vector space is in use)."""
+        with self._lock:
+            return self._conn.execute(
+                "SELECT 1 FROM chunks WHERE dim > 0 LIMIT 1"
+            ).fetchone() is not None
+
     def item_count(self) -> int:
         """Cheap enough to call on every popup — :meth:`stats` runs eight queries."""
         with self._lock:

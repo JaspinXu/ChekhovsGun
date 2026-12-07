@@ -107,11 +107,24 @@ class OpenAIEmbedder(Embedder):
                 "Content-Type": "application/json",
             },
         )
-        self.dimensions = config.dimensions or 1536
+        #: Only the text-embedding-3 family can shorten its vectors on request;
+        #: for any other model the configured size would be a guess.
+        self.requested_dimensions = (
+            int(config.dimensions)
+            if config.dimensions and "text-embedding-3" in self.model
+            else 0
+        )
+        self.dimensions = self.requested_dimensions or 0
 
     @property
     def signature(self) -> str:
-        return f"openai:{self.model}:{self.dimensions}"
+        # Must be known before the first request and must not change after
+        # it: the index compares it on start-up. The model fixes the size
+        # unless we asked for a specific one, so an unknown size is simply
+        # left out instead of guessed.
+        if self.requested_dimensions:
+            return f"openai:{self.model}:{self.requested_dimensions}"
+        return f"openai:{self.model}"
 
     def embed(self, texts: list[str]) -> np.ndarray:
         if not texts:
@@ -120,6 +133,8 @@ class OpenAIEmbedder(Embedder):
         for start in range(0, len(texts), self.batch_size):
             batch = [t if t.strip() else " " for t in texts[start : start + self.batch_size]]
             payload: dict = {"model": self.model, "input": batch}
+            if self.requested_dimensions:
+                payload["dimensions"] = self.requested_dimensions
             response = self._client.post(self._url, json=payload)
             response.raise_for_status()
             data = response.json()["data"]
@@ -171,4 +186,4 @@ def get_embedder(config: EmbeddingConfig) -> Embedder:
             return SentenceTransformerEmbedder(config)
     except Exception as exc:  # pragma: no cover - depends on the environment
         log.warning("embedding backend %r unavailable (%s); falling back to local", backend, exc)
-    return HashingEmbedder(config.dimensions)
+    return HashingEmbedder(config.dimensions or 512)
