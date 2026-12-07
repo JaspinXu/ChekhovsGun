@@ -43,12 +43,20 @@ jobs:
         run: |
           export CHEKHOVSGUN_HOME="$RUNNER_TEMP/chekhovsgun"
           python -m chekhovsgun demo
+          # the demo keeps its sample saves out of the user's own library
+          python -m chekhovsgun status | grep -E "saved items +0 "
+          export CHEKHOVSGUN_HOME="$CHEKHOVSGUN_HOME/demo"
           python -m chekhovsgun status
-          python -m chekhovsgun search "RAG 分块"
+          search() {
+            out=$(python -m chekhovsgun search "$1")
+            echo "$out"
+            if grep -q "nothing matched" <<<"$out"; then echo "::error::no hit for $1"; exit 1; fi
+          }
+          search "RAG 分块"
           # comment-only facts must be retrievable, and marking must stick
-          python -m chekhovsgun search "FlashAttention 复杂度"
+          search "FlashAttention 复杂度"
           python -m chekhovsgun mark "https://www.bilibili.com/video/BV1xx411c7mD" --digested
-          python -m chekhovsgun items --status digested
+          python -m chekhovsgun items --status digested | grep "BV1xx411c7mD"
 
   extension:
     runs-on: ubuntu-latest
