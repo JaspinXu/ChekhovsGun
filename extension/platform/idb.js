@@ -77,13 +77,27 @@ export class IdbStore {
       }
       void event;
     };
-    this._db = await promisify(request);
-    return this._db;
+    const db = await promisify(request);
+    // Chrome can close the connection under a live worker (storage eviction, a
+    // profile reset); a cached dead handle would fail every call until the
+    // worker idles out.
+    db.onclose = db.onversionchange = () => {
+      db.close();
+      if (this._db === db) this._db = null;
+    };
+    this._db = db;
+    return db;
   }
 
   async _tx(stores, mode) {
     const db = await this.open();
-    return db.transaction(stores, mode);
+    try {
+      return db.transaction(stores, mode);
+    } catch (error) {
+      if (error && error.name !== "InvalidStateError") throw error;
+      if (this._db === db) this._db = null;
+      return (await this.open()).transaction(stores, mode);
+    }
   }
 
   // ------------------------------------------------------------------ items
@@ -124,12 +138,16 @@ export class IdbStore {
    * are content-derived, so edited text produces new ids and the stale rows
    * would otherwise linger forever and keep matching.
    */
-  async replaceItem(item, chunks) {
+  async replaceItem(item, chunks, { onlyIfExists = false } = {}) {
     const tx = await this._tx([STORE_ITEMS, STORE_CHUNKS], "readwrite");
     const itemStore = tx.objectStore(STORE_ITEMS);
     const chunkStore = tx.objectStore(STORE_CHUNKS);
 
     const existing = await promisify(itemStore.get(item.id));
+    if (onlyIfExists && !existing) {
+      await txDone(tx);
+      return null;
+    }
     // Ingest never owns the user's lifecycle columns, so a re-capture must not
     // resurrect something the user already marked 学完了. Nor may a thinner
     // re-capture blank what an earlier one knew: re-saving a scanned link from
@@ -199,25 +217,31 @@ export class IdbStore {
 
   /** Chunks whose vector was produced by something other than `signature`. */
   async chunksNeedingEmbedding(signature, limit = 200) {
-    // A cursor rather than getAll(): a re-embed batch needs `limit` rows, not
-    // the whole library's vectors in memory once a minute.
+    // Walk the `embedder` index and jump over the block of converted rows: a
+    // scan from the first primary key re-read every converted row on every
+    // batch, which made a re-embed quadratic in library size. `signature + NUL`
+    // is the smallest string above `signature`.
     const tx = await this._tx([STORE_CHUNKS], "readonly");
     const stale = [];
     await new Promise((resolve, reject) => {
-      const request = tx.objectStore(STORE_CHUNKS).openCursor();
+      const request = tx.objectStore(STORE_CHUNKS).index("embedder").openCursor();
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const cursor = request.result;
         if (!cursor) return resolve();
-        const row = cursor.value;
-        if (!(row.embedder === signature && row.vector && row.vector.length)) {
-          stale.push(hydrateChunk(row));
-          if (stale.length >= limit) return resolve();
-        }
+        if (cursor.key === signature) return cursor.continue(signature + " ");
+        stale.push(hydrateChunk(cursor.value));
+        if (stale.length >= limit) return resolve();
         cursor.continue();
       };
     });
     return stale;
+  }
+
+  /** How many chunks carry a vector from `signature`. */
+  async countChunksByEmbedder(signature) {
+    const tx = await this._tx([STORE_CHUNKS], "readonly");
+    return promisify(tx.objectStore(STORE_CHUNKS).index("embedder").count(signature));
   }
 
   /** Write vectors back after a re-embed pass. */
@@ -363,17 +387,22 @@ function normalizeChunk(chunk) {
 }
 
 /**
- * Structured clone handles typed arrays, but a plain array round-trips through
- * every backend (including a future SQLite one) without special-casing, and the
- * size difference is not material next to the text we store beside it.
+ * Stored as Float32Array: structured clone keeps it as one binary block, where
+ * a number array cost 8+ bytes per float and was slow to read back on every
+ * cold worker start.
  */
 function toStorable(vector) {
-  return Array.from(vector);
+  // A view onto a larger buffer would be cloned with the whole buffer.
+  return vector instanceof Float32Array && vector.byteLength === vector.buffer.byteLength
+    ? vector
+    : Float32Array.from(vector);
 }
 
+/** Rows written before the binary format hold plain arrays. */
 function hydrateChunk(row) {
+  const { vector } = row;
   return {
     ...row,
-    vector: row.vector && row.vector.length ? Float32Array.from(row.vector) : null,
+    vector: !vector || !vector.length ? null : vector instanceof Float32Array ? vector : Float32Array.from(vector),
   };
 }

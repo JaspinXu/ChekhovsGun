@@ -23,8 +23,26 @@
  */
 (() => {
   "use strict";
-  if (window.__chekhovsgunLoaded) return;
-  window.__chekhovsgunLoaded = true;
+  // An update re-runs this file in tabs that were already open. A marker left by
+  // the copy from before the update (orphaned, or 0.3.2's plain `true`) must not
+  // stop the new one; only a copy that still has its runtime does.
+  const previous = window.__chekhovsgunLoaded;
+  let previousAlive = false;
+  try {
+    previousAlive = Boolean(previous && typeof previous.isAlive === "function" && previous.isAlive());
+  } catch (error) {
+    previousAlive = false;
+  }
+  if (previousAlive) return;
+  window.__chekhovsgunLoaded = {
+    isAlive: () => {
+      try {
+        return Boolean(chrome.runtime && chrome.runtime.id);
+      } catch (error) {
+        return false;
+      }
+    },
+  };
 
   const { recipeFor, readPage, readSaved, scanFolder, ariaState, savedState, clickSaved } =
     self.ChekhovsGunRecipes;
@@ -32,15 +50,29 @@
   const DEBOUNCE_MS = 1400;
   const METADATA_RETRIES = 12;
 
+  // After the extension is reloaded or updated, this copy of the script is
+  // orphaned: chrome.runtime.id goes away and every call throws.
+  const orphaned = () => {
+    try {
+      return !chrome.runtime || !chrome.runtime.id;
+    } catch (error) {
+      return true;
+    }
+  };
+  const isOrphanError = (error) => /context invalidated/i.test(String(error?.message || error));
+  const ORPHAN = { ok: false, orphaned: true, error: "扩展刚更新过，刷新一下这个页面再收藏" };
+
   const send = (message) =>
     new Promise((resolve) => {
+      if (orphaned()) return resolve({ ...ORPHAN });
       try {
         chrome.runtime.sendMessage(message, (response) => {
-          if (chrome.runtime.lastError) resolve({ ok: false, error: chrome.runtime.lastError.message });
+          const failure = chrome.runtime.lastError;
+          if (failure) resolve(isOrphanError(failure) ? { ...ORPHAN } : { ok: false, error: failure.message });
           else resolve(response || {});
         });
       } catch (error) {
-        resolve({ ok: false, error: String(error) });
+        resolve(isOrphanError(error) ? { ...ORPHAN } : { ok: false, error: String(error) });
       }
     });
 
@@ -142,117 +174,123 @@
       // server never stores this — it is the query, not a save.
       description: (page.text || page.excerpt || "").slice(0, 1500),
       tags: page.tags || [],
-      url: location.href,
+      url: page.url || location.href,
     };
   }
 
   // ------------------------------------------------------------------- styles
   const CSS = `
+    /* The card is always a light paper card, on light and dark sites alike:
+       it reads as its own object through the surface, a border and a shadow. */
     :host { all: initial; }
+    .root, .toast, .scan {
+      color-scheme: light;
+      --surface: #fffdf8; --ink: #231f18; --ink-2: #554e41; --ink-3: #6a6252;
+      --line: #ddd6c7; --edge: #cfc7b4; --line-strong: #8c8472;
+      --accent: #e0a458; --accent-hover: #d99a45; --accent-border: #b97d26;
+      --on-accent: #2a1c06; --accent-ink: #7d4a0a; --accent-tint: #fbefd8; --accent-line: #e6c58c;
+      --hl: #f5dca8; --good: #2c6a3c; --good-tint: #e8f3ea; --focus: #2458c4;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+              "Microsoft YaHei", Roboto, sans-serif;
+      font: 14px/1.55 var(--font); color: var(--ink); text-align: left;
+      letter-spacing: normal; text-transform: none;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
     .root {
       position: fixed; right: 20px; bottom: 20px; width: 372px; max-width: calc(100vw - 32px);
       z-index: 2147483000;
-      font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-            "Microsoft YaHei", Roboto, sans-serif;
-      color: #e9ebf1; background: #14171f;
-      border: 1px solid #2a2f3c; border-radius: 16px;
-      box-shadow: 0 20px 52px rgba(0,0,0,.48);
+      background: var(--surface); border: 1px solid var(--edge); border-radius: 16px;
+      box-shadow: 0 18px 48px rgba(35,25,10,.28), 0 0 0 1px rgba(35,25,10,.04);
       overflow: hidden;
-      animation: rise .3s cubic-bezier(.2,.9,.3,1);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .root { animation: rise .3s cubic-bezier(.2,.9,.3,1); }
+      .toast { animation: rise .26s cubic-bezier(.2,.9,.3,1); }
+      .toast.busy .mark { animation: pulse 1.4s ease-in-out infinite; }
+      .go, .btn, .scan, .iconbtn { transition: background-color .18s, border-color .18s; }
     }
     @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    @media (prefers-color-scheme: light) {
-      .root { color: #1b1d22; background: #fffdf9; border-color: #e4e0d7;
-              box-shadow: 0 20px 52px rgba(0,0,0,.16); }
-      mark { background: rgba(224,164,88,.3) !important; }
-      .go { color: #1b1d22 !important; }
-      .quote { color: #5e6472 !important; border-left-color: #e4e0d7 !important; }
-      .meta, .foot, .lede { color: #6f7586 !important; }
-      .item:hover { background: rgba(0,0,0,.035) !important; }
-    }
-    header {
-      display: flex; align-items: center; gap: 9px;
-      padding: 12px 14px; border-bottom: 1px solid rgba(128,128,128,.16);
-      cursor: pointer; user-select: none;
-    }
-    .mark { width: 8px; height: 8px; border-radius: 50%; background: #e0a458; flex: none;
-            box-shadow: 0 0 0 3px rgba(224,164,88,.18); }
-    .brand { font-weight: 640; font-size: 13.5px; letter-spacing: .01em; margin-right: auto; }
-    .iconbtn {
-      border: 0; background: transparent; color: inherit; opacity: .5;
-      cursor: pointer; font-size: 15px; line-height: 1; padding: 3px 6px; border-radius: 7px;
-    }
-    .iconbtn:hover { opacity: 1; background: rgba(128,128,128,.16); }
-    .body { max-height: 64vh; overflow-y: auto; }
-    .item { position: relative; padding: 12px 14px;
-            border-bottom: 1px solid rgba(128,128,128,.1); }
+    @keyframes pulse { 50% { opacity: .35; } }
+    @media (max-width: 420px) { .root { right: 16px; } .toast, .scan { right: 16px; } }
+
+    header { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 14px;
+             border-bottom: 1px solid var(--line); user-select: none; }
+    .toggle { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 32px;
+              display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 8px; }
+    .toggle:focus-visible, .iconbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .mark { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none;
+            box-shadow: 0 0 0 4px var(--accent-tint); }
+    .brand { font-weight: 650; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+    .iconbtn { flex: none; min-width: 28px; min-height: 28px; border: 0; background: transparent;
+               color: var(--ink-2); cursor: pointer; font-size: 18px; line-height: 1; padding: 0;
+               border-radius: 8px; }
+    .iconbtn:hover { color: var(--ink); background: var(--accent-tint); }
+
+    .body { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
+    .item { padding: 12px 14px; border-bottom: 1px solid var(--line); }
     .item:last-child { border-bottom: 0; }
-    .item:hover { background: rgba(255,255,255,.04); }
-    .item.done { opacity: .4; }
-    .t { font-weight: 600; font-size: 13.5px; margin: 0 0 4px; }
+    .t { font-weight: 650; font-size: 14px; line-height: 1.45; margin: 0 0 4px; color: var(--ink);
+         overflow-wrap: anywhere;
+         display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .t a { color: inherit; text-decoration: none; }
-    .t a:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .meta { font-size: 11.5px; color: #99a1b3; display: flex; gap: 6px; flex-wrap: wrap;
-            align-items: center; }
-    .src { padding: .5px 6px; border-radius: 20px; border: 1px solid currentColor;
-           font-size: 10.5px; opacity: .8; }
-    .quote {
-      margin: 7px 0 0; font-size: 12.5px; color: #99a1b3; line-height: 1.6;
-      border-left: 2px solid #2a2f3c; padding-left: 10px;
-    }
-    .ts { color: #e0a458; font-variant-numeric: tabular-nums; margin-right: 6px; }
-    mark { background: rgba(224,164,88,.26); color: inherit; border-radius: 3px; padding: 0 1px; }
-    .actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
-    .go {
-      padding: 4.5px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
-      background: #e0a458; color: #14171f; text-decoration: none;
-    }
-    .go:hover { background: #ecb771; }
-    .actions .linkish { margin-left: auto; font-size: 11.5px; }
-    .btn {
-      padding: 4.5px 11px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 11.5px;
-      border: 1px solid rgba(128,128,128,.34); background: transparent; color: inherit; opacity: .78;
-    }
-    .btn:hover { opacity: 1; border-color: #e0a458; color: #e0a458; }
-    .btn:disabled { cursor: default; opacity: .55; border-color: #56c271; color: #56c271; }
-    .foot {
-      display: flex; gap: 10px; align-items: center; padding: 10px 14px;
-      font-size: 11.5px; color: #99a1b3; border-top: 1px solid rgba(128,128,128,.14);
-    }
-    .linkish { background: none; border: 0; color: inherit; cursor: pointer; font: inherit;
-               text-decoration: underline; text-underline-offset: 2px; opacity: .72; padding: 0; }
-    .linkish:hover { opacity: 1; }
+    .t a:focus-visible { outline-offset: -2px; border-radius: 4px; }
+    .t a:hover { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+    .item.done .t { color: var(--ink-3); }
+    .meta { font-size: 12px; color: var(--ink-3); display: flex; gap: 4px 8px; flex-wrap: wrap;
+            align-items: center; overflow-wrap: anywhere; }
+    .src { padding: 0 8px; border-radius: 999px; background: #ece7db; border: 1px solid var(--line);
+           color: var(--ink-2); font-size: 11.5px; line-height: 20px; }
+    .quote { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.65;
+             border-left: 3px solid var(--accent-line); padding-left: 10px; overflow-wrap: anywhere; }
+    .ts { color: var(--accent-ink); font-variant-numeric: tabular-nums; margin-right: 6px; }
+    mark { background: var(--hl); color: var(--ink); border-radius: 3px; padding: 0 1px; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+    .go, .btn { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 12px;
+                border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+    .go { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent-border);
+          text-decoration: none; }
+    .go:hover { background: var(--accent-hover); }
+    .btn { background: var(--surface); color: var(--accent-ink); border: 1px solid var(--line-strong); }
+    .btn:hover { background: var(--accent-tint); border-color: var(--accent-border); }
+    .btn:disabled { cursor: default; color: var(--good); background: var(--good-tint); border-color: #b5d6bd; }
+    .linkish { display: inline-flex; align-items: center; min-height: 28px; background: none; border: 0;
+               padding: 0 2px; color: var(--ink-3); cursor: pointer; font-size: 12px;
+               text-decoration: underline; text-underline-offset: 3px; }
+    .linkish:hover { color: var(--ink); }
+    .linkish:disabled { cursor: default; text-decoration: none; }
+    .actions .linkish { margin-left: auto; }
+
+    .foot { display: flex; gap: 10px; align-items: center; padding: 4px 14px;
+            font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); }
     .foot .spacer { margin-left: auto; }
     .root.collapsed .body, .root.collapsed .foot { display: none; }
+    .root.collapsed header { border-bottom: 0; }
 
-    /* toast — capture confirmations and scan progress */
+    /* toast: capture confirmations and scan progress */
     .toast {
       position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
-      display: flex; align-items: center; gap: 10px;
-      padding: 12px 15px; border-radius: 13px; max-width: 340px;
-      font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-            "Microsoft YaHei", Roboto, sans-serif;
-      color: #e9ebf1; background: #14171f; border: 1px solid #2a2f3c;
-      box-shadow: 0 16px 40px rgba(0,0,0,.42);
-      animation: rise .26s cubic-bezier(.2,.9,.3,1);
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; border-radius: 14px; max-width: min(340px, calc(100vw - 32px));
+      font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
+      background: var(--surface); border: 1px solid var(--edge);
+      box-shadow: 0 14px 36px rgba(35,25,10,.26);
     }
-    @media (prefers-color-scheme: light) {
-      .toast { color: #1b1d22; background: #fffdf9; border-color: #e4e0d7; }
-    }
-    .toast.busy .mark { animation: pulse 1.4s ease-in-out infinite; }
-    @keyframes pulse { 50% { opacity: .35; } }
-    .toast .lede { font-size: 11.5px; color: #99a1b3; }
+    .toast .head { font-weight: 600; }
+    .toast .lede { font-size: 12px; color: var(--ink-3); }
 
-    /* scan launcher — only on a favourites page */
+    /* scan launcher: only on a favourites page */
     .scan {
       position: fixed; right: 20px; bottom: 20px; z-index: 2147482000;
-      padding: 11px 16px; border-radius: 999px; cursor: pointer;
-      border: 1px solid rgba(224,164,88,.5); background: #14171f; color: #e0a458;
-      font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-            "Microsoft YaHei", Roboto, sans-serif;
-      box-shadow: 0 14px 34px rgba(0,0,0,.4);
+      min-height: 40px; max-width: calc(100vw - 32px); padding: 9px 18px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--accent-border); background: var(--accent); color: var(--on-accent);
+      font: 650 13px/1.3 var(--font);
+      box-shadow: 0 12px 30px rgba(35,25,10,.28), 0 0 0 3px rgba(255,253,248,.85);
     }
-    .scan:hover { background: #e0a458; color: #14171f; }
+    .scan:hover { background: var(--accent-hover); }
   `;
 
   // --------------------------------------------------------------- card shell
@@ -293,7 +331,7 @@
       <style>${CSS}</style>
       <div class="toast${sticky ? " busy" : ""}" role="status" style="bottom:${lift}px">
         <span class="mark"></span>
-        <div><div>${escapeHtml(title)}</div>
+        <div><div class="head">${escapeHtml(title)}</div>
              ${detail ? `<div class="lede">${escapeHtml(detail)}</div>` : ""}</div>
       </div>`;
     if (!sticky) {
@@ -316,17 +354,38 @@
     return box.width > 0 && box.width <= 260 && box.height <= 96;
   }
 
+  // The upgrade path re-injects a fresh copy into open tabs, and that copy
+  // shows its own toast; only speak up if none appeared (injection failed).
+  function orphanHint() {
+    setTimeout(() => {
+      if (document.getElementById("chekhovsgun-toast")) return;
+      toast("没能收进来", ORPHAN.error, { ms: 5200 });
+    }, 2500);
+  }
+
   async function captureThisPage(origin, button = null) {
     const page = readSaved(recipe, button);
     if (!page.title) return { ok: false };
     if (origin === "save-click") {
       // Ask before saying anything: a switched-off site must stay silent.
       const settings = await send({ type: "settings" });
-      if (!settings || settings.enabled === false || settings.captureOnSave === false) return { ok: true, state: "skipped" };
+      if (settings && settings.orphaned) {
+        orphanHint();
+        return { ok: false };
+      }
+      if (!settings || settings.captureOnSave === false) return { ok: true, state: "skipped" };
       if (settings.sites && settings.sites[page.source] === false) return { ok: true, state: "skipped" };
+    }
+    if (orphaned()) {
+      orphanHint();
+      return { ...ORPHAN };
     }
     toast("正在收进 ChekhovsGun…", page.title.slice(0, 60), { sticky: true });
     const result = await send({ type: "capture", payload: { ...page, origin } });
+    if (result && result.orphaned) {
+      orphanHint();
+      return result;
+    }
     if (!result || result.ok === false) {
       toast("没能收进来", (result && result.error) || "扩展刚更新过？刷新一下页面再试", { ms: 4200 });
       return result;
@@ -336,7 +395,10 @@
     } else if (result.state === "updated") {
       toast("已更新这条收藏", page.title.slice(0, 60));
     } else {
-      toast("已收进 ChekhovsGun", `${page.title.slice(0, 44)} · 之后刷到相关内容会提醒你`);
+      const left = (result.minLibraryItems || 0) - (result.itemCount || 0);
+      toast("已收进 ChekhovsGun", left > 0
+        ? `${page.title.slice(0, 36)} · 还差 ${left} 条才开始提醒`
+        : `${page.title.slice(0, 44)} · 之后刷到相关内容会提醒你`);
     }
     return result;
   }
@@ -348,7 +410,7 @@
   async function hintOnce(title, body) {
     if (sessionStorage.getItem("chekhovsgun-feed-hint")) return;
     const settings = await send({ type: "settings" });
-    if (!settings || settings.enabled === false || settings.captureOnSave === false) return;
+    if (!settings || settings.captureOnSave === false) return;
     if (settings.sites && settings.sites[recipe.name] === false) return;
     sessionStorage.setItem("chekhovsgun-feed-hint", "1");
     toast(title, body, { ms: 5200 });
@@ -356,7 +418,11 @@
 
   // Which item the page shows: the path, plus YouTube's ?v= (every video
   // there lives at /watch). Tracking parameters come and go on their own.
-  const pageKey = () => location.pathname + (new URLSearchParams(location.search).get("v") || "");
+  const pageKey = () => {
+    const query = new URLSearchParams(location.search);
+    // wd / q: a search page is one item per query.
+    return location.pathname + (query.get("v") || query.get("bvid") || query.get("wd") || query.get("q") || "");
+  };
 
   if (recipe.saveButtons && recipe.saveButtons.length) {
     const selector = recipe.saveButtons.join(",");
@@ -417,38 +483,58 @@
   }
 
   // ------------------------------------------------------ 2. scan a favourites folder
+  /** Rows per captureBatch message: progress stays visible, and no single message runs for minutes. */
+  const SCAN_BATCH = 50;
+
   async function scanFavourites() {
     const spec = recipe.favorites;
     if (!spec) return;
+    try {
+      await scanAndSave(spec);
+    } catch (error) {
+      // A sticky progress toast would otherwise stay up forever.
+      console.warn("[chekhovsgun] folder scan failed", error);
+      toast("扫描没完成", "页面在扫描时变了。刷新页面后再点一次「把这个收藏夹收进 ChekhovsGun」", { ms: 6000 });
+      mountScanButton();
+    }
+  }
+
+  async function scanAndSave(spec) {
     // The walk itself (scrolling, next page) lives in recipes.js, next to the
     // selectors it depends on; this side only reports and saves.
     const { items } = await scanFolder(spec, {
       onProgress: (found, pages) =>
-        toast("正在扫描收藏夹…", `已找到 ${found} 条${pages > 1 ? `（第 ${pages} 页）` : ""}，继续往下翻`, {
+        // Hidden tabs throttle the scroll timers and lazy lists stop loading.
+        toast("正在扫描收藏夹…", `已找到 ${found} 条${pages > 1 ? `（第 ${pages} 页）` : ""}，扫完之前别切走这个标签页`, {
           sticky: true,
         }),
     });
-    const seen = new Map(items.map((entry) => [entry.url, entry]));
+    const rows = [...new Map(items.map((entry) => [entry.url, entry])).values()];
 
-    if (!seen.size) {
+    if (!rows.length) {
       toast("没找到可以收的条目", "这个页面的结构可能变了", { ms: 4200 });
       return;
     }
-    toast("正在收进 ChekhovsGun…", `${seen.size} 条`, { sticky: true });
-    const result = await send({
-      type: "captureBatch",
-      payload: { items: [...seen.values()], origin: "scan" },
-    });
-    if (result && result.ok === false) {
-      toast("没能收进来", result.error || "扩展刚更新过？刷新一下页面再试", { ms: 4600 });
-      return;
+    const total = { added: 0, skipped: 0, updated: 0, failed: 0, backend: false };
+    for (let start = 0; start < rows.length; start += SCAN_BATCH) {
+      toast("正在收进 ChekhovsGun…", `${start} / ${rows.length} 条`, { sticky: true });
+      const result = await send({
+        type: "captureBatch",
+        payload: { items: rows.slice(start, start + SCAN_BATCH), origin: "scan" },
+      });
+      if (!result || result.ok === false) {
+        const done = total.added ? `已经收进 ${total.added} 条，` : "";
+        toast("没能全部收进来", `${done}${result?.error || "扩展刚更新过？刷新一下页面再试"}`, { ms: 6000 });
+        return;
+      }
+      for (const key of ["added", "skipped", "updated", "failed"]) total[key] += result[key] || 0;
+      total.backend = total.backend || Boolean(result.backend);
     }
-    const added = result?.added || 0;
-    const known = (result?.skipped || 0) + (result?.updated || 0);
+    const known = total.skipped + total.updated;
     toast(
-      `收进来 ${added} 条`,
-      `${known ? `${known} 条已经有了 · ` : ""}${result?.failed ? `${result.failed} 条未能保存 · ` : ""}` +
-        (result?.backend ? "已尝试交给本地服务补正文" : "已保存链接和标题；打开原文后再次收藏可补全文"),
+      `收进来 ${total.added} 条`,
+      `${known ? `${known} 条已经有了 · ` : ""}${total.failed ? `${total.failed} 条未能保存 · ` : ""}` +
+        (total.backend ? "已尝试交给本地服务补正文" : "已保存链接和标题；打开原文后再次收藏可补全文"),
       { ms: 6000 }
     );
   }
@@ -462,7 +548,7 @@
     }
     if (existing) return;
     const settings = await send({ type: "settings" });
-    if (!settings || settings.enabled === false) return;
+    if (!settings) return;
     if (settings.sites && settings.sites[recipe.name] === false) return;
     if (document.getElementById("chekhovsgun-scan") || !recipe.favorites.isPage()) return;
     const mount = document.createElement("div");
@@ -484,14 +570,14 @@
     if (!href) return "";
     const isPost = hit.item.media_kind === "post";
     const text = quote && !isPost && quote.start
-      ? `跳到 ${stamp(quote.start)} →`
-      : quote && isPost && quote.kind !== "comment" ? "读那一段 →" : "打开 →";
+      ? `跳到 ${stamp(quote.start)}`
+      : quote && isPost && quote.kind !== "comment" ? "读那一段" : "打开";
     return `<a class="go" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
   }
 
   function render(result, context, settings) {
     dismiss();
-    card = { ...mountHost("chekhovsgun-host", 2147483000), href: location.href };
+    card = { ...mountHost("chekhovsgun-host", 2147483000), key: pageKey() };
     const { root } = card;
     const hits = result.hits || [];
     const contextKey = result.contextKey || `${context.source}:${context.source_id}`;
@@ -517,13 +603,13 @@
               <span class="src">${escapeHtml(label(item.source))}</span>
               ${badge}
               ${item.author ? `<span>${escapeHtml(item.author)}</span>` : ""}
-              ${item.folder ? `<span>· ${escapeHtml(item.folder)}</span>` : ""}
-              ${when ? `<span>· ${when}</span>` : ""}
+              ${item.folder ? `<span>${escapeHtml(item.folder)}</span>` : ""}
+              ${when ? `<span>${when}</span>` : ""}
             </div>
             ${quoteHtml}
             <div class="actions">
               ${primaryAction(hit, quote)}
-              <button class="btn digest" title="看完了，以后不再因为它提醒你">✓ 学完了</button>
+              <button class="btn digest" title="看完了，以后不再因为它提醒你">学完了</button>
               <button class="linkish unrelated" title="它和这个页面没关系，在这里别再提它">不相关</button>
             </div>
           </div>`;
@@ -534,9 +620,11 @@
       <style>${CSS}</style>
       <section class="root${settings.autoCollapse ? " collapsed" : ""}" role="complementary"
                aria-label="ChekhovsGun：你收藏过相关的">
-        <header id="head" title="点击折叠 / 展开">
-          <span class="mark"></span>
-          <span class="brand">你收藏过 ${hits.length} 条相关的</span>
+        <header>
+          <button class="toggle" id="head" aria-expanded="${settings.autoCollapse ? "false" : "true"}" title="点击折叠 / 展开">
+            <span class="mark"></span>
+            <span class="brand">你收藏过 ${hits.length} 条相关的</span>
+          </button>
           <button class="iconbtn" id="close" title="关闭" aria-label="关闭">×</button>
         </header>
         <div class="body">
@@ -549,9 +637,13 @@
         </div>
       </section>`;
 
-    root.getElementById("head").addEventListener("click", (event) => {
-      if (event.target.id === "close") return;
-      root.querySelector(".root").classList.toggle("collapsed");
+    const panel = root.querySelector(".root");
+    root.getElementById("head").addEventListener("click", () => {
+      panel.classList.toggle("collapsed");
+      root.getElementById("head").setAttribute("aria-expanded", String(!panel.classList.contains("collapsed")));
+    });
+    panel.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") dismiss();
     });
     root.getElementById("close").addEventListener("click", dismiss);
     root.getElementById("mute").addEventListener("click", () => {
@@ -572,7 +664,7 @@
       row.querySelector(".digest").addEventListener("click", async (event) => {
         const button = event.currentTarget;
         button.disabled = true;
-        button.textContent = "已学完 ✓";
+        button.textContent = "已学完";
         await send({ type: "mark", itemId, status: "digested" });
         settle(row);
       });
@@ -586,9 +678,11 @@
 
   // ---------------------------------------------------------------- the loop
   let currentKey = "";
+  let lastRead = null;
+  const { staleRead } = self.ChekhovsGunRecipes;
   let timer = null;
 
-  async function evaluate(attempt = 0) {
+  async function evaluate(attempt = 0, failures = 0) {
     mountScanButton();
     if (!recipe.isDetail || !recipe.isDetail(location.href)) {
       // Feeds are deliberately excluded: a dozen posts share the viewport and
@@ -611,8 +705,15 @@
       return;
     }
 
-    const key = `${context.source}:${location.pathname}${location.search}`;
+    const key = `${context.source}:${pageKey()}`;
     if (key === currentKey) return;
+    // The address changed but the page still shows the previous one: a slow
+    // swap. Wait for the new content rather than filing it under this key.
+    if (staleRead(lastRead, context, key) && attempt < METADATA_RETRIES) {
+      setTimeout(() => evaluate(attempt + 1), 400);
+      return;
+    }
+    lastRead = { key, title: context.title, description: context.description };
     currentKey = key;
     dismiss();
 
@@ -621,18 +722,52 @@
     if (settings?.sites && context.source && settings.sites[context.source] === false) return;
 
     const result = await send({ type: "relate", context });
-    if (!result || !result.fired || !(result.hits || []).length) return;
     // The user moved on while we waited. currentKey only changes once the
     // next page's own evaluate runs, a debounce later, so check the address.
-    const here = `${context.source}:${location.pathname}${location.search}`;
-    if (currentKey !== key || here !== key) return;
+    const here = `${context.source}:${pageKey()}`;
+    const stale = currentKey !== key || here !== key;
+    if (result && result.ok === false && !result.orphaned) {
+      // A worker restart or timeout: forget this page was tried so it can retry.
+      if (!stale && failures < 2) {
+        currentKey = "";
+        setTimeout(() => evaluate(0, failures + 1), 1500);
+      }
+      return;
+    }
+    if (result && result.gated && result.itemCount > 0 && !stale
+        && !sessionStorage.getItem("chekhovsgun-gate-hint")) {
+      sessionStorage.setItem("chekhovsgun-gate-hint", "1");
+      toast("这里先不提醒", "收藏再多一些，刷到相关内容时才会提醒你", { ms: 4200 });
+    }
+    if (!result || !result.fired || !(result.hits || []).length || stale) return;
     render(result, context, settings || {});
+    announceShown(result);
+  }
+
+  /**
+   * Tell the worker a card is really on screen; only then is the page's
+   * cooldown spent. A hidden tab waits until someone can see it.
+   */
+  function announceShown(result) {
+    const mine = card;
+    const tell = () => {
+      if (card !== mine) return;
+      send({ type: "shown", key: result.contextKey, itemIds: result.hits.map((hit) => hit.item.id) });
+    };
+    if (document.visibilityState !== "hidden") return tell();
+    const onVisible = () => {
+      if (document.visibilityState === "hidden") return;
+      document.removeEventListener("visibilitychange", onVisible);
+      tell();
+    };
+    document.addEventListener("visibilitychange", onVisible);
   }
 
   function schedule() {
+    if (orphaned()) return;
     // A card belongs to the page it was raised on. The new page's own answer
     // is a debounce away; the old card should not sit over it meanwhile.
-    if (card && card.href !== location.href) dismiss();
+    if (card && card.key !== pageKey()) dismiss();
     clearTimeout(timer);
     timer = setTimeout(() => evaluate(0), DEBOUNCE_MS);
   }
@@ -673,7 +808,13 @@
 
   // 3. a slow href poll as the backstop for everything the above misses
   let lastHref = location.href;
-  setInterval(() => {
+  const poll = setInterval(() => {
+    if (orphaned()) {
+      clearInterval(poll);
+      clearTimeout(timer);
+      dismiss();
+      return;
+    }
     if (location.href !== lastHref) {
       lastHref = location.href;
       schedule();

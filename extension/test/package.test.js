@@ -66,7 +66,10 @@ test("the CSP allows the wasm the encoder needs and nothing remote", () => {
 test("the backend is an optional permission, not a required one", () => {
   // If loopback were in `host_permissions`, a standalone install would demand
   // network access it never uses.
-  assert.ok(!manifest.host_permissions, "loopback must not be a required permission");
+  assert.ok(
+    !(manifest.host_permissions || []).some((p) => /127\.0\.0\.1|localhost/.test(p)),
+    "loopback must not be a required permission"
+  );
   assert.ok(manifest.optional_host_permissions.some((p) => p.includes("127.0.0.1")));
   for (const needed of ["offscreen", "alarms", "storage", "unlimitedStorage"]) {
     assert.ok(manifest.permissions.includes(needed), `missing permission: ${needed}`);

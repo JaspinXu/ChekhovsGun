@@ -615,3 +615,110 @@ test("one re-embed alarm keeps converting past a single batch", async () => {
   assert.equal((await side.chunksNeedingEmbedding(status.embedder, 10_000)).length, 0,
     "every stale chunk is converted by the one alarm");
 });
+
+test("automatic save still works when only the reminder card is switched off", async () => {
+  const before = await send({ type: "settings" });
+  await chrome.storage.sync.set({ enabled: false, captureOnSave: true });
+  try {
+    const result = await sendFrom(CONTENT_SCRIPT, {
+      type: "capture",
+      payload: { url: "https://www.zhihu.com/p/reminders-off", source: "zhihu", title: "t", text: "正文内容", origin: "save-click" },
+    });
+    assert.notEqual(result.state, "skipped", "captureOnSave alone controls collection");
+    const relate = await sendFrom(CONTENT_SCRIPT, { type: "relate", context: { url: "https://www.zhihu.com/p/x", source: "zhihu", title: "q" } });
+    assert.equal(relate.fired, false, "the card itself stays off");
+  } finally {
+    await chrome.storage.sync.set({ enabled: before.enabled, captureOnSave: before.captureOnSave });
+  }
+});
+
+test("export and import move through bounded pages, not one huge message", async () => {
+  const first = await send({ type: "exportPage", offset: 0, limit: 5 });
+  assert.equal(first.ok, true);
+  assert.equal(first.rows.length, 5);
+  assert.ok(first.total >= 16);
+  assert.ok(first.rows.every((row) => Array.isArray(row.chunks) && row.chunks.length));
+  const rest = await send({ type: "exportPage", offset: 5, limit: 1000 });
+  assert.equal(5 + rest.rows.length, first.total);
+
+  const rows = [...first.rows, ...rest.rows];
+  const target = rows[0];
+  await send({ type: "remove", itemId: target.id });
+  // resume: items already complete are skipped, the missing one comes back
+  const result = await send({ type: "importBatch", rows, resume: true });
+  assert.equal(result.ok, true);
+  assert.equal(result.added, 1);
+  assert.equal(result.skipped, rows.length - 1);
+  assert.equal(result.failed, 0);
+  assert.equal((await send({ type: "library" })).items.length, first.total);
+});
+
+// ---- card cooldown: spent when a card is actually shown, with a rate limit
+
+const cardContext = (id, title) => ({ source: "web", source_id: id, title, url: `https://example.com/${id}` });
+
+test("relate alone does not spend the cooldown; the content script's 'shown' does", async () => {
+  storage.session = {};
+  const context = cardContext("cd-a", "分布式共识 Raft 的 leader 选举");
+  const first = await send({ type: "relate", context });
+  assert.equal(first.fired, true);
+  assert.equal((await send({ type: "relate", context })).fired, true, "a card nobody saw costs nothing");
+  const ids = first.hits.map((hit) => hit.item.id);
+  await sendFrom(CONTENT_SCRIPT, { type: "shown", key: first.contextKey, itemIds: ids });
+  const again = await send({ type: "relate", context });
+  assert.equal(again.fired, false);
+  assert.match(again.reason, /shown recently/);
+});
+
+test("one card per few minutes across pages, and a shown item is not raised again", async () => {
+  storage.session = {};
+  const first = await send({ type: "relate", context: cardContext("cd-b", "Docker 镜像分层与合并指令减小体积") });
+  assert.equal(first.fired, true);
+  const ids = first.hits.map((hit) => hit.item.id);
+  await sendFrom(CONTENT_SCRIPT, { type: "shown", key: first.contextKey, itemIds: ids });
+
+  const other = cardContext("cd-c", "Docker 镜像分层与合并指令减小体积 第二篇");
+  const blocked = await send({ type: "relate", context: other });
+  assert.equal(blocked.fired, false);
+  assert.match(blocked.reason, /another card/);
+
+  // past the global gap, the same saves still sit out their own cooldown
+  storage.session.lastCardAt = Date.now() - 6 * 60 * 1000;
+  const later = await send({ type: "relate", context: other });
+  const laterIds = (later.hits || []).map((hit) => hit.item.id);
+  assert.ok(ids.every((id) => !laterIds.includes(id)), "an item shown minutes ago is not repeated");
+});
+
+test("a cooldown set to 0 in settings also lifts the gap between pages", async () => {
+  // 0 means "remind me every time"; a hidden 5-minute gap would quietly overrule it.
+  storage.session = {};
+  await chrome.storage.sync.set({ cooldownMinutes: 0 });
+  try {
+    const first = await send({ type: "relate", context: cardContext("cd-d", "Raft 日志复制与提交索引") });
+    assert.equal(first.fired, true);
+    await sendFrom(CONTENT_SCRIPT, { type: "shown", key: first.contextKey, itemIds: [] });
+    const next = await send({ type: "relate", context: cardContext("cd-e", "Raft 日志复制与提交索引 第二篇") });
+    assert.equal(next.fired, true, next.reason);
+  } finally {
+    await chrome.storage.sync.set({ cooldownMinutes: 45 });
+  }
+});
+
+test("a capture says how far the library is from the reminder threshold", async () => {
+  const result = await send({
+    type: "capture",
+    payload: { url: "https://www.zhihu.com/p/count-me", source: "zhihu", title: "计数", text: "正文内容足够长的一段话", origin: "toolbar" },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(typeof result.itemCount, "number");
+  assert.equal(result.minLibraryItems, 15);
+});
+
+test("the toolbar refuses a page with neither title nor text instead of saving a blank item", async () => {
+  const result = await send({ type: "capture", payload: {
+    url: "https://files.example.org/scan-0001", title: "", text: "", excerpt: "", origin: "toolbar",
+  } });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /标题|正文/);
+  assert.equal((await send({ type: "has", url: "https://files.example.org/scan-0001" })).saved, false);
+});

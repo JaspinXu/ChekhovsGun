@@ -1,0 +1,207 @@
+/**
+ * The card loop in content.js (evaluate / schedule / render), run for real in
+ * a vm against a small fake DOM and a scripted `chrome.runtime`.
+ *
+ * Timers are sped up 50x so the 1.4 s debounce does not make the suite slow.
+ */
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const dir = new URL("..", import.meta.url);
+const RECIPES = fs.readFileSync(new URL("recipes.js", dir), "utf8");
+const CONTENT = fs.readFileSync(new URL("content.js", dir), "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const SPEED = 50;
+const intervals = [];
+afterEach(() => { while (intervals.length) clearInterval(intervals.pop()); });
+
+const HIT = { item: { id: "x", title: "t", url: "https://a.com/", source: "web" }, chunks: [], terms: [] };
+
+function boot({ handlers = {}, path = "/video/BV1xx411c7mD", visible = true, host = "www.bilibili.com", previous } = {}) {
+  const view = { visible };
+  const loc = {
+    hostname: host, pathname: path, search: "", hash: "",
+    get href() { return `https://${host}${this.pathname}${this.search}${this.hash}`; },
+  };
+  const nav = new EventTarget();
+  const log = { messages: [], cards: 0, removed: 0, toasts: [], listeners: {}, classes: new Set(), attrs: {} };
+  const docListeners = {};
+
+  const makeElement = () => ({
+    style: {},
+    attachShadow() {
+      const element = this;
+      return {
+        set innerHTML(value) {
+          this._html = value;
+          if (value.includes('id="head"')) { log.cards += 1; log.cardHtml = value; }
+          else if (value.includes("toast")) log.toasts.push(value);
+        },
+        get innerHTML() { return this._html; },
+        querySelector: (selector) => ({
+          getBoundingClientRect: () => ({ height: 100 }),
+          addEventListener: (type, fn) => { (log.listeners[`${selector}:${type}`] ||= []).push(fn); },
+          classList: {
+            toggle: (name) => { log.classes.has(name) ? log.classes.delete(name) : log.classes.add(name); },
+            contains: (name) => log.classes.has(name),
+          },
+          setAttribute: (name, value) => { log.attrs[name] = value; },
+        }),
+        getElementById: (id) => ({
+          addEventListener: (type, fn) => { (log.listeners[`#${id}:${type}`] ||= []).push(fn); },
+          setAttribute: (name, value) => { log.attrs[name] = value; },
+          getAttribute: (name) => log.attrs[name],
+        }),
+        querySelectorAll: () => [],
+        _element: element,
+      };
+    },
+    remove() { log.removed += 1; },
+  });
+
+  const sandbox = {
+    self: {}, location: loc, Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 }, NodeFilter: { SHOW_TEXT: 4 },
+    console,
+    document: {
+      body: null, title: "某个视频标题_哔哩哔哩_bilibili",
+      get visibilityState() { return view.visible ? "visible" : "hidden"; },
+      documentElement: { appendChild() {}, contains: () => true },
+      querySelector: () => null, querySelectorAll: () => [], getElementById: () => null,
+      createElement: makeElement,
+      addEventListener: (type, fn) => { (docListeners[type] ||= []).push(fn); },
+      contains: () => true,
+      removeEventListener() {},
+    },
+    sessionStorage: { getItem: () => null, setItem() {} },
+    chrome: {
+      runtime: {
+        lastError: null, id: "test-extension",
+        onMessage: { addListener: (fn) => { log.onMessage = fn; } },
+        sendMessage(message, callback) {
+          log.messages.push(message);
+          const handler = handlers[message.type];
+          if (message.type === "settings") return callback(handler ? handler(message) : { enabled: true, sites: {} });
+          callback(handler ? handler(message) : { ok: true });
+        },
+      },
+    },
+    setTimeout: (fn, ms, ...rest) => setTimeout(fn, ms / SPEED, ...rest),
+    clearTimeout, clearInterval,
+    setInterval: (fn, ms) => { const id = setInterval(fn, ms / SPEED); intervals.push(id); return id; },
+    URLSearchParams, URL, Date, Uint8Array, RegExp,
+  };
+  sandbox.window = sandbox;
+  if (previous !== undefined) sandbox.__chekhovsgunLoaded = previous;
+  sandbox.navigation = nav;
+  sandbox.addEventListener = () => {};
+  vm.createContext(sandbox);
+  vm.runInContext(RECIPES, sandbox);
+  vm.runInContext(CONTENT, sandbox);
+
+  const count = (type) => log.messages.filter((m) => m.type === type).length;
+  return {
+    log, count, loc, docListeners, document: sandbox.document,
+    show() { view.visible = true; for (const fn of docListeners.visibilitychange || []) fn(); },
+    go(patch, title) { if (title) sandbox.document.title = title; Object.assign(loc, patch); nav.dispatchEvent(new Event("currententrychange")); },
+  };
+}
+
+const fired = () => ({ fired: true, contextKey: "bilibili:BV1", hits: [HIT] });
+const WAIT = 1800 / SPEED + 120;
+
+test("a tracking-parameter or hash change keeps the card and does not re-ask", async () => {
+  const page = boot({ handlers: { relate: fired } });
+  await sleep(WAIT);
+  assert.equal(page.log.cards, 1);
+  page.go({ search: "?vd_source=abc" });
+  await sleep(WAIT);
+  page.go({ hash: "#reply123" });
+  await sleep(WAIT);
+  assert.equal(page.log.removed, 0, "the card for the same video is not torn down");
+  assert.equal(page.count("relate"), 1, "and the same video is not queried again");
+});
+
+test("a different video still replaces the card", async () => {
+  const page = boot({ handlers: { relate: fired } });
+  await sleep(WAIT);
+  page.go({ pathname: "/video/BV1yy411c7mE" }, "另一个视频_哔哩哔哩_bilibili");
+  await sleep(WAIT);
+  assert.equal(page.count("relate"), 2);
+  assert.equal(page.log.cards, 2);
+});
+
+test("a failed relate is retried instead of being remembered as seen", async () => {
+  let calls = 0;
+  const page = boot({
+    handlers: { relate: () => (++calls === 1 ? { ok: false, error: "message port closed" } : fired()) },
+  });
+  await sleep(WAIT + 1500 / SPEED + 120);
+  assert.equal(calls, 2, "one retry after the worker hiccup");
+  assert.equal(page.log.cards, 1);
+});
+
+test("a card is announced as shown only once it is on screen", async () => {
+  const page = boot({ handlers: { relate: fired } });
+  await sleep(WAIT);
+  const shown = page.log.messages.filter((m) => m.type === "shown");
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].key, "bilibili:BV1");
+  assert.deepEqual(shown[0].itemIds, ["x"]);
+});
+
+test("a card raised in a background tab is announced when the tab becomes visible", async () => {
+  const page = boot({ handlers: { relate: fired }, visible: false });
+  await sleep(WAIT);
+  assert.equal(page.count("shown"), 0);
+  page.show();
+  assert.equal(page.count("shown"), 1);
+});
+
+test("the card header is a real toggle button and Esc closes the card", async () => {
+  const page = boot({ handlers: { relate: fired } });
+  await sleep(WAIT);
+  assert.match(page.log.cardHtml, /<button[^>]*id="head"[^>]*aria-expanded="true"/);
+  const click = page.log.listeners["#head:click"];
+  assert.ok(click && click.length, "a real button, so Enter and Space click it");
+  click[0]({ target: { id: "head" } });
+  assert.ok(page.log.classes.has("collapsed"));
+  assert.equal(page.log.attrs["aria-expanded"], "false");
+  const esc = page.log.listeners[".root:keydown"];
+  assert.ok(esc && esc.length, "Esc is handled inside the card");
+  esc[0]({ key: "Escape" });
+  assert.equal(page.log.removed, 1);
+});
+
+test("the save toast says how many more saves until reminders start", async () => {
+  const page = boot({ handlers: { capture: () => ({ ok: true, state: "saved", itemCount: 3, minLibraryItems: 15 }) } });
+  await sleep(WAIT);
+  await new Promise((resolve) => page.log.onMessage({ type: "captureNow", origin: "toolbar" }, {}, resolve));
+  assert.ok(page.log.toasts.some((html) => html.includes("还差 12 条")), page.log.toasts.join("\n"));
+});
+
+test("a folder scan that breaks half-way says so instead of a progress toast that never ends", async () => {
+  const page = boot({ host: "space.bilibili.com", path: "/123/favlist" });
+  await sleep(WAIT);
+  // The site re-renders mid-scan and a selector call throws.
+  page.document.querySelectorAll = () => { throw new Error("DOM changed under the scan"); };
+  page.log.onMessage({ type: "scanNow" }, {}, () => {});
+  await sleep(400);
+  // The shared stylesheet mentions .toast too; only real toast panels count.
+  const last = page.log.toasts.filter((html) => html.includes('class="toast')).at(-1) || "";
+  assert.doesNotMatch(last, /正在扫描/, "the sticky progress toast must not be the last word");
+  assert.match(last, /扫描没完成/);
+  assert.ok(page.log.toasts.at(-1).includes('class="scan"'), "the scan button comes back so the user can retry");
+});
+
+test("after an update, a copy re-injected into an open tab takes over from the orphaned one", async () => {
+  // The update re-runs content.js in tabs that were already open. The old copy may
+  // have left its marker behind; only a live copy may make the new one stand down.
+  for (const previous of [true, { isAlive: () => false }, { isAlive: () => { throw new Error("context invalidated"); } }]) {
+    const page = boot({ previous });
+    assert.equal(typeof page.log.onMessage, "function", `a stale marker ${JSON.stringify(previous)} must not block the new copy`);
+  }
+  const twice = boot({ previous: { isAlive: () => true } });
+  assert.equal(twice.log.onMessage, undefined, "a live copy is not doubled");
+});

@@ -29,6 +29,7 @@ export class LocalEngine {
     this._index = null;
     this._indexRevision = -1;
     this._indexSignature = "";
+    this._building = null;
   }
 
   /** Swap the embedder (hash → neural) without discarding the library. */
@@ -43,18 +44,53 @@ export class LocalEngine {
       this._indexRevision === this.store.revision &&
       this._indexSignature === signature
     ) {
-      return this._index;
+      return this._index.refresh();
     }
     const revision = this.store.revision;
-    const [items, chunks] = await Promise.all([
-      this.store.allItems(),
-      this.store.allChunks(),
-    ]);
-    this._index = new MemoryIndex(items, chunks, signature);
-    // A write during the read must force the next query to refresh this view.
-    this._indexRevision = revision;
-    this._indexSignature = signature;
-    return this._index;
+    // Callers arriving during a build share it: several tabs restored at once
+    // otherwise each loaded and indexed the whole library.
+    const flight = this._building;
+    if (flight && flight.revision === revision && flight.signature === signature) {
+      return flight.promise;
+    }
+    const entry = { revision, signature };
+    entry.promise = (async () => {
+      const [items, chunks] = await Promise.all([
+        this.store.allItems(),
+        this.store.allChunks(),
+      ]);
+      const built = new MemoryIndex(items, chunks, signature);
+      // A write during the read must force the next query to refresh this view.
+      this._index = built;
+      this._indexRevision = revision;
+      this._indexSignature = signature;
+      return built;
+    })().finally(() => {
+      if (this._building === entry) this._building = null;
+    });
+    this._building = entry;
+    return entry.promise;
+  }
+
+  /**
+   * Run a storage write, then apply it to the live index instead of leaving a
+   * stale revision that costs a full reload on the next query. Only when this
+   * write was the sole change since the index was current and `patch` accepts
+   * the index's embedding space; otherwise the revision mismatch rebuilds.
+   */
+  async _write(write, patch) {
+    const before = this.store.revision;
+    const result = await write();
+    const index = this._index;
+    if (
+      index &&
+      this._indexRevision === before &&
+      this.store.revision === before + 1 &&
+      patch(index, result) !== false
+    ) {
+      this._indexRevision = before + 1;
+    }
+    return result;
   }
 
   /**
@@ -127,15 +163,18 @@ export class LocalEngine {
       // video whose subtitles are behind a login) must not wipe the passages
       // indexed the first time. Refresh what the page did tell us and keep
       // the rest.
-      const stored = await this.store.updateItem(item.id, (prev) => ({
-        ...prev,
-        title: item.title || prev.title,
-        author: item.author || prev.author,
-        description: item.description || prev.description,
-        thumbnail: item.thumbnail || prev.thumbnail,
-        folder: item.folder || prev.folder,
-        tags: item.tags.length ? item.tags : prev.tags,
-      }));
+      const stored = await this._write(
+        () => this.store.updateItem(item.id, (prev) => ({
+          ...prev,
+          title: item.title || prev.title,
+          author: item.author || prev.author,
+          description: item.description || prev.description,
+          thumbnail: item.thumbnail || prev.thumbnail,
+          folder: item.folder || prev.folder,
+          tags: item.tags.length ? item.tags : prev.tags,
+        })),
+        (index, next) => next && index.setItem(next)
+      );
       await this.store.logEvent("capture", { itemId: item.id, source: item.source });
       return { item: stored, chunks: null, created: false };
     }
@@ -151,10 +190,17 @@ export class LocalEngine {
       embedder: signature,
     }));
 
-    const stored = await this.store.replaceItem(
-      { ...item, hasTranscript: segments.length > 0 },
-      rows
+    // Embedding takes a while. If the user deleted the item meanwhile, writing
+    // now would bring it back; the store checks inside its own transaction.
+    const stored = await this._write(
+      () => this.store.replaceItem(
+        { ...item, hasTranscript: segments.length > 0 },
+        rows,
+        { onlyIfExists: Boolean(existing) }
+      ),
+      (index, merged) => merged ? signature === this._indexSignature && index.replaceItem(merged, rows) !== false : false
     );
+    if (!stored) return { item: null, chunks: 0, created: false };
     await this.store.logEvent("capture", { itemId: item.id, source: item.source });
     return { item: stored, chunks: rows.length, created: !existing };
   }
@@ -164,12 +210,16 @@ export class LocalEngine {
    * by whichever encoder this browser has. Passages are not re-chunked, so an
    * export → import round trip returns exactly what was indexed.
    */
-  async restore(row, passages) {
+  async restore(row, passages, { quick = false } = {}) {
     row = wellFormedCapture(row);
     const item = await normalizeCapture(row);
     const existing = await this.store.getItem(item.id);
     const kept = passages.filter((p) => p && typeof p.text === "string" && p.text.trim());
-    const { vectors, signature } = await this._embed(kept.map((p) => p.text));
+    // quick: hash vectors now (cheap); the re-embed alarm upgrades them later.
+    const hash = quick && this.embedder.hash;
+    const { vectors, signature } = hash
+      ? { vectors: await hash.embed(kept.map((p) => p.text)), signature: hash.signature }
+      : await this._embed(kept.map((p) => p.text));
     const rows = kept.map((p, i) => ({
       id: makeChunkId(item.id, p.ordinal ?? i, p.text),
       itemId: item.id,
@@ -182,21 +232,27 @@ export class LocalEngine {
       vector: vectors[i],
       embedder: signature,
     }));
-    await this.store.replaceItem(
-      {
-        ...item,
-        savedAt: row.savedAt || item.savedAt,
-        status: row.status || STATUS_ACTIVE,
-        digestedAt: row.digestedAt || 0,
-        hasTranscript: rows.some((r) => r.kind === "transcript" || r.kind === "body"),
-      },
-      rows
+    await this._write(
+      () => this.store.replaceItem(
+        {
+          ...item,
+          savedAt: row.savedAt || item.savedAt,
+          status: row.status || STATUS_ACTIVE,
+          digestedAt: row.digestedAt || 0,
+          hasTranscript: rows.some((r) => r.kind === "transcript" || r.kind === "body"),
+        },
+        rows
+      ),
+      (index, merged) => signature === this._indexSignature && index.replaceItem(merged, rows) !== false
     );
     return { created: !existing };
   }
 
   async mark(itemId, status = STATUS_DIGESTED) {
-    const item = await this.store.setStatus(itemId, status);
+    const item = await this._write(
+      () => this.store.setStatus(itemId, status),
+      (index, changed) => changed && index.setItem(changed)
+    );
     if (item) await this.store.logEvent(status, { itemId });
     return item;
   }
@@ -206,7 +262,7 @@ export class LocalEngine {
   }
 
   async remove(itemId) {
-    await this.store.deleteItem(itemId);
+    await this._write(() => this.store.deleteItem(itemId), (index) => index.removeItem(itemId));
   }
 
   async has(url) {
@@ -215,13 +271,19 @@ export class LocalEngine {
   }
 
   async stats() {
-    const [stats, index] = await Promise.all([this.store.stats(), this.index()]);
+    // Row counts only: the popup asks for this on a cold worker, and building
+    // the search index here cost seconds to minutes on a big library.
+    const signature = this.embedder.signature;
+    const [stats, covered] = await Promise.all([
+      this.store.stats(),
+      this.store.countChunksByEmbedder(signature),
+    ]);
     return {
       ...stats,
-      embedder: this.embedder.signature,
-      vectorCoverage: index.vectorCoverage,
+      embedder: signature,
+      vectorCoverage: stats.chunks ? covered / stats.chunks : 1, // as MemoryIndex
       minLibraryItems: this.config.minLibraryItems,
-      ready: index.itemCount >= this.config.minLibraryItems,
+      ready: stats.items >= this.config.minLibraryItems,
     };
   }
 
@@ -242,9 +304,10 @@ export class LocalEngine {
     // batch with the wrong space; write nothing and say "try again", which is
     // not the same as 0, "nothing left to do".
     if (signature !== target) return -1;
-    await this.store.putVectors(
-      stale.map((chunk, i) => ({ id: chunk.id, vector: vectors[i] })),
-      signature
+    const updates = stale.map((chunk, i) => ({ id: chunk.id, vector: vectors[i] }));
+    await this._write(
+      () => this.store.putVectors(updates, signature),
+      (index) => signature === this._indexSignature && index.setVectors(updates, signature) !== false
     );
     return stale.length;
   }

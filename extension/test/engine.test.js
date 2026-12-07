@@ -441,3 +441,23 @@ test("text that ends in half an emoji is stored with U+FFFD, as the backend stor
   const chunks = await engine.store.chunksOf("zhihu:77");
   assert.ok(chunks.every((c) => c.text.isWellFormed()), "no lone surrogate reaches the index");
 });
+
+test("a quick restore keeps the encoder out of the import loop", async () => {
+  // Import used to embed every passage with the (slow) model; the re-embed
+  // alarm can do that later, so restore with quick:true must use hashing.
+  const store = new IdbStore(new IDBFactory(), `db-${Math.random().toString(36).slice(2)}`);
+  const hash = new HashingEmbedder();
+  let slowCalls = 0;
+  const slow = {
+    hash,
+    signature: "slow-model",
+    async embed() { slowCalls += 1; throw new Error("model must not run during quick import"); },
+    async embedOne() { slowCalls += 1; throw new Error("model must not run"); },
+  };
+  const engine = new LocalEngine(store, slow);
+  const row = { source: "zhihu", sourceId: "q1", title: "T", url: "https://www.zhihu.com/answer/q1", mediaKind: "post" };
+  await engine.restore(row, [{ kind: "body", text: "第一段内容", ordinal: 0 }], { quick: true });
+  assert.equal(slowCalls, 0);
+  const stale = await store.chunksNeedingEmbedding("slow-model", 10);
+  assert.equal(stale.length, 1, "left for the re-embed alarm to upgrade");
+});

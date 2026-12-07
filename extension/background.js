@@ -48,6 +48,10 @@ const DEFAULTS = {
 const CACHE_TTL_MS = 5 * 60 * 1000;
 /** How long a message waits for the model to come online before using hashing. */
 const BOOT_GRACE_MS = 1500;
+// A save is written for good, so it is worth waiting for the model's cold load
+// (otherwise it is stored as a hash vector and has to be converted later); a
+// card that arrives half a minute late is not.
+const CAPTURE_GRACE_MS = 30_000;
 /** After a failed model load, leave it alone this long before trying again. */
 const MODEL_RETRY_MS = 30 * 60 * 1000;
 const MAX_REMEMBERED = 2000;
@@ -92,6 +96,7 @@ async function bootstrapModel() {
   const ready = await ModelEmbedder.probe();
   if (!ready) {
     await chrome.storage.session.set({ modelFailedAt: Date.now() });
+    embedder.lastError = ModelEmbedder.lastProbeError || embedder.lastError;
     await ModelEmbedder.release();
     return;
   }
@@ -136,8 +141,14 @@ async function reembedStep() {
     // Checked every batch: the setting or the encoder can change mid-run.
     const settings = await getSettings();
     if (settings.useModel && !embedder.usingModel) {
-      chrome.alarms.clear(REEMBED_ALARM);
-      return;
+      // Keep the alarm: a transient encoder error must not strand the library.
+      // Each alarm gives the model its retry once the cooldown has passed.
+      if (embedder.retryDue) await embedder.retryModel();
+      if (!embedder.usingModel) {
+        // Not retryable (never promoted): bootstrap re-creates the alarm.
+        if (!embedder._retryAt) chrome.alarms.clear(REEMBED_ALARM);
+        return;
+      }
     }
     let converted;
     try {
@@ -190,9 +201,9 @@ function boot() {
  * nothing but the model's own rows by BM25. Waiting a moment is cheaper than
  * a worse first card; waiting longer than that is not.
  */
-async function settled() {
+async function settled(graceMs = BOOT_GRACE_MS) {
   if (!booting) return;
-  await Promise.race([booting, new Promise((resolve) => setTimeout(resolve, BOOT_GRACE_MS))]);
+  await Promise.race([booting, new Promise((resolve) => setTimeout(resolve, graceMs))]);
 }
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
@@ -216,12 +227,27 @@ async function isMuted(key, cooldownMinutes) {
   return Date.now() - last < cooldownMinutes * 60 * 1000;
 }
 
-async function markFired(key) {
-  const { shots = {} } = await chrome.storage.session.get(["shots"]);
-  shots[key] = Date.now();
-  const keys = Object.keys(shots);
-  if (keys.length > 400) delete shots[keys[0]];
-  await chrome.storage.session.set({ shots });
+/**
+ * One card per this long across all pages: a playlist or an autoplay chain
+ * would otherwise raise a card on every video.
+ */
+const CARD_GAP_MS = 5 * 60 * 1000;
+
+/**
+ * Spend the cooldown. Called when the content script reports a card on screen,
+ * not when relate answers: a card in a background tab, or one dropped because
+ * the page changed meanwhile, must not use up the page's turn.
+ */
+async function markShown(key, itemIds = []) {
+  const now = Date.now();
+  const { shots = {}, shownItems = {} } = await chrome.storage.session.get(["shots", "shownItems"]);
+  shots[key] = now;
+  for (const id of itemIds) if (typeof id === "string") shownItems[id] = now;
+  for (const map of [shots, shownItems]) {
+    const keys = Object.keys(map);
+    if (keys.length > 400) delete map[keys[0]];
+  }
+  await chrome.storage.session.set({ shots, shownItems, lastCardAt: now });
 }
 
 /**
@@ -317,17 +343,26 @@ async function handleRelate(context, settings) {
   if (await isMuted(key, settings.cooldownMinutes)) {
     return { fired: false, reason: "shown recently" };
   }
+  const { lastCardAt = 0, shownItems = {} } = await chrome.storage.session.get(["lastCardAt", "shownItems"]);
+  // Never longer than the user's own cooldown: 0 there means "every time".
+  if (Date.now() - lastCardAt < Math.min(CARD_GAP_MS, settings.cooldownMinutes * 60 * 1000)) {
+    return { fired: false, reason: "another card was shown a moment ago" };
+  }
   const prefix = `${key}|`;
-  const excludeItems = Object.keys(dismissed)
-    .filter((pair) => pair.startsWith(prefix))
-    .map((pair) => pair.slice(prefix.length));
+  const cooldownMs = settings.cooldownMinutes * 60 * 1000;
+  const excludeItems = [
+    ...Object.keys(dismissed)
+      .filter((pair) => pair.startsWith(prefix))
+      .map((pair) => pair.slice(prefix.length)),
+    // An item raised recently is not raised again on the next page.
+    ...Object.keys(shownItems).filter((id) => Date.now() - shownItems[id] < cooldownMs),
+  ];
 
   const cacheKey = JSON.stringify([key, context.title, context.author, context.description,
     context.tags, settings.maxItems, settings.useBackend, settings.serverUrl,
     store.revision, embedder.signature, excludeItems]);
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
-    if (cached.payload.fired) await markFired(key);
     return { ...cached.payload, cached: true };
   }
 
@@ -368,7 +403,6 @@ async function handleRelate(context, settings) {
 
   cache.set(cacheKey, { at: Date.now(), payload });
   if (cache.size > 200) cache.delete(cache.keys().next().value);
-  if (payload.fired) await markFired(key);
   return payload;
 }
 
@@ -422,16 +456,21 @@ function fromPagePayload(payload, sender) {
 
 async function handleCapture(payload, settings) {
   if (payload?.origin === "save-click") {
-    // Automatic capture follows the same switches as the card: off globally,
-    // off for this site, or the user only wants the toolbar button.
-    if (!settings.enabled || !settings.captureOnSave) {
+    // Collection has its own switch, apart from the reminder card: off for
+    // this site, or the user only wants the toolbar button.
+    if (!settings.captureOnSave) {
       return { ok: true, state: "skipped", reason: "captureOnSave disabled" };
     }
     if (payload.source && settings.sites[payload.source] === false) {
       return { ok: true, state: "skipped", reason: `${payload.source} disabled in settings` };
     }
   }
+  if (payload?.origin === "toolbar" && ![payload.title, payload.text, payload.excerpt].some((v) => String(v || "").trim())) {
+    // Nothing to index: the item could never come back in a search or a card.
+    return { ok: false, error: "读不到这个页面的标题和正文，没有收" };
+  }
   const result = await local.capture(payload || {});
+  if (!result.item) return { ok: true, state: "skipped", reason: "deleted while saving" };
   // Saving it again undoes an earlier delete.
   if (result.item && result.item.id) await forget("removedItems", result.item.id);
   // A new save can change what fires anywhere, so every page's cached relate is
@@ -448,6 +487,9 @@ async function handleCapture(payload, settings) {
     added: result.created ? 1 : 0,
     item: result.item,
     chunks: result.chunks,
+    // Lets the page say how far the library is from the reminder threshold.
+    itemCount: (await store.stats()).items,
+    minLibraryItems: local.config.minLibraryItems,
   };
 }
 
@@ -519,31 +561,52 @@ async function handleStatus(settings, { probe = false } = {}) {
 
 const EXPORT_FORMAT = "chekhovsgun-library";
 
+async function exportRow(item) {
+  const chunks = await store.chunksOf(item.id);
+  return {
+    ...item,
+    // Vectors are not exported: they belong to one encoder and are rebuilt
+    // on import by whichever one the importing browser has.
+    chunks: chunks.map(({ kind, text, start, end, ordinal }) => ({ kind, text, start, end, ordinal })),
+  };
+}
+
 async function handleExport() {
-  const items = await store.allItems();
   const rows = [];
-  for (const item of items) {
-    const chunks = await store.chunksOf(item.id);
-    rows.push({
-      ...item,
-      // Vectors are not exported: they belong to one encoder and are rebuilt
-      // on import by whichever one the importing browser has.
-      chunks: chunks.map(({ kind, text, start, end, ordinal }) => ({ kind, text, start, end, ordinal })),
-    });
-  }
+  for (const item of await store.allItems()) rows.push(await exportRow(item));
   return { ok: true, data: { format: EXPORT_FORMAT, version: 1, exportedAt: Date.now() / 1000, items: rows } };
 }
 
-async function handleImport(data, settings) {
-  if (!data || data.format !== EXPORT_FORMAT || !Array.isArray(data.items)) {
-    return { ok: false, error: "这不是 ChekhovsGun 导出的收藏库文件" };
-  }
+/** One page of the export: a runtime message is capped at 64 MiB, a library is not. */
+async function handleExportPage(offset, limit) {
+  const items = await store.allItems();
+  const start = Math.max(0, Number(offset) || 0);
+  const size = Math.min(Math.max(1, Number(limit) || 50), 200);
+  const rows = [];
+  for (const item of items.slice(start, start + size)) rows.push(await exportRow(item));
+  return { ok: true, total: items.length, rows };
+}
+
+/**
+ * Restore one batch. `quick` stores hash vectors and lets the re-embed alarm
+ * upgrade them, so importing does not run the model once per passage.
+ * `resume` skips items already stored with the same passage count.
+ */
+async function importRows(rows, settings, { quick = true, resume = false } = {}) {
   let added = 0;
   let updated = 0;
   let failed = 0;
-  for (const row of data.items) {
+  let skipped = 0;
+  for (const row of rows) {
     try {
-      const { created } = await local.restore(row, row.chunks || []);
+      if (resume && row && row.id) {
+        const have = await store.getItem(row.id);
+        if (have && (await store.chunksOf(row.id)).length === (row.chunks || []).length) {
+          skipped += 1;
+          continue;
+        }
+      }
+      const { created } = await local.restore(row, row.chunks || [], { quick });
       if (created) added += 1;
       else updated += 1;
     } catch (error) {
@@ -552,17 +615,32 @@ async function handleImport(data, settings) {
     }
   }
   cache.clear();
+  if (quick && added + updated && embedder.usingModel && !(await chrome.alarms.get(REEMBED_ALARM))) {
+    chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
+  }
   if (settings.useBackend) {
     // The backend re-reads pages itself; it only needs to know which.
-    const urls = data.items.filter((row) => row.url).map((row) => ({ url: row.url, title: row.title }));
+    const urls = rows.filter((row) => row && row.url).map((row) => ({ url: row.url, title: row.title }));
     if (urls.length) remote.forwardCapture({ items: urls, origin: "import" }).catch(() => {});
   }
-  return { ok: true, added, updated, failed };
+  return { ok: true, added, updated, failed, skipped };
+}
+
+async function handleImport(data, settings) {
+  if (!data || data.format !== EXPORT_FORMAT || !Array.isArray(data.items)) {
+    return { ok: false, error: "这不是 ChekhovsGun 导出的收藏库文件" };
+  }
+  return importRows(data.items, settings);
+}
+
+async function handleImportBatch(message, settings) {
+  if (!Array.isArray(message.rows)) return { ok: false, error: "导入的数据格式不对" };
+  return importRows(message.rows, settings, { resume: Boolean(message.resume) });
 }
 
 /** Messages a content script may send. Everything else needs an extension page. */
 const CONTENT_SCRIPT_TYPES = new Set([
-  "relate", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "openLibrary",
+  "relate", "shown", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "openLibrary",
 ]);
 
 /**
@@ -588,13 +666,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const fromPage = !fromExtensionPage(sender);
   (async () => {
     try {
-      if (["relate", "capture", "captureBatch", "search", "import"].includes(message?.type)) {
-        await settled();
+      if (["relate", "capture", "captureBatch", "search", "import", "importBatch"].includes(message?.type)) {
+        await settled(["relate", "search"].includes(message.type) ? BOOT_GRACE_MS : CAPTURE_GRACE_MS);
       }
       const settings = await getSettings();
       switch (message?.type) {
         case "relate":
           sendResponse(await handleRelate(message.context || {}, settings));
+          break;
+        case "shown":
+          await markShown(String(message.key || ""), Array.isArray(message.itemIds) ? message.itemIds : []);
+          sendResponse({ ok: true });
           break;
         case "capture": {
           const payload = fromPage ? fromPagePayload(message.payload, sender) : message.payload;
@@ -685,6 +767,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case "import":
           sendResponse(await handleImport(message.data, settings));
           break;
+        case "exportPage":
+          sendResponse(await handleExportPage(message.offset, message.limit));
+          break;
+        case "importBatch":
+          sendResponse(await handleImportBatch(message, settings));
+          break;
         default:
           sendResponse({ ok: false, error: `unknown message ${message?.type}` });
       }
@@ -699,13 +787,43 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onInstalled.addListener(async (details) => {
   const current = await chrome.storage.sync.get(DEFAULTS);
   await chrome.storage.sync.set({ ...DEFAULTS, ...current });
+  // Session storage survives an extension reload; a user who just fixed the
+  // model files must not wait out the retry cooldown.
+  try { await chrome.storage.session.remove("modelFailedAt"); } catch { /* no session area */ }
   // First run lands on the library page's welcome state: what to do first,
   // and why nothing will pop up until there are a few saves.
   if (details && details.reason === "install" && chrome.tabs) {
     chrome.tabs.create({ url: chrome.runtime.getURL("library.html?welcome=1") });
   }
+  await injectIntoOpenTabs();
   boot();
 });
+
+/**
+ * Chrome does not run manifest content scripts in tabs that were already open
+ * at install or update, so the first 收藏 there would be silent (or hit an
+ * orphaned script). Inject by hand; one unreachable tab must not stop the rest.
+ */
+async function injectIntoOpenTabs() {
+  if (!chrome.tabs || !chrome.scripting) return;
+  try {
+    const manifest = chrome.runtime.getManifest();
+    const urls = manifest.content_scripts.flatMap((entry) => entry.matches);
+    const tabs = await chrome.tabs.query({ url: urls });
+    for (const tab of tabs) {
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          files: manifest.content_scripts[0].js,
+        });
+      } catch (error) {
+        // discarded, loading, or not scriptable: it picks the script up on its next load
+      }
+    }
+  } catch (error) {
+    console.warn("[chekhovsgun] inject into open tabs failed", error);
+  }
+}
 
 chrome.runtime.onStartup.addListener(() => boot());
 

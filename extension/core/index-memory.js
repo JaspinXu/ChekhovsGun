@@ -25,7 +25,12 @@ export class MemoryIndex {
     this.items = new Map(items.map((item) => [item.id, item]));
     this.chunks = new Map(chunks.map((chunk) => [chunk.id, chunk]));
     this.embedderSignature = embedderSignature;
+    this._build();
+  }
 
+  /** Derive postings, token sets and the dense matrix from `this.chunks`. */
+  _build() {
+    const chunks = [...this.chunks.values()];
     this.chunkIds = chunks.map((c) => c.id);
     this.tokenSets = new Map();
     const tokenLists = chunks.map((chunk) => {
@@ -42,11 +47,64 @@ export class MemoryIndex {
     this.vectors = [];
     for (const chunk of chunks) {
       if (!chunk.vector || !chunk.vector.length) continue;
-      if (embedderSignature && chunk.embedder !== embedderSignature) continue;
+      if (this.embedderSignature && chunk.embedder !== this.embedderSignature) continue;
       this.vectorIds.push(chunk.id);
       this.vectors.push(chunk.vector);
     }
     this._vectorIdSet = new Set(this.vectorIds);
+  }
+
+  // The service worker applies its own writes here instead of reloading the
+  // whole library from storage, which is what made every capture followed by a
+  // relate cost a full cold build.
+
+  /** Replace an item's row (a status or metadata change). */
+  setItem(item) {
+    this.items.set(item.id, item);
+  }
+
+  /** Replace one item and its chunks; `chunks` are rows with tokens and vectors. */
+  replaceItem(item, chunks) {
+    // A brand-new item has no old chunks to find among thousands of rows.
+    if (this.items.has(item.id)) this._dropChunks(item.id);
+    this.items.set(item.id, item);
+    for (const chunk of chunks) this.chunks.set(chunk.id, chunk);
+    this._dirty = true;
+  }
+
+  removeItem(itemId) {
+    if (this.items.delete(itemId)) this._dropChunks(itemId);
+    this._dirty = true;
+  }
+
+  /** Rebuild the derived structures once if writes changed the rows since. */
+  refresh() {
+    if (!this._dirty) return this;
+    this._dirty = false;
+    this._build();
+    return this;
+  }
+
+  /** Re-embedded chunks: swap vectors without touching the postings. */
+  setVectors(updates, signature) {
+    this.refresh();
+    for (const { id, vector } of updates) {
+      const chunk = this.chunks.get(id);
+      if (!chunk) continue;
+      chunk.vector = vector;
+      chunk.embedder = signature;
+      if (signature === this.embedderSignature && !this._vectorIdSet.has(id)) {
+        this.vectorIds.push(id);
+        this.vectors.push(vector);
+        this._vectorIdSet.add(id);
+      } else if (this._vectorIdSet.has(id)) {
+        this.vectors[this.vectorIds.indexOf(id)] = vector;
+      }
+    }
+  }
+
+  _dropChunks(itemId) {
+    for (const [id, chunk] of this.chunks) if (chunk.itemId === itemId) this.chunks.delete(id);
   }
 
   get itemCount() {
@@ -55,7 +113,9 @@ export class MemoryIndex {
 
   /** How much of the library the active embedder can actually see. */
   get vectorCoverage() {
-    return this.chunkIds.length ? this.vectorIds.length / this.chunkIds.length : 0;
+    this.refresh();
+    // An empty library has nothing left to rebuild.
+    return this.chunkIds.length ? this.vectorIds.length / this.chunkIds.length : 1;
   }
 
   denseSearch(queryVector, limit) {
@@ -64,6 +124,7 @@ export class MemoryIndex {
 
   /** Top hits plus the mean similarity of the query to the whole library. */
   denseScan(queryVector, limit) {
+    this.refresh();
     if (!this.vectors.length || !queryVector) return { hits: [], background: 0 };
     if (queryVector.length !== this.vectors[0].length) return { hits: [], background: 0 };
     const scored = [];

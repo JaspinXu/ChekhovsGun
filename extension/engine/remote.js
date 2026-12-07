@@ -11,12 +11,15 @@
 const DEFAULT_URL = "http://127.0.0.1:8700";
 const PROBE_TTL_MS = 30_000;
 const RELATE_TIMEOUT_MS = 2_500;
+// The card waits on this call; a busy backend must not hold the local result back.
+const CARD_RELATE_TIMEOUT_MS = 800;
 
 export class RemoteEngine {
   constructor(baseUrl = DEFAULT_URL) {
     this.baseUrl = (baseUrl || DEFAULT_URL).replace(/\/+$/, "");
     this._available = false;
     this._probedAt = 0;
+    this._relateDownUntil = 0; // card path only: must not disable search or capture forwarding
     this.lastError = "";
   }
 
@@ -25,6 +28,7 @@ export class RemoteEngine {
     if (next !== this.baseUrl) {
       this.baseUrl = next;
       this._probedAt = 0; // force a re-probe against the new address
+      this._relateDownUntil = 0;
       this._available = false;
     }
   }
@@ -68,19 +72,18 @@ export class RemoteEngine {
 
   /** Ranked item hits, or `[]` for any failure at all. */
   async relate(context, { limit = 5 } = {}) {
+    if (Date.now() < this._relateDownUntil) return [];
     if (!(await this.available())) return [];
     try {
       const payload = await this._request("/api/relate", {
         method: "POST",
         body: { ...context, limit },
-        timeout: RELATE_TIMEOUT_MS,
+        timeout: CARD_RELATE_TIMEOUT_MS,
       });
       return normalizeHits(payload);
     } catch (error) {
-      // A backend that answers /healthz but fails a query is still "down" for
-      // our purposes; re-probe rather than retrying this call.
-      this._available = false;
-      this._probedAt = 0;
+      // Skip only the card path for a while so the next card does not wait again.
+      this._relateDownUntil = Date.now() + PROBE_TTL_MS;
       this.lastError = String(error && error.message ? error.message : error);
       return [];
     }

@@ -11,6 +11,10 @@
 const OFFSCREEN_PATH = "offscreen.html";
 const MODEL_SIGNATURE = "multilingual-e5-small:384";
 const MODEL_FILE = "models/multilingual-e5-small/config.json";
+// A partial unzip can leave config.json without the weights.
+const MODEL_WEIGHTS = "models/multilingual-e5-small/onnx/model_quantized.onnx";
+
+const EMBED_SLICE = 32;
 
 let creating = null;
 
@@ -37,6 +41,10 @@ async function ensureOffscreen() {
   });
   try {
     await creating;
+  } catch (error) {
+    // getContexts() can answer just before another caller's createDocument
+    // lands; losing that race means the document exists, which is the goal.
+    if (!/single offscreen/i.test(String(error && error.message))) throw error;
   } finally {
     creating = null;
   }
@@ -52,7 +60,8 @@ function sendToOffscreen(message, timeoutMs = 60_000) {
         return;
       }
       if (!response || !response.ok) {
-        reject(new Error((response && response.error) || "encoder failed"));
+        const detail = response && (response.error || (response.status && response.status.detail));
+        reject(new Error(detail || "encoder failed"));
         return;
       }
       resolve(response);
@@ -69,8 +78,13 @@ export class ModelEmbedder {
   async _embed(texts, kind) {
     if (!texts.length) return [];
     await ensureOffscreen();
-    const { vectors } = await sendToOffscreen({ type: "embed", texts, kind });
-    return vectors.map((v) => Float32Array.from(v));
+    // Slices keep one message well inside the 60 s timeout on a slow machine.
+    const out = [];
+    for (let i = 0; i < texts.length; i += EMBED_SLICE) {
+      const { vectors } = await sendToOffscreen({ type: "embed", texts: texts.slice(i, i + EMBED_SLICE), kind });
+      for (const v of vectors) out.push(Float32Array.from(v));
+    }
+    return out;
   }
 
   /** Indexed passages. */
@@ -90,8 +104,11 @@ export class ModelEmbedder {
    */
   static async installed() {
     try {
-      const response = await fetch(chrome.runtime.getURL(MODEL_FILE), { method: "HEAD" });
-      return response.ok;
+      for (const file of [MODEL_FILE, MODEL_WEIGHTS]) {
+        const response = await fetch(chrome.runtime.getURL(file), { method: "HEAD" });
+        if (!response.ok) return false;
+      }
+      return true;
     } catch {
       return false;
     }
@@ -109,11 +126,15 @@ export class ModelEmbedder {
 
   /** Is the model actually present and loadable? Never throws. */
   static async probe() {
+    ModelEmbedder.lastProbeError = "";
     try {
       await ensureOffscreen();
       const response = await sendToOffscreen({ type: "warmup" }, 120_000);
-      return response.status && response.status.state === "ready";
-    } catch {
+      const ready = Boolean(response.status && response.status.state === "ready");
+      if (!ready) ModelEmbedder.lastProbeError = (response.status && response.status.detail) || "";
+      return ready;
+    } catch (error) {
+      ModelEmbedder.lastProbeError = String(error && error.message ? error.message : error || "");
       return false;
     }
   }
@@ -131,11 +152,20 @@ export class ModelEmbedder {
  * rather than merely worse ones.
  */
 export class FallbackEmbedder {
-  constructor(model, hash) {
+  /**
+   * @param {{retryMs?: number, now?: () => number}} options `retryMs` is how
+   *   long a model that failed stays out before one embed tries it again.
+   */
+  constructor(model, hash, { retryMs = 60_000, now = Date.now, probeTimeoutMs = 3_000 } = {}) {
     this.model = model;
     this.hash = hash;
     this.usingModel = false;
     this.lastError = "";
+    this.retryMs = retryMs;
+    this.probeTimeoutMs = probeTimeoutMs;
+    this._failures = 0; // consecutive; stretches the cooldown
+    this._now = now;
+    this._retryAt = 0; // 0: never retry on its own
   }
 
   get signature() {
@@ -146,14 +176,58 @@ export class FallbackEmbedder {
   promote() {
     this.usingModel = true;
     this.lastError = "";
+    this._retryAt = 0;
+    this._failures = 0;
   }
 
+  /**
+   * A demotion caused by an error is temporary: the model gets another chance
+   * after `retryMs`. One without an error is a deliberate switch-off.
+   */
   demote(error) {
     this.usingModel = false;
     this.lastError = String(error && error.message ? error.message : error || "");
+    if (!error) {
+      this._retryAt = 0;
+      this._failures = 0;
+      return;
+    }
+    // 1x, 5x, 30x the base cooldown, then stay there: a permanently broken
+    // model must not be probed every minute for the life of the worker.
+    const steps = [1, 5, 30];
+    this._retryAt = this._now() + this.retryMs * steps[Math.min(this._failures, steps.length - 1)];
+    this._failures += 1;
+  }
+
+  /** Has a failed model sat out long enough to be tried again? */
+  get retryDue() {
+    return !this.usingModel && this._retryAt > 0 && this._now() >= this._retryAt;
+  }
+
+  /** Try the model once; promote on success. Never throws. */
+  async retryModel() {
+    if (!this.retryDue) return this.usingModel;
+    this._retryAt = this._now() + this.retryMs; // one caller probes at a time
+    let timer;
+    try {
+      // Bounded: a hung offscreen document must not stall a capture or relate.
+      await Promise.race([
+        this.model.embedOne("ok"),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("model probe timed out")), this.probeTimeoutMs);
+        }),
+      ]);
+      this.promote();
+    } catch (error) {
+      this.demote(error);
+    } finally {
+      clearTimeout(timer);
+    }
+    return this.usingModel;
   }
 
   async embedWithSignature(texts, { query = false } = {}) {
+    if (this.retryDue) await this.retryModel();
     const encoder = this.usingModel ? this.model : this.hash;
     const run = async (backend) => ({
       vectors: query ? [await backend.embedOne(texts[0])] : await backend.embed(texts),

@@ -139,8 +139,10 @@
     const walk = (el) => {
       for (const child of el.childNodes) {
         if (child.nodeType === Node.TEXT_NODE) {
-          const value = child.nodeValue.replace(/\s+/g, " ").trim();
-          if (value) lines[lines.length - 1] = `${lines[lines.length - 1] || ""} ${value}`.trim();
+          // Keep the node's own edge whitespace: "关键在于<b>火候</b>和" has none, and a
+          // space invented between nodes breaks the saved text's deep link.
+          const value = child.nodeValue.replace(/\s+/g, " ");
+          if (value) lines[lines.length - 1] = `${lines[lines.length - 1] || ""}${value}`;
           continue;
         }
         if (child.nodeType !== Node.ELEMENT_NODE || SKIP.has(child.tagName)) continue;
@@ -154,38 +156,77 @@
     };
     lines.push("");
     walk(node);
-    return lines.map((line) => line.trim()).filter((line) => line.length > 1).join("\n");
+    return lines.map((line) => line.replace(/ {2,}/g, " ").trim()).filter((line) => line.length > 1).join("\n");
   }
 
   // ------------------------------------------------------------------ recipes
+  const biliListBvid = () =>
+    location.pathname.startsWith("/list/")
+      ? (new URLSearchParams(location.search).get("bvid") || "").match(/^BV[0-9A-Za-z]+$/)?.[0] || ""
+      : "";
+  const xPostText = (limit) => {
+    const post = document.querySelector("article[tabindex='-1']");
+    const nodes = post
+      ? Array.from(post.querySelectorAll("[data-testid=tweetText]"))
+      : [document.querySelector("[data-testid=tweetText]")].filter(Boolean);
+    return nodes.slice(0, limit).map((n) => (n.textContent || "").trim()).filter(Boolean).join("\n");
+  };
+  const ytVideoId = () =>
+    location.pathname.startsWith("/shorts/")
+      ? location.pathname.split("/")[2] || ""
+      : new URLSearchParams(location.search).get("v") || "";
+  const ytHeadIsCurrent = () => {
+    const id = ytVideoId();
+    const url = meta("og:url");
+    return Boolean(id && url && url.includes(id));
+  };
+  const ytScoped = (...selectors) => {
+    const root = location.pathname.startsWith("/shorts/")
+      ? "ytd-reel-video-renderer[is-active]"
+      : "ytd-watch-flexy:not([hidden])";
+    return selectors.map((selector) => `${root} ${selector}`);
+  };
+
   const RECIPES = [
     {
       name: "youtube",
       label: "YouTube",
       kind: "video",
       hosts: ["youtube.com", "youtu.be"],
+      // Whole-page text here is comments, the sidebar or the hidden previous watch page.
+      noGeneric: true,
       isDetail: () =>
         location.pathname === "/watch" || location.pathname.startsWith("/shorts/"),
+      // YouTube swaps the page without touching <head>, and keeps the previous
+      // watch page in the DOM (hidden) while a Short plays. So read only the
+      // live view, and the head meta only while it still describes this video.
+      // Watch-page title, author and description checked 2026-12, including
+      // after an in-app jump to another video; the Shorts selectors come from
+      // the same review and were not re-checked live. On /watch a bare h2 is
+      // the comments heading, so h2 is read only inside the active Short.
       title: () =>
-        firstText(
-          "#title h1 yt-formatted-string",
-          "h1.ytd-watch-metadata",
-          "ytd-reel-player-header-renderer h2"
-        ) || meta("title") || document.title.replace(/ - YouTube$/, ""),
+        firstText(...ytScoped("#title h1 yt-formatted-string", "h1.ytd-watch-metadata"),
+                  ...(location.pathname.startsWith("/shorts/") ? ytScoped("h2") : [])) ||
+        (ytHeadIsCurrent() && meta("title")) ||
+        document.title.replace(/ - YouTube$/, ""),
       author: () =>
-        firstText(
-          "#owner #channel-name a",
-          "ytd-channel-name#channel-name a",
-          "ytd-reel-player-header-renderer #channel-name"
-        ) || attr('link[itemprop="name"]', "content"),
+        firstText(...ytScoped("#owner #channel-name a", "ytd-channel-name#channel-name a", "#channel-name")) ||
+        (ytHeadIsCurrent() ? attr('link[itemprop="name"]', "content") : ""),
       body: () =>
-        firstText("#description-inline-expander ytd-text-inline-expander",
-                  "#description-inline-expander") || meta("description"),
+        firstText(...ytScoped("#description-inline-expander ytd-text-inline-expander",
+                              "#description-inline-expander")) ||
+        (ytHeadIsCurrent() ? meta("description") : ""),
       tags: () =>
+        !ytHeadIsCurrent() ? [] :
         Array.from(document.querySelectorAll('meta[property="og:video:tag"]'))
           .map((node) => node.content)
           .filter(Boolean)
           .slice(0, 20),
+      thumbnail: () => {
+        const id = ytVideoId();
+        return (ytHeadIsCurrent() && meta("og:image")) ||
+          (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "");
+      },
       // "Save to playlist" only opens a picker, so the signal is ticking a
       // playlist in it, not the button that opened it (whose label is also
       // localised). The picker is a sheet of aria-pressed toggles now (checked
@@ -222,7 +263,12 @@
       label: "哔哩哔哩",
       kind: "video",
       hosts: ["bilibili.com"],
-      isDetail: () => /\/(video|bangumi)\//.test(location.pathname),
+      // 稍后再看 and 播放全部 play the video inside /list/…?bvid=BV…
+      isDetail: () => /\/(video|bangumi)\//.test(location.pathname) || Boolean(biliListBvid()),
+      url: () => {
+        const bvid = biliListBvid();
+        return bvid ? `https://www.bilibili.com/video/${bvid}` : "";
+      },
       title: () =>
         firstText("h1.video-title", ".video-info-title-inner .video-title") ||
         attr("h1[title]", "title") ||
@@ -477,17 +523,20 @@
       kind: "post",
       hosts: ["twitter.com", "x.com"],
       isDetail: () => /\/status\/\d+/.test(location.pathname),
-      title: () => (firstText("[data-testid=tweetText]") || document.title).slice(0, 120),
-      body: () =>
-        Array.from(document.querySelectorAll("[data-testid=tweetText]"))
-          .slice(0, 5)
-          .map((node) => (node.textContent || "").trim())
-          .filter(Boolean)
-          .join("\n"),
-      // Bookmark on the focused post only; the replies under it have their
-      // own. Once bookmarked the control becomes data-testid=removeBookmark,
-      // so un-bookmarking never matches (checked 2026-12).
-      saveButtons: ["article[tabindex='-1'] [data-testid='bookmark']"],
+      // A post's page also shows the thread above it and replies below, so
+      // read the focused post (article[tabindex=-1]) only.
+      title: () => (xPostText(1) || document.title).slice(0, 120),
+      body: () => xPostText(5),
+      // Once bookmarked the control becomes data-testid=removeBookmark, so
+      // un-bookmarking never matches (checked 2026-12). Any bookmark is matched
+      // so a timeline one gets the hint; savesPage lets only the focused post's
+      // through. State is read from the live focused post, not the clicked node.
+      saveButtons: ["[data-testid='bookmark']"],
+      savesPage: (button) => Boolean(button && button.closest("article[tabindex='-1']")),
+      saved: () =>
+        document.querySelector("article[tabindex='-1'] [data-testid='removeBookmark']") ? true
+        : document.querySelector("article[tabindex='-1'] [data-testid='bookmark']") ? false
+        : null,
     },
     {
       name: "medium",
@@ -526,6 +575,23 @@
   };
 
   /** Read the current page through a recipe, falling back field by field. */
+  /**
+   * A PDF or image opened in the browser's own viewer has no <title> and no
+   * readable DOM; its file name is the only handle a search can find it by.
+   */
+  function fileTitle() {
+    const type = String(document.contentType || "text/html");
+    if (!/pdf|^image\/|^video\/|^audio\/|^text\/plain/i.test(type)) return "";
+    const last = String(location.pathname || "").split("/").filter(Boolean).pop() || "";
+    let name = last;
+    try {
+      name = decodeURIComponent(last);
+    } catch (error) {
+      name = last;
+    }
+    return name.replace(/\.[A-Za-z0-9]{1,5}$/, "").trim();
+  }
+
   function readPage(recipe = recipeFor()) {
     const pick = (fn, fallback = "") => {
       try {
@@ -534,12 +600,12 @@
         return fallback;
       }
     };
-    const body = pick(recipe.body, "") || readGeneric();
+    const body = pick(recipe.body, "") || (recipe.noGeneric ? "" : readGeneric());
     return {
-      url: location.href,
+      url: pick(recipe.url) || location.href,
       source: recipe.name || "",
       media_kind: recipe.kind || "post",
-      title: cut(pick(recipe.title, document.title), 300),
+      title: cut(pick(recipe.title, document.title) || fileTitle(), 300),
       author: cut(pick(recipe.author), 120),
       text: recipe.kind === "video" ? "" : cut(body, 60000),
       // For a video the description is metadata, not content; for a post the
@@ -574,8 +640,9 @@
       ...page,
       url: own.url || page.url,
       author: cut(own.author || page.author, 120),
-      text: page.media_kind === "video" ? "" : cut(body, 60000) || page.text,
-      excerpt: body ? cut(body, 600) : page.excerpt,
+      // An answer that is all pictures has no text; never borrow the page's.
+      text: page.media_kind === "video" ? "" : cut(body, 60000),
+      excerpt: cut(body, 600),
     };
   }
 
@@ -742,7 +809,14 @@
     return { items: [...seen.values()], pages };
   }
 
+  /** True while a read still shows the previous page's title and text. */
+  function staleRead(prev, context, key) {
+    return Boolean(prev && prev.key !== key && prev.title === context.title &&
+                   prev.description === context.description);
+  }
+
   self.ChekhovsGunRecipes = {
+    staleRead,
     RECIPES, GENERIC, recipeFor, readPage, readSaved, readGeneric, blockText, scanFolder,
     ariaState, savedState, clickSaved,
   };
