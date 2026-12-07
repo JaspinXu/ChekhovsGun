@@ -15,9 +15,9 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterator, Sequence
 
-from .adapters.base import SourceAdapter
+from .adapters.base import PLACEHOLDER_FIELDS, SourceAdapter
 from .config import Config
-from .models import Comment, SavedItem, Segment
+from .models import Chunk, Comment, SavedItem, Segment
 from .rag.chunker import chunk_item
 from .rag.embeddings import Embedder
 from .rag.store import Store
@@ -26,6 +26,13 @@ from .transcribe import TranscriptionUnavailable, WhisperTranscriber
 log = logging.getLogger(__name__)
 
 ProgressFn = Callable[[str, dict], None]
+
+#: Chunk kinds that carry an item's main text: a video's transcript, a post's body.
+_BODY_KINDS = ("transcript", "body")
+
+
+class Superseded(Exception):
+    """The item changed while its content was being fetched, so nothing was written."""
 
 
 @dataclass
@@ -112,6 +119,27 @@ class ItemOutcome:
     error: str = ""
 
 
+def _with_kept(item: SavedItem, fresh: list[Chunk], kept: Sequence[Chunk]) -> list[Chunk]:
+    """``fresh`` with ``kept`` standing in for the part this run had nothing for.
+
+    Laid out the way :func:`chunk_item` lays out an item (title, description,
+    body, comments) and renumbered, since a chunk's id hashes its ordinal. A
+    post with a body drops its description there, so it does here too.
+    """
+
+    def part(chunks: Sequence[Chunk], kinds: tuple[str, ...]) -> list[Chunk]:
+        return [chunk for chunk in chunks if chunk.kind in kinds]
+
+    body = part(fresh, _BODY_KINDS) or part(kept, _BODY_KINDS)
+    comments = part(fresh, ("comment",)) or part(kept, ("comment",))
+    head = part(fresh, ("title",) if item.is_post and body else ("title", "description"))
+    return [
+        Chunk(item_id=item.id, ordinal=ordinal, text=chunk.text, start=chunk.start,
+              end=chunk.end, kind=chunk.kind)
+        for ordinal, chunk in enumerate([*head, *body, *comments])
+    ]
+
+
 def _legacy_openai_label(previous: str, embedder: Embedder) -> bool:
     """``openai:<model>:<n>`` from before the size was ever sent to the API."""
     signature = embedder.signature
@@ -157,21 +185,36 @@ class Indexer:
         comments: Sequence[Comment] | None = None,
         *,
         transcript_source: str = "",
+        kept: Sequence[Chunk] = (),
+        still_wanted: Callable[[], bool] | None = None,
     ) -> int:
-        """Chunk, embed and persist a single item. Returns the chunk count."""
+        """Chunk, embed and persist a single item. Returns the chunk count.
+
+        ``kept`` are chunks already in the index that go back in unchanged
+        where this run brought nothing to replace them. ``still_wanted`` is
+        asked under the store lock just before the write; if it says no,
+        :class:`Superseded` is raised and nothing is written. It lets a caller
+        that fetched slowly refuse to overwrite whatever changed meanwhile.
+        """
         segment_list = list(segments or [])
         chunks = chunk_item(item, segment_list, self.config.retrieval, list(comments or []))
+        if kept:
+            chunks = _with_kept(item, chunks, kept)
         if not chunks:
             return 0
         vectors = self.embedder.embed([c.text for c in chunks])
+        has_body = bool(segment_list) or any(chunk.kind in _BODY_KINDS for chunk in kept)
         default_source = "capture" if item.is_post else "captions"
-        self.store.upsert_item(
-            item,
-            content_hash=content_hash(item, segment_list),
-            has_transcript=bool(segment_list),
-            transcript_source=transcript_source or (default_source if segment_list else "none"),
-        )
-        self.store.replace_chunks(item.id, chunks, vectors)
+        with self.store.lock:
+            if still_wanted is not None and not still_wanted():
+                raise Superseded(item.id)
+            self.store.upsert_item(
+                item,
+                content_hash=content_hash(item, segment_list),
+                has_transcript=has_body,
+                transcript_source=transcript_source or (default_source if has_body else "none"),
+            )
+            self.store.replace_chunks(item.id, chunks, vectors)
         return len(chunks)
 
     def reindex_all(self, progress: ProgressFn | None = None) -> int:
@@ -214,6 +257,8 @@ class IngestPipeline:
         transcript_source: str = "",
         force: bool = False,
         known_hash: str | None = None,
+        keep_existing: bool = False,
+        still_wanted: Callable[[], bool] | None = None,
     ) -> ItemOutcome:
         """Take in one item whose content is already in hand.
 
@@ -223,20 +268,88 @@ class IngestPipeline:
         has the content and calls it directly. Neither path reimplements the
         other, which is what keeps a captured Zhihu answer and a synced
         Bilibili video identical everywhere downstream.
+
+        ``keep_existing`` keeps the transcript and comments already indexed
+        when this call brings none (see :meth:`_kept_chunks`). ``still_wanted``
+        makes the write conditional (see :meth:`Indexer.index_item`); a write
+        it refuses comes back as ``skipped``.
         """
         segment_list = list(segments or [])
         comment_list = list(comments or [])
         existing = known_hash if known_hash is not None else self.store.item_hash(item.id)
         if existing and not force and existing == content_hash(item, segment_list):
             return ItemOutcome("skipped")
+        kept: list[Chunk] = []
+        if keep_existing and existing:
+            kept, transcript_source = self._kept_chunks(
+                item.id, segment_list, comment_list, transcript_source
+            )
         try:
             count = self.indexer.index_item(
-                item, segment_list, comment_list, transcript_source=transcript_source
+                item, segment_list, comment_list, transcript_source=transcript_source,
+                kept=kept, still_wanted=still_wanted,
             )
+        except Superseded:
+            return ItemOutcome("skipped")
         except Exception as exc:
             log.exception("failed to index %s", item.id)
             return ItemOutcome("failed", error=f"{item.id}: {exc}")
         return ItemOutcome("updated" if existing else "added", chunks=count)
+
+    def _kept_chunks(
+        self,
+        item_id: str,
+        segments: list[Segment],
+        comments: list[Comment],
+        transcript_source: str,
+    ) -> tuple[list[Chunk], str]:
+        """The stored chunks a sync keeps because it came back without their kind.
+
+        A sync re-indexes an item whenever its metadata changed, and the fetch
+        that run can come back empty for reasons that have nothing to do with
+        the item: a Bilibili 412, a YouTube IP block, a spent Whisper budget,
+        ``--no-transcripts`` / ``--no-comments``. Re-indexing without them
+        would not just lose them until next time: the content hash leaves the
+        transcript out, so every later sync would see an unchanged item and
+        skip it for good. Capture follows the same rule (``_is_thinner`` in
+        engine.py): never trade content the library holds for nothing.
+
+        Returns the chunks to keep and the transcript_source to store.
+        """
+        if segments and comments:
+            return [], transcript_source
+        stored = self.store.get_item(item_id)
+        if stored is None:
+            return [], transcript_source
+        chunks = self.store.item_chunks(item_id)
+        kept: list[Chunk] = []
+        if not segments:
+            body = [chunk for chunk in chunks if chunk.kind in _BODY_KINDS]
+            if body:
+                kept.extend(body)
+                transcript_source = stored.transcript_source
+            elif stored.transcript_source == Store.AWAITING_BODY:
+                # A captured link still waiting for its page stays queued;
+                # "none" would mean "unreadable, never retry".
+                transcript_source = Store.AWAITING_BODY
+        if not comments:
+            kept.extend(chunk for chunk in chunks if chunk.kind == "comment")
+        return kept, transcript_source
+
+    def _keep_stored_values(self, item: SavedItem, fields: Sequence[str]) -> None:
+        """Put back stored values for the fields the source did not supply.
+
+        A plain list of links has no titles, authors or folders, so the import
+        leaves them blank or uses the url and the file name. For a link already
+        in the library those would overwrite what a capture or sync stored.
+        """
+        stored = self.store.get_item(item.id)
+        if stored is None:
+            return
+        for name in fields:
+            value = getattr(stored, name, None)
+            if value:
+                setattr(item, name, value)
 
     @staticmethod
     def _listing_failed(report: IngestReport, adapter: SourceAdapter, exc: Exception) -> None:
@@ -296,6 +409,11 @@ class IngestPipeline:
             emit("item", {"title": item.title, "seen": report.seen})
             try:
                 existing = known.get(item.id)
+                placeholders = item.extra.pop(PLACEHOLDER_FIELDS, ())
+                if placeholders:
+                    # Not gated on ``known``: an import names the real site
+                    # (zhihu, bilibili…), so its items are not under its own name.
+                    self._keep_stored_values(item, placeholders)
                 # This early check exists purely to avoid the transcript fetch
                 # below, which is the slow, rate-limited, ban-prone part. A post
                 # has no such fetch — its body travels with it — so the real
@@ -347,6 +465,7 @@ class IngestPipeline:
                     transcript_source=transcript_source,
                     force=force,
                     known_hash=existing,
+                    keep_existing=True,
                 )
                 if outcome.state == "failed":
                     report.failed += 1

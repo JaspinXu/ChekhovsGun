@@ -14,6 +14,12 @@ from typing import Iterable, Iterator
 from ..config import Config
 from ..models import Comment, Context, SavedItem, Segment
 
+#: Key in ``SavedItem.extra`` listing fields the source did not supply, left
+#: blank or made up by the adapter (a url standing in for a title, the import
+#: file's name for a folder). The ingest pipeline removes it, and for an item
+#: already in the library keeps the stored values of those fields instead.
+PLACEHOLDER_FIELDS = "_placeholder_fields"
+
 
 class AdapterError(RuntimeError):
     """Raised when an adapter cannot do its job (bad credentials, API change…)."""

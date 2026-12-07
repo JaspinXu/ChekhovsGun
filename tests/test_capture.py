@@ -191,6 +191,42 @@ class TestStubsAndHydration:
         assert engine.hydrate_pending()["indexed"] == 1
         assert engine.pending_body_count() == 0
 
+    def test_a_page_deleted_while_it_downloads_stays_deleted(self, engine, monkeypatch):
+        from chekhovsgun.extract import Readable
+
+        stub = engine.capture("https://zhihu.com/p/7", title="下载时被删掉的", origin="scan")
+
+        def fetch_while_the_user_deletes(url, **_kwargs):
+            engine.store.delete_item(stub["item_id"])  # from the dashboard, meanwhile
+            return Readable(title="t", text=ANSWER)
+
+        monkeypatch.setattr("chekhovsgun.extract.fetch_readable", fetch_while_the_user_deletes)
+        done = engine.hydrate_pending()
+        assert engine.store.get_item(stub["item_id"]) is None
+        assert engine.store.item_chunks(stub["item_id"]) == []
+        assert done["indexed"] == 0
+
+    def test_a_full_capture_during_the_download_is_not_overwritten(self, engine, monkeypatch):
+        from chekhovsgun.extract import Readable
+
+        stub = engine.capture("https://www.zhihu.com/question/123/answer/456",
+                              title="为什么混合检索比纯向量好", origin="scan")
+        comment = {"text": "补充一点：RRF 的 k 取 60 是经验值，不是推导出来的。", "likes": 120}
+
+        def fetch_while_the_user_saves(url, **_kwargs):
+            # The logged-in page, with comments, lands while the server is
+            # still downloading the logged-out view of the same answer.
+            capture_answer(engine, comments=[comment])
+            return Readable(title="t", text="登录后才能查看完整内容，请先登录。" * 30)
+
+        monkeypatch.setattr("chekhovsgun.extract.fetch_readable", fetch_while_the_user_saves)
+        engine.hydrate_pending()
+        chunks = engine.store.item_chunks(stub["item_id"])
+        text = " ".join(c.text for c in chunks)
+        assert "RRF" in text and "登录后" not in text
+        assert any(c.kind == "comment" for c in chunks)
+        assert engine.store.get_item(stub["item_id"]).transcript_source == "capture"
+
     def test_a_video_stub_is_never_queued_for_page_hydration(self, engine):
         result = engine.capture("https://www.youtube.com/watch?v=dQw4w9WgXcQ", title="v")
         assert result["media_kind"] == MEDIA_VIDEO

@@ -11,6 +11,10 @@ user's own browser. Two browser-side attacks reach a loopback server anyway:
   sent without a CORS preflight, so CORS only hides the response; the write
   itself has already happened. The browser always attaches ``Origin`` to such a
   request, so unsafe methods are refused unless that origin is one we trust.
+* **Clickjacking.** A page can load the dashboard in an invisible frame and
+  trick the user into clicking its delete and mark buttons; those clicks are
+  same-origin, so neither check above sees anything wrong. :class:`NoFraming`
+  tells the browser never to show our responses in a frame.
 
 Implemented as plain ASGI rather than Starlette's ``TrustedHostMiddleware``,
 whose older releases (still allowed by our version floor) mis-parse the
@@ -122,6 +126,36 @@ class AccessGuard:
         await self.app(scope, receive, send)
 
 
+#: Both spellings: ``frame-ancestors`` is the standard, X-Frame-Options is what
+#: older browsers and embedded webviews still go by.
+_NO_FRAMING_HEADERS = (
+    (b"x-frame-options", b"DENY"),
+    (b"content-security-policy", b"frame-ancestors 'none'"),
+)
+
+
+class NoFraming:
+    """Add headers that forbid every response from being shown in a frame."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: dict) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                present = {name.lower() for name, _ in headers}
+                headers.extend(h for h in _NO_FRAMING_HEADERS if h[0] not in present)
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
 async def _reject(send: Any, status: int, message: str) -> None:
     body = message.encode("utf-8")
     await send(
@@ -137,4 +171,4 @@ async def _reject(send: Any, status: int, message: str) -> None:
     await send({"type": "http.response.body", "body": body})
 
 
-__all__ = ["AccessGuard", "extension_origin_regex", "split_host"]
+__all__ = ["AccessGuard", "NoFraming", "extension_origin_regex", "split_host"]

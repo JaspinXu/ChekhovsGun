@@ -16,7 +16,7 @@ from typing import Iterable, Iterator
 
 from ..config import Config
 from ..models import MEDIA_VIDEO, Comment, SavedItem, Segment
-from .base import AdapterError, SourceAdapter
+from .base import PLACEHOLDER_FIELDS, AdapterError, SourceAdapter
 
 _FIELD_ALIASES = {
     "title": ("title", "name", "video_title"),
@@ -99,22 +99,39 @@ class LocalFileAdapter(SourceAdapter):
             transcript = row.get("transcript") or row.get("segments") or []
             comments = row.get("comments") or []
             title = _pick(row, "title")
+            given = {
+                # A plain list of links gives each url as its own title.
+                "title": "" if title == url else title,
+                "author": _pick(row, "author"),
+                "description": _pick(row, "description"),
+                "thumbnail": _pick(row, "thumbnail"),
+                "folder": _pick(row, "folder"),
+                "duration": int(row.get("duration", 0) or 0),
+                "saved_at": float(row.get("saved_at", 0) or 0),
+                "tags": _tags(row.get("tags")),
+            }
+            # What the row lacks is blank or made up below (the url as title,
+            # the file name as folder, now as the save time): fine for a new
+            # item, but it must not replace what the library already holds for
+            # a link it has (see PLACEHOLDER_FIELDS).
+            missing = [name for name, value in given.items() if not value]
             yield SavedItem(
                 source=source or self.name,
                 source_id=source_id or str(row.get("id") or "") or self._fallback_id(row, title),
                 media_kind=str(row.get("media_kind") or media_kind or MEDIA_VIDEO),
                 title=title or f"Item {index + 1}",
                 url=url,
-                author=_pick(row, "author"),
-                description=_pick(row, "description"),
-                thumbnail=_pick(row, "thumbnail"),
-                folder=_pick(row, "folder") or self.path.stem if self.path else "",
-                duration=int(row.get("duration", 0) or 0),
-                saved_at=float(row.get("saved_at", 0) or time.time()),
-                tags=_tags(row.get("tags")),
+                author=given["author"],
+                description=given["description"],
+                thumbnail=given["thumbnail"],
+                folder=given["folder"] or (self.path.stem if self.path else ""),
+                duration=given["duration"],
+                saved_at=given["saved_at"] or time.time(),
+                tags=given["tags"],
                 extra={
                     **({"transcript": transcript} if transcript else {}),
                     **({"comments": comments} if comments else {}),
+                    **({PLACEHOLDER_FIELDS: missing} if missing else {}),
                 },
             )
 

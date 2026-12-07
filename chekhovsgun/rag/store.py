@@ -294,6 +294,15 @@ class Store:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
+    @property
+    def lock(self) -> threading.RLock:
+        """Hold across a check and the writes that depend on it.
+
+        Every method here takes this (re-entrant) lock, so no other thread of
+        this process can write in between. Other processes are not covered.
+        """
+        return self._lock
+
     def _touch(self) -> None:
         self._revision += 1
 

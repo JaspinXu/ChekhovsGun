@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import time
+
 import httpx
 import pytest
 
 from chekhovsgun import http
 from chekhovsgun.extract import fetch_readable
-from chekhovsgun.http import UnsafeURL, assert_public_url, fetch_public_page
+from chekhovsgun.http import HttpError, UnsafeURL, assert_public_url, fetch_public_page
 
 PUBLIC = {
     "public.example": ["93.184.216.34"],
@@ -15,6 +17,10 @@ PUBLIC = {
     # What a Clash/Surge fake-IP DNS answers for every name.
     "behind-clash.example": ["198.18.0.7"],
 }
+#: Old inet_aton spellings of 198.18.0.1. ipaddress rejects them all, but
+#: getaddrinfo on glibc, the BSDs and Windows reads each as that address.
+LEGACY_FAKE_IP_LITERALS = ["3323068417", "198.18.1", "0306.0022.0.1", "0xc6.0x12.0.1", "0xc6120001"]
+PUBLIC.update({literal: ["198.18.0.1"] for literal in LEGACY_FAKE_IP_LITERALS})
 ARTICLE = "<html><body><article><p>" + "a sentence about vector search. " * 40 + "</p></article></body></html>"
 
 
@@ -50,6 +56,12 @@ def fake_dns(monkeypatch):
 def test_non_public_targets_are_refused(url):
     with pytest.raises(UnsafeURL):
         assert_public_url(url)
+
+
+@pytest.mark.parametrize("literal", LEGACY_FAKE_IP_LITERALS)
+def test_a_fake_ip_literal_in_an_old_spelling_is_still_a_literal(literal):
+    with pytest.raises(UnsafeURL):
+        assert_public_url(f"http://{literal}/")
 
 
 def test_a_public_host_is_allowed():
@@ -105,6 +117,22 @@ def test_a_non_html_body_is_not_downloaded():
     page = fetch_public_page("https://public.example/f.pdf", accept=lambda ct: "html" in ct,
                              transport=httpx.MockTransport(handler))
     assert page.body == b"" and streamed == []
+
+
+def test_a_trickling_server_cannot_hold_the_fetch_past_its_deadline():
+    def handler(request):
+        def trickle():
+            for _ in range(200):  # ~4 s, well inside any per-read timeout
+                time.sleep(0.02)
+                yield b"<p>"
+
+        return httpx.Response(200, headers={"Content-Type": "text/html"}, content=trickle())
+
+    started = time.monotonic()
+    with pytest.raises(HttpError, match="gave up"):
+        fetch_public_page("https://public.example/slow", deadline=0.3,
+                          transport=httpx.MockTransport(handler))
+    assert time.monotonic() - started < 2
 
 
 def test_fetch_readable_reports_a_refusal_as_an_unreadable_page():

@@ -111,6 +111,12 @@ class UnsafeURL(HttpError):
 #: Hydration only wants article HTML; anything bigger is not an article.
 MAX_PAGE_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 5
+#: Seconds one :func:`fetch_public_page` call may take, redirects included.
+#: httpx's timeout bounds each read, not the whole response, so a server that
+#: trickles a byte every few seconds would otherwise hold the caller — the
+#: single-flight hydrate worker, and with it every queued page — for ever. An
+#: article (capped at MAX_PAGE_BYTES) arrives in seconds on any usable link.
+FETCH_DEADLINE = 60.0
 
 
 @dataclass(slots=True)
@@ -159,6 +165,28 @@ def _embedded_ipv4(ip: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
     return None
 
 
+def _is_ip_literal(host: str) -> bool:
+    """Whether the resolver reads ``host`` as an address rather than a name.
+
+    ``ipaddress`` only accepts the canonical dotted form, but getaddrinfo
+    (glibc, the BSDs and Windows alike) also takes the old inet_aton forms:
+    ``3323068417``, ``198.18.1``, ``0306.0022.0.1``, ``0xc6.0x12.0.1``. Those
+    are the classic way past an SSRF filter that checks names and literals
+    differently, so they count as literals here too.
+    """
+    bare = host.split("%", 1)[0]
+    try:
+        ipaddress.ip_address(bare)
+        return True
+    except ValueError:
+        pass
+    try:
+        socket.inet_aton(bare)
+    except (OSError, ValueError):
+        return False
+    return True
+
+
 def _is_public(address: str) -> bool:
     ip = ipaddress.ip_address(address.split("%", 1)[0])
     if isinstance(ip, ipaddress.IPv6Address):
@@ -191,11 +219,7 @@ def assert_public_url(url: str) -> None:
         port = parts.port or (443 if parts.scheme == "https" else 80)
     except ValueError as exc:
         raise UnsafeURL(f"bad port in url: {url}") from exc
-    try:
-        ipaddress.ip_address(host.split("%", 1)[0])
-        literal = True
-    except ValueError:
-        literal = False
+    literal = _is_ip_literal(host)
     try:
         addresses = _resolve(host, port)
     except UnicodeError as exc:
@@ -219,18 +243,29 @@ def fetch_public_page(
     max_bytes: int = MAX_PAGE_BYTES,
     accept: Callable[[str], bool] | None = None,
     transport: httpx.BaseTransport | None = None,
+    deadline: float = FETCH_DEADLINE,
 ) -> FetchedPage:
-    """GET a user-supplied URL safely: public addresses only, bounded size.
+    """GET a user-supplied URL safely: public addresses only, bounded size and time.
 
     Redirects are followed by hand so every hop is checked, not just the
     first. The body is streamed: ``accept`` sees the content type before any
     of it is read, and reading stops at ``max_bytes`` (``truncated`` is set).
+    Past ``deadline`` seconds the fetch is abandoned with :class:`HttpError`.
+    The clock is checked between reads, so the overrun is at most one read
+    ``timeout``; a server that trickles its *headers* is bounded only per read.
     """
+    give_up_at = time.monotonic() + deadline
+
+    def check_deadline() -> None:
+        if time.monotonic() > give_up_at:
+            raise HttpError(f"gave up on {url}: no complete response within {deadline:g}s")
+
     with httpx.Client(
         timeout=timeout, headers=headers or {}, follow_redirects=False, transport=transport
     ) as client:
         current = url
         for _hop in range(MAX_REDIRECTS + 1):
+            check_deadline()
             assert_public_url(current)
             with client.stream("GET", current) as response:
                 location = response.headers.get("location")
@@ -254,6 +289,7 @@ def fetch_public_page(
                     if size >= max_bytes:
                         page.truncated = True
                         break
+                    check_deadline()
                 page.body = b"".join(chunks)[:max_bytes]
                 return page
         raise HttpError(f"too many redirects: {url}")

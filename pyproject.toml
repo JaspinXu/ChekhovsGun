@@ -25,6 +25,9 @@ dependencies = [
   "numpy>=1.24",
   "httpx>=0.25",
   "fastapi>=0.110",
+  # The server uses the pydantic 2 API (model_dump, model_validator), and
+  # fastapi 0.110 still accepts pydantic 1.
+  "pydantic>=2",
   "uvicorn>=0.27",
   "tomli>=1.1; python_version < '3.11'",
 ]

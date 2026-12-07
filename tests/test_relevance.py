@@ -14,7 +14,8 @@ import pytest
 # such words are not enough evidence for an unprompted popup (lexical traps
 # would fire too); bridging languages needs a neural encoder.
 CROSS_SCRIPT_GAP = pytest.mark.xfail(
-    strict=True, reason="the hashing encoder cannot compare Chinese with English"
+    strict=True, raises=AssertionError,
+    reason="the hashing encoder cannot compare Chinese with English",
 )
 
 # (query, titles that must surface, titles that must NOT surface)
@@ -110,6 +111,19 @@ def test_the_best_match_ranks_first(seeded):
         hits = seeded.search(query, limit=5)
         assert hits, query
         assert expected in hits[0].item.title, f"{query!r} -> {hits[0].item.title!r}"
+
+
+def test_strict_xfails_expect_a_failed_assertion_not_any_error(request):
+    """Without ``raises``, a NameError or a broken fixture also counts as the
+    expected failure, and a broken test hides behind the known gap for ever.
+    Checks every strict xfail collected in this run, wherever it lives."""
+    marks = [
+        mark
+        for item in request.session.items
+        for mark in item.iter_markers("xfail")
+        if mark.kwargs.get("strict")
+    ]
+    assert all(mark.kwargs.get("raises") is AssertionError for mark in marks)
 
 
 def test_confidence_separates_related_from_unrelated(seeded):

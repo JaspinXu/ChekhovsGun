@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import logging
 import socket
+import sys
 import threading
 
 import pytest
@@ -24,6 +26,28 @@ def test_mark_accepts_a_post_url(engine, capsys):
     )
     assert cli.cmd_mark(engine, args) == 0
     assert engine.store.get_item(result["item_id"]).status == "digested"
+
+
+def test_emoji_titles_print_to_a_gbk_pipe(config, monkeypatch):
+    """`chekhovsgun items > list.txt` on a Chinese-locale Windows encodes as GBK."""
+    from chekhovsgun.engine import Engine
+
+    engine = Engine(config)
+    engine.capture("https://example.org/rocket", title="🚀 火箭发动机入门", origin="cli")
+    engine.close()
+    out, err = io.BytesIO(), io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(out, encoding="gbk"))
+    monkeypatch.setattr(sys, "stderr", io.TextIOWrapper(err, encoding="gbk"))
+    assert cli.main(["--home", str(config.home), "items"]) == 0
+    sys.stdout.flush()
+    assert "? 火箭发动机入门" in out.getvalue().decode("gbk")
+
+
+def test_the_cli_survives_having_no_console(config, monkeypatch):
+    # A windowed (no-console) build has no stdout at all.
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    cli._tolerate_unencodable_output()
 
 
 def test_verbose_logging_keeps_http_client_urls_quiet(tmp_path, monkeypatch):

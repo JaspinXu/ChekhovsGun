@@ -29,6 +29,25 @@ DEMO_DATA = Path(__file__).parent / "data" / "demo.json"
 
 
 # ------------------------------------------------------------------- printing
+def _tolerate_unencodable_output() -> None:
+    """Print a character the console cannot show as ``?`` instead of crashing.
+
+    Titles carry emoji and other characters outside the console's code page.
+    On a Chinese-locale Windows, output to a pipe or a file (``chekhovsgun
+    items > list.txt``) is encoded as GBK, where an emoji raises
+    UnicodeEncodeError and kills the command, mid-run for ``hydrate``.
+    ``sys.stdout`` is None in a windowed build, hence the checks.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="replace")
+        except (OSError, ValueError):
+            pass  # a stream that cannot be reconfigured keeps its old behaviour
+
+
 def _supports_color() -> bool:
     return hasattr(sys.stdout, "isatty") and sys.stdout.isatty()
 
@@ -501,7 +520,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_search)
 
     p = sub.add_parser("relate", help="what would pop up if you opened this page?")
-    p.add_argument("url", help="a YouTube/Bilibili url, or just some text")
+    p.add_argument("url", help="a page url (video, post, article), or just some text")
     p.add_argument("--limit", type=int, default=5)
     p.add_argument("--json", action="store_true")
     p.add_argument("--no-fetch", action="store_true",
@@ -549,6 +568,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _tolerate_unencodable_output()
     args = build_parser().parse_args(argv)
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.WARNING,

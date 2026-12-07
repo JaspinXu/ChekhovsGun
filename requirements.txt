@@ -1,5 +1,6 @@
 numpy>=1.24
 httpx>=0.25
 fastapi>=0.110
+pydantic>=2
 uvicorn>=0.27
 tomli>=1.1; python_version < "3.11"

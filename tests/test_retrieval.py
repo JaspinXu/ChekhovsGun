@@ -68,7 +68,7 @@ class TestSearch:
         assert "Transformer" in hits[0].item.title
 
     @pytest.mark.xfail(
-        strict=True,
+        strict=True, raises=AssertionError,
         reason="hashed vectors share no features across scripts; one shared latin word is not evidence",
     )
     def test_finds_chinese_query_against_english_content(self, seeded):

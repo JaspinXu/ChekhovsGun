@@ -212,6 +212,31 @@ class TestBilibiliListing:
         finally:
             adapter.close()
 
+    def test_a_412_or_an_html_page_skips_only_that_folder(self, config):
+        from chekhovsgun.http import HttpError
+
+        config.bilibili.sessdata = "dummy"
+        adapter = BilibiliAdapter(config)
+        adapter._target_folders = lambda: [
+            {"id": "1", "title": "风控"}, {"id": "2", "title": "验证页"},
+            {"id": "toview", "title": "稍后再看"},
+        ]
+        adapter._signer.sign = lambda params: params
+
+        def get_json(url, params=None):
+            media_id = (params or {}).get("media_id")
+            if media_id == "1":  # risk control as a status code, not a JSON error
+                raise HttpError(f"412 from {url}: ", 412)
+            if media_id == "2":  # a captcha page where JSON was expected
+                return json.loads("<!DOCTYPE html><html>验证</html>")
+            return {"code": 0, "data": {"list": [{"bvid": "BV1xx411c7mD", "title": "ok"}]}}
+
+        adapter._client.get_json = get_json
+        try:
+            assert [item.source_id for item in adapter.list_saved()] == ["BV1xx411c7mD"]
+        finally:
+            adapter.close()
+
     def test_invalid_favourites_are_skipped(self, config):
         adapter = self._adapter(config, [
             {"bvid": "BV1aa", "title": "已失效视频", "attr": 9},

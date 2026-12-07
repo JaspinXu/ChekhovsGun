@@ -243,7 +243,10 @@
         body: JSON.stringify(body),
       });
       clearInterval(pollTimer);
-      pollTimer = setInterval(() => pollJob(job.job_id, label), 900);
+      // A click while the same kind of job runs joins it instead of starting
+      // another; its progress may belong to a different source than this label.
+      const shown = job.already_running ? "上一次还没跑完" : label;
+      pollTimer = setInterval(() => pollJob(job.job_id, shown), 900);
     } catch (error) {
       box.textContent = `${label}失败：${error.message}`;
     }

@@ -10,6 +10,7 @@ warnings.
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 import uuid
@@ -19,19 +20,57 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from ..config import Config, load_config
 from ..engine import Engine
 from ..models import Context
-from .guard import AccessGuard, extension_origin_regex
+from .guard import AccessGuard, NoFraming, extension_origin_regex
 
 log = logging.getLogger(__name__)
 STATIC_DIR = Path(__file__).parent / "static"
 
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _well_formed(value: Any) -> Any:
+    """``value`` with every lone UTF-16 surrogate in its strings made U+FFFD.
+
+    The extension cuts page text by UTF-16 length, so a body can end in half
+    an emoji, which JSON carries as a bare ``\\ud83d`` escape. Python cannot
+    encode that to UTF-8: the chunk id hash and SQLite both raise, and the
+    capture fails. U+FFFD per lone surrogate is exactly what JavaScript's
+    ``String.prototype.toWellFormed()`` does, which the extension applies on
+    its side, so both engines store, chunk and hash identical text. A pair
+    never arrives split: ``json`` decodes a valid escaped pair to one
+    character, so any surrogate code point left in a decoded string is lone.
+    """
+    if isinstance(value, str):
+        return _LONE_SURROGATE.sub("�", value)
+    if isinstance(value, dict):
+        return {_well_formed(key): _well_formed(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_well_formed(item) for item in value]
+    return value
+
 
 # --------------------------------------------------------------------- schemas
-class RelateRequest(BaseModel):
+class RequestBody(BaseModel):
+    """Base for every JSON body the API accepts.
+
+    Lone surrogates come from the extension's text, and that text only ever
+    arrives as a JSON body. Cleaning the body models covers capture, the scan
+    batch, relate and every later route in one place; doing it in the engine
+    would need a separate pass in each entry point and in Context.
+    """
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_lone_surrogates(cls, data: Any) -> Any:
+        return _well_formed(data)
+
+
+class RelateRequest(RequestBody):
     source: str = ""
     source_id: str = ""
     title: str = ""
@@ -61,21 +100,21 @@ class RelateRequest(BaseModel):
         )
 
 
-class IngestRequest(BaseModel):
+class IngestRequest(RequestBody):
     source: str = ""
     limit: int | None = None
     force: bool = False
     fetch_transcripts: bool = True
 
 
-class CaptureComment(BaseModel):
+class CaptureComment(RequestBody):
     text: str = ""
     author: str = ""
     likes: int = 0
     replies: list[str] = Field(default_factory=list)
 
 
-class CaptureRequest(BaseModel):
+class CaptureRequest(RequestBody):
     """One page, already read by the browser that was logged in to it.
 
     Only ``url`` is required. A capture with no ``text`` is a *stub* — the
@@ -105,18 +144,18 @@ class CaptureRequest(BaseModel):
         return data
 
 
-class CaptureBatchRequest(BaseModel):
+class CaptureBatchRequest(RequestBody):
     items: list[CaptureRequest] = Field(default_factory=list)
     origin: str = "scan"
     #: Fetch the bodies of any stubs in this batch as soon as it is stored.
     hydrate: bool = True
 
 
-class HydrateRequest(BaseModel):
+class HydrateRequest(RequestBody):
     limit: int = 200
 
 
-class MarkRequest(BaseModel):
+class MarkRequest(RequestBody):
     """Update the user-owned fields of a saved item."""
 
     status: str | None = None  # active | digested | muted
@@ -125,7 +164,7 @@ class MarkRequest(BaseModel):
     note: str | None = None
 
 
-class FeedbackRequest(BaseModel):
+class FeedbackRequest(RequestBody):
     item_id: str = ""
     context_id: str = ""
     useful: bool = True
@@ -206,6 +245,7 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
         allow_headers=["*"],
         max_age=600,
     )
+    app.add_middleware(NoFraming)
     # Added last so it runs first: a foreign Host or a cross-site write is
     # refused before CORS or any route sees it.
     app.add_middleware(AccessGuard, config=config.server)
@@ -324,10 +364,35 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
         engine.invalidate_cache()
         return {"deleted": item_id}
 
+    # ----------------------------------------------------------- background jobs
+    claim_lock = threading.Lock()
+    current_job: dict[str, str] = {}
+
+    def _claim(kind: str, detail: dict[str, Any]) -> tuple[str, bool]:
+        """``(job id, started)``: a new job of ``kind``, or the one still running.
+
+        One job of each kind at a time. Each kind walks a whole queue (every
+        configured source, every pending page), so a second worker started
+        beside the first only repeats its requests: each page fetched twice,
+        each Bilibili and YouTube call made twice, which is what gets a client
+        rate-limited.
+        """
+        with claim_lock:
+            running = jobs.get(current_job.get(kind, ""))
+            if running is not None and running["state"] == "running":
+                return running["id"], False
+            job_id = jobs.create(kind, detail)
+            current_job[kind] = job_id
+            return job_id, True
+
     @app.post("/api/ingest")
     def ingest(request: IngestRequest) -> dict[str, Any]:
         sources = [request.source] if request.source else None
-        job_id = jobs.create("ingest", {"source": request.source or "all"})
+        job_id, started = _claim("ingest", {"source": request.source or "all"})
+        if not started:
+            # The running job's id, so the dashboard follows its progress
+            # instead of reporting a failure for a click that changed nothing.
+            return {"job_id": job_id, "state": "running", "already_running": True}
 
         def worker() -> None:
             try:
@@ -356,25 +421,19 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
                 jobs.update(job_id, state="failed", finished_at=time.time(), error=str(exc))
 
         threading.Thread(target=worker, name=f"ingest-{job_id}", daemon=True).start()
-        return {"job_id": job_id, "state": "running"}
+        return {"job_id": job_id, "state": "running", "already_running": False}
 
     # ---------------------------------------------------------------- capture
-    hydrate_lock = threading.Lock()
-    hydrate_current: dict[str, str] = {"job_id": ""}
-
-    def _hydrate_job(limit: int, detail: dict[str, Any]) -> str:
+    def _hydrate_job(limit: int, detail: dict[str, Any]) -> tuple[str, bool]:
         """Run body-fetching on the job board — it is network-bound and slow.
 
         One worker at a time: every scan batch asks for hydration, and parallel
         workers would all walk the same pending rows and fetch each page
         several times. A request while one runs gets the running job's id.
         """
-        with hydrate_lock:
-            running = jobs.get(hydrate_current["job_id"]) if hydrate_current["job_id"] else None
-            if running is not None and running["state"] == "running":
-                return running["id"]
-            job_id = jobs.create("hydrate", detail)
-            hydrate_current["job_id"] = job_id
+        job_id, started = _claim("hydrate", detail)
+        if not started:
+            return job_id, False
 
         def worker() -> None:
             try:
@@ -388,7 +447,7 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
                 jobs.update(job_id, state="failed", finished_at=time.time(), error=str(exc))
 
         threading.Thread(target=worker, name=f"hydrate-{job_id}", daemon=True).start()
-        return job_id
+        return job_id, True
 
     @app.post("/api/capture")
     def capture(request: CaptureRequest) -> dict[str, Any]:
@@ -403,7 +462,7 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
         summary = engine.capture_many(rows, origin=request.origin)
         job_id = ""
         if request.hydrate and engine.pending_body_count():
-            job_id = _hydrate_job(500, {"reason": "scan"})
+            job_id, _started = _hydrate_job(500, {"reason": "scan"})
         return {**summary, "hydrate_job_id": job_id}
 
     @app.get("/api/capture/pending")
@@ -412,8 +471,8 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
 
     @app.post("/api/hydrate")
     def hydrate(request: HydrateRequest) -> dict[str, Any]:
-        job_id = _hydrate_job(request.limit, {"reason": "manual"})
-        return {"job_id": job_id, "state": jobs.get(job_id)["state"]}
+        job_id, started = _hydrate_job(request.limit, {"reason": "manual"})
+        return {"job_id": job_id, "state": jobs.get(job_id)["state"], "already_running": not started}
 
     @app.get("/api/jobs")
     def list_jobs() -> dict[str, Any]:

@@ -1,4 +1,7 @@
+import json
+import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -143,6 +146,44 @@ def test_ingest_job_lifecycle(client):
     assert state["state"] in {"done", "failed"}
 
 
+def test_a_second_sync_click_joins_the_running_sync(client, seeded, monkeypatch):
+    from chekhovsgun.ingest import IngestReport
+
+    gate = threading.Event()
+    runs = []
+
+    class Configured:
+        name, label, configured = "bilibili", "哔哩哔哩", True
+
+        def close(self):
+            pass
+
+    def slow_ingest(adapter, **_kwargs):
+        runs.append(adapter.name)
+        gate.wait(5)
+        return IngestReport(source=adapter.name)
+
+    def wait(job_id):
+        for _ in range(100):
+            if client.get(f"/api/jobs/{job_id}").json()["state"] != "running":
+                return
+            time.sleep(0.05)
+
+    monkeypatch.setattr(seeded, "adapters", lambda names=None: [Configured()])
+    monkeypatch.setattr(seeded, "ingest", slow_ingest)
+    first = client.post("/api/ingest", json={"source": ""}).json()
+    second = client.post("/api/ingest", json={"source": "bilibili"}).json()
+    assert first["already_running"] is False
+    assert second == {"job_id": first["job_id"], "state": "running", "already_running": True}
+    gate.set()
+    wait(first["job_id"])
+    assert runs == ["bilibili"]
+    # Once it has finished, the next click starts a new sync.
+    third = client.post("/api/ingest", json={"source": ""}).json()
+    assert third["already_running"] is False and third["job_id"] != first["job_id"]
+    wait(third["job_id"])
+
+
 def test_relate_explains_why_it_stayed_quiet(client):
     payload = client.post("/api/relate", json={"title": "猫咪剪指甲全过程"}).json()
     assert payload["reason_code"] == "no_match"
@@ -254,6 +295,54 @@ def test_items_can_be_filtered_by_medium(client):
     assert posts["count"] == 1 and posts["items"][0]["media_kind"] == "post"
     videos = client.get("/api/items", params={"media_kind": "video"}).json()
     assert videos["count"] == DEMO_ITEMS
+
+
+def _raw_json(payload):
+    # json.dumps writes a lone surrogate as a \ud83d escape, the way the
+    # extension's JSON.stringify does; httpx's json= would refuse to encode it.
+    return {"content": json.dumps(payload).encode("ascii"),
+            "headers": {"Content-Type": "application/json"}}
+
+
+def test_half_an_emoji_from_the_extension_does_not_fail_the_capture(client):
+    cut = POST_BODY + "这一段在 emoji 中间被截断\ud83d"
+    payload = client.post("/api/capture", **_raw_json({
+        "url": "https://zhuanlan.zhihu.com/p/88", "title": "\ude00截断的标题", "text": cut,
+        "comments": [{"text": "评论也被截断了，但前面这段是有内容的\ud83d", "replies": ["\udc00"]}],
+    })).json()
+    assert payload["state"] == "added"
+    detail = client.get(f"/api/items/{payload['item_id']}").json()
+    assert detail["item"]["title"] == "�截断的标题"
+    text = " ".join(chunk["text"] for chunk in detail["chunks"])
+    assert "被截断�" in text and "前面这段是有内容的�" in text
+
+    batch = client.post("/api/capture/batch", **_raw_json({
+        "items": [{"url": "https://zhuanlan.zhihu.com/p/89", "title": "批量\ud83d"}],
+        "hydrate": False,
+    })).json()
+    assert batch["added"] == 1 and batch["failed"] == 0
+
+    related = client.post("/api/relate", **_raw_json({
+        "url": "https://some-blog.example/p/2", "title": "RAG 分块策略\ud83d",
+        "description": "混合检索重排序\udfff",
+    }))
+    assert related.status_code == 200
+
+
+def test_pydantic_2_is_a_declared_dependency():
+    """The request models use the pydantic 2 API; fastapi>=0.110 alone allows 1."""
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # Python 3.10
+        import tomli as tomllib
+
+    root = Path(__file__).resolve().parents[1]
+    declared = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    deps = declared["project"]["dependencies"]
+    assert "pydantic>=2" in deps
+    # requirements.txt is the same list for a plain `pip install -r`.
+    lines = (root / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    assert [dep.replace("'", '"') for dep in deps] == [line for line in lines if line.strip()]
 
 
 def test_relate_answers_for_a_site_with_no_adapter(client):

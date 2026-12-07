@@ -19,7 +19,7 @@ import re
 from typing import Any, Iterable, Iterator
 
 from ..config import Config
-from ..http import HttpClient
+from ..http import HttpClient, HttpError
 from ..models import Comment, SavedItem, Segment
 from .base import AdapterError, SourceAdapter
 from .wbi import NAV_URL, WbiSigner
@@ -149,6 +149,9 @@ class BilibiliAdapter(SourceAdapter):
             # private folder, -352 risk control on page 7) raises while we
             # iterate, not when we call them. Iterating inside the try is what
             # lets one broken folder be skipped instead of ending the sync.
+            # Not every refusal arrives as a JSON error code: risk control can
+            # also answer HTTP 412 (HttpError) or an HTML page (ValueError from
+            # the JSON parse), and those must skip one folder, not the rest.
             try:
                 if folder["id"] == "toview":
                     entries = self._list_toview(budget)
@@ -164,7 +167,7 @@ class BilibiliAdapter(SourceAdapter):
                         budget -= 1
                         if budget <= 0:
                             return
-            except AdapterError as exc:
+            except (AdapterError, HttpError, ValueError) as exc:
                 log.warning("skipping folder %s: %s", folder.get("title") or folder["id"], exc)
                 continue
 

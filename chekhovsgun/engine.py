@@ -622,6 +622,13 @@ class Engine:
         finally:
             self._hydrate_lock.release()
 
+    def _awaiting_body(self, item_id: str) -> SavedItem | None:
+        """The stored item if it is still a link waiting for its page, else None."""
+        current = self.store.get_item(item_id)
+        if current is None or current.transcript_source != Store.AWAITING_BODY:
+            return None
+        return current
+
     def _hydrate_locked(
         self, limit: int, progress: Callable[[str, dict], None] | None
     ) -> dict[str, Any]:
@@ -647,19 +654,28 @@ class Engine:
             index += 1
             if progress:
                 progress("hydrate", {"title": item.title, "seen": index, "total": len(items)})
-            current = self.store.get_item(item.id)
-            if current is None or current.transcript_source != Store.AWAITING_BODY:
+            if self._awaiting_body(item.id) is None:
                 # Deleted, or a full capture arrived while we were queued.
                 continue
-            item = current
             readable = fetch_readable(item.url)
             done["fetched"] += 1
+            # The fetch can take many seconds, and what happened to the item
+            # meanwhile is newer than a page read without the user's login: a
+            # delete must not be undone, and a full capture (body + comments)
+            # must not be replaced by the logged-out view. Check again now,
+            # and once more under the store lock at the moment of writing.
+            current = self._awaiting_body(item.id)
+            if current is None:
+                continue
+            item = current
             if not readable:
                 # A page that has nothing to extract is resolved-but-empty, so
                 # the next run skips it. A network failure is not the page's
                 # fault: it stays queued and the next run tries again.
                 if not readable.transient:
-                    self.store.set_transcript_source(item.id, "none")
+                    with self.store.lock:
+                        if self._awaiting_body(item.id) is not None:
+                            self.store.set_transcript_source(item.id, "none")
                 done["failed"] += 1
                 continue
             if readable.title and (not item.title or item.title == item.url):
@@ -671,7 +687,10 @@ class Engine:
                 _paragraph_segments(readable.text),
                 transcript_source="capture",
                 force=True,
+                still_wanted=lambda item_id=item.id: self._awaiting_body(item_id) is not None,
             )
+            if outcome.state == "skipped":
+                continue
             if outcome.state == "failed":
                 done["failed"] += 1
                 continue

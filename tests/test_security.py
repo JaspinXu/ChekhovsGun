@@ -54,6 +54,21 @@ def test_ip_literals_and_configured_hosts_pass_the_guard():
     assert not guard.host_allowed("")
 
 
+# --------------------------------------------------------------- clickjacking
+@pytest.mark.parametrize("path", ["/", "/app.js", "/api/status", "/api/items"])
+def test_no_response_may_be_shown_in_a_frame(client, path):
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["content-security-policy"] == "frame-ancestors 'none'"
+
+
+def test_the_host_and_origin_guard_still_runs_first(client):
+    assert client.app.user_middleware[0].cls is AccessGuard
+    response = client.get("/", headers={"Host": "rebind.attacker.example:8700"})
+    assert response.status_code == 400
+
+
 # ---------------------------------------------------------------- CORS + CSRF
 def test_platform_web_origins_get_no_cors_access(client):
     response = client.get("/api/events", headers={"Origin": "https://www.bilibili.com"})
