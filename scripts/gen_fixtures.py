@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,8 +34,10 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / "extension" / "test"
 
 from chekhovsgun.adapters import identify_url
+from chekhovsgun.config import RetrievalConfig
 from chekhovsgun.models import (
     Comment,
+    Context,
     SavedItem,
     Segment,
     make_chunk_id,
@@ -47,14 +50,14 @@ from chekhovsgun.rag.retriever import (
     _partition_by_script,
     confidence_of,
 )
-from chekhovsgun.rag.text import normalize, script_of, sentences, tokenize
+from chekhovsgun.rag.text import normalize, script_of, sentences, snippet, tokenize
 from chekhovsgun.sites import canonical_url, url_digest
 
 
 def write(name: str, payload) -> None:
     path = OUT / name
     path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8"
+        json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n"
     )
     print(f"  {name}")
 
@@ -77,12 +80,30 @@ def text_fixtures() -> None:
         "猫咪第一次剪指甲，每个步骤都拍了两遍",
         "エンベディング と 検索",
         "한국어 텍스트",
+        # Where JavaScript and Python disagree unless the port says otherwise:
+        # U+FEFF is whitespace to JS only, U+001C-U+001F and U+0085 to Python
+        # only; the dotless ı is a latin letter to Python's IGNORECASE; astral
+        # CJK and emoji are one character in Python and two UTF-16 units in JS.
+        "带\ufeffBOM\ufeff的文字 and text",
+        "控制\x1c字符\x85分隔 words\x1fhere",
+        "kırmızı ısı İstanbul",
+        "𠮷野家 𨋢 astral 汉字",
+        "🎉" * 150 + "中文内容" * 30,
+        "🎉" * 200 + "English words only here and there",
     ]
     sentence_cases = [
         "第一句。第二句！第三句？",
         "One. Two. Three.",
         "a\nb\nc",
         "混合 sentence. 中文句子。",
+        "One.\x85Two.\ufeffThree.",
+        "第一句。\ufeff第二句！\x1c第三句",
+    ]
+    snippet_cases = [
+        ("🎉" * 100 + "向量检索的原理在这里" + "🔥" * 100, "向量检索"),
+        ("开头" * 50 + " vector search " + "结尾" * 80, "vector search"),
+        ("🎉" * 300, "没有命中"),
+        ("short text", "anything"),
     ]
     write(
         "fixtures-text.json",
@@ -98,8 +119,33 @@ def text_fixtures() -> None:
                 for c in cases
             ],
             "sentences": [{"text": s, "sentences": sentences(s)} for s in sentence_cases],
+            "snippets": [
+                {"text": t, "query": q, "snippet": snippet(t, q)} for t, q in snippet_cases
+            ],
+            "queries": [
+                {
+                    "context": {
+                        "title": c.title,
+                        "author": c.author,
+                        "tags": c.tags,
+                        "description": c.description,
+                    },
+                    "query": c.as_query(),
+                }
+                for c in (
+                    Context(title="标题", author="作者", tags=["a", "b"], description="🎉" * 700),
+                    Context(title="\ufeff标题\ufeff", description="  desc\x85"),
+                    Context(description="x" * 599 + "🔥" + "tail"),
+                )
+            ],
         },
     )
+
+
+def config_fixtures() -> None:
+    # Thresholds and weights must be the same numbers in both engines, or the
+    # two fire at different scores with every other parity check green.
+    write("fixtures-config.json", asdict(RetrievalConfig()))
 
 
 def id_fixtures() -> None:
@@ -192,6 +238,17 @@ def chunker_fixtures() -> None:
     ]
     emoji_comments = [Comment(text="👍👍👍👍👍"), Comment(text="🎉好" * 400)]
 
+    # A long emoji description (cut at 4000 code points, not UTF-16 units) and
+    # whitespace that only one of the two languages calls whitespace.
+    emoji_video = SavedItem(
+        source="youtube",
+        source_id="emoji",
+        title="🎉 party",
+        url="https://y/emoji",
+        description="🎉表情包大全，" * 700,
+    )
+    odd_space = "公众号正文\ufeff第二段。控制\x1c字符\x85换行。" * 30
+
     write(
         "fixtures-chunker.json",
         {
@@ -215,6 +272,11 @@ def chunker_fixtures() -> None:
             },
             "item": dump(chunk_item(post, body, None, comments)),
             "item_video": dump(chunk_item(video, segs[:6])),
+            "item_emoji": {
+                "description": emoji_video.description,
+                "chunks": dump(chunk_item(emoji_video)),
+            },
+            "text_odd_space": {"input": odd_space, "chunks": dump(chunk_text("t:8", odd_space))},
         },
     )
 
@@ -300,6 +362,12 @@ def deeplink_fixtures() -> None:
         "exactly forty eight characters long text here ok",
         "a,b&c-d with syntax characters",
         "混合 mixed 中英文 passage with enough length to trigger the two-ended form of the fragment",
+        # An emoji right where the 48-character cut lands, at the start and at
+        # the end: a UTF-16 cut leaves half of it, which encodeURIComponent
+        # refuses.
+        "这" * 47 + "🔥" + "是一段测试文字" * 10,
+        "开头的一些文字内容" * 8 + "🔥" + "尾" * 47,
+        "带\ufeff特殊\x85空白的文字，长度足够生成片段",
     ]
     # Video links: a stored URL may already carry a start time (saved
     # mid-video), a fragment, or other parameters that must survive verbatim.
@@ -330,6 +398,7 @@ def main() -> None:
     id_fixtures()
     chunker_fixtures()
     score_fixtures()
+    config_fixtures()
     site_fixtures()
     deeplink_fixtures()
     print("\nNow run `npm test` to check the JavaScript port still agrees.")

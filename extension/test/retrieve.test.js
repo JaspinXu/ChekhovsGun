@@ -20,7 +20,9 @@ import {
   confidenceLexicalOnly,
   coverage,
   contextAsQuery,
+  partitionByScript,
 } from "../core/retrieve.js";
+import { RETRIEVAL_DEFAULTS } from "../core/config.js";
 import { chunkItem } from "../core/chunker.js";
 import { tokenize } from "../core/text.js";
 import { STATUS_DIGESTED } from "../core/ids.js";
@@ -40,13 +42,25 @@ test("confidenceOf matches Python for every sampled pair", () => {
   }
 });
 
+test("retrieval constants are the same numbers as RetrievalConfig in Python", () => {
+  const python = JSON.parse(
+    readFileSync(new URL("./fixtures-config.json", import.meta.url), "utf-8")
+  );
+  const camel = (key) => key.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+  assert.deepEqual(
+    Object.keys(RETRIEVAL_DEFAULTS).sort(),
+    Object.keys(python).map(camel).sort(),
+    "a setting exists on one side only"
+  );
+  for (const [key, value] of Object.entries(python)) {
+    assert.equal(RETRIEVAL_DEFAULTS[camel(key)], value, key);
+  }
+});
+
 test("coverage matches Python", () => {
+  assert.ok(fx.coverage.length >= 5);
   for (const c of fx.coverage) {
-    const weights = new Map(Object.entries(c.weights));
-    const buckets = { cjk: new Map(), latin: new Map(), mixed: new Map(weights) };
-    for (const [token, weight] of weights) {
-      buckets[/[⺀-￿]/.test(token) ? "cjk" : "latin"].set(token, weight);
-    }
+    const buckets = partitionByScript(new Map(Object.entries(c.weights)));
     const got = coverage(buckets, c.text, new Set(tokenize(c.text)));
     assert.ok(Math.abs(got - c.coverage) < 1e-9, `coverage(${JSON.stringify(c.text)})`);
   }

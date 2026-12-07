@@ -18,6 +18,7 @@
  */
 
 import { MEDIA_POST, MEDIA_VIDEO } from "./ids.js";
+import { strip } from "./text.js";
 
 /**
  * Query parameters that never change which page you land on. Anything matching
@@ -67,7 +68,7 @@ export function appRoute(url) {
 }
 
 export function canonicalUrl(url) {
-  url = String(url || "").trim();
+  url = strip(String(url || ""));
   if (!url) return "";
   if (!url.includes("://")) url = `https://${url}`;
   let parts;

@@ -11,10 +11,10 @@
 
 import { RETRIEVAL_DEFAULTS } from "./config.js";
 import { makeChunkId, MEDIA_POST } from "./ids.js";
-import { normalize, sentences } from "./text.js";
+import { cpLength, cpSlice, normalize, sentences, splitWords, strip } from "./text.js";
 
 function clean(text) {
-  return String(text || "").replace(/​/g, " ").split(/\s+/).filter(Boolean).join(" ");
+  return splitWords(String(text || "").replace(/​/g, " ")).join(" ");
 }
 
 /**
@@ -22,13 +22,6 @@ function clean(text) {
  * cuts in code points (`Array.from`), not UTF-16 units, so the slices are the
  * ones Python's `len`/slicing produce even for emoji and other astral text.
  */
-/** Python's `len`: code points, so an astral character counts once, not twice. */
-function cpLength(text) {
-  let n = 0;
-  for (const _ of text) n += 1;
-  return n;
-}
-
 function hardCut(text, maxChars) {
   let chars = Array.from(text);
   const pieces = [];
@@ -37,7 +30,7 @@ function hardCut(text, maxChars) {
     chars = chars.slice(maxChars);
   }
   pieces.push(chars.join(""));
-  return pieces.map((piece) => piece.trim()).filter(Boolean);
+  return pieces.map((piece) => strip(piece)).filter(Boolean);
 }
 
 /**
@@ -146,13 +139,13 @@ export function chunkText(
   const pieces = (parts.length ? parts : [text]).flatMap((s) => hardCut(s, maxChars));
   for (const sentence of pieces) {
     if (buffer && cpLength(buffer) + cpLength(sentence) > maxChars) {
-      chunks.push(makeChunk(itemId, ordinal, buffer.trim(), { kind }));
+      chunks.push(makeChunk(itemId, ordinal, strip(buffer), { kind }));
       ordinal += 1;
       buffer = "";
     }
-    buffer = `${buffer} ${sentence}`.trim();
+    buffer = strip(`${buffer} ${sentence}`);
   }
-  if (buffer) chunks.push(makeChunk(itemId, ordinal, buffer.trim(), { kind }));
+  if (buffer) chunks.push(makeChunk(itemId, ordinal, strip(buffer), { kind }));
   return chunks;
 }
 
@@ -162,7 +155,7 @@ export function chunkComments(itemId, comments, { maxChars = 600, startOrdinal =
   let ordinal = startOrdinal;
   for (const comment of comments) {
     const passage = [comment.text, ...(comment.replies || []).map((r) => `↳ ${r}`)]
-      .map((p) => String(p || "").trim())
+      .map((p) => strip(String(p || "")))
       .filter(Boolean)
       .join("\n");
     // Code points, not UTF-16 units, as in Python: an emoji is one character.
@@ -201,7 +194,7 @@ export function chunkItem(item, segments = null, config = null, comments = null)
   let description = clean(item.description);
   if (isPost && segments && segments.length) description = "";
   if (description) {
-    const descChunks = chunkText(item.id, description.slice(0, 4000), {
+    const descChunks = chunkText(item.id, cpSlice(description, 0, 4000), {
       kind: "description",
       maxChars: cfg.chunkChars,
       startOrdinal: ordinal,

@@ -23,7 +23,7 @@
 
 import { RETRIEVAL_DEFAULTS } from "./config.js";
 import { STATUS_ACTIVE } from "./ids.js";
-import { scriptOf, tokenize } from "./text.js";
+import { cpLength, cpSlice, scriptOf, strip, tokenize } from "./text.js";
 
 // Chunk kinds carry different amounts of signal: a title match is a strong
 // topical hint, a description match is weaker (descriptions are full of
@@ -44,10 +44,11 @@ function rrf(rankedIds, k) {
   return out;
 }
 
-function partitionByScript(weights) {
+export function partitionByScript(weights) {
   const buckets = { cjk: new Map(), latin: new Map(), mixed: new Map(weights) };
   for (const [token, weight] of weights) {
-    const bucket = /[⺀-￿]/.test(token) ? "cjk" : "latin";
+    // Python: any(ord(ch) > 0x2E80 for ch in token), astral characters included.
+    const bucket = [...token].some((ch) => ch.codePointAt(0) > 0x2e80) ? "cjk" : "latin";
     buckets[bucket].set(token, weight);
   }
   return buckets;
@@ -180,7 +181,7 @@ export class Retriever {
   searchChunks(query, { limit = null, excludeItems = null, sources = null } = {}) {
     const cfg = this.config;
     limit = limit || cfg.topKChunks;
-    query = (query || "").trim();
+    query = strip(query || "");
     if (!query) return [];
 
     const pool = Math.max(limit * 4, 64);
@@ -282,7 +283,7 @@ export class Retriever {
     for (const group of grouped.values()) group.sort((a, b) => b.score - a.score);
 
     const queryBuckets = partitionByScript(
-      this.index.idfWeights(tokenize(query).filter((t) => t.length >= 2))
+      this.index.idfWeights(tokenize(query).filter((t) => cpLength(t) >= 2))
     );
 
     const results = [];
@@ -389,13 +390,14 @@ export class Retriever {
 
 /** Mirrors `Context.as_query` in `chekhovsgun/models.py`. */
 export function contextAsQuery(context) {
-  return [
-    context.title,
-    context.author,
-    (context.tags || []).join(" "),
-    (context.description || "").slice(0, 600),
-  ]
-    .filter(Boolean)
-    .join("\n")
-    .trim();
+  return strip(
+    [
+      context.title,
+      context.author,
+      (context.tags || []).join(" "),
+      cpSlice(context.description || "", 0, 600),
+    ]
+      .filter(Boolean)
+      .join("\n")
+  );
 }

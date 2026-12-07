@@ -10,11 +10,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { contextAsQuery } from "../core/retrieve.js";
 import { normalize, scriptOf, sentences, snippet, tokenize } from "../core/text.js";
 
 const fixtures = JSON.parse(
   readFileSync(new URL("./fixtures-text.json", import.meta.url), "utf-8")
 );
+
+test("the fixtures are all there", () => {
+  // A replay loop over an emptied list passes; this does not.
+  assert.ok(fixtures.tokenize.length >= 20);
+  assert.ok(fixtures.sentences.length >= 6);
+  assert.ok(fixtures.snippets.length >= 4);
+  assert.ok(fixtures.queries.length >= 3);
+});
 
 test("normalize matches Python", () => {
   for (const c of fixtures.tokenize) {
@@ -47,6 +56,18 @@ test("scriptOf matches Python", () => {
 test("sentences matches Python", () => {
   for (const c of fixtures.sentences) {
     assert.deepEqual(sentences(c.text), c.sentences, `sentences(${JSON.stringify(c.text)})`);
+  }
+});
+
+test("snippet matches Python, emoji included", () => {
+  for (const c of fixtures.snippets) {
+    assert.equal(snippet(c.text, c.query), c.snippet, `snippet(${JSON.stringify(c.query)})`);
+  }
+});
+
+test("contextAsQuery matches Context.as_query", () => {
+  for (const c of fixtures.queries) {
+    assert.equal(contextAsQuery(c.context), c.query, JSON.stringify(c.context).slice(0, 60));
   }
 });
 

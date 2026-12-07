@@ -10,28 +10,35 @@
 
 import { MEDIA_POST } from "./ids.js";
 import { appRoute } from "./sites.js";
+import { splitWords, wellFormed } from "./text.js";
 
 /**
  * `-`, `,` and `&` are syntax inside a text fragment. `encodeURIComponent`
  * escapes the last two but treats `-` as always-safe, so it needs help.
  */
 function escapeFragment(text) {
-  return encodeURIComponent(text)
+  // A lone surrogate (text saved before captures were cut on code points)
+  // would make encodeURIComponent throw and take the whole card down.
+  return encodeURIComponent(wellFormed(text))
     .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
     .replace(/-/g, "%2D");
 }
 
-/** A leading or trailing slice that does not cut a word in half. */
-function snippetOf(text, limit, tail = false) {
-  if (text.length <= limit) return text;
+/**
+ * A leading or trailing slice that does not cut a word in half. Counted in
+ * code points, as in Python: a UTF-16 cut can split an emoji, and Chinese has
+ * no spaces to back off to.
+ */
+function snippetOf(chars, limit, tail = false) {
+  if (chars.length <= limit) return chars.join("");
   if (tail) {
-    const piece = text.slice(-limit);
+    const piece = chars.slice(-limit);
     const space = piece.indexOf(" ");
-    return space >= 0 ? piece.slice(space + 1) : piece;
+    return (space >= 0 ? piece.slice(space + 1) : piece).join("");
   }
-  const piece = text.slice(0, limit);
+  const piece = chars.slice(0, limit);
   const space = piece.lastIndexOf(" ");
-  return space >= 0 ? piece.slice(0, space) : piece;
+  return (space >= 0 ? piece.slice(0, space) : piece).join("");
 }
 
 /**
@@ -46,11 +53,11 @@ function snippetOf(text, limit, tail = false) {
  * the page normally, so the result is always safe to append.
  */
 export function textFragment(text, limit = 48) {
-  text = String(text || "").split(/\s+/).filter(Boolean).join(" ");
-  if (text.length < 8) return "";
-  const start = snippetOf(text, limit);
-  if (text.length > limit * 2) {
-    const end = snippetOf(text, limit, true);
+  const chars = Array.from(splitWords(String(text || "")).join(" "));
+  if (chars.length < 8) return "";
+  const start = snippetOf(chars, limit);
+  if (chars.length > limit * 2) {
+    const end = snippetOf(chars, limit, true);
     if (end && end !== start) {
       return `:~:text=${escapeFragment(start)},${escapeFragment(end)}`;
     }

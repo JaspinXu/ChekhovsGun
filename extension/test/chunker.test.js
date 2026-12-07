@@ -108,6 +108,28 @@ test("chunkItem matches Python for a post with body and comments", () => {
   got.forEach((c, i) => assert.equal(c.id, fx.item[i].id, `chunk ${i} id`));
 });
 
+test("a long emoji description is cut at the same character as in Python", () => {
+  const item = { id: "youtube:emoji", title: "🎉 party", description: fx.item_emoji.description, tags: [] };
+  const got = chunkItem(item);
+  assert.equal(got.length, fx.item_emoji.chunks.length);
+  got.forEach((c, i) => {
+    assert.equal(c.text, fx.item_emoji.chunks[i].text, `chunk ${i} text`);
+    assert.equal(c.id, fx.item_emoji.chunks[i].id, `chunk ${i} id`);
+  });
+});
+
+test("whitespace only one language calls whitespace is handled the Python way", () => {
+  // U+FEFF (WeChat and CMS text) is whitespace to JS only; U+001C and U+0085
+  // to Python only. A disagreement changes the text, so every chunk id.
+  const { input, chunks } = fx.text_odd_space;
+  const got = chunkText("t:8", input);
+  assert.equal(got.length, chunks.length);
+  got.forEach((c, i) => {
+    assert.equal(c.text, chunks[i].text, `chunk ${i} text`);
+    assert.equal(c.id, chunks[i].id, `chunk ${i} id`);
+  });
+});
+
 test("chunkItem matches Python for a video with a description", () => {
   const item = {
     id: "youtube:abc",

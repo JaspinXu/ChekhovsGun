@@ -22,9 +22,59 @@ const CJK_RANGES = [
   [0xac00, 0xd7af], // hangul
 ];
 
-const LATIN_TOKEN = /[a-z0-9][a-z0-9'_+#.\-]*/iy;
+// Python's re.IGNORECASE lets [a-z] match the dotless ı (its upper case is
+// I); a JS regex without the u flag does not. It is the one such letter left
+// after NFKC and lower-casing, so it is listed explicitly.
+const LATIN_TOKEN = /[a-z0-9\u0131][a-z0-9\u0131'_+#.\-]*/iy;
 const SPLITTABLE = /[-_.]+/;
-const WS = /\s+/g;
+
+// ---------------------------------------------------------- Python semantics
+// The two engines must agree byte for byte, and a few JavaScript built-ins do
+// not mean what their Python twins mean. These helpers spell out the Python
+// meaning; everything in core/ that has a Python twin uses them.
+
+// Python's whitespace (str.isspace, str.split(), str.strip() and re's \s).
+// JavaScript's \s and trim() also take U+FEFF, which Python keeps, and leave
+// U+001C-U+001F and U+0085, which Python strips. U+FEFF turns up in real
+// WeChat and CMS text, and chunk ids hash the cleaned text.
+const SPACE = "\\t\\n\\v\\f\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+export const SPACE_CLASS = `[${SPACE}]`;
+const WS = new RegExp(`${SPACE_CLASS}+`, "g");
+const EDGES = new RegExp(`^${SPACE_CLASS}+|${SPACE_CLASS}+$`, "g");
+
+/** Python's `str.strip()`. */
+export function strip(text) {
+  return String(text).replace(EDGES, "");
+}
+
+/** Python's `str.split()` with no argument: runs of whitespace, no empties. */
+export function splitWords(text) {
+  return String(text).split(WS).filter(Boolean);
+}
+
+/** Python's `len`: code points, so an emoji counts once, not twice. */
+export function cpLength(text) {
+  let n = 0;
+  for (const _ of text) n += 1;
+  return n;
+}
+
+/**
+ * Python's `text[start:end]`, counted in code points. Slicing by UTF-16 units
+ * can cut an emoji in half, which then throws in encodeURIComponent.
+ */
+export function cpSlice(text, start, end) {
+  return Array.from(text).slice(start, end).join("");
+}
+
+/**
+ * Replace unpaired surrogates with U+FFFD. Text cut at a UTF-16 index can end
+ * in half an emoji; the backend does the same replacement on what it
+ * receives, so both engines store the same text.
+ */
+export function wellFormed(text) {
+  return String(text ?? "").toWellFormed();
+}
 
 // English function words: no retrieval signal, present in every other title.
 const STOPWORDS = new Set([
@@ -76,7 +126,7 @@ export function isCjk(ch) {
 export function isFunctionToken(token) {
   if (STOPWORDS.has(token)) return true;
   return (
-    token.length === 2 &&
+    cpLength(token) === 2 &&
     [...token].every((ch) => isCjk(ch) && CJK_FUNCTION_CHARS.has(ch))
   );
 }
@@ -90,7 +140,7 @@ export function isFunctionToken(token) {
  * user most benefits from being reminded of what they saved.
  */
 export function scriptOf(text) {
-  const sample = text.slice(0, 240); // the opening of a passage settles its script
+  const sample = cpSlice(text, 0, 240); // the opening of a passage settles its script
   let cjk = 0;
   let latin = 0;
   for (const ch of sample) {
@@ -112,7 +162,7 @@ export function scriptOf(text) {
  */
 export function normalize(text) {
   if (!text) return "";
-  return text.normalize("NFKC").replace(WS, " ").trim().toLowerCase();
+  return strip(text.normalize("NFKC").replace(WS, " ")).toLowerCase();
 }
 
 /** Split into retrieval tokens: latin words + CJK unigrams and bigrams. */
@@ -132,19 +182,22 @@ export function tokenize(text, { dropStopwords = true } = {}) {
   };
 
   // Iterate by code point so astral CJK (the 0x20000 range) is not split.
+  // `offset` tracks the same position in UTF-16 units, which is what the
+  // regex indexes by; recomputing it from the start each time was quadratic.
   const chars = [...text];
   let i = 0;
+  let offset = 0;
   while (i < chars.length) {
     const ch = chars[i];
     if (isCjk(ch)) {
       cjkRun.push(ch);
       i += 1;
+      offset += ch.length;
       continue;
     }
     flushCjk();
     // `y` (sticky) anchors the match at lastIndex, mirroring Python's
-    // `pattern.match(text, i)`. Index in UTF-16 units, hence the offset math.
-    const offset = chars.slice(0, i).join("").length;
+    // `pattern.match(text, i)`.
     LATIN_TOKEN.lastIndex = offset;
     const match = LATIN_TOKEN.exec(text);
     if (match) {
@@ -160,7 +213,9 @@ export function tokenize(text, { dropStopwords = true } = {}) {
         }
       }
       i += [...match[0]].length;
+      offset += match[0].length;
     } else {
+      offset += ch.length;
       i += 1;
     }
   }
@@ -173,26 +228,29 @@ export function tokenize(text, { dropStopwords = true } = {}) {
 export function sentences(text) {
   if (!text) return [];
   return text
-    .split(/(?<=[。！？!?；;\n])\s*|(?<=[.])\s+/)
-    .map((p) => (p || "").trim())
+    .split(new RegExp(`(?<=[。！？!?；;\\n])${SPACE_CLASS}*|(?<=[.])${SPACE_CLASS}+`))
+    .map((p) => strip(p || ""))
     .filter(Boolean);
 }
 
 /** A short excerpt centred on the first query token that appears. */
 export function snippet(text, query, width = 160) {
   if (!text) return "";
-  if (text.length <= width) return text;
+  const chars = Array.from(text);
+  if (chars.length <= width) return text;
   const lowered = normalize(text);
   for (const token of tokenize(query)) {
-    if (token.length < 2) continue;
-    const pos = lowered.indexOf(token);
-    if (pos >= 0) {
+    if (cpLength(token) < 2) continue;
+    const found = lowered.indexOf(token);
+    if (found >= 0) {
+      // Python's str.find counts code points; indexOf counts UTF-16 units.
+      const pos = cpLength(lowered.slice(0, found));
       const start = Math.max(0, pos - Math.floor(width / 3));
-      const end = Math.min(text.length, start + width);
+      const end = Math.min(chars.length, start + width);
       const prefix = start > 0 ? "…" : "";
-      const suffix = end < text.length ? "…" : "";
-      return `${prefix}${text.slice(start, end).trim()}${suffix}`;
+      const suffix = end < chars.length ? "…" : "";
+      return `${prefix}${strip(chars.slice(start, end).join(""))}${suffix}`;
     }
   }
-  return text.slice(0, width).trim() + "…";
+  return strip(chars.slice(0, width).join("")) + "…";
 }

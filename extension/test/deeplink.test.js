@@ -14,6 +14,7 @@ const fx = JSON.parse(
 );
 
 test("textFragment matches Python", () => {
+  assert.ok(fx.fragments.length >= 9);
   for (const c of fx.fragments) {
     assert.equal(textFragment(c.text), c.fragment, JSON.stringify(c.text.slice(0, 40)));
   }

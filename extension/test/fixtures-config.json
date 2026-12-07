@@ -1,0 +1,17 @@
+{
+ "chunk_chars": 420,
+ "chunk_overlap_chars": 80,
+ "chunk_max_seconds": 90.0,
+ "top_k_chunks": 40,
+ "top_k_items": 5,
+ "dense_weight": 0.6,
+ "lexical_weight": 0.4,
+ "rrf_k": 60,
+ "min_confidence": 0.33,
+ "min_confidence_neural": 0.4,
+ "min_score_ratio": 0.45,
+ "max_chunks_per_item": 4,
+ "exclude_digested": true,
+ "exclude_same_video": true,
+ "min_library_items": 15
+}
