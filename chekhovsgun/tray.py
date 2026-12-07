@@ -12,6 +12,8 @@ still works exactly as before for anyone who prefers a terminal.
 from __future__ import annotations
 
 import logging
+import os
+import socket
 import threading
 import time
 import webbrowser
@@ -25,6 +27,10 @@ log = logging.getLogger(__name__)
 
 class TrayUnavailable(RuntimeError):
     pass
+
+
+class PortInUse(TrayUnavailable):
+    """Something already listens on the configured port."""
 
 
 def _import_pillow():
@@ -91,6 +97,26 @@ def build_icon_image(size: int = 64):
     return image.resize((size, size), Image.LANCZOS)
 
 
+def port_problem(host: str, port: int) -> str:
+    """Why ``host:port`` cannot be listened on, or '' if it can."""
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        return str(exc)
+    family, _, _, _, address = infos[0]
+    with socket.socket(family, socket.SOCK_STREAM) as probe:
+        if os.name != "nt":
+            # Match uvicorn, so a port still in TIME_WAIT from the last run
+            # is not reported as taken. On Windows this option would instead
+            # let us bind *over* a live listener, so it is left off there.
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(address)
+        except OSError as exc:
+            return exc.strerror or str(exc)
+    return ""
+
+
 class TrayApp:
     def __init__(self, config: Config | None = None) -> None:
         self.config = config or load_config()
@@ -119,12 +145,37 @@ class TrayApp:
         self._server.run()
 
     def start_server(self) -> threading.Thread:
+        host, port = self.config.server.host, self.config.server.port
+        # uvicorn reports a bind failure by exiting its thread, which in a
+        # tray app leaves an icon in front of nothing. Check first, and say so.
+        problem = port_problem(host, port)
+        if problem:
+            raise PortInUse(
+                f"cannot listen on {host}:{port} ({problem}). Is ChekhovsGun already "
+                "running? Quit it from its tray icon, or start this one with --port."
+            )
         thread = threading.Thread(target=self._serve, name="chekhovsgun-server", daemon=True)
         thread.start()
         # Give uvicorn a moment to bind, so "open dashboard" right after launch
         # does not land on a connection error.
-        time.sleep(1.0)
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            if self._server is not None and getattr(self._server, "started", False):
+                break
+            if not thread.is_alive():
+                raise TrayUnavailable(f"the server on {host}:{port} failed to start; see the log")
+            time.sleep(0.05)
         return thread
+
+    def already_running(self) -> bool:
+        """Whether the thing on our port is a ChekhovsGun server."""
+        import httpx
+
+        try:
+            response = httpx.get(f"{self.url}healthz", timeout=1.5)
+            return response.status_code == 200 and response.json().get("ok") is True
+        except Exception:
+            return False
 
     # ----------------------------------------------------------------- menu
     def open_dashboard(self, *_args: Any) -> None:
@@ -133,9 +184,11 @@ class TrayApp:
     def sync_now(self, *_args: Any) -> None:
         if self._syncing:
             return
+        # Set before the thread starts: a second click landing before the
+        # worker got scheduled would otherwise start a second sync.
+        self._syncing = True
 
         def worker() -> None:
-            self._syncing = True
             try:
                 reports = self.engine.ingest_all()
                 added = sum(r.added for r in reports)
@@ -164,7 +217,17 @@ class TrayApp:
     # ------------------------------------------------------------------ run
     def run(self, *, open_browser: bool = False) -> None:
         pystray = _import_pystray()
-        self.start_server()
+        try:
+            self.start_server()
+        except PortInUse:
+            # By far the usual cause: the app was launched twice. The first
+            # copy is serving already, so show it instead of failing.
+            if not self.already_running():
+                raise
+            log.info("ChekhovsGun is already running at %s", self.url)
+            if open_browser:
+                self.open_dashboard()
+            return
         if open_browser:
             self.open_dashboard()
 
