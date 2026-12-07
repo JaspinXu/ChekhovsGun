@@ -1,0 +1,121 @@
+# ChekhovsGun — 给编码代理的说明
+
+这份文件只放稳定规则和当前状态。每一版做了什么、为什么这么定，见 [docs/history.md](docs/history.md)。
+架构细节见 [docs/architecture.md](docs/architecture.md)。
+
+## 这是什么
+
+一个 Chrome / Edge MV3 扩展：用户照常点网站自己的「收藏」，扩展把那一页收进本地库；
+之后刷到相关内容时，右下角弹卡片「你收藏过 N 条相关的」，一键跳到视频那一秒或帖子那一段。
+产品承诺只有一句：**你只需要收藏**。成功指标是学完率，不是弹出次数。
+
+- 扩展独立可用：采集、分块、BM25 + 向量、RRF、置信度门控全在浏览器里，数据在 IndexedDB。
+- 可选 Python 后端（FastAPI + SQLite，只听 127.0.0.1）补 Whisper 转写、YouTube / B 站批量同步、
+  链接正文抓取、CLI 和仪表盘。两边各自检索，只在结果层 RRF 融合，不共享向量空间。
+- 可选本地语义模型：multilingual-e5-small（q8，384 维），由 transformers.js 在 offscreen 文档里跑。
+
+## 当前状态（2026-12-07）
+
+- 版本 **0.3.0**。Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
+- 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
+- 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
+- 测试：`npm test` 157 项全过；`pytest` 341 项通过、3 项 strict xfail（跨语言用例）。
+
+## 仓库结构
+
+| 路径 | 内容 |
+| --- | --- |
+| `extension/core/` | 纯 JS 检索核心：分词、分块、BM25、哈希向量、RRF、置信度、URL 身份、深链接 |
+| `extension/engine/` | `local.js`（IndexedDB + 核心）、`remote.js`（后端）、`federate.js`（结果融合）、`embed-proxy.js` |
+| `extension/platform/idb.js` | 唯一的存储实现；以后换平台只换这一个文件 |
+| `extension/background.js` | service worker：消息路由、冷却、静音、模型引导 |
+| `extension/content.js` + `recipes.js` | 站点规则、收藏按钮监听、收藏夹扫描、卡片（closed shadow root） |
+| `extension/popup.*` / `options.*` / `library.*` | 工具栏、设置页、收藏库页 |
+| `extension/offscreen.*` | 持有语义模型 |
+| `chekhovsgun/` | Python 后端：`rag/`（检索）、`adapters/`（YouTube、B 站、本地文件）、`server.py`、`cli.py`、`http.py`（SSRF 防护） |
+| `tests/` | pytest；`test_relevance*.py` 是检索黄金集 |
+| `extension/test/` | node:test；`fixtures-*.json` 由 Python 生成 |
+| `eval/` | 相关性评测数据、`baseline.json`、生成脚本和说明 |
+| `scripts/` | `gen_fixtures.py`、`fetch-model.mjs`、`build-extension.mjs`、`eval-relevance.mjs`、`benchmark.py`、`readme_figures/` |
+| `docs/` | 架构、平台接入笔记、设计记录、版本历史、README 配图 |
+
+## 常用命令
+
+```bash
+npm ci && npm test                                   # 扩展引擎测试，不需要浏览器
+node scripts/eval-relevance.mjs --gate               # 哈希版评测 + 基线闸门（CI 也跑）
+node scripts/eval-relevance.mjs --model --gate       # 模型版，需先拉模型
+npm install --no-save @huggingface/transformers@3.7.2 && npm run fetch-model
+npm run build                                        # dist/chekhovsgun-<版本>-{lite,with-model}.zip
+
+pip install -e ".[dev]" && pytest -q
+python scripts/gen_fixtures.py && git diff --exit-code extension/test/   # JS/Python 一致性
+uvx ruff@latest check chekhovsgun tests scripts packaging                # CI 用最新 ruff
+uv run --no-project --with playwright python scripts/readme_figures/render.py   # 重画 README 配图
+```
+
+本机是 Windows；Git Bash 里跑 Python heredoc 改 CRLF 文件时先把 `\r\n` 归一化，或直接用编辑工具。
+本地 `ruff` 可能是旧版，以 `uvx ruff@latest` 为准。
+
+## 必须遵守的规则
+
+### 检索
+
+- **两个引擎一起改。** `extension/core/` 是 `chekhovsgun/rag/` 的移植；分词、分块、chunk id、URL 身份、
+  覆盖率与置信度的算术必须逐字节一致。改任何一边都要重跑 `gen_fixtures.py`，fixture 有 diff 就是漂移。
+- **门槛和参数两边同值：** `extension/core/config.js` 与 `chekhovsgun/config.py`
+  （`minConfidence` 0.33 / `minConfidenceNeural` 0.40 / `minLibraryItems` 15 / `minScoreRatio` 0.45）。
+  选哪个门槛由 `confidenceFloor()` / `confidence_floor()` 按编码器签名是否以 `local-hash` 开头决定。
+- **改检索先后都跑评测。** 数字变差不合入；变好就在同一个提交里更新 `eval/baseline.json`、
+  `eval/README.md` 的结果表，以及 README 两个语言版本里的数字。
+- **不要宣称跨语言能力。** 两种模式都只有 1/12。相关黄金用例是 strict xfail，修好时测试会提醒去掉标记。
+- `extension/core/` 不许 import 任何浏览器 API（`chrome.*`、DOM、`fetch`），有测试盯着。
+
+### 隐私与安全
+
+- 没有遥测。收藏正文只在 IndexedDB / 本地 SQLite。
+- LLM 只读 `CHEKHOVSGUN_LLM_*`，**不要**回退到 `OPENAI_API_KEY`（那会在用户没同意时把页面内容发给第三方）。
+  解释默认关闭：`POST /api/relate` 的 `explain` 默认 false，`GET` 从不调用 LLM。
+- 后端抓 URL 必须经过 `http.assert_public_url`：每一跳都拒绝回环 / 私网 / 保留地址，
+  IPv6 内嵌 IPv4 按 IPv4 判断；fake-IP 198.18.0.0/15 只在 DNS 解析结果里放行。
+- 本地 API 保留 Host 白名单（防 DNS rebinding）和 Origin 检查（防 CSRF）。
+- 卡片放在 closed shadow root 里；导出、删除、读全库的消息只接受扩展自己的页面。
+- 不提交任何密钥、`.env`、模型文件（`extension/models/`、`extension/vendor/` 已忽略）。
+
+### 界面与文案
+
+- 界面文案用中文，口语、具体（「这个页面不再提醒」「不相关」「学完了」）；不加多余说明文字，
+  不用等宽大写小标签。
+- 状态值保持 `active` / `digested` / `muted`（API 与 CLI 标识符），只改显示文字。
+- 重新同步不能覆盖用户标记：`upsert` 不碰 `status` / `user_tags` / `note`。
+
+### 文档与配图
+
+- README 有中英两版（`README.md` 为默认中文，`README.en.md`），改一边就改另一边。
+  只做定点修改，不要整体重写。
+- 配图由 `scripts/readme_figures/` 从 HTML 渲染：只做浅色、不加角落小标注、能合并就合并。
+  现在只有 hero / pipeline / retrieval 三张，每张中英各一，放在 `docs/assets/v2/`。
+- 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
+
+### 发布
+
+1. 版本号改 5 处：`extension/manifest.json`、`package.json`、`package-lock.json`（两处）、
+   `pyproject.toml`、`chekhovsgun/__init__.py`。
+2. 推 `vX.Y.Z` tag，`release.yml` 生成**草稿** Release（lite、with-model、三平台后端、`SHA256SUMS.txt`）。
+3. 写好中文发布说明（下载哪个文件、安装步骤、主要变化）后手动发布。
+4. 发布后从 GitHub 下载资产核对 SHA-256。工作流失败时先查原因，不要盲目重跑生成第二个草稿。
+5. 模型 revision 钉在 `scripts/fetch-model.mjs`；升级模型要重跑模型版评测。
+
+### 提交
+
+- 约定式提交（`fix(scope): …`、`feat`、`docs`、`test`、`build`），正文写原因。
+- 结尾加 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`（Claude 提交时）。
+
+## 已知问题与待办
+
+- 跨语言提醒基本不工作（1/12）。可能方向：更大的多语言模型，或查询翻译；都要先过评测。
+- 评审遗留（低优先级、有争议）：帖子只带评论、正文为空的重复采集会被当作「内容更少」，
+  只刷新元数据，新评论进不来（`chekhovsgun/engine.py` 的 `_merge_capture`）。
+- 收藏夹扫描对分页 / 虚拟列表不一定能扫全；独立模式不在后台抓正文。
+- B 站 SESSDATA 约一个月过期，YouTube OAuth token 一小时过期，需要用户自己续。
+- 评测是合成数据，60 个正例，一页约 1.7 个百分点；只适合比较前后，不是线上指标。

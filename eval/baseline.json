@@ -1,0 +1,5 @@
+{
+  "_comment": "Counts the current engine reaches on this dataset. `node scripts/eval-relevance.mjs --gate` fails when hits drop or false popups rise. Update these only together with eval/README.md, in the commit that earns them.",
+  "hash": { "positives": 60, "hits": 33, "negatives": 84, "falsePops": 2 },
+  "model": { "positives": 60, "hits": 43, "negatives": 84, "falsePops": 4 }
+}

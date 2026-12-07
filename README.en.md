@@ -141,8 +141,10 @@ The division of labour:
 
 Nothing to install but the extension itself. No Python, no server, no API keys.
 
-1. Download the latest zip from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases)
-   and unzip it — or clone this repo and use its `extension/` directory
+1. Download the latest extension zip from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases)
+   and unzip it: `with-model` (~86MB) carries the on-device semantic model and finds more,
+   so start there; `lite` (~100KB) runs on keyword retrieval only. Or clone this repo and
+   use its `extension/` directory
 2. Open `chrome://extensions` in Chrome / Edge
 3. Turn on "Developer mode" in the top right
 4. Click "Load unpacked" and pick that directory
@@ -188,8 +190,10 @@ told in different words.
 A ~120MB on-device encoder fills that gap. On the [evaluation set](eval/README.md) it lifts
 paraphrased pages from 5/12 to 10/12 and the overall hit rate from 55% to 72%, with a 4.8%
 false-popup rate. It does little for *cross-language* matching (a Chinese page finding an
-English save scores 1/12 in both modes), so don't count on that. The model is not committed
-to the repo, so fetch it once:
+English save scores 1/12 in both modes), so don't count on that.
+
+The `with-model` zip from Releases already has it; nothing to do. Running from a source
+checkout, the model is not committed to the repo, so fetch it once:
 
 ```bash
 npm ci
@@ -658,7 +662,9 @@ pyinstaller chekhovsgun.spec        # → dist/ChekhovsGun(.exe)
 
 Double-clicking the resulting single file gives you tray mode; run it with arguments and
 it's still the full CLI (`ChekhovsGun.exe ingest --source bilibili`), so one binary does
-both. Pushing a tag has CI build artifacts for all three platforms plus the extension zip.
+both. Pushing a tag has CI build the backend for all three platforms, the `lite` and
+`with-model` extension zips and a `SHA256SUMS.txt`, into a draft release that is published
+by hand once its notes are written.
 
 </details>
 

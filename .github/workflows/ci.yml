@@ -66,6 +66,11 @@ jobs:
       - name: Test the in-browser engine
         run: npm test
 
+      # Relevance must not regress: fails if the hashed engine hits fewer pages
+      # or pops up on more pages than eval/baseline.json records.
+      - name: Relevance eval gate
+        run: node scripts/eval-relevance.mjs --gate
+
       # The JavaScript engine is a port of the Python one, held to it by
       # fixtures captured from the real Python functions. Regenerating them and
       # finding a diff means the two have drifted apart — which would show up in

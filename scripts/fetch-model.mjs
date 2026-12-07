@@ -9,8 +9,8 @@
  *
  * Skipping this step is a supported state, not a broken one: the extension runs
  * on its hashed embedder plus BM25 and says so in the popup. What you lose is
- * cross-language matching — a Chinese query finding an English save — which is
- * the capability the encoder is here for.
+ * paraphrase matching — the same idea told in other words — which lifts the hit
+ * rate on eval/ from 55% to 72%. Cross-language matching stays weak either way.
  */
 
 import { createWriteStream } from "node:fs";
@@ -25,7 +25,9 @@ const VENDOR = join(ROOT, "extension", "vendor");
 const MODEL_DIR = join(ROOT, "extension", "models", "multilingual-e5-small");
 
 const REPO = "Xenova/multilingual-e5-small";
-const REVISION = "main";
+// Pinned so every release ships the same weights; bump deliberately and rerun
+// `node scripts/eval-relevance.mjs --model` when you do.
+const REVISION = "761b726dd34fb83930e26aab4e9ac3899aa1fa78";
 
 /** Everything transformers.js needs to load this model with `dtype: "q8"`. */
 const MODEL_FILES = [

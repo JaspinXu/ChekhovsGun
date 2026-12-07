@@ -1,7 +1,7 @@
 # Browser-native ChekhovsGun — design
 
 Date: 2026-09-15
-Status: approved (brainstorming), pending implementation
+Status: implemented in v0.2.0 (2026-09-18); kept as the rationale for the standalone-first design
 
 ## Problem
 

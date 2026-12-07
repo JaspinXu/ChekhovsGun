@@ -69,7 +69,16 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm test
-      - name: Package the extension
+      - name: Package the lite extension
+        run: npm run build
+      # The second package carries the on-device encoder (~85 MB), so users get
+      # semantic matching without installing Node. The model revision is pinned
+      # in scripts/fetch-model.mjs.
+      - name: Fetch the on-device encoder
+        run: |
+          npm install --no-save @huggingface/transformers@3.7.2
+          npm run fetch-model
+      - name: Package the with-model extension
         run: npm run build
       - uses: actions/upload-artifact@v4
         with:
@@ -84,9 +93,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+      - name: Collect and checksum
+        run: |
+          mkdir release
+          find artifacts -type f -name '*.zip' -exec cp {} release/ \;
+          cd release && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/**/*
+          files: release/*
           generate_release_notes: true
           draft: true

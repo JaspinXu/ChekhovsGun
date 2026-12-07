@@ -35,9 +35,11 @@ flowchart LR
 | `extension/background.js` | 消息路由、页面身份补全、提醒冷却、配置和模型重建调度 |
 | `extension/recipes.js` / `content.js` | 已登录页面的 DOM 抽取、收藏按钮、收藏夹扫描、提醒卡片 |
 | `extension/popup.*` / `options.*` | 手动采集、主动搜索、状态解释和设置 |
+| `extension/library.*` | 收藏库页：浏览、筛选、标记已学完；空库时显示三步上手说明 |
 | `extension/offscreen.*` | 持有浏览器内语义模型，避免 service worker 重启时重复载入 |
 | `chekhovsgun/` | 可选的 Python 服务、命令行、同步及检索实现（下表详述） |
 | `scripts/` / `.github/workflows/` | 跨语言 fixtures、模型准备、打包和 CI / Release |
+| `eval/` + `scripts/eval-relevance.mjs` | 相关性评测集与跑分脚本，置信度门槛的依据 |
 
 ## 需要保持的不变量
 
@@ -153,10 +155,13 @@ IDF 在只有几篇文档时没有意义，此时一个共享的常用词就足�
                                               │
                                    按收藏聚合 ─┴─▶ 置信度 = f(余弦, IDF 覆盖率)
                                                         │
-                                         置信度门槛 + 相对分数门槛
+                              置信度门槛（哈希 0.33 / 模型 0.40）+ 相对分数门槛
                                                         │
-                                          按 0.2·分数 + 0.8·置信度 排序
+                                          按 分数 × (0.2 + 0.8·置信度) 排序
 ```
+
+本地模型（e5）的余弦先扣掉「这次查询对全库的平均余弦」再进置信度，
+否则它对任何两段文字都给 0.8 上下，门槛形同虚设；库不足 15 条时不扣。
 
 置信度和排序分数是两个不同的东西，理由见 README.md 的「检索是怎么做的」。
 `tests/test_relevance.py` 把这条链路的行为钉成了黄金集回归。

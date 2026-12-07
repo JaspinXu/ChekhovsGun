@@ -27,7 +27,11 @@ npm install
 node scripts/eval-relevance.mjs                 # 哈希向量（轻量版插件）
 node scripts/eval-relevance.mjs --model         # multilingual-e5-small（完整版插件）
 node scripts/eval-relevance.mjs --json out.json # 另存逐页结果
+node scripts/eval-relevance.mjs --gate          # 比 baseline.json 差就以非零退出
 ```
+
+CI 每次提交都跑哈希版的 `--gate`：命中数比 `baseline.json` 少，或误弹数比它多，构建就失败。
+改动让数字变好时，脚本会提示，在同一个提交里把 `baseline.json` 和下面的结果表一起改掉。
 
 `--model` 需要先装 transformers.js、再拉模型：`npm install --no-save @huggingface/transformers@3.7.2 && npm run fetch-model`。
 
@@ -67,4 +71,5 @@ node scripts/eval-relevance.mjs --json out.json # 另存逐页结果
 
 用 `--json` 导出逐页的置信度，然后扫描门槛，看命中率和误弹率怎么一起变化。哈希版取 0.33，因为这是"所有词面陷阱都保持安静"的最低值：降到 0.30，命中率从 55.0% 升到 65.0%，但有 2 个词面陷阱开始误弹，误弹率从 2.4% 升到 6.0%。主动弹出的提醒，误弹的代价比漏掉一条更高，所以取 0.33。模型版如果也用 0.33，命中率 75.0%、误弹率 21.4%；用 0.40，误弹率降到 4.8%，命中率只少 3 个点。
 
-改检索逻辑之前和之后都跑一遍这个评测。数字变差的改动，即使单元测试全过，也不应该合入。
+改检索逻辑之前和之后都跑一遍这个评测。数字变差的改动，即使单元测试全过，也不应该合入；
+哈希版由 CI 自动拦，模型版（CI 里没有模型）要在本地跑 `--model --gate`。

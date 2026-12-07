@@ -131,8 +131,9 @@
 
 除了扩展本身，什么都不用装。不需要 Python，不需要服务端，不需要任何 API key。
 
-1. 从 [Releases](https://github.com/JaspinXu/ChekhovsGun/releases) 下载最新的 zip 解压，
-   或者直接 clone 本仓库用它的 `extension/` 目录
+1. 从 [Releases](https://github.com/JaspinXu/ChekhovsGun/releases) 下载最新的扩展包解压：
+   `with-model`（约 86MB）自带本地语义模型，找得更全，推荐；`lite`（约 100KB）只用关键词检索。
+   也可以直接 clone 本仓库用它的 `extension/` 目录
 2. Chrome / Edge 打开 `chrome://extensions`
 3. 打开右上角「开发者模式」
 4. 点「加载已解压的扩展程序」，选择那个目录
@@ -173,7 +174,9 @@
 
 一个约 120MB 的本地模型可以补上这一块。在[评测集](eval/README.md)上，换说法的页面从 5/12 命中
 提到 10/12，整体命中率从 55% 提到 72%，误弹率是 4.8%。它对**跨语言**帮助不大
-（中文页面找英文收藏，两种模式都只有 1/12），这一点别指望它。模型没有提交进仓库，需要拉一次：
+（中文页面找英文收藏，两种模式都只有 1/12），这一点别指望它。
+
+装的是 Releases 里的 `with-model` 包就已经带上了，什么都不用做。用源码目录的话，模型没有提交进仓库，需要拉一次：
 
 ```bash
 npm ci
@@ -603,7 +606,8 @@ pyinstaller chekhovsgun.spec        # → dist/ChekhovsGun(.exe)
 
 打出来的单文件双击就是托盘模式；带参数运行时它仍然是完整的 CLI
 （`ChekhovsGun.exe ingest --source bilibili`），所以一个二进制两用。
-打 tag 推上去会由 CI 自动构建三个平台的产物和扩展压缩包。
+打 tag 推上去会由 CI 自动构建三个平台的后端、`lite` 和 `with-model` 两个扩展包，
+以及 `SHA256SUMS.txt`，发到一个草稿 Release 里，写好说明再手动发布。
 
 </details>
 

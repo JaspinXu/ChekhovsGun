@@ -8,9 +8,9 @@ YouTube 把「列出你收藏了什么」和「拿到字幕」放在了两个完
 
 - **API key** 能读任何公开或不公开（unlisted）的播放列表。
   在 Google Cloud Console 建项目 → 启用 *YouTube Data API v3* → 创建 API 密钥。
-- **Liked（`LL`）和 Watch Later（`WL`）是账号私有的**，API key 读不了，
+- **Liked（`LL`）是账号私有的**，API key 读不了，
   必须用 OAuth access token（scope `youtube.readonly`）。
-  用 API key 请求它们会返回 403 或空列表。
+  用 API key 请求它会返回 403 或空列表。
 
 用到的接口：
 
@@ -24,8 +24,9 @@ YouTube 把「列出你收藏了什么」和「拿到字幕」放在了两个完
 `videos.list` 一次最多 50 个 id，所以代码里是批量拿的——
 一条一条请求会把配额烧掉 50 倍。
 
-`WL` 在很多账号上即使带 OAuth 也读不到（Google 在逐步收紧）。
-所以单个播放列表读失败只会 warning 跳过，不会中断整次同步。
+Watch Later（`WL`）从 2016 年起即使带 OAuth 也返回空列表，所以默认只同步 `LL`；
+要收稍后再看，用扩展在 `youtube.com/playlist?list=WL` 页面上的一键扫描。
+单个播放列表读失败只会 warning 跳过，不会中断整次同步。
 
 ### 字幕：不走 API
 

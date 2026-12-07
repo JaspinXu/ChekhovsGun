@@ -18,6 +18,7 @@
  *   node scripts/eval-relevance.mjs            # hashing embedder (lite build)
  *   node scripts/eval-relevance.mjs --model    # multilingual-e5-small, needs `npm run fetch-model`
  *   node scripts/eval-relevance.mjs --json out.json
+ *   node scripts/eval-relevance.mjs --gate     # exit 1 if worse than eval/baseline.json (CI runs this)
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -32,6 +33,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const useModel = args.includes("--model");
 const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
+const gate = args.includes("--gate");
 
 const POSITIVE = ["related", "cross_lang", "paraphrase"];
 const NEGATIVE = ["hard_negative", "lexical_trap", "unrelated"];
@@ -212,6 +214,32 @@ async function main() {
     console.log(`  ${cat.padEnd(14)} ${String(good).padStart(3)}/${String(c.n).padEnd(3)} ${POSITIVE.includes(cat) ? "fired on the right save" : "stayed quiet"}`);
   }
   if (jsonOut) await writeFile(jsonOut, JSON.stringify({ summary, rows }, null, 1));
+  if (gate) await checkGate(pos, neg);
+}
+
+/** Fail when this run is worse than the recorded baseline for its embedder. */
+async function checkGate(pos, neg) {
+  const all = JSON.parse(await readFile(join(ROOT, "eval", "baseline.json"), "utf-8"));
+  const base = all[useModel ? "model" : "hash"];
+  const now = {
+    positives: pos.length,
+    hits: pos.filter((r) => r.topCorrect).length,
+    negatives: neg.length,
+    falsePops: neg.filter((r) => r.fired).length,
+  };
+  const problems = [];
+  if (now.positives !== base.positives || now.negatives !== base.negatives) {
+    problems.push(`dataset changed (${now.positives}/${now.negatives} pages, baseline ${base.positives}/${base.negatives}); update eval/baseline.json`);
+  }
+  if (now.hits < base.hits) problems.push(`hits ${now.hits}/${now.positives}, baseline ${base.hits}`);
+  if (now.falsePops > base.falsePops) problems.push(`false popups ${now.falsePops}/${now.negatives}, baseline ${base.falsePops}`);
+  if (problems.length) {
+    console.error(`eval gate FAILED: ${problems.join("; ")}`);
+    process.exitCode = 1;
+  } else {
+    const better = now.hits > base.hits || now.falsePops < base.falsePops;
+    console.log(`eval gate passed${better ? " (better than baseline: consider raising it)" : ""}`);
+  }
 }
 
 main().catch((error) => {
