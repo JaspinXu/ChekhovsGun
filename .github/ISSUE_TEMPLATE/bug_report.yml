@@ -1,0 +1,14 @@
+name: Bug report / 问题反馈
+description: Something did not work / 哪里不对
+body:
+  - type: input
+    attributes: {label: Extension version / 扩展版本, placeholder: "0.3.2 (chrome://extensions)"}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Browser and OS / 浏览器与系统, placeholder: "Chrome 130, Windows 11"}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Site or URL / 网站或网址, description: "The domain is enough if the page is private"}
+  - type: textarea
+    attributes: {label: What happened / 发生了什么, description: "What you did, what you expected, what you saw"}
+    validations: {required: true}

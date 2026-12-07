@@ -14,16 +14,16 @@
   链接正文抓取、CLI 和仪表盘。两边各自检索，只在结果层 RRF 融合，不共享向量空间。
 - 可选本地语义模型：multilingual-e5-small（q8，384 维），由 transformers.js 在 offscreen 文档里跑。
 
-## 当前状态（2026-12-07）
+## 当前状态（2026-12-08）
 
-- 已发布 **0.3.2**。Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
+- 已发布 **0.3.3**（发布前打磨：55 条问题、浅色界面改版，见 `docs/history.md`）。Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
 - 站点规则 2026-12 在真实页面上核对过一遍（Reddit 除外），结果见 `docs/history.md` 的 v0.3.1；
   点收藏的判断 2026-12 在 B 站、知乎、小红书、YouTube 上真实点过（v0.3.2）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、掘金、CSDN、YouTube（勾选播放列表）、X（书签）；
   收藏夹扫描：B 站、知乎、小红书「收藏」、YouTube 播放列表。其余站点只有正文规则，走工具栏按钮。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 182 项全过；`pytest` 366 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 250 项全过；`pytest` 447 项通过、3 项 strict xfail（跨语言用例）。
 
 ## 仓库结构
 
@@ -34,7 +34,7 @@
 | `extension/platform/idb.js` | 唯一的存储实现；以后换平台只换这一个文件 |
 | `extension/background.js` | service worker：消息路由、冷却、静音、模型引导 |
 | `extension/content.js` + `recipes.js` | 站点规则、收藏按钮监听、收藏夹扫描、卡片（closed shadow root） |
-| `extension/popup.*` / `options.*` / `library.*` | 工具栏、设置页、收藏库页 |
+| `extension/popup.*` / `options.*` / `library.*` | 工具栏、设置页、收藏库页；共用 `extension/ui.css`（颜色、字号、组件） |
 | `extension/offscreen.*` | 持有语义模型 |
 | `chekhovsgun/` | Python 后端：`rag/`（检索）、`adapters/`（YouTube、B 站、本地文件）、`server/`（FastAPI 路由 + 仪表盘；`guard.py` 做 Host / Origin 检查）、`cli.py`、`http.py`（SSRF 防护） |
 | `tests/` | pytest；`test_relevance*.py` 是检索黄金集 |
@@ -84,12 +84,19 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   IPv6 内嵌 IPv4 按 IPv4 判断；fake-IP 198.18.0.0/15 只在 DNS 解析结果里放行。
 - 本地 API 保留 Host 白名单（防 DNS rebinding）和 Origin 检查（防 CSRF）。
 - 卡片放在 closed shadow root 里；导出、删除、读全库的消息只接受扩展自己的页面。
+- `manifest.json` 的 `host_permissions` 与 `content_scripts.matches` 保持一致（加站点两处一起加）；
+  本机服务只在 `optional_host_permissions` 里，由用户勾选时申请。
+- 写登录信息的 `/api/credentials` 只接受仪表盘自己的页面（同源）；其他扩展能过 Origin 检查，
+  但读不到 UID、改不了凭据。
 - 不提交任何密钥、`.env`、模型文件（`extension/models/`、`extension/vendor/` 已忽略）。
 
 ### 界面与文案
 
 - 界面文案用中文，口语、具体（「这个页面不再提醒」「不相关」「学完了」）；不加多余说明文字，
   不用等宽大写小标签。
+- 界面只做浅色（`color-scheme: light`，不写深色主题）。颜色、字号、组件在 `extension/ui.css`；
+  卡片在 closed shadow root 里、仪表盘由后端提供，各自带一份同样的取值，改一处要三处一起改。
+  文字过 WCAG AA，焦点可见，360px 宽和 200% 缩放不出横向滚动；不加载任何远程字体或图片库。
 - 状态值保持 `active` / `digested` / `muted`（API 与 CLI 标识符），只改显示文字。
 - 重新同步不能覆盖用户标记：`upsert` 不碰 `status` / `user_tags` / `note`。
 
@@ -136,6 +143,10 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 用 Playwright 加载扩展、覆盖文件后直接重启浏览器，Chrome 可能继续跑**旧版 service worker**，
   而 `getManifest().version` 已经显示新版本。验证升级时，要发一条只有新版才认识的消息来确认后台版本。
 - 重建索引靠每分钟一次的 alarm，第一次触发要等约 60 秒；测覆盖率时等够时间再下结论。
+- 截图 / 可访问性环境在仓库外（Playwright Chromium + 未打包扩展 + 仿站页面）。想连着看多张卡片，
+  要把设置里的冷却设为 0：跨页面 5 分钟一张的间隔也跟着放开。在 Playwright 里调
+  `chrome.runtime.reload()` 不稳定（扩展页会崩），验升级注入靠单元测试。
+- 知乎对无头浏览器的匿名访问返回 JSON 反爬页；B 站对海外访问会把视频地址改成 `/zh-Hans/video/…`。
 
 ### 提交
 
@@ -144,9 +155,14 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 
 ## 已知问题与待办
 
+- 0.3.3 打磨留下的（产品或架构决定）：service worker 冷启动后的第一次查询要全量载入索引
+  （要持久化索引或放进 offscreen）；后端写入后下一次搜索全量重建索引（6k 条约数秒）；
+  X 时间线上点的书签收不到；公众号 `/s/<短链>` 与 `/s?__biz=` 长链还是两条；跨页面弹出频率没有
+  「分数明显更高可以插队」；Release 二进制没有签名；Linux GNOME 看不到托盘图标（用 `serve`）；
+  其他扩展能调用本机 API（要固定扩展 ID 或共享口令）；仪表盘的视频缩略图从视频网站加载。
 - 2026-12 全面审查留下的：JS 与 Python 的 URL 身份在 IDN、非 ASCII 路径、`.`/`..` 路径段、IPv6 主机上
-  还可能不一致（多是 CLI 手敲的链接）；导入大文件时一次性全部向量化；SSRF 检查和真正连接之间
-  还有 DNS rebinding 的窗口；模型版评测闸门不在 CI 里跑；macOS 后端只有 arm64。
+  还可能不一致（多是 CLI 手敲的链接）；SSRF 检查和真正连接之间还有 DNS rebinding 的窗口；
+  模型版评测闸门不在 CI 里跑；macOS 后端只有 arm64。
 - 跨语言提醒基本不工作（1/12）。可能方向：更大的多语言模型，或查询翻译；都要先过评测。
 - 评审遗留（低优先级、有争议）：帖子只带评论、正文为空的重复采集会被当作「内容更少」，
   只刷新元数据，新评论进不来（`chekhovsgun/engine.py` 的 `_merge_capture`）。

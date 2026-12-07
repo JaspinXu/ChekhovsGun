@@ -58,7 +58,8 @@ jobs:
           - os: macos-latest
             artifact: ChekhovsGun-macos
             binary: dist/ChekhovsGun
-          - os: ubuntu-latest
+          # Oldest supported image: the binary needs at least this glibc (2.35).
+          - os: ubuntu-22.04
             artifact: ChekhovsGun-linux
             binary: dist/ChekhovsGun
 

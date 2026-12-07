@@ -150,16 +150,33 @@ Nothing to install but the extension itself. No Python, no server, no API keys.
 4. Click "Load unpacked" and pick that directory
 
 That is the whole setup. Capture, indexing and retrieval all run inside the browser,
-against a local IndexedDB that never leaves your machine.
+against a local IndexedDB that never leaves your machine. Pages that were already open
+are picked up automatically; if one does not react, refresh that page.
 
 > [!WARNING]
-> **Don't press "Remove" to upgrade**: that deletes the library with it. Unzip the new
-> package over **the same directory**, then press the extension's reload button on
-> `chrome://extensions`. An unpacked extension's identity comes from where it lives, so a
-> different directory is a different extension and your saves stay behind; without the
-> reload, Chrome may keep running the old background code. Switching from lite to
-> with-model works the same way, and existing saves are converted to semantic vectors in
-> the background.
+> **Don't press "Remove" to upgrade**: that deletes the library with it. An unpacked
+> extension's identity comes from where it lives, so a different directory is a different
+> extension and your saves stay behind.
+
+**Keep the unzipped folder somewhere permanent** (e.g. `Documents/ChekhovsGun`), not in
+Downloads: cleaning up Downloads would delete the extension.
+
+**Upgrade steps** (the release zips have their files at the archive root, no outer folder):
+
+1. In the extension's library page, press "Export" (导出) to keep a backup.
+2. On `chrome://extensions`, the "Source" (加载来源) line on the card is the folder it runs from.
+3. Put the new package's contents into **that folder**, replacing the old files:
+   - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
+     choose Replace.
+   - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
+     `chekhovsgun-0.3.3-lite`, or one ending in "2") and never overwrites the old one. Open it
+     in Finder, select all the files inside, drag them into the old folder and choose Replace.
+4. Back on `chrome://extensions`, press the extension's reload button; without it Chrome may
+   keep running the old background code. Pages that were already open switch to the new
+   version by themselves; if one ignores your save click, refresh that page.
+
+Switching from lite to with-model works the same way, and existing saves are converted to
+semantic vectors in the background.
 
 ### Then just use the web normally
 
@@ -243,13 +260,27 @@ extensions run local programs).
 
 1. **Without Python:** download your platform's package from
    [Releases](https://github.com/JaspinXu/ChekhovsGun/releases/latest) (`ChekhovsGun-windows.zip`
-   on Windows), unzip it and double-click `ChekhovsGun.exe`. A tray icon and the dashboard in
-   your browser mean it is running. Start it again after a reboot.
+   / `-macos.zip` / `-linux.zip`), unzip it and run the program inside. A tray icon and the
+   dashboard in your browser mean it is running. Run it again after a reboot.
+   The programs are not code-signed (no paid certificate), so the OS stops you once; that is
+   expected, allow it as below (`SHA256SUMS.txt` is on the same Release if you want to check
+   the hash):
+   - **Windows (SmartScreen):** on "Windows protected your PC", click "More info" first, then
+     "Run anyway".
+   - **macOS (Gatekeeper, Apple silicon / arm64 only):** after unzipping, run
+     `xattr -dr com.apple.quarantine ChekhovsGun` in Terminal, then double-click; or double-click
+     once, get blocked, then open System Settings -> Privacy & Security and click "Open Anyway".
+     On macOS it runs inside a Terminal window: **don't close that window**, closing it stops
+     the service.
+   - **Linux:** needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later). Run
+     `chmod +x ChekhovsGun` first. The tray depends on your desktop: GNOME shows no tray icon
+     by default, so if the icon is missing or right-click has no menu, run
+     `./ChekhovsGun serve` in a terminal and stop it with Ctrl+C.
 2. **From source:**
 
    ```bash
-   pip install -e .
-   chekhovsgun demo      # load sample saves and run one retrieval
+   pip install -e ".[tray]"
+   chekhovsgun demo      # load sample saves and run one retrieval (in a separate demo index, your own library is untouched)
    chekhovsgun tray      # background daemon + tray icon, opens the dashboard
    ```
 
@@ -611,6 +642,32 @@ export CHEKHOVSGUN_LLM_BASE_URL=            # any OpenAI-compatible endpoint
 
 ---
 
+## Troubleshooting
+
+- **Capture does nothing, right after installing or upgrading:** pages you already have
+  open are picked up automatically; if one still ignores a save click, refresh that page.
+- **Can't find the extension icon:** click the puzzle-piece icon in the browser toolbar and
+  pin ChekhovsGun.
+- **The card never appears:** it needs 15 saves first and only shows on a single item's page
+  on built-in sites, never on feed pages; see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
+- **Library is empty after an upgrade:** most likely you loaded the new package from a
+  different folder, which is a different extension. Load the old folder again, press Export
+  there, then Import in the new one. Exporting before an upgrade is the safe way.
+- **New backend will not start / says an older version is still running:** quit the old one first
+  (right-click its tray icon, Quit), then open the new one. If the message says the port is reserved
+  by the system (not taken by another program), set `port` under `[server]` in `config.toml` to another
+  number and enter the same port in the extension's "服务地址" (server address) setting.
+- **The options page keeps saying the backend is not connected:** the backend is a separate
+  program and has to be running (see the optional Python backend). Its log is
+  `chekhovsgun.log` in the data directory (see "Where the data lives").
+- **A site won't capture:** site recipes break when a site is redesigned. Please
+  [open an issue](https://github.com/JaspinXu/ChekhovsGun/issues/new/choose) with your browser, OS, extension version and the URL (the
+  domain is enough if the page is private).
+
+Still stuck? Report it on [GitHub Issues](https://github.com/JaspinXu/ChekhovsGun/issues).
+
+---
+
 ## Where the data lives
 
 <details>
@@ -719,7 +776,8 @@ by hand once its notes are written.
 - Bilibili SESSDATA expires in about a month; YouTube OAuth tokens expire in an hour, so
   long-running syncs need your own refresh.
 - The Whisper fallback needs ffmpeg on the machine and is CPU-bound; the first run
-  downloads a model.
+  downloads a model. The backend binaries on the Releases page do not include Whisper;
+  install from source with `pip install -e ".[whisper]"` to get it.
 - YouTube comments go through the Data API, and videos with comments disabled return 403 —
   that's expected, and they're skipped.
 - The extension works on YouTube Shorts, but the vertical feed switches fast and the
