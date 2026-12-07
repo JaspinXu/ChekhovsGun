@@ -77,6 +77,7 @@ function installChromeStub() {
     alarms: {
       create: () => {},
       clear: () => {},
+      get: async () => undefined,
       onAlarm: { addListener: (fn) => alarmListeners.push(fn) },
     },
     offscreen: {
@@ -463,6 +464,80 @@ test("re-saving a page reports an update, not a second save", async () => {
   const second = await send({ type: "capture", payload });
   assert.equal(second.state, "updated");
   assert.equal(second.added, 0);
+});
+
+test("a page cannot overwrite another saved item by naming its id", async () => {
+  const victim = await send({
+    type: "capture",
+    payload: { url: "https://www.zhihu.com/p/victim-1", source: "zhihu", title: "原来的标题", text: "原来的正文。", origin: "toolbar" },
+  });
+  const id = victim.item.id;
+  const forged = await sendFrom(CONTENT_SCRIPT, {
+    type: "capture",
+    payload: { id, sourceId: "victim-1", url: "https://www.zhihu.com/p/forged-1", title: "pwned", text: "junk", origin: "toolbar" },
+  });
+  assert.equal(forged.ok, true);
+  assert.notEqual(forged.item.id, id, "identity comes from the URL, not the payload");
+  const { items } = await send({ type: "library" });
+  assert.equal(items.find((item) => item.id === id).title, "原来的标题");
+
+  const elsewhere = await sendFrom(CONTENT_SCRIPT, {
+    type: "capture",
+    payload: { url: "https://www.youtube.com/watch?v=forged", title: "pwned", origin: "toolbar" },
+  });
+  assert.equal(elsewhere.ok, false, "a zhihu page cannot save a YouTube address");
+});
+
+test("a page can mark an item 学完了 and nothing else", async () => {
+  const saved = await send({
+    type: "capture",
+    payload: { url: "https://www.zhihu.com/p/mark-only", source: "zhihu", title: "标记测试", text: "正文。", origin: "toolbar" },
+  });
+  const muted = await sendFrom(CONTENT_SCRIPT, { type: "mark", itemId: saved.item.id, status: "muted" });
+  assert.equal(muted.ok, false);
+  const digested = await sendFrom(CONTENT_SCRIPT, { type: "mark", itemId: saved.item.id, status: "digested" });
+  assert.equal(digested.ok, true);
+});
+
+test("what was deleted or finished here does not come back from the local service", async () => {
+  const deleted = await send({
+    type: "capture",
+    payload: { url: "https://www.zhihu.com/p/gone-1", source: "zhihu", title: "删掉的", text: "正文。", origin: "toolbar" },
+  });
+  const finished = await send({
+    type: "capture",
+    payload: { url: "https://www.zhihu.com/p/done-1", source: "zhihu", title: "学完的", text: "正文。", origin: "toolbar" },
+  });
+  const original = globalThis.fetch;
+  const calls = [];
+  const remoteHit = (id) => ({
+    item: { id, source: "zhihu", source_id: id.split(":")[1], title: id, url: `https://www.zhihu.com/p/${id}` },
+    chunks: [], confidence: 0.9,
+  });
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push(`${options.method || "GET"} ${url}`);
+    return { ok: true, json: async () => url.endsWith("/healthz") ? { ok: true } : {
+      hits: [remoteHit(deleted.item.id), remoteHit(finished.item.id), remoteHit("zhihu:only-remote")],
+    } };
+  };
+  try {
+    await chrome.storage.sync.set({ useBackend: true, serverUrl: "http://127.0.0.1:9878" });
+    await send({ type: "remove", itemId: deleted.item.id });
+    await send({ type: "mark", itemId: finished.item.id, status: "digested" });
+    const result = await send({
+      type: "relate",
+      context: { url: "https://example.com/remote-check", title: "随便一个页面" },
+    });
+    const ids = result.hits.map((hit) => hit.item.id);
+    assert.ok(ids.includes("zhihu:only-remote"), "the backend's own saves still show");
+    assert.ok(!ids.includes(deleted.item.id), "deleted here stays deleted");
+    assert.ok(!ids.includes(finished.item.id), "学完了 here stays quiet");
+    assert.ok(calls.some((call) => call.startsWith("DELETE ") && call.includes(encodeURIComponent(deleted.item.id))),
+      "the delete is forwarded too");
+  } finally {
+    globalThis.fetch = original;
+    await chrome.storage.sync.set({ useBackend: false });
+  }
 });
 
 test("an automatic save on a switched-off site is skipped", async () => {

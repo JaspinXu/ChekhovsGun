@@ -128,6 +128,16 @@ export class RemoteEngine {
     }
   }
 
+  async remove(itemId) {
+    if (!(await this.available())) return false;
+    try {
+      await this._request(`/api/items/${encodeURIComponent(itemId)}`, { method: "DELETE" });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async stats() {
     if (!(await this.available())) return null;
     try {

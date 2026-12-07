@@ -40,7 +40,7 @@
 </head>
 <body>
   <h1>ChekhovsGun 设置</h1>
-  <p class="sub">收藏、索引和检索全部在这个浏览器里完成，不会把收藏和浏览记录发到任何别的地方。改动会自动保存。</p>
+  <p class="sub">默认收藏、索引和检索全部在这个浏览器里完成，不会把收藏和浏览记录发到别的地方；只有打开下面的本地服务，才会发给本机的那个服务。改动会自动保存。</p>
   <p id="saved" role="status" aria-live="polite">已保存</p>
 
   <fieldset>
@@ -79,7 +79,7 @@
   <fieldset>
     <legend>本地 Python 服务（可选）</legend>
     <label class="check"><input type="checkbox" id="useBackend" />同时使用本机的 ChekhovsGun 服务</label>
-    <p class="hint">不开也完全能用。开了之后额外获得 Whisper 本地转写和 YouTube / B 站收藏夹批量同步，两边的结果会合并去重。</p>
+    <p class="hint">不开也完全能用。开了之后额外获得：扫描到的链接自动补正文、Whisper 本地转写、YouTube 播放列表 / B 站收藏夹批量同步，两边的结果会合并去重。</p>
     <label class="field" for="serverUrl">服务地址</label>
     <input type="text" id="serverUrl" placeholder="http://127.0.0.1:8700" spellcheck="false" />
     <p class="hint" id="backendState">默认地址 http://127.0.0.1:8700。</p>

@@ -154,7 +154,7 @@
           : `已加载 ${status.model}，正在给已有收藏重建索引 ${pct}%，没建好的部分照样按关键词匹配。`;
     } else if (!status.modelInstalled) {
       $("modelState").textContent =
-        "这是不带模型的轻量版，按关键词匹配，照常可用。想要语义匹配，换装 Releases 里带模型的版本（with-model.zip）。";
+        "这是不带模型的轻量版，按关键词匹配，照常可用。想要语义匹配，把 Releases 里的 with-model.zip 解压覆盖到现在这个目录，再在扩展页点刷新。";
     } else if (status.modelLoading) {
       $("modelState").textContent = "模型加载中，几秒后就绪。";
       setTimeout(refreshState, 3000);

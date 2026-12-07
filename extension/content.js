@@ -4,7 +4,7 @@
  * logged-in view of the user's own bookmarks:
  *
  *   1. COLLECT — when you click the site's own 收藏 button, read the page and
- *      send it to the local server. No API keys, no scraping credentials, and
+ *      send it to the extension's background worker. No API keys, no scraping credentials, and
  *      it works identically on a site nobody has written an adapter for.
  *   2. SCAN    — on a favourites page, walk the whole folder and send every
  *      link, so the backlog you already have comes in too.
@@ -341,6 +341,19 @@
     return result;
   }
 
+  /**
+   * Say once per tab that a 收藏 here did not come in, and how to get it in.
+   * A site the user switched off stays silent, as it does everywhere else.
+   */
+  async function hintOnce(title, body) {
+    if (sessionStorage.getItem("chekhovsgun-feed-hint")) return;
+    const settings = await send({ type: "settings" });
+    if (!settings || settings.enabled === false || settings.captureOnSave === false) return;
+    if (settings.sites && settings.sites[recipe.name] === false) return;
+    sessionStorage.setItem("chekhovsgun-feed-hint", "1");
+    toast(title, body, { ms: 5200 });
+  }
+
   // Which item the page shows: the path, plus YouTube's ?v= (every video
   // there lives at /watch). Tracking parameters come and go on their own.
   const pageKey = () => location.pathname + (new URLSearchParams(location.search).get("v") || "");
@@ -348,18 +361,32 @@
   if (recipe.saveButtons && recipe.saveButtons.length) {
     const selector = recipe.saveButtons.join(",");
     let latestClick = 0;
+    // The control that opened a picker: the last click outside the site's
+    // popup layer. Only recipes that need to know (YouTube) declare a layer.
+    let opener = null;
+    if (recipe.popupLayer) {
+      document.addEventListener(
+        "click",
+        (event) => {
+          const target = event.target;
+          if (target && target.closest && !target.closest(recipe.popupLayer)) opener = target;
+        },
+        true
+      );
+    }
     document.addEventListener(
       "click",
       (event) => {
         const target = event.target?.closest?.(selector);
         if (!target || !isControl(target)) return;
-        if (recipe.isDetail && !recipe.isDetail(location.href)) {
-          // A 收藏 inside a feed saves one card among many; this page is not
-          // that item, and reading it would store the feed. Say so once.
-          if (!sessionStorage.getItem("chekhovsgun-feed-hint")) {
-            sessionStorage.setItem("chekhovsgun-feed-hint", "1");
-            toast("在信息流里收藏的不会收进来", "打开那条内容再点一次收藏，就能连正文一起收进 ChekhovsGun", { ms: 5200 });
-          }
+        // A 收藏 inside a feed, or for another video than the one playing,
+        // saves something this page is not; reading the page would store the
+        // wrong thing. Say so once, with the way that does work.
+        const elsewhere =
+          (recipe.isDetail && !recipe.isDetail(location.href)) ||
+          (recipe.savesPage && !recipe.savesPage(target, opener));
+        if (elsewhere) {
+          hintOnce("这条没有收进 ChekhovsGun", "打开那条内容，点浏览器右上角的 ChekhovsGun 图标就能收进来");
           return;
         }
         // This listener runs in the capture phase, before the site's own
@@ -413,7 +440,7 @@
       payload: { items: [...seen.values()], origin: "scan" },
     });
     if (result && result.ok === false) {
-      toast("没能收进来", result.error || "本地服务没启动？", { ms: 4600 });
+      toast("没能收进来", result.error || "扩展刚更新过？刷新一下页面再试", { ms: 4600 });
       return;
     }
     const added = result?.added || 0;
@@ -426,7 +453,7 @@
     );
   }
 
-  function mountScanButton() {
+  async function mountScanButton() {
     const existing = document.getElementById("chekhovsgun-scan");
     if (!recipe.favorites?.isPage?.()) {
       // These are single-page apps: leaving the favourites page keeps the DOM.
@@ -434,6 +461,10 @@
       return;
     }
     if (existing) return;
+    const settings = await send({ type: "settings" });
+    if (!settings || settings.enabled === false) return;
+    if (settings.sites && settings.sites[recipe.name] === false) return;
+    if (document.getElementById("chekhovsgun-scan") || !recipe.favorites.isPage()) return;
     const mount = document.createElement("div");
     mount.id = "chekhovsgun-scan";
     mount.style.cssText = "all:initial;position:fixed;z-index:2147482000;";
@@ -526,7 +557,7 @@
     root.getElementById("mute").addEventListener("click", () => {
       send({ type: "mute", key: contextKey });
       dismiss();
-      toast("这个页面不会再提醒", "在收藏库里可以恢复", { ms: 2600 });
+      toast("这个页面不会再提醒", "在设置里可以恢复", { ms: 2600 });
     });
     root.getElementById("library").addEventListener("click", () => send({ type: "openLibrary" }));
 
@@ -591,7 +622,10 @@
 
     const result = await send({ type: "relate", context });
     if (!result || !result.fired || !(result.hits || []).length) return;
-    if (currentKey !== key) return; // the user scrolled on while we waited
+    // The user moved on while we waited. currentKey only changes once the
+    // next page's own evaluate runs, a debounce later, so check the address.
+    const here = `${context.source}:${location.pathname}${location.search}`;
+    if (currentKey !== key || here !== key) return;
     render(result, context, settings || {});
   }
 

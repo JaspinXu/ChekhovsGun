@@ -101,6 +101,14 @@
     }
   }
 
+  // A video page shows no subtitles to read, so a video saved in the browser
+  // has its title and description only; saving it again changes nothing.
+  function thin(item) {
+    return item.mediaKind === "video"
+      ? { textContent: "· 没有字幕", title: "视频字幕要靠可选的本地服务同步，扩展自己读不到。" }
+      : { textContent: "· 只有标题", title: "收的时候没读到正文。打开原页面再收一次可以补上。" };
+  }
+
   function row(item) {
     const done = item.status === "digested";
     const href = safeUrl(item.url);
@@ -113,7 +121,7 @@
       item.folder ? el("span", { textContent: `· ${item.folder}` }) : null,
       item.savedAt ? el("span", { textContent: `· ${day(item.savedAt)} 收藏` }) : null,
       done ? el("span", { className: "badge", textContent: "· 已学完" }) : null,
-      item.hasTranscript ? null : el("span", { textContent: "· 只有标题", title: "收的时候没读到正文。打开原页面再收一次可以补上。" }));
+      item.hasTranscript ? null : el("span", thin(item)));
 
     const toggle = el("button", { type: "button", textContent: done ? "恢复提醒" : "✓ 学完了" });
     toggle.addEventListener("click", async () => {
@@ -139,7 +147,7 @@
           c.kind === "comment" ? el("span", { className: "kind", textContent: "评论" }) : null,
           c.kind === "description" ? el("span", { className: "kind", textContent: "简介" }) : null,
           c.text)));
-      if (!box.childElementCount) box.append(el("p", { textContent: "只收到了标题。打开原页面再收一次，可以把正文补进来。" }));
+      if (!box.childElementCount) box.append(el("p", { textContent: thin(item).title }));
       li.append(box);
       peek.disabled = false;
       peek.textContent = "收起";

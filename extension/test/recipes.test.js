@@ -154,3 +154,14 @@ test("a 收藏 outside any answer captures the page as it is", () => {
   const page = readSaved(zhihu, el({ attrs: { "aria-label": "收藏" } }));
   assert.equal(page.url, "https://zhuanlan.zhihu.com/p/123");
 });
+
+test("YouTube: a playlist sheet opened from the sidebar does not save the playing video", () => {
+  const { recipeFor } = load({ host: "www.youtube.com", path: "/watch" });
+  const youtube = recipeFor("www.youtube.com");
+  const inside = (selector) => ({ closest: (s) => (s.split(", ").includes(selector) ? {} : null) });
+  const row = el({ attrs: { "aria-pressed": "false" } });
+  assert.equal(youtube.savesPage(row, inside("ytd-watch-metadata")), true, "this video's 保存");
+  assert.equal(youtube.savesPage(row, inside("#movie_player")), true, "the player's 更多");
+  assert.equal(youtube.savesPage(row, { closest: () => null }), false, "a sidebar card's 其他操作");
+  assert.equal(youtube.savesPage(row, null), false, "no click to go on");
+});

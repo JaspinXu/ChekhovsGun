@@ -1,8 +1,10 @@
 /* Per-site knowledge, in one table.
  *
- * Adding a site means adding an entry here. Nothing else in the extension — and
- * nothing at all in the Python — needs to know the site exists: the server
- * canonicalises whatever URL arrives and names the source itself.
+ * Adding a site starts with an entry here. For the save button, the card and the
+ * folder scan, its domains also go in manifest.json's content_scripts.matches
+ * (without them only the toolbar button reaches it), and its switch in LABELS in
+ * options.js. A site that needs its own URL identity changes core/sites.js and
+ * chekhovsgun/sites.py together; otherwise the URL is canonicalised generically.
  *
  * Every field is optional. A recipe with no `title`/`body` probes still works,
  * because `readGeneric` below finds the article on its own; the probes exist to
@@ -27,6 +29,9 @@
  *               only saves on 确定 (default 3 s)
  *   savedItem   (button) => { url, author, body } when the button saves one
  *               item among several on the page (an answer on a question page)
+ *   savesPage   (button, opener) => false when the save is for another item:
+ *               `opener` is the last click outside `popupLayer`, the control
+ *               that opened the picker `button` sits in
  *   favorites   { isPage, scope, item, link, title, folder, next } for the
  *               folder scan; `scope` returns the element holding the list when
  *               the page keeps other lists around it, `next` the enabled
@@ -44,6 +49,14 @@
     document.querySelector(selector)?.getAttribute(name)?.trim() || "";
   const meta = (name) =>
     attr(`meta[property="${name}"]`, "content") || attr(`meta[name="${name}"]`, "content");
+  // Cut on a code-point boundary: a UTF-16 cut can leave half an emoji at the
+  // end, which the backend stores differently and a text link chokes on.
+  const cut = (value, limit) => {
+    const s = String(value ?? "");
+    if (s.length <= limit) return s;
+    const piece = s.slice(0, limit);
+    return /[\uD800-\uDBFF]$/.test(piece) ? piece.slice(0, -1) : piece;
+  };
   const firstText = (...selectors) => {
     for (const selector of selectors) {
       const value = text(selector);
@@ -183,6 +196,14 @@
         "yt-sheet-view-model toggleable-list-item-view-model button",
         "ytd-add-to-playlist-renderer tp-yt-paper-checkbox",
       ],
+      // The same sheet opens from every video's menu, the sidebar's included,
+      // so only a sheet opened from this video's own controls saves this page
+      // (checked 2026-12: the action row and its 其他操作 menu sit in
+      // ytd-watch-metadata, the player's 更多 in #movie_player; a Short's
+      // menu is inside its ytd-reel-video-renderer).
+      popupLayer: "ytd-popup-container, tp-yt-iron-dropdown, yt-sheet-view-model, tp-yt-paper-dialog",
+      savesPage: (button, opener) =>
+        Boolean(opener && opener.closest("ytd-watch-metadata, #movie_player, ytd-reel-video-renderer")),
       favorites: {
         isPage: () => location.pathname === "/playlist",
         // Checked 2026-12: playlist rows are now yt-lockup-view-model cards and
@@ -518,12 +539,12 @@
       url: location.href,
       source: recipe.name || "",
       media_kind: recipe.kind || "post",
-      title: String(pick(recipe.title, document.title)).slice(0, 300),
-      author: String(pick(recipe.author)).slice(0, 120),
-      text: recipe.kind === "video" ? "" : String(body).slice(0, 60000),
+      title: cut(pick(recipe.title, document.title), 300),
+      author: cut(pick(recipe.author), 120),
+      text: recipe.kind === "video" ? "" : cut(body, 60000),
       // For a video the description is metadata, not content; for a post the
       // body already carries the prose, so the excerpt is only a preview.
-      excerpt: String(recipe.kind === "video" ? body : body.slice(0, 600)).slice(0, 4000),
+      excerpt: cut(recipe.kind === "video" ? body : cut(body, 600), 4000),
       thumbnail: pick(recipe.thumbnail, meta("og:image")),
       tags: (() => {
         try {
@@ -552,9 +573,9 @@
     return {
       ...page,
       url: own.url || page.url,
-      author: String(own.author || page.author).slice(0, 120),
-      text: page.media_kind === "video" ? "" : body.slice(0, 60000) || page.text,
-      excerpt: body ? body.slice(0, 600) : page.excerpt,
+      author: cut(own.author || page.author, 120),
+      text: page.media_kind === "video" ? "" : cut(body, 60000) || page.text,
+      excerpt: body ? cut(body, 600) : page.excerpt,
     };
   }
 

@@ -15,6 +15,7 @@
 import { IdbStore } from "./platform/idb.js";
 import { HashingEmbedder } from "./core/embed-hash.js";
 import { deepLink } from "./core/deeplink.js";
+import { STATUS_ACTIVE, STATUS_DIGESTED } from "./core/ids.js";
 import { identifyUrl } from "./core/sites.js";
 import { LocalEngine } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
@@ -66,7 +67,6 @@ async function getSettings() {
 
 // ----------------------------------------------------------------- the model
 
-const MODEL_ALARM = "chekhovsgun-model";
 const REEMBED_ALARM = "chekhovsgun-reembed";
 let modelGeneration = 0;
 
@@ -103,11 +103,19 @@ async function bootstrapModel() {
   if (generation !== modelGeneration || !embedder.usingModel) return;
   // Existing chunks were embedded by the hashing backend and are now in the
   // wrong vector space. They stay findable through BM25 while this catches up.
-  chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
+  // Every worker start comes through here, and re-creating the alarm would
+  // push its next run back each time; a worker restarting every minute would
+  // then never convert anything.
+  if (!(await chrome.alarms.get(REEMBED_ALARM))) {
+    chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
+  }
 }
 
 /** How long one alarm keeps re-embedding: far inside MV3's 5-minute event limit. */
 const REEMBED_BUDGET_MS = 20_000;
+const REEMBED_MAX_FAILURES = 5;
+const RETRY = -1; // what LocalEngine.reembedBatch returns when the encoder moved
+let reembedFailures = 0;
 
 /**
  * Re-embed in batches, as many as fit in one alarm's time budget.
@@ -134,11 +142,19 @@ async function reembedStep() {
     let converted;
     try {
       converted = await local.reembedBatch(64);
+      reembedFailures = 0;
     } catch (error) {
+      // A transient IndexedDB error must not strand the rest of the library
+      // in the old space; the alarm tries again next minute, within reason.
+      reembedFailures += 1;
       console.warn("[chekhovsgun] re-embed paused:", error);
-      chrome.alarms.clear(REEMBED_ALARM);
+      if (reembedFailures >= REEMBED_MAX_FAILURES) chrome.alarms.clear(REEMBED_ALARM);
       return;
     }
+    // The encoder changed under this batch (the model was switched off, or
+    // fell back): nothing was written, but there is still work. The next
+    // alarm picks it up in whatever space is current then.
+    if (converted === RETRY) return;
     if (!converted) {
       chrome.alarms.clear(REEMBED_ALARM);
       return;
@@ -184,7 +200,6 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     await settled();
     await reembedStep();
   }
-  if (alarm.name === MODEL_ALARM) await boot();
 });
 
 // ------------------------------------------------------------------- muting
@@ -241,12 +256,22 @@ async function recall(area) {
  * scrolling — is untouched by this change, so the risk stays in the engine
  * where it is covered by tests.
  */
+function safeDeepLink(hit) {
+  // One malformed passage must cost one link, not the whole card.
+  try {
+    return deepLink(hit);
+  } catch (error) {
+    console.warn("[chekhovsgun] deep link failed for", hit.item && hit.item.id, error);
+    return (hit.item && hit.item.url) || "";
+  }
+}
+
 function toWire(hit) {
   const item = hit.item || {};
   return {
     score: hit.score || 0,
     confidence: Number((hit.confidence || 0).toFixed(4)),
-    deep_link: deepLink(hit),
+    deep_link: safeDeepLink(hit),
     origins: hit.origins || ["local"],
     terms: hit.terms || [],
     item: {
@@ -326,7 +351,7 @@ async function handleRelate(context, settings) {
   const excluded = new Set(excludeItems);
   const merged = federate(
     localResult.hits,
-    remoteHits.filter((hit) => !excluded.has(hit.item && hit.item.id)),
+    await keptRemote(remoteHits.filter((hit) => !excluded.has(hit.item && hit.item.id))),
     { limit: settings.maxItems }
   );
   const payload = {
@@ -347,6 +372,54 @@ async function handleRelate(context, settings) {
   return payload;
 }
 
+/**
+ * The two libraries are not synced, but what the user did to an item here
+ * must hold for the backend's copy too: deleting it, or marking it 学完了 /
+ * muted, is forwarded best-effort and can be lost while the service is down.
+ * So a remote hit for an item deleted here, or not active here, is dropped.
+ */
+async function keptRemote(hits) {
+  if (!hits.length) return hits;
+  const removed = await recall("removedItems");
+  const kept = [];
+  for (const hit of hits) {
+    const id = hit.item && hit.item.id;
+    if (id && removed[id]) continue;
+    const mine = id ? await store.getItem(id) : null;
+    if (mine && (mine.status || STATUS_ACTIVE) !== STATUS_ACTIVE) continue;
+    kept.push(hit);
+  }
+  return kept;
+}
+
+async function forget(area, key) {
+  const map = await recall(area);
+  if (!(key in map)) return;
+  delete map[key];
+  await chrome.storage.local.set({ [area]: map });
+}
+
+/**
+ * What a content script may say about a capture. It reads the page; it does
+ * not decide which item that is: identity comes from the URL, and the URL
+ * must be on the site the message came from. Otherwise a compromised page
+ * could overwrite any saved item by naming its id.
+ */
+function fromPagePayload(payload, sender) {
+  const clean = { ...(payload || {}) };
+  for (const key of ["id", "sourceId", "source_id", "savedAt", "saved_at", "status"]) delete clean[key];
+  const site = (url) => {
+    try {
+      return new URL(url).hostname.split(".").slice(-2).join(".");
+    } catch {
+      return "";
+    }
+  };
+  const from = site(sender && (sender.url || (sender.tab && sender.tab.url)));
+  if (!from || site(clean.url) !== from) return null;
+  return clean;
+}
+
 async function handleCapture(payload, settings) {
   if (payload?.origin === "save-click") {
     // Automatic capture follows the same switches as the card: off globally,
@@ -359,6 +432,8 @@ async function handleCapture(payload, settings) {
     }
   }
   const result = await local.capture(payload || {});
+  // Saving it again undoes an earlier delete.
+  if (result.item && result.item.id) await forget("removedItems", result.item.id);
   // A new save can change what fires anywhere, so every page's cached relate is
   // stale, not just this one's.
   cache.clear();
@@ -487,8 +562,7 @@ async function handleImport(data, settings) {
 
 /** Messages a content script may send. Everything else needs an extension page. */
 const CONTENT_SCRIPT_TYPES = new Set([
-  "relate", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "feedback",
-  "openLibrary",
+  "relate", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "openLibrary",
 ]);
 
 /**
@@ -511,6 +585,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
+  const fromPage = !fromExtensionPage(sender);
   (async () => {
     try {
       if (["relate", "capture", "captureBatch", "search", "import"].includes(message?.type)) {
@@ -521,12 +596,28 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case "relate":
           sendResponse(await handleRelate(message.context || {}, settings));
           break;
-        case "capture":
-          sendResponse(await handleCapture(message.payload, settings));
+        case "capture": {
+          const payload = fromPage ? fromPagePayload(message.payload, sender) : message.payload;
+          sendResponse(payload
+            ? await handleCapture(payload, settings)
+            : { ok: false, error: "this page cannot save that address" });
           break;
-        case "captureBatch":
-          sendResponse(await handleCaptureBatch(message.payload, settings));
+        }
+        case "captureBatch": {
+          // A folder lists items across the site's subdomains (a Bilibili
+          // space page links to www.bilibili.com), so rows are not checked
+          // against the sender's host; they still cannot name their own ids.
+          const payload = { ...(message.payload || {}) };
+          if (fromPage && Array.isArray(payload.items)) {
+            payload.items = payload.items.map((row) => {
+              const clean = { ...row };
+              for (const key of ["id", "sourceId", "source_id", "savedAt", "saved_at", "status"]) delete clean[key];
+              return clean;
+            });
+          }
+          sendResponse(await handleCaptureBatch(payload, settings));
           break;
+        }
         case "settings":
           sendResponse(settings);
           break;
@@ -554,14 +645,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           cache.clear();
           sendResponse({ ok: true });
           break;
-        case "mark":
-          await local.mark(message.itemId, message.status || "digested");
-          if (settings.useBackend) remote.mark(message.itemId, message.status).catch(() => {});
+        case "mark": {
+          // The card only ever says 学完了; other statuses (muting an item
+          // everywhere, restoring one) belong to the library page.
+          const status = message.status || STATUS_DIGESTED;
+          if (fromPage && status !== STATUS_DIGESTED) {
+            sendResponse({ ok: false, error: "only extension pages may set that status" });
+            break;
+          }
+          await local.mark(message.itemId, status);
+          if (settings.useBackend) remote.mark(message.itemId, status).catch(() => {});
           cache.clear();
           sendResponse({ ok: true });
           break;
+        }
         case "remove":
           await local.remove(message.itemId);
+          await remember("removedItems", String(message.itemId || ""));
+          if (settings.useBackend) remote.remove(message.itemId).catch(() => {});
           cache.clear();
           sendResponse({ ok: true });
           break;
@@ -583,10 +684,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           break;
         case "import":
           sendResponse(await handleImport(message.data, settings));
-          break;
-        case "feedback":
-          await store.logEvent("feedback", message.payload || {});
-          sendResponse({ ok: true });
           break;
         default:
           sendResponse({ ok: false, error: `unknown message ${message?.type}` });

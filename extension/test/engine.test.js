@@ -409,7 +409,7 @@ test("reembedBatch writes nothing when the encoder fell back mid-batch", async (
       signature: new HashingEmbedder().signature,
     }),
   });
-  assert.equal(await engine.reembedBatch(100), 0, "no progress is claimed");
+  assert.equal(await engine.reembedBatch(100), -1, "no progress is claimed, and it is not done");
   const stale = await engine.store.chunksNeedingEmbedding("pretend-model:4", 100);
   assert.ok(stale.length > 0, "the chunks are still waiting for the real model");
 });
@@ -429,4 +429,15 @@ test("hits carry the shared terms the card highlights", async () => {
   const [hit] = await engine.search("BM25 向量召回");
   assert.ok(hit.terms.includes("bm25"), JSON.stringify(hit.terms));
   assert.ok(hit.terms.every((t) => t.length >= 2));
+});
+
+test("text that ends in half an emoji is stored with U+FFFD, as the backend stores it", async () => {
+  // A page body cut at a UTF-16 index can end on a lone high surrogate.
+  const engine = freshEngine();
+  const half = "🔥".slice(0, 1);
+  await engine.capture(capture(77, `标题${half}`, `正文里有表情，最后被截断了${half}`));
+  const item = await engine.store.getItem("zhihu:77");
+  assert.equal(item.title, "标题�");
+  const chunks = await engine.store.chunksOf("zhihu:77");
+  assert.ok(chunks.every((c) => c.text.isWellFormed()), "no lone surrogate reaches the index");
 });

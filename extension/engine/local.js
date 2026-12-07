@@ -13,7 +13,7 @@ import { RETRIEVAL_DEFAULTS } from "../core/config.js";
 import { chunkItem } from "../core/chunker.js";
 import { MemoryIndex } from "../core/index-memory.js";
 import { Retriever, contextAsQuery } from "../core/retrieve.js";
-import { tokenize } from "../core/text.js";
+import { strip, tokenize, wellFormed } from "../core/text.js";
 import { makeChunkId, makeItemId, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
 import { identifyUrl } from "../core/sites.js";
 
@@ -118,6 +118,7 @@ export class LocalEngine {
    *   `segments` (timed or untimed passages) or `body` text.
    */
   async capture(capture) {
+    capture = wellFormedCapture(capture);
     const item = await normalizeCapture(capture);
     const segments = segmentsOf(capture);
     const existing = await this.store.getItem(item.id);
@@ -164,6 +165,7 @@ export class LocalEngine {
    * export → import round trip returns exactly what was indexed.
    */
   async restore(row, passages) {
+    row = wellFormedCapture(row);
     const item = await normalizeCapture(row);
     const existing = await this.store.getItem(item.id);
     const kept = passages.filter((p) => p && typeof p.text === "string" && p.text.trim());
@@ -235,17 +237,35 @@ export class LocalEngine {
     const stale = await this.store.chunksNeedingEmbedding(target, size);
     if (!stale.length) return 0;
     const { vectors, signature } = await this._embed(stale.map((c) => c.text));
-    // The encoder can fall back mid-batch (the offscreen document crashed, the
-    // model failed to load). Writing those vectors would stamp the batch with
-    // the fallback space and the loop would think it had made progress; stop
-    // instead and let the next wake-up retry under whatever encoder is live.
-    if (signature !== target) return 0;
+    // The encoder can change mid-batch (the model was switched off, the
+    // offscreen document crashed). Writing those vectors would stamp the
+    // batch with the wrong space; write nothing and say "try again", which is
+    // not the same as 0, "nothing left to do".
+    if (signature !== target) return -1;
     await this.store.putVectors(
       stale.map((chunk, i) => ({ id: chunk.id, vector: vectors[i] })),
       signature
     );
     return stale.length;
   }
+}
+
+/**
+ * Unpaired surrogates become U+FFFD. A page cut at a UTF-16 index can end in
+ * half an emoji; the backend makes the same replacement on what it receives,
+ * so both engines store, chunk and hash the same text.
+ */
+function wellFormedCapture(capture) {
+  const out = { ...(capture || {}) };
+  for (const key of ["title", "author", "text", "body", "excerpt", "description", "folder"]) {
+    if (typeof out[key] === "string") out[key] = wellFormed(out[key]);
+  }
+  if (Array.isArray(out.tags)) out.tags = out.tags.map((tag) => wellFormed(tag));
+  if (Array.isArray(out.segments)) {
+    out.segments = out.segments.map((s) =>
+      typeof s === "string" ? wellFormed(s) : { ...s, text: wellFormed(s.text || "") });
+  }
+  return out;
 }
 
 async function normalizeCapture(capture) {
@@ -305,14 +325,14 @@ function segmentsOf(capture) {
   }
   // `text` is what the page recipes produce; `body` is what a direct API caller
   // would send. Both mean the same thing.
-  const body = String(capture.body || capture.text || "").trim();
+  const body = strip(String(capture.body || capture.text || ""));
   if (!body) return [];
   // Recipes join a post's blocks with single newlines (one per <p>/<li>), so
   // splitting on blank lines only would hand the chunker the whole article as
   // one indivisible segment, and so one chunk however long the post.
   return body
     .split(/\n+/)
-    .map((p) => p.trim())
+    .map((p) => strip(p))
     .filter(Boolean)
     .map((text) => ({ text, start: 0, end: 0 }));
 }
