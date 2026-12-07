@@ -24,5 +24,6 @@ extension/models/
 extension/vendor/
 output/playwright/
 
-# Local agent worktrees
+# Local agent state: worktrees, and per-machine permission settings
 .claude/worktrees/
+.claude/settings.local.json

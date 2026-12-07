@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:  # release.yml runs the same checks before building
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -15,6 +19,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -48,6 +54,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -79,6 +87,10 @@ jobs:
         run: |
           python scripts/gen_fixtures.py
           git diff --exit-code extension/test/
+          # A fixture file the generator newly writes is untracked, so the diff
+          # above cannot see it: the JS tests would then pass on a stale copy.
+          untracked="$(git status --porcelain --untracked-files=all extension/test/)"
+          if [ -n "$untracked" ]; then echo "$untracked"; exit 1; fi
 
       - name: Package
         run: npm run build

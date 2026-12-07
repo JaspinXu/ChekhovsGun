@@ -5,11 +5,49 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Read-only by default; only the job that creates the draft can write.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  # The same lint, tests, eval gate and fixture check as every push to main, so
+  # a tag on a commit that never passed CI cannot turn into a release.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # The version lives in five places (AGENTS.md, 发布 step 1). A tag that
+      # disagrees with any of them ships a build that reports the wrong version.
+      - name: The tag matches every version number
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          python3 - "${GITHUB_REF_NAME#v}" <<'PY'
+          import json, re, sys, tomllib
+          want = sys.argv[1]
+          lock = json.load(open("package-lock.json", encoding="utf-8"))
+          found = {
+              "extension/manifest.json": json.load(open("extension/manifest.json", encoding="utf-8"))["version"],
+              "package.json": json.load(open("package.json", encoding="utf-8"))["version"],
+              "package-lock.json": lock["version"],
+              'package-lock.json packages[""]': lock["packages"][""]["version"],
+              "pyproject.toml": tomllib.load(open("pyproject.toml", "rb"))["project"]["version"],
+              "chekhovsgun/__init__.py": re.search(
+                  r'__version__\s*=\s*"([^"]+)"', open("chekhovsgun/__init__.py", encoding="utf-8").read()
+              ).group(1),
+          }
+          wrong = {path: version for path, version in found.items() if version != want}
+          for path, version in wrong.items():
+              print(f"::error file={path.split()[0]}::version is {version}, tag says {want}")
+          sys.exit(1 if wrong else 0)
+          PY
+
   build:
+    needs: [ci, versions]
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +65,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -42,12 +82,59 @@ jobs:
       - name: Build
         run: pyinstaller --noconfirm chekhovsgun.spec
 
-      - name: Smoke test the binary
+      - name: Smoke test the CLI
         shell: bash
+        env:
+          CHEKHOVSGUN_HOME: ${{ runner.temp }}/cli-home
         run: |
-          # Arguments bypass the tray, so the packaged build is testable in CI.
           "${{ matrix.binary }}" --version
           "${{ matrix.binary }}" demo
+
+      # What a user actually does on Windows: double-click. Start-Process gives
+      # the windowed build no stdout, exactly like Explorer does, so a crash in
+      # logging setup or a missing hidden import shows up here, not in an issue.
+      - name: Smoke test a double-click start
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CHEKHOVSGUN_HOME: ${{ runner.temp }}\tray-home
+          CHEKHOVSGUN_PORT: "18799"
+          BROWSER: where.exe
+        run: |
+          $app = Start-Process -FilePath "${{ matrix.binary }}" -PassThru
+          $up = $false
+          foreach ($i in 1..60) {
+            try {
+              $reply = Invoke-RestMethod -Uri "http://127.0.0.1:18799/healthz" -TimeoutSec 2
+              if ($reply.ok) { $up = $true; break }
+            } catch { }
+            if ($app.HasExited) { break }
+            Start-Sleep -Milliseconds 500
+          }
+          # A one-file build is two processes (unpacker + app): end the tree.
+          taskkill /PID $app.Id /T /F 2>$null | Out-Null
+          $global:LASTEXITCODE = 0  # an already-exited app is judged by $up below
+          $log = Join-Path $env:CHEKHOVSGUN_HOME "chekhovsgun.log"
+          if (Test-Path $log) { Get-Content $log }
+          if (-not $up) { throw "the double-clicked build never answered /healthz" }
+
+      - name: Smoke test the server
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          CHEKHOVSGUN_HOME: ${{ runner.temp }}/serve-home
+        run: |
+          "${{ matrix.binary }}" serve --port 18799 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          pid=$!
+          up=0
+          for _ in $(seq 60); do
+            if curl -fsS http://127.0.0.1:18799/healthz | grep -q '"ok":true'; then up=1; break; fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.5
+          done
+          kill "$pid" 2>/dev/null || true
+          cat "$RUNNER_TEMP/serve.log"
+          [ "$up" = 1 ] || { echo "::error::the packaged server never answered /healthz"; exit 1; }
 
       - name: Archive the backend
         shell: bash
@@ -61,9 +148,12 @@ jobs:
           path: dist/${{ matrix.artifact }}.zip
 
   extension:
+    needs: [ci, versions]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -91,9 +181,14 @@ jobs:
     needs: [build, extension]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
+      # Only this workflow's packages: the ci job uploads a lite zip of its own
+      # under the name "extension", which must not end up in the release.
       - uses: actions/download-artifact@v4
         with:
+          pattern: "{ChekhovsGun-*,chekhovsgun-extension}"
           path: artifacts
       - name: Collect and checksum
         run: |
@@ -101,7 +196,8 @@ jobs:
           find artifacts -type f -name '*.zip' -exec cp {} release/ \;
           cd release && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        # Third-party action holding a write token: pinned to a commit (v2.6.2).
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           files: release/*
           generate_release_notes: true
