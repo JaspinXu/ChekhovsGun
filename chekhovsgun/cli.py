@@ -341,9 +341,13 @@ def cmd_mark(engine: Engine, args: argparse.Namespace) -> int:
     """Mark a save as digested / muted, or tag it."""
     target = args.target
     if target.startswith("http"):
-        from .adapters import detect_source
+        from . import sites
+        from .adapters import identify_url
 
-        source, source_id = detect_source(target)
+        # identify_url, not detect_source: a saved Zhihu answer or blog post
+        # is markable too, and its id comes from the same canonical-URL
+        # identity capture used when it was stored.
+        source, source_id, _ = identify_url(sites.canonical_url(target))
         if not source:
             print(style.red(f"not a recognised url: {target}"), file=sys.stderr)
             return 2
@@ -549,6 +553,11 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.DEBUG if args.verbose else logging.WARNING,
         format="%(levelname)s %(name)s: %(message)s",
     )
+    # httpx logs every request URL at DEBUG/INFO, and YouTube Data API URLs
+    # carry the API key as ``key=…``. -v is for our own diagnostics; it must
+    # not print credentials into a terminal or a pasted bug report.
+    for noisy in ("httpx", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     engine = Engine(load_config(args.home))
     try:
         return int(args.func(engine, args) or 0)
