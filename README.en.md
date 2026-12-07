@@ -152,6 +152,15 @@ Nothing to install but the extension itself. No Python, no server, no API keys.
 That is the whole setup. Capture, indexing and retrieval all run inside the browser,
 against a local IndexedDB that never leaves your machine.
 
+> [!WARNING]
+> **Don't press "Remove" to upgrade**: that deletes the library with it. Unzip the new
+> package over **the same directory**, then press the extension's reload button on
+> `chrome://extensions`. An unpacked extension's identity comes from where it lives, so a
+> different directory is a different extension and your saves stay behind; without the
+> reload, Chrome may keep running the old background code. Switching from lite to
+> with-model works the same way, and existing saves are converted to semantic vectors in
+> the background.
+
 ### Then just use the web normally
 
 - **Click a site's own 收藏 / save / bookmark button** and the page comes in. Zhihu,

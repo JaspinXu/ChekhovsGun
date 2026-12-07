@@ -106,30 +106,44 @@ async function bootstrapModel() {
   chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
 }
 
+/** How long one alarm keeps re-embedding: far inside MV3's 5-minute event limit. */
+const REEMBED_BUDGET_MS = 20_000;
+
 /**
- * One batch of re-embedding per alarm, rather than one long task.
+ * Re-embed in batches, as many as fit in one alarm's time budget.
  *
  * A single pass over a large library would outlive the worker and be killed
- * halfway, leaving the work neither done nor recorded; batching means progress
- * is durable after every step.
+ * halfway, leaving the work neither done nor recorded; every batch is written
+ * before the next starts, so progress is durable after each one. One batch per
+ * alarm was durable too but converted only 64 chunks a minute, which left a
+ * library of a few thousand passages on keyword ranking for most of an hour.
  */
 async function reembedStep() {
-  // Re-embedding converts the library to whatever space the embedder is in
-  // *now*. If the model was wanted but has just failed, that space is the
-  // hashing fallback, and converting to it would throw away good model
-  // vectors over a transient error. Only a deliberate switch-off goes back.
-  const settings = await getSettings();
-  if (settings.useModel && !embedder.usingModel) {
-    chrome.alarms.clear(REEMBED_ALARM);
-    return;
-  }
-  try {
-    const done = await local.reembedBatch(64);
-    if (!done) chrome.alarms.clear(REEMBED_ALARM);
-  } catch (error) {
-    console.warn("[chekhovsgun] re-embed paused:", error);
-    chrome.alarms.clear(REEMBED_ALARM);
-  }
+  const started = Date.now();
+  do {
+    // Re-embedding converts the library to whatever space the embedder is in
+    // *now*. If the model was wanted but has just failed, that space is the
+    // hashing fallback, and converting to it would throw away good model
+    // vectors over a transient error. Only a deliberate switch-off goes back.
+    // Checked every batch: the setting or the encoder can change mid-run.
+    const settings = await getSettings();
+    if (settings.useModel && !embedder.usingModel) {
+      chrome.alarms.clear(REEMBED_ALARM);
+      return;
+    }
+    let converted;
+    try {
+      converted = await local.reembedBatch(64);
+    } catch (error) {
+      console.warn("[chekhovsgun] re-embed paused:", error);
+      chrome.alarms.clear(REEMBED_ALARM);
+      return;
+    }
+    if (!converted) {
+      chrome.alarms.clear(REEMBED_ALARM);
+      return;
+    }
+  } while (Date.now() - started < REEMBED_BUDGET_MS);
 }
 
 let booting = null;

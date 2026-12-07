@@ -17,6 +17,7 @@ import { IDBFactory } from "fake-indexeddb";
 function installChromeStub() {
   const messageListeners = [];
   const changeListeners = [];
+  const alarmListeners = [];
   const storage = { sync: {}, session: {}, local: {} };
 
   const area = (name) => ({
@@ -76,7 +77,7 @@ function installChromeStub() {
     alarms: {
       create: () => {},
       clear: () => {},
-      onAlarm: { addListener: () => {} },
+      onAlarm: { addListener: (fn) => alarmListeners.push(fn) },
     },
     offscreen: {
       async createDocument() {
@@ -91,6 +92,7 @@ function installChromeStub() {
   globalThis.indexedDB = new IDBFactory();
   return {
     storage,
+    fireAlarm: (name) => Promise.all(alarmListeners.map((fn) => fn({ name }))),
     send: (message) =>
       new Promise((resolve) => globalThis.chrome.runtime.sendMessage(message, resolve)),
     sendFrom: (sender, message) =>
@@ -101,7 +103,7 @@ function installChromeStub() {
   };
 }
 
-const { storage, send, sendFrom } = installChromeStub();
+const { storage, send, sendFrom, fireAlarm } = installChromeStub();
 const CONTENT_SCRIPT = { id: "test-extension", url: "https://www.zhihu.com/question/1", tab: { id: 7 } };
 // Imported after the stub exists: the worker touches `chrome` while loading.
 await import("../background.js");
@@ -481,4 +483,36 @@ test("status explains a lite install instead of reporting an error", async () =>
   assert.equal(status.modelInstalled, false);
   assert.equal(status.model, null);
   assert.equal(typeof status.mutedPages, "number");
+});
+
+test("one re-embed alarm keeps converting past a single batch", async () => {
+  // A library left behind by an encoder switch, larger than one batch of 64.
+  // At one batch a minute a few thousand chunks took the better part of an
+  // hour to convert; one alarm should work through as much as its time allows.
+  for (let i = 0; i < 70; i += 1) {
+    await send({
+      type: "capture",
+      payload: {
+        url: `https://www.zhihu.com/p/reembed-${i}`,
+        source: "zhihu",
+        media_kind: "post",
+        title: `重建索引测试 ${i}`,
+        text: `第 ${i} 条用来测试重建索引的正文。`,
+        tags: [],
+        origin: "toolbar",
+      },
+    });
+  }
+  const { IdbStore } = await import("../platform/idb.js");
+  const side = new IdbStore(globalThis.indexedDB);
+  const all = await side.chunksNeedingEmbedding("no-such-encoder", 10_000);
+  assert.ok(all.length > 64, `needs more than one batch of chunks, has ${all.length}`);
+  await side.putVectors(all.map((c) => ({ id: c.id, vector: new Float32Array(4).fill(0.5) })), "old-encoder:4");
+  const { status } = await send({ type: "status" });
+  assert.equal((await side.chunksNeedingEmbedding(status.embedder, 10_000)).length, all.length);
+
+  await fireAlarm("chekhovsgun-reembed");
+
+  assert.equal((await side.chunksNeedingEmbedding(status.embedder, 10_000)).length, 0,
+    "every stale chunk is converted by the one alarm");
 });

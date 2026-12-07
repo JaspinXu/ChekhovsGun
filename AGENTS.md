@@ -16,10 +16,11 @@
 
 ## 当前状态（2026-12-07）
 
-- 版本 **0.3.0**。Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
+- 已发布 **0.3.0**。Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
+  main 上还有未发布的改动，见 `docs/history.md` 的「未发布」一节。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 157 项全过；`pytest` 341 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 158 项全过；`pytest` 341 项通过、3 项 strict xfail（跨语言用例）。
 
 ## 仓库结构
 
@@ -105,6 +106,15 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 3. 写好中文发布说明（下载哪个文件、安装步骤、主要变化）后手动发布。
 4. 发布后从 GitHub 下载资产核对 SHA-256。工作流失败时先查原因，不要盲目重跑生成第二个草稿。
 5. 模型 revision 钉在 `scripts/fetch-model.mjs`；升级模型要重跑模型版评测。
+6. 发布说明和 README 里的升级步骤只能写「解压覆盖到原目录 + 在扩展页点刷新」。**绝不能写「移除旧的」**：
+   移除会删掉 IndexedDB 收藏库；manifest 没有 `key`，扩展 ID 由目录路径决定，换目录就是一个空的新扩展。
+   将来要加 `key` 或上架商店，ID 会变，必须先让用户在收藏库页导出、再导入。
+
+### 测试扩展的坑
+
+- 用 Playwright 加载扩展、覆盖文件后直接重启浏览器，Chrome 可能继续跑**旧版 service worker**，
+  而 `getManifest().version` 已经显示新版本。验证升级时，要发一条只有新版才认识的消息来确认后台版本。
+- 重建索引靠每分钟一次的 alarm，第一次触发要等约 60 秒；测覆盖率时等够时间再下结论。
 
 ### 提交
 
@@ -117,5 +127,6 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 评审遗留（低优先级、有争议）：帖子只带评论、正文为空的重复采集会被当作「内容更少」，
   只刷新元数据，新评论进不来（`chekhovsgun/engine.py` 的 `_merge_capture`）。
 - 收藏夹扫描对分页 / 虚拟列表不一定能扫全；独立模式不在后台抓正文。
+- 扩展 ID 跟着解压目录走（manifest 没有 `key`），见上面发布规则第 6 条。
 - B 站 SESSDATA 约一个月过期，YouTube OAuth token 一小时过期，需要用户自己续。
 - 评测是合成数据，60 个正例，一页约 1.7 个百分点；只适合比较前后，不是线上指标。
