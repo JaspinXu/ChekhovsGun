@@ -8,6 +8,7 @@ demo`` uses to give a brand-new clone something to retrieve against.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -25,6 +26,17 @@ _FIELD_ALIASES = {
     "folder": ("folder", "playlist", "collection", "category"),
     "thumbnail": ("thumbnail", "cover", "image", "pic"),
 }
+
+
+def _tags(value: object) -> list[str]:
+    """Tags from JSON (a list) or CSV (one comma-separated string)."""
+    if isinstance(value, str):
+        parts = value.replace("，", ",").split(",")
+    elif isinstance(value, (list, tuple)):
+        parts = [str(part) for part in value if part is not None]
+    else:
+        return []
+    return [part.strip() for part in parts if part.strip()]
 
 
 def _pick(row: dict, field: str) -> str:
@@ -86,11 +98,12 @@ class LocalFileAdapter(SourceAdapter):
             source, source_id, media_kind = identify_url(url)
             transcript = row.get("transcript") or row.get("segments") or []
             comments = row.get("comments") or []
+            title = _pick(row, "title")
             yield SavedItem(
                 source=source or self.name,
-                source_id=source_id or row.get("id") or f"{self.name}-{index}",
+                source_id=source_id or str(row.get("id") or "") or self._fallback_id(row, title),
                 media_kind=str(row.get("media_kind") or media_kind or MEDIA_VIDEO),
-                title=_pick(row, "title") or f"Item {index + 1}",
+                title=title or f"Item {index + 1}",
                 url=url,
                 author=_pick(row, "author"),
                 description=_pick(row, "description"),
@@ -98,12 +111,26 @@ class LocalFileAdapter(SourceAdapter):
                 folder=_pick(row, "folder") or self.path.stem if self.path else "",
                 duration=int(row.get("duration", 0) or 0),
                 saved_at=float(row.get("saved_at", 0) or time.time()),
-                tags=[t for t in (row.get("tags") or []) if t],
+                tags=_tags(row.get("tags")),
                 extra={
                     **({"transcript": transcript} if transcript else {}),
                     **({"comments": comments} if comments else {}),
                 },
             )
+
+    def _fallback_id(self, row: dict, title: str) -> str:
+        """A stable id for a row with neither a url nor an id of its own.
+
+        Derived from the file and the row's content, never from its position:
+        a positional id makes row 0 of every imported file the *same* item, so
+        importing a second file silently replaced the first file's row 0 —
+        and the status and note the user had set on it moved to a stranger.
+        """
+        stem = self.path.stem if self.path else ""
+        basis = "".join(
+            (stem, title, _pick(row, "author"), _pick(row, "description"))
+        )
+        return f"{self.name}-{hashlib.sha1(basis.encode('utf-8')).hexdigest()[:12]}"
 
     def fetch_comments(self, item: SavedItem) -> Iterator[Comment]:
         for row in item.extra.get("comments") or []:

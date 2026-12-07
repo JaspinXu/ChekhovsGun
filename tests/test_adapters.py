@@ -147,6 +147,34 @@ class TestLocalAdapter:
         assert len(items) == 1 and items[0].source == "bilibili"
 
 
+class TestLocalImportIdentity:
+    def test_rows_without_url_or_id_do_not_collide_across_files(self, engine, tmp_path):
+        a, b = tmp_path / "a.json", tmp_path / "b.json"
+        a.write_text(json.dumps([{"title": "Redis persistence deep dive"}]), encoding="utf-8")
+        b.write_text(json.dumps([{"title": "Sourdough starter guide"}]), encoding="utf-8")
+        engine.ingest(LocalFileAdapter(engine.config, a))
+        first = engine.store.list_items()[0]
+        engine.mark(first.id, status="digested", note="finished the redis one")
+        engine.ingest(LocalFileAdapter(engine.config, b))
+        assert engine.store.item_count() == 2
+        kept = engine.store.get_item(first.id)
+        assert kept.title == "Redis persistence deep dive" and kept.note == "finished the redis one"
+
+    def test_the_fallback_id_is_stable_across_reimports(self, config, tmp_path):
+        path = tmp_path / "list.json"
+        path.write_text(json.dumps([{"title": "x"}, {"title": "y"}]), encoding="utf-8")
+        first = [i.id for i in LocalFileAdapter(config, path).list_saved()]
+        path.write_text(json.dumps([{"title": "new"}, {"title": "x"}, {"title": "y"}]),
+                        encoding="utf-8")
+        second = [i.id for i in LocalFileAdapter(config, path).list_saved()]
+        assert set(first) <= set(second)
+
+    def test_csv_tags_are_split_on_commas(self, config, tmp_path):
+        path = tmp_path / "c.csv"
+        path.write_text('title,url,tags\nX,https://example.com/x,"python, ml"\n', encoding="utf-8")
+        assert next(iter(LocalFileAdapter(config, path).list_saved())).tags == ["python", "ml"]
+
+
 class TestBilibiliListing:
     def _adapter(self, config, medias):
         from chekhovsgun.adapters.base import AdapterError
