@@ -84,7 +84,7 @@ chekhovsgun/
 ├── llm/explain.py     可选的解读生成，默认降级为原文摘录
 └── server/            FastAPI + 仪表盘
 extension/             MV3 浏览器扩展
-  recipes.js           站点规则表：加一个新站点只改这一个文件
+  recipes.js           站点规则表：加新站点从这里开始（还要改 manifest 的 matches 和 options 的开关）
 packaging/             PyInstaller 入口与图标
 ```
 

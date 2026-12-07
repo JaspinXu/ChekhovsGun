@@ -3,6 +3,8 @@
 Date: 2026-09-15
 Status: implemented in v0.2.0 (2026-09-18); kept as the rationale for the standalone-first design
 
+> 以下为 v0.2.0 时的设计，细节已过时：模型现在随 with-model 包一起分发、不从 CDN 拉取（`offscreen.js` 里 `allowRemoteModels = false`），没有 `ports.js`，置信度门槛现为哈希 0.33 / 模型 0.40。现状以 `docs/architecture.md` 为准。
+
 ## Problem
 
 Today the extension is a thin HTTP client. Every useful thing it does —

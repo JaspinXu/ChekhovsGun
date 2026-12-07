@@ -93,7 +93,7 @@ runs locally by default; optional backend integrations are described below.
 <tr>
 <td width="33%" valign="top"><b>The life of a save</b><br>"学完了" on the card retires a save; "不相关" silences it on that page only. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
 <td width="33%" valign="top"><b>Local by default</b><br>Saves and retrieval stay on-device. Optional platform sync and remote AI providers use network requests; no telemetry.</td>
-<td width="33%" valign="top"><b>Extensible site recipes</b><br>Zhihu, Xiaohongshu, WeChat articles, Weibo, Juejin, CSDN, Jianshu, Reddit, X, Stack Overflow, Medium, YouTube and Bilibili ship built in; a new site is one entry in <code>extension/recipes.js</code>.</td>
+<td width="33%" valign="top"><b>Extensible site recipes</b><br>Zhihu, Xiaohongshu, WeChat articles, Weibo, Juejin, CSDN, Jianshu, Reddit, X, Stack Overflow, Medium, YouTube and Bilibili ship built in; a new site starts as one entry in <code>extension/recipes.js</code>.</td>
 </tr>
 </table>
 
@@ -174,9 +174,10 @@ against a local IndexedDB that never leaves your machine.
   Bilibili folders, Zhihu collections, the 收藏 tab of a Xiaohongshu profile and YouTube
   playlists, scrolling and turning pages until it has every link — this is how you bring in
   the backlog you already have.
-- **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`,
-  so the extension is granted access for that one click and holds no standing permission
-  to read your browsing.
+- **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`:
+  on sites outside the built-in recipes, access is granted for that one click only. On the
+  recipe sites the extension reads the item pages you open, locally, to decide whether to
+  pop up.
 - **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
   there, searchable by title, author or folder and filterable by state and source. While the
   library is still empty, the page opens with a three-step getting-started guide.
@@ -190,7 +191,10 @@ against a local IndexedDB that never leaves your machine.
 > Some sites use one button for both saving and un-saving. Where the control exposes its
 > state we read it; where it doesn't, a click is treated as a save.
 
-Adding a site is one entry in `extension/recipes.js`. A site with no recipe still works
+Adding a site: one recipe in `extension/recipes.js`, its domains in the `content_scripts.matches`
+of `manifest.json` (without them only the toolbar button works there), and a switch in `LABELS`
+in `options.js`; if it needs its own URL identity, change `extension/core/sites.js` and
+`chekhovsgun/sites.py` together. A site with no recipe still works
 through the toolbar button: the generic reader picks out the element carrying the most
 text that isn't inside links, which is the article on nearly any page.
 
@@ -434,7 +438,7 @@ sync would resurrect everything you'd already digested.
 
 ## The popup waits until it can be trusted
 
-Below **15 saves the card never fires**, and the dashboard says how many more you need.
+Below **15 saves the card never fires**, and the extension icon shows how many more you need.
 
 This is not caution for its own sake. Confidence leans on IDF, and IDF means nothing over
 a handful of documents: in a three-item library every word looks rare, so a page about
@@ -451,6 +455,8 @@ interrupting you, exactly like muting.
 ```bash
 export CHEKHOVSGUN_MIN_LIBRARY_ITEMS=0    # if you would rather judge for yourself
 ```
+
+This variable only affects the optional Python backend; in the extension the threshold is fixed at 15.
 
 ---
 
@@ -615,7 +621,7 @@ export CHEKHOVSGUN_LLM_BASE_URL=            # any OpenAI-compatible endpoint
 | Extension library | IndexedDB (`chekhovsgun`) in your browser profile — items, chunks, vectors |
 | Extension settings | `chrome.storage.sync` |
 | On-device encoder | `extension/models/`, fetched by `npm run fetch-model`, never committed |
-| Backend index (optional) | `$CHEKHOVSGUN_HOME/index.db` (defaults to `~/.chekhovsgun/`, `%LOCALAPPDATA%` on Windows) |
+| Backend index (optional) | `$CHEKHOVSGUN_HOME/index.db` (defaults to `~/.chekhovsgun/`, `%LOCALAPPDATA%\chekhovsgun` on Windows, or `chekhovsgun` under `XDG_DATA_HOME` when that is set) |
 | Backend config | `config.toml` in the same directory, or environment variables (see `.env.example`) |
 | Credentials | Only in your environment variables / config file; always masked in API responses |
 
@@ -687,7 +693,8 @@ pyinstaller chekhovsgun.spec        # → dist/ChekhovsGun(.exe)
 
 Double-clicking the resulting single file gives you tray mode; run it with arguments and
 it's still the full CLI (`ChekhovsGun.exe ingest --source bilibili`), so one binary does
-both. Pushing a tag has CI build the backend for all three platforms, the `lite` and
+both. The Windows build has no console window of its own: run from a terminal it still prints
+there, but the prompt comes back first; add `| Out-Host` in PowerShell to make it wait. Pushing a tag has CI build the backend for all three platforms, the `lite` and
 `with-model` extension zips and a `SHA256SUMS.txt`, into a draft release that is published
 by hand once its notes are written.
 

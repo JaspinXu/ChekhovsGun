@@ -23,7 +23,7 @@
   收藏夹扫描：B 站、知乎、小红书「收藏」、YouTube 播放列表。其余站点只有正文规则，走工具栏按钮。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 171 项全过；`pytest` 343 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 182 项全过；`pytest` 366 项通过、3 项 strict xfail（跨语言用例）。
 
 ## 仓库结构
 
@@ -36,7 +36,7 @@
 | `extension/content.js` + `recipes.js` | 站点规则、收藏按钮监听、收藏夹扫描、卡片（closed shadow root） |
 | `extension/popup.*` / `options.*` / `library.*` | 工具栏、设置页、收藏库页 |
 | `extension/offscreen.*` | 持有语义模型 |
-| `chekhovsgun/` | Python 后端：`rag/`（检索）、`adapters/`（YouTube、B 站、本地文件）、`server.py`、`cli.py`、`http.py`（SSRF 防护） |
+| `chekhovsgun/` | Python 后端：`rag/`（检索）、`adapters/`（YouTube、B 站、本地文件）、`server/`（FastAPI 路由 + 仪表盘；`guard.py` 做 Host / Origin 检查）、`cli.py`、`http.py`（SSRF 防护） |
 | `tests/` | pytest；`test_relevance*.py` 是检索黄金集 |
 | `extension/test/` | node:test；`fixtures-*.json` 由 Python 生成 |
 | `eval/` | 相关性评测数据、`baseline.json`、生成脚本和说明 |
@@ -106,6 +106,7 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 1. 版本号改 5 处：`extension/manifest.json`、`package.json`、`package-lock.json`（两处）、
    `pyproject.toml`、`chekhovsgun/__init__.py`。
 2. 推 `vX.Y.Z` tag，`release.yml` 生成**草稿** Release（lite、with-model、三平台后端、`SHA256SUMS.txt`）。
+   它先跑一遍 `ci.yml` 的全部检查、核对 tag 与 5 处版本号，再打包；Windows 包还要过一次模拟双击的冒烟测试。
 3. 写好中文发布说明（下载哪个文件、安装步骤、主要变化）后手动发布。
 4. 发布后从 GitHub 下载资产核对 SHA-256。工作流失败时先查原因，不要盲目重跑生成第二个草稿。
 5. 模型 revision 钉在 `scripts/fetch-model.mjs`；升级模型要重跑模型版评测。
@@ -128,6 +129,10 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 
 ### 测试扩展的坑
 
+- Windows 版 exe 是 windowed 构建，双击启动时没有 stdout / stderr。从终端或 Bash 工具直接起它会继承句柄，
+  测不出这类问题；要用 PowerShell 的 `Start-Process`（Release 工作流就这么测）。onefile 是两个进程，
+  收尾用 `taskkill /T`。日志在数据目录的 `chekhovsgun.log`。
+
 - 用 Playwright 加载扩展、覆盖文件后直接重启浏览器，Chrome 可能继续跑**旧版 service worker**，
   而 `getManifest().version` 已经显示新版本。验证升级时，要发一条只有新版才认识的消息来确认后台版本。
 - 重建索引靠每分钟一次的 alarm，第一次触发要等约 60 秒；测覆盖率时等够时间再下结论。
@@ -139,6 +144,9 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 
 ## 已知问题与待办
 
+- 2026-12 全面审查留下的：JS 与 Python 的 URL 身份在 IDN、非 ASCII 路径、`.`/`..` 路径段、IPv6 主机上
+  还可能不一致（多是 CLI 手敲的链接）；导入大文件时一次性全部向量化；SSRF 检查和真正连接之间
+  还有 DNS rebinding 的窗口；模型版评测闸门不在 CI 里跑；macOS 后端只有 arm64。
 - 跨语言提醒基本不工作（1/12）。可能方向：更大的多语言模型，或查询翻译；都要先过评测。
 - 评审遗留（低优先级、有争议）：帖子只带评论、正文为空的重复采集会被当作「内容更少」，
   只刷新元数据，新评论进不来（`chekhovsgun/engine.py` 的 `_merge_capture`）。

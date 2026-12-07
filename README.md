@@ -40,8 +40,8 @@
 整个产品的承诺只有一句：**你只需要收藏。** 不用导出，不用整理，不用回头翻清单。
 你照常点那个本来就要点的收藏按钮，剩下的事情由它在该出现的时候还给你。
 
-视频和帖子都收，有 API 的平台和没 API 的平台都收。全部在本地运行，
-收藏夹和浏览记录不会离开这台机器。
+视频和帖子都收，有 API 的平台和没 API 的平台都收。默认全部在本地运行，
+收藏夹和浏览记录不会离开这台机器；可选的后端集成见下文。
 
 > [!TIP]
 > 装一个扩展就能完整使用：不需要 Python，不需要服务端，不需要任何 API key，
@@ -90,7 +90,7 @@
 <tr>
 <td width="33%" valign="top"><b>收藏的一生</b><br>卡片上点「学完了」就不再提醒，点「不相关」只让它在这一页闭嘴。学完率而不是弹出次数才是成功指标，重新同步永远不会覆盖你的标记。</td>
 <td width="33%" valign="top"><b>默认本地</b><br>收藏与检索在设备上完成；可选的平台同步和远程 AI 服务会发起网络请求。没有遥测。</td>
-<td width="33%" valign="top"><b>站点规则可扩展</b><br>知乎、小红书、公众号、微博、掘金、CSDN、简书、Reddit、X、Stack Overflow、Medium、YouTube、B 站已内置；加一个新站点只要在 <code>extension/recipes.js</code> 里加一条记录。</td>
+<td width="33%" valign="top"><b>站点规则可扩展</b><br>知乎、小红书、公众号、微博、掘金、CSDN、简书、Reddit、X、Stack Overflow、Medium、YouTube、B 站已内置；加一个新站点从 <code>extension/recipes.js</code> 里的一条记录开始。</td>
 </tr>
 </table>
 
@@ -159,7 +159,8 @@
   小红书个人页的「收藏」、YouTube 播放列表；它会自动往下翻、自动翻页，把每一条链接都收进来——
   **你积压的存量就是这样一次性收进来的**。
 - **其它任何页面**，点扩展图标再点*收进 ChekhovsGun*。这条路走的是 `activeTab`：
-  只在你点的那一下授权，扩展平时没有读取你浏览记录的权限。
+  在内置规则以外的网站上，只在你点的那一下授权。内置规则的网站上，
+  扩展会在本地读你打开的内容页，用来判断要不要提醒。
 - **想看收进来了什么**，点扩展图标里的「收藏库」：每一条都在那里，可以按标题、
   作者、收藏夹搜，按待看 / 已学完和来源筛。刚装好、库还是空的时候，这一页先给你三步上手说明。
 
@@ -172,7 +173,9 @@
 > 有些网站收藏和取消收藏是同一个按钮。控件自己暴露了状态的，我们按状态判断；
 > 判断不出来的，按「收藏」处理。
 
-加一个新站点只要在 `extension/recipes.js` 里加一条记录。完全没有规则的站点也能用
+加一个新站点：`extension/recipes.js` 加一条规则，`manifest.json` 的 `content_scripts.matches`
+加上域名（不加就只能用工具栏按钮），`options.js` 的 `LABELS` 加一个开关；
+需要专门的 URL 身份时，`extension/core/sites.js` 和 `chekhovsgun/sites.py` 一起改。完全没有规则的站点也能用
 （走工具栏按钮）：通用抽取器会挑出**正文密度最高、且不在链接里**的那个元素，
 这在绝大多数页面上就是正文。
 
@@ -397,7 +400,7 @@ chekhovsgun items --tag 注意力
 
 ## 收藏太少时它不会弹
 
-**藏书不到 15 条，卡片一次都不会弹**，仪表盘上会写着还差几条。
+**藏书不到 15 条，卡片一次都不会弹**，点扩展图标就能看到还差几条。
 
 这不是无谓的保守。置信度依赖 IDF，而 IDF 在只有几篇文档时毫无意义：
 三条收藏的库里每个词看起来都很罕见，于是「磨豆机怎么选择」会因为共享一个「选择」，
@@ -411,6 +414,8 @@ chekhovsgun items --tag 注意力
 ```bash
 export CHEKHOVSGUN_MIN_LIBRARY_ITEMS=0    # 你要是想自己判断
 ```
+
+这个变量只对可选的 Python 后端生效；扩展里这个门槛固定是 15。
 
 ---
 
@@ -555,7 +560,7 @@ export CHEKHOVSGUN_LLM_BASE_URL=            # 任何 OpenAI 兼容端点
 | 扩展的收藏库 | 浏览器 profile 里的 IndexedDB（`chekhovsgun`）——条目、分块、向量 |
 | 扩展的设置 | `chrome.storage.sync` |
 | 本地语义模型 | `extension/models/`，由 `npm run fetch-model` 拉取，不进仓库 |
-| 后端索引（可选） | `$CHEKHOVSGUN_HOME/index.db`（默认 `~/.chekhovsgun/`，Windows 在 `%LOCALAPPDATA%`） |
+| 后端索引（可选） | `$CHEKHOVSGUN_HOME/index.db`（默认 `~/.chekhovsgun/`，Windows 在 `%LOCALAPPDATA%\chekhovsgun`，设了 `XDG_DATA_HOME` 就在它下面的 `chekhovsgun`） |
 | 后端配置 | 同目录下的 `config.toml`，或环境变量（见 `.env.example`） |
 | 凭据 | 只在你的环境变量/配置文件里；API 返回时一律打码 |
 
@@ -625,6 +630,8 @@ pyinstaller chekhovsgun.spec        # → dist/ChekhovsGun(.exe)
 
 打出来的单文件双击就是托盘模式；带参数运行时它仍然是完整的 CLI
 （`ChekhovsGun.exe ingest --source bilibili`），所以一个二进制两用。
+Windows 版没有自己的控制台窗口：在终端里运行时输出照样打回这个终端，
+但提示符会先回来；想让终端等它跑完，在 PowerShell 里加 `| Out-Host`。
 打 tag 推上去会由 CI 自动构建三个平台的后端、`lite` 和 `with-model` 两个扩展包，
 以及 `SHA256SUMS.txt`，发到一个草稿 Release 里，写好说明再手动发布。
 
