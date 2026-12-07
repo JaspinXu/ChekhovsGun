@@ -145,25 +145,28 @@ class BilibiliAdapter(SourceAdapter):
         budget = limit
         seen: set[str] = set()
         for folder in self._target_folders():
+            # The listing helpers are generators: a bad page (-403 on a
+            # private folder, -352 risk control on page 7) raises while we
+            # iterate, not when we call them. Iterating inside the try is what
+            # lets one broken folder be skipped instead of ending the sync.
             try:
                 if folder["id"] == "toview":
                     entries = self._list_toview(budget)
                 else:
                     entries = self._list_folder(folder["id"], budget)
+                for media in entries:
+                    item = self._to_item(media, folder["title"])
+                    if item is None or item.source_id in seen:
+                        continue
+                    seen.add(item.source_id)
+                    yield item
+                    if budget is not None:
+                        budget -= 1
+                        if budget <= 0:
+                            return
             except AdapterError as exc:
                 log.warning("skipping folder %s: %s", folder.get("title") or folder["id"], exc)
                 continue
-
-            for media in entries:
-                item = self._to_item(media, folder["title"])
-                if item is None or item.source_id in seen:
-                    continue
-                seen.add(item.source_id)
-                yield item
-                if budget is not None:
-                    budget -= 1
-                    if budget <= 0:
-                        return
 
     def _list_folder(self, media_id: str, limit: int | None) -> Iterator[dict]:
         page = 1
@@ -205,6 +208,12 @@ class BilibiliAdapter(SourceAdapter):
     def _to_item(self, media: dict, folder: str) -> SavedItem | None:
         bvid = media.get("bvid") or media.get("bv_id") or ""
         if not bvid:
+            return None
+        # A favourite whose video was deleted or taken down stays in the
+        # folder as a husk: a non-zero ``attr`` and the title "已失效视频".
+        # Indexing it would put a contentless title in the library that can
+        # only ever produce a dead link.
+        if int(media.get("attr", 0) or 0) != 0 or media.get("title") == "已失效视频":
             return None
         media_type = media.get("type", MEDIA_TYPE_VIDEO)
         upper = media.get("upper") or media.get("owner") or {}

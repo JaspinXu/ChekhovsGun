@@ -145,3 +145,40 @@ class TestLocalAdapter:
         )
         items = list(LocalFileAdapter(config, path).list_saved())
         assert len(items) == 1 and items[0].source == "bilibili"
+
+
+class TestBilibiliListing:
+    def _adapter(self, config, medias):
+        from chekhovsgun.adapters.base import AdapterError
+
+        config.bilibili.sessdata = "dummy"
+        adapter = BilibiliAdapter(config)
+        adapter._target_folders = lambda: [
+            {"id": "1", "title": "bad"}, {"id": "2", "title": "good"},
+        ]
+
+        def fake_get(path, params=None, *, sign=False):
+            if (params or {}).get("media_id") == "1":
+                raise AdapterError("code -403")
+            return {"medias": medias, "has_more": False}
+
+        adapter._get = fake_get
+        return adapter
+
+    def test_one_broken_folder_does_not_end_the_listing(self, config):
+        adapter = self._adapter(config, [{"bvid": "BV1xx411c7mD", "title": "ok"}])
+        try:
+            assert [item.source_id for item in adapter.list_saved()] == ["BV1xx411c7mD"]
+        finally:
+            adapter.close()
+
+    def test_invalid_favourites_are_skipped(self, config):
+        adapter = self._adapter(config, [
+            {"bvid": "BV1aa", "title": "已失效视频", "attr": 9},
+            {"bvid": "BV1bb", "title": "something", "attr": 1},
+            {"bvid": "BV1cc", "title": "fine", "attr": 0},
+        ])
+        try:
+            assert [item.source_id for item in adapter.list_saved()] == ["BV1cc"]
+        finally:
+            adapter.close()
