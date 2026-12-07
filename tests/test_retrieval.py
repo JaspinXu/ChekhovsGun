@@ -110,7 +110,7 @@ class TestRelate:
             title="Chunking strategies for RAG and why hybrid search wins",
             description="bm25 embeddings reranking chunk size",
         )
-        result = seeded.relate(context, use_cache=False)
+        result = seeded.relate(context, explain=True, use_cache=False)
         assert result["fired"] is True
         assert result["explanation"]["text"]
         # No API key in tests, so the extractive path must be the one used.

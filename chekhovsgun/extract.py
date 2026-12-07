@@ -271,35 +271,38 @@ def fetch_readable(url: str, *, timeout: float = 20.0) -> Readable:
     a meaningful share of any real bookmark folder, so a failure here has to
     leave the item in the library with its title rather than abort the scan.
     """
-    from .http import HttpClient
+    from .http import fetch_public_page
 
-    client = HttpClient(
-        headers={
-            # Sites serve a stub to clients that do not look like browsers, and
-            # a stub extracts to nothing.
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                "(KHTML, like Gecko) Chrome/125.0 Safari/537.36"
-            ),
-            "Accept": "text/html,application/xhtml+xml",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-        },
-        timeout=timeout,
-        max_retries=1,
-    )
+    def is_html(content_type: str) -> bool:
+        return not content_type or "html" in content_type.lower()
+
     try:
-        response = client.get(url)
-        if response.status_code >= 400:
-            return Readable(note=f"HTTP {response.status_code}")
-        content_type = response.headers.get("content-type", "")
-        if "html" not in content_type and content_type:
-            return Readable(note=f"not html ({content_type.split(';')[0]})")
-        return extract(response.text, url=url)
+        # fetch_public_page refuses loopback/private/link-local targets on
+        # every redirect hop, checks the content type before downloading and
+        # stops reading at a few megabytes — these URLs come from the web.
+        page = fetch_public_page(
+            url,
+            headers={
+                # Sites serve a stub to clients that do not look like browsers,
+                # and a stub extracts to nothing.
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) Chrome/125.0 Safari/537.36"
+                ),
+                "Accept": "text/html,application/xhtml+xml",
+                "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+            },
+            timeout=timeout,
+            accept=is_html,
+        )
+        if page.status >= 400:
+            return Readable(note=f"HTTP {page.status}")
+        if not is_html(page.content_type):
+            return Readable(note=f"not html ({page.content_type.split(';')[0]})")
+        return extract(page.text, url=url)
     except Exception as exc:
         log.debug("fetch failed for %s: %s", url, exc)
         return Readable(note=str(exc)[:160])
-    finally:
-        client.close()
 
 
 __all__ = ["MIN_BODY_CHARS", "Readable", "extract", "fetch_readable", "weighted_len"]

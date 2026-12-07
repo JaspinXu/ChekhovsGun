@@ -262,7 +262,7 @@ def cmd_demo(engine: Engine, args: argparse.Namespace) -> int:
     )
     print(style.bold("pretending you just scrolled onto:"))
     print(f"  {probe.title}\n")
-    result = engine.relate(probe, use_cache=False)
+    result = engine.relate(probe, explain=True, use_cache=False)
     explanation = result.get("explanation") or {}
     if explanation.get("text"):
         print(style.bold("  ChekhovsGun says:"))
@@ -288,11 +288,12 @@ def cmd_search(engine: Engine, args: argparse.Namespace) -> int:
 def cmd_relate(engine: Engine, args: argparse.Namespace) -> int:
     if args.url.startswith("http"):
         result = engine.relate_url(
-            args.url, limit=args.limit, use_cache=False, fetch_missing=not args.no_fetch
+            args.url, limit=args.limit, explain=True, use_cache=False,
+            fetch_missing=not args.no_fetch,
         )
     else:
         result = engine.relate(
-            Context(title=args.url), limit=args.limit, use_cache=False
+            Context(title=args.url), limit=args.limit, explain=True, use_cache=False
         )
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))

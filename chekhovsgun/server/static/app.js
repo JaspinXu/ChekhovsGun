@@ -302,7 +302,7 @@
         const result = await api("/api/relate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: value, fetch: true }),
+          body: JSON.stringify({ url: value, fetch: true, explain: true }),
         });
         if (!result.fired) {
           target.innerHTML =

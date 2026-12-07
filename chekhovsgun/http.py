@@ -8,10 +8,14 @@ library reuses TLS sessions instead of renegotiating for every video.
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import random
+import socket
 import time
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Callable
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
@@ -93,3 +97,125 @@ class HttpClient:
             raise HttpError(f"{response.status_code} from {url}: {response.text[:200]}",
                             response.status_code)
         return response.json()
+
+
+# --------------------------------------------------------- fetching user URLs
+class UnsafeURL(HttpError):
+    """The URL points somewhere a server fetching on a web page's behalf must not go."""
+
+
+#: Hydration only wants article HTML; anything bigger is not an article.
+MAX_PAGE_BYTES = 5 * 1024 * 1024
+MAX_REDIRECTS = 5
+
+
+@dataclass(slots=True)
+class FetchedPage:
+    url: str
+    status: int
+    content_type: str
+    body: bytes = b""
+    encoding: str = "utf-8"
+    truncated: bool = False
+
+    @property
+    def text(self) -> str:
+        try:
+            return self.body.decode(self.encoding or "utf-8", errors="replace")
+        except LookupError:
+            return self.body.decode("utf-8", errors="replace")
+
+
+def _resolve(host: str, port: int) -> list[str]:
+    """Every address ``host`` resolves to. Patched in tests."""
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    return [str(info[4][0]) for info in infos]
+
+
+def _is_public(address: str) -> bool:
+    ip = ipaddress.ip_address(address.split("%", 1)[0])
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return not (
+        ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
+        or ip.is_reserved or ip.is_unspecified or not ip.is_global
+    )
+
+
+def assert_public_url(url: str) -> None:
+    """Raise :class:`UnsafeURL` unless every address ``url`` resolves to is public.
+
+    The URLs this checks come from pages and captures, i.e. from the web. A
+    server that fetches them on request must not become a way for a web page
+    to read the router admin page, a cloud metadata endpoint or another local
+    service. Residual risk: a host that resolves to a public address here and
+    to a private one at connect time (DNS rebinding against the fetcher) is
+    not caught; pinning the connection to the checked address would close it.
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        raise UnsafeURL(f"refusing non-http url: {url}")
+    host = parts.hostname or ""
+    if not host:
+        raise UnsafeURL(f"no host in url: {url}")
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError as exc:
+        raise UnsafeURL(f"bad port in url: {url}") from exc
+    try:
+        addresses = _resolve(host, port)
+    except (OSError, UnicodeError) as exc:
+        raise UnsafeURL(f"cannot resolve {host}: {exc}") from exc
+    if not addresses:
+        raise UnsafeURL(f"cannot resolve {host}")
+    for address in addresses:
+        if not _is_public(address):
+            raise UnsafeURL(f"refusing to fetch {host}: resolves to non-public address {address}")
+
+
+def fetch_public_page(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    timeout: float = 20.0,
+    max_bytes: int = MAX_PAGE_BYTES,
+    accept: Callable[[str], bool] | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> FetchedPage:
+    """GET a user-supplied URL safely: public addresses only, bounded size.
+
+    Redirects are followed by hand so every hop is checked, not just the
+    first. The body is streamed: ``accept`` sees the content type before any
+    of it is read, and reading stops at ``max_bytes`` (``truncated`` is set).
+    """
+    with httpx.Client(
+        timeout=timeout, headers=headers or {}, follow_redirects=False, transport=transport
+    ) as client:
+        current = url
+        for _hop in range(MAX_REDIRECTS + 1):
+            assert_public_url(current)
+            with client.stream("GET", current) as response:
+                location = response.headers.get("location")
+                if response.is_redirect and location:
+                    current = urljoin(current, location)
+                    continue
+                content_type = response.headers.get("content-type", "")
+                page = FetchedPage(
+                    url=current,
+                    status=response.status_code,
+                    content_type=content_type,
+                    encoding=response.charset_encoding or "utf-8",
+                )
+                if response.status_code >= 400 or (accept and not accept(content_type)):
+                    return page
+                chunks: list[bytes] = []
+                size = 0
+                for chunk in response.iter_bytes():
+                    chunks.append(chunk)
+                    size += len(chunk)
+                    if size >= max_bytes:
+                        page.truncated = True
+                        break
+                page.body = b"".join(chunks)[:max_bytes]
+                return page
+        raise HttpError(f"too many redirects: {url}")

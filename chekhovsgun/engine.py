@@ -179,6 +179,8 @@ class Engine:
         self._explainer: Explainer | None = None
         self._pipeline: IngestPipeline | None = None
         self._cache: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._cache_lock = threading.Lock()
+        self._hydrate_lock = threading.Lock()
 
     # ------------------------------------------------------------ lazy wiring
     @property
@@ -231,32 +233,39 @@ class Engine:
             self._pipeline = None
 
     # ------------------------------------------------------------------ cache
-    def _cache_key(self, context: Context, limit: int) -> str:
-        # The store's write counter is the whole invalidation story, and reading
-        # it is free — the previous key ran six COUNT queries per request.
+    def _cache_key(self, context: Context, limit: int, explain: bool) -> str:
+        # The store's revision is the whole invalidation story. ``explain`` is
+        # part of the key so a card cached without an explanation is never
+        # served to a caller that asked for one (or the other way round).
         return (
             f"{self.store.revision}|{context.source}:{context.source_id}"
-            f"|{limit}|{context.title[:60]}|{context.description[:60]}"
+            f"|{limit}|{int(explain)}|{context.title[:60]}|{context.description[:60]}"
         )
 
     def _cache_get(self, key: str) -> dict[str, Any] | None:
-        entry = self._cache.get(key)
-        if not entry:
-            return None
-        created, value = entry
-        if time.time() - created > CACHE_TTL:
-            self._cache.pop(key, None)
-            return None
-        return value
+        with self._cache_lock:
+            entry = self._cache.get(key)
+            if not entry:
+                return None
+            created, value = entry
+            if time.time() - created > CACHE_TTL:
+                self._cache.pop(key, None)
+                return None
+            return value
 
     def _cache_put(self, key: str, value: dict[str, Any]) -> None:
-        if len(self._cache) >= CACHE_MAX:
-            oldest = min(self._cache, key=lambda k: self._cache[k][0])
-            self._cache.pop(oldest, None)
-        self._cache[key] = (time.time(), value)
+        # FastAPI runs sync routes on a thread pool, so two relate calls can
+        # evict and insert at once; unguarded, min() over a dict another
+        # thread is resizing raises.
+        with self._cache_lock:
+            if len(self._cache) >= CACHE_MAX:
+                oldest = min(self._cache, key=lambda k: self._cache[k][0])
+                self._cache.pop(oldest, None)
+            self._cache[key] = (time.time(), value)
 
     def invalidate_cache(self) -> None:
-        self._cache.clear()
+        with self._cache_lock:
+            self._cache.clear()
 
     # -------------------------------------------------------------- retrieval
     def _silenced_items(self) -> set[str]:
@@ -271,10 +280,16 @@ class Engine:
         context: Context,
         *,
         limit: int | None = None,
-        explain: bool = True,
+        explain: bool = False,
         use_cache: bool = True,
     ) -> dict[str, Any]:
-        """The endpoint the browser extension calls on every video change."""
+        """The endpoint the browser extension calls on every video change.
+
+        ``explain`` adds the one-paragraph card text, which may call the
+        configured LLM. Off by default: the popup path has to answer well
+        inside the extension's 2.5 s budget, and only an explicit request
+        should ever send the page being viewed to a third-party model.
+        """
         limit = limit or self.config.retrieval.top_k_items
         if not (context.title or context.description or context.source_id):
             return {
@@ -297,7 +312,7 @@ class Engine:
                 "library": {"items": held, "needed": needed},
             }
 
-        key = self._cache_key(context, limit)
+        key = self._cache_key(context, limit, explain)
         if use_cache:
             cached = self._cache_get(key)
             if cached is not None:
@@ -343,6 +358,7 @@ class Engine:
         go and read the page. Off by default, because a retrieval call reaching
         out to the network is a surprise worth opting into.
         """
+        fetched = False
         context = context_from_url(url)
         if context is None:
             return {
@@ -360,7 +376,10 @@ class Engine:
         elif fetch_missing:
             from .extract import fetch_readable
 
+            # fetch_readable refuses loopback/private/link-local targets on
+            # every redirect hop; the page text is matched on, never echoed.
             readable = fetch_readable(url)
+            fetched = True
             context.title = readable.title
             context.author = readable.author
             context.description = readable.text[:4000]
@@ -375,6 +394,10 @@ class Engine:
                 "explanation": None,
             }
         result = self.relate(context, **kwargs)
+        if fetched:
+            # What we read off a fetched page stays on this machine's side of
+            # the API: echoing it would let a caller read pages through us.
+            result["query"] = ""
         # Previewing a URL that is itself in the library is the common confusing
         # case: the video is excluded from its own results by design, so say so
         # rather than reporting a bare "no match".
@@ -579,14 +602,49 @@ class Engine:
         JavaScript-only app, a dead link — keeps its title and stops being
         retried, because retrying it on every run would starve the ones that can
         be read.
+
+        Single-flight: a call made while another is running returns at once
+        with ``busy`` set, instead of walking the same queue and fetching
+        every page twice. The running call keeps draining items queued after
+        it started, so nothing captured meanwhile is left behind.
         """
+        if not self._hydrate_lock.acquire(blocking=False):
+            return {"fetched": 0, "indexed": 0, "failed": 0, "chunks": 0, "busy": True}
+        try:
+            return self._hydrate_locked(limit, progress)
+        finally:
+            self._hydrate_lock.release()
+
+    def _hydrate_locked(
+        self, limit: int, progress: Callable[[str, dict], None] | None
+    ) -> dict[str, Any]:
         from .extract import fetch_readable
 
         done = {"fetched": 0, "indexed": 0, "failed": 0, "chunks": 0}
-        items = self.store.items_awaiting_body(limit=limit)
-        for index, item in enumerate(items, 1):
+        attempted: set[str] = set()
+        items: list[SavedItem] = []
+        index = 0
+        while index < limit:
+            if index >= len(items):
+                # Re-read the queue so stubs captured while we were fetching
+                # are picked up by this run rather than waiting for the next.
+                fresh = [
+                    item for item in self.store.items_awaiting_body(limit=limit)
+                    if item.id not in attempted
+                ][: limit - len(items)]
+                if not fresh:
+                    break
+                items.extend(fresh)
+                attempted.update(item.id for item in fresh)
+            item = items[index]
+            index += 1
             if progress:
                 progress("hydrate", {"title": item.title, "seen": index, "total": len(items)})
+            current = self.store.get_item(item.id)
+            if current is None or current.transcript_source != Store.AWAITING_BODY:
+                # Deleted, or a full capture arrived while we were queued.
+                continue
+            item = current
             readable = fetch_readable(item.url)
             done["fetched"] += 1
             if not readable:

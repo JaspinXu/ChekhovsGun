@@ -211,7 +211,7 @@ class TestTheCardsSentence:
 
     def test_the_quote_comes_from_the_body_not_the_title(self, posts):
         result = posts.relate(
-            Context(title="软删除的表怎么建索引更省空间 partial index"), use_cache=False
+            Context(title="软删除的表怎么建索引更省空间 partial index"), explain=True, use_cache=False
         )
         assert result["fired"]
         quote = result["explanation"]["text"].split("其中提到：")[-1]
@@ -219,7 +219,7 @@ class TestTheCardsSentence:
         assert "知乎收藏夹" not in quote  # the header chunk's folder marker
 
     def test_a_video_still_quotes_its_transcript(self, seeded):
-        result = seeded.relate(Context(title="RAG 分块与混合检索"), use_cache=False)
+        result = seeded.relate(Context(title="RAG 分块与混合检索"), explain=True, use_cache=False)
         assert result["fired"]
         chunk_kinds = {c["kind"] for c in result["hits"][0]["chunks"]}
         assert "transcript" in chunk_kinds
@@ -228,6 +228,6 @@ class TestTheCardsSentence:
     def test_no_llm_is_called_without_an_api_key(self, posts):
         # The default path is extractive. Nothing leaves the machine.
         assert posts.config.llm.usable is False
-        result = posts.relate(Context(title="RRF 融合与混合检索"), use_cache=False)
+        result = posts.relate(Context(title="RRF 融合与混合检索"), explain=True, use_cache=False)
         assert result["explanation"]["generated"] is False
         assert result["explanation"]["model"] == ""

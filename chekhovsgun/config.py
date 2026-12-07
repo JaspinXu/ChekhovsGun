@@ -140,6 +140,9 @@ class LLMConfig:
     temperature: float = 0.3
     max_tokens: int = 400
     language: str = "auto"  # auto | zh | en
+    #: Seconds before giving up and using the extractive fallback. The LLM only
+    #: runs when a caller explicitly asks for it, never on the popup path.
+    timeout: float = 8.0
 
     @property
     def usable(self) -> bool:
@@ -230,16 +233,21 @@ class RetrievalConfig:
 class ServerConfig:
     host: str = "127.0.0.1"
     port: int = 8700
-    cors_origins: list[str] = field(
-        default_factory=lambda: [
-            "https://www.youtube.com",
-            "https://m.youtube.com",
-            "https://www.bilibili.com",
-            "https://m.bilibili.com",
-            "https://t.bilibili.com",
-        ]
-    )
+    #: Extra web origins allowed to call the API cross-origin. Empty by
+    #: default: the extension calls from its own service worker, never from the
+    #: YouTube/Bilibili page, so no website needs read/write access to the library.
+    cors_origins: list[str] = field(default_factory=list)
+    #: Accept calls from browser-extension origins at all.
     allow_extension_origins: bool = True
+    #: Pin the extension(s) allowed to call: Chrome extension ids and/or
+    #: Firefox moz-extension UUIDs. Empty means any extension origin, which is
+    #: the only thing that works out of the box for an unpacked extension whose
+    #: id is not known in advance — at the cost of trusting every installed
+    #: extension. Set CHEKHOVSGUN_EXTENSION_IDS to close that gap.
+    extension_ids: list[str] = field(default_factory=list)
+    #: Host names (besides loopback, IP literals and ``host``) the server
+    #: answers to. Anything else is refused, which is what stops DNS rebinding.
+    allowed_hosts: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -342,9 +350,13 @@ def load_config(home: str | Path | None = None) -> Config:
     llm = cfg.llm
     llm.enabled = _env_bool("CHEKHOVSGUN_LLM_ENABLED", llm.enabled)
     llm.model = _env("CHEKHOVSGUN_LLM_MODEL", default=llm.model)
-    llm.api_key = _env("CHEKHOVSGUN_LLM_API_KEY", "OPENAI_API_KEY", default=llm.api_key)
-    llm.base_url = _env("CHEKHOVSGUN_LLM_BASE_URL", "OPENAI_BASE_URL", default=llm.base_url)
+    # Deliberately no OPENAI_API_KEY fallback: that variable is set for other
+    # tools, and inheriting it would start sending the page being viewed plus
+    # saved passages to a third party without the user ever opting in here.
+    llm.api_key = _env("CHEKHOVSGUN_LLM_API_KEY", default=llm.api_key)
+    llm.base_url = _env("CHEKHOVSGUN_LLM_BASE_URL", default=llm.base_url)
     llm.language = _env("CHEKHOVSGUN_LLM_LANGUAGE", default=llm.language)
+    llm.timeout = _env_float("CHEKHOVSGUN_LLM_TIMEOUT", llm.timeout)
 
     ret = cfg.retrieval
     ret.top_k_items = _env_int("CHEKHOVSGUN_TOP_K_ITEMS", ret.top_k_items)
@@ -373,5 +385,7 @@ def load_config(home: str | Path | None = None) -> Config:
     srv = cfg.server
     srv.host = _env("CHEKHOVSGUN_HOST", default=srv.host)
     srv.port = _env_int("CHEKHOVSGUN_PORT", srv.port)
+    if extension_ids := _env("CHEKHOVSGUN_EXTENSION_IDS"):
+        srv.extension_ids = [e.strip() for e in extension_ids.split(",") if e.strip()]
 
     return cfg

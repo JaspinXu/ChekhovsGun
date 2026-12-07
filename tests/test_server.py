@@ -8,10 +8,12 @@ from fastapi.testclient import TestClient
 
 from chekhovsgun.server.app import create_app
 
+BASE = "http://127.0.0.1:8700"
+
 
 @pytest.fixture
 def client(seeded):
-    with TestClient(create_app(seeded.config, seeded)) as test_client:
+    with TestClient(create_app(seeded.config, seeded), base_url=BASE) as test_client:
         yield test_client
 
 
@@ -35,7 +37,7 @@ def test_status_reports_both_adapters(client):
 
 def test_config_endpoint_redacts_secrets(seeded):
     seeded.config.bilibili.sessdata = "super-secret"
-    with TestClient(create_app(seeded.config, seeded)) as client:
+    with TestClient(create_app(seeded.config, seeded), base_url=BASE) as client:
         assert client.get("/api/config").json()["bilibili"]["sessdata"] == "***"
 
 
@@ -107,7 +109,9 @@ def test_feedback_is_recorded(client):
     assert "feedback" in kinds
 
 
-def test_cors_allows_the_video_sites(client):
+def test_cors_does_not_open_the_library_to_the_video_sites(client):
+    # The extension calls from its own origin, never from the page, so a
+    # YouTube or Bilibili page script has no business reading the library.
     response = client.options(
         "/api/relate",
         headers={
@@ -115,7 +119,7 @@ def test_cors_allows_the_video_sites(client):
             "Access-Control-Request-Method": "POST",
         },
     )
-    assert response.headers.get("access-control-allow-origin") == "https://www.bilibili.com"
+    assert response.headers.get("access-control-allow-origin") is None
 
 
 def test_cors_allows_an_unpacked_extension_origin(client):

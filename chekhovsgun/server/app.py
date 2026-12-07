@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from ..config import Config, load_config
 from ..engine import Engine
 from ..models import Context
+from .guard import AccessGuard, extension_origin_regex
 
 log = logging.getLogger(__name__)
 STATIC_DIR = Path(__file__).parent / "static"
@@ -39,9 +40,13 @@ class RelateRequest(BaseModel):
     url: str = ""
     tags: list[str] = Field(default_factory=list)
     limit: int | None = None
-    explain: bool = True
+    #: Off unless asked for. The popup path has a 2.5 s budget and must never
+    #: wait on (or send the page to) a third-party model; the dashboard opts in.
+    explain: bool = False
     #: With only a url and no text, read the page before answering. The
     #: extension always sends the text it already has, so it never needs this.
+    #: POST only: a GET that makes the server fetch an arbitrary address is a
+    #: request-forgery primitive.
     fetch: bool = False
 
     def to_context(self) -> Context:
@@ -192,17 +197,18 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.server.cors_origins,
-        # Browser extensions call from chrome-extension:// and moz-extension://
-        # origins whose ids are not known until the user installs the unpacked
-        # extension, so they have to be matched by pattern.
-        allow_origin_regex=r"^(chrome|moz)-extension://.*$"
-        if config.server.allow_extension_origins
-        else None,
+        # The extension calls from its own chrome-extension:// (or
+        # moz-extension://) origin. See extension_origin_regex for why an
+        # unpinned install accepts any extension origin.
+        allow_origin_regex=extension_origin_regex(config.server),
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["*"],
         max_age=600,
     )
+    # Added last so it runs first: a foreign Host or a cross-site write is
+    # refused before CORS or any route sees it.
+    app.add_middleware(AccessGuard, config=config.server)
 
     # ------------------------------------------------------------------ pages
     @app.get("/", include_in_schema=False)
@@ -249,8 +255,10 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
         return engine.relate(context, limit=request.limit, explain=request.explain)
 
     @app.get("/api/relate")
-    def relate_by_url(url: str, limit: int | None = None, fetch: bool = False) -> dict[str, Any]:
-        return engine.relate_url(url, limit=limit, fetch_missing=fetch)
+    def relate_by_url(url: str, limit: int | None = None) -> dict[str, Any]:
+        # Read-only by construction: matches on what is already stored, never
+        # fetches the page and never calls the LLM.
+        return engine.relate_url(url, limit=limit, explain=False, fetch_missing=False)
 
     @app.get("/api/search")
     def search(
@@ -351,9 +359,22 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
         return {"job_id": job_id, "state": "running"}
 
     # ---------------------------------------------------------------- capture
+    hydrate_lock = threading.Lock()
+    hydrate_current: dict[str, str] = {"job_id": ""}
+
     def _hydrate_job(limit: int, detail: dict[str, Any]) -> str:
-        """Run body-fetching on the job board — it is network-bound and slow."""
-        job_id = jobs.create("hydrate", detail)
+        """Run body-fetching on the job board — it is network-bound and slow.
+
+        One worker at a time: every scan batch asks for hydration, and parallel
+        workers would all walk the same pending rows and fetch each page
+        several times. A request while one runs gets the running job's id.
+        """
+        with hydrate_lock:
+            running = jobs.get(hydrate_current["job_id"]) if hydrate_current["job_id"] else None
+            if running is not None and running["state"] == "running":
+                return running["id"]
+            job_id = jobs.create("hydrate", detail)
+            hydrate_current["job_id"] = job_id
 
         def worker() -> None:
             try:
@@ -391,7 +412,8 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
 
     @app.post("/api/hydrate")
     def hydrate(request: HydrateRequest) -> dict[str, Any]:
-        return {"job_id": _hydrate_job(request.limit, {"reason": "manual"}), "state": "running"}
+        job_id = _hydrate_job(request.limit, {"reason": "manual"})
+        return {"job_id": job_id, "state": jobs.get(job_id)["state"]}
 
     @app.get("/api/jobs")
     def list_jobs() -> dict[str, Any]:
