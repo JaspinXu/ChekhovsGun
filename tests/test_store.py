@@ -181,6 +181,32 @@ def test_revision_counter_advances_on_writes(tmp_path):
         assert store.revision > before
 
 
+def test_writes_from_another_process_reach_the_cached_indexes(tmp_path):
+    """`chekhovsgun capture` while `serve` runs: the server must see the item."""
+    with Store(tmp_path / "x.db") as server, Store(tmp_path / "x.db") as other:
+        assert server.lexical_search("kubernetes reconcile", 5) == []
+        before = server.revision
+        item = _item(9)
+        other.upsert_item(item)
+        chunk = Chunk(item_id=item.id, ordinal=0, text="kubernetes operator reconcile loop")
+        other.replace_chunks(item.id, [chunk], np.eye(1, 4, dtype=np.float32))
+        assert server.revision != before
+        assert [cid for cid, _ in server.lexical_search("kubernetes reconcile", 5)] == [chunk.id]
+
+
+def test_list_items_treats_like_wildcards_literally(tmp_path):
+    with Store(tmp_path / "x.db") as store:
+        plain, special = _item(1), _item(2)
+        special.title = "100% off_now"
+        store.upsert_item(plain)
+        store.upsert_item(special)
+        assert [i.id for i in store.list_items(query="%")] == [special.id]
+        assert [i.id for i in store.list_items(query="_")] == [special.id]
+        store.set_item_status(plain.id, add_tags=["ab"])
+        store.set_item_status(special.id, add_tags=["a_"])
+        assert [i.id for i in store.list_items(tag="a_")] == [special.id]
+
+
 def test_migrates_an_older_index_in_place(tmp_path):
     """A v2 index in the wild must keep working after an upgrade."""
     import sqlite3

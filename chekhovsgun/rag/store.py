@@ -5,9 +5,11 @@ of chunks, not millions. One file, zero services, trivially backed up — and an
 in-memory float32 matrix brute-forces cosine similarity over 100k chunks in a
 few milliseconds, which is far below the latency the browser extension needs.
 
-The matrix and the BM25 statistics are cached and invalidated by a monotonic
-``revision`` counter bumped on every write, so a long-running server never
-re-reads the database unless something actually changed.
+The matrix and the BM25 statistics are cached and invalidated by ``revision``
+— a counter bumped on every write plus SQLite's ``data_version``, which moves
+when another process writes — so a long-running server never re-reads the
+database unless something actually changed, and never misses a change made by
+a CLI command running alongside it.
 """
 
 from __future__ import annotations
@@ -136,6 +138,11 @@ def _row_to_item(row: sqlite3.Row) -> SavedItem:
     )
 
 
+def _like_escape(text: str) -> str:
+    """Make ``%`` and ``_`` in user input match themselves in a LIKE pattern."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def _row_to_chunk(row: sqlite3.Row) -> Chunk:
     return Chunk(
         id=row["id"],
@@ -237,7 +244,7 @@ class Store:
         self._migrate()
         self._conn.commit()
         self._revision = 0
-        self._cache_revision = -1
+        self._cache_revision: tuple[int, int] = (-1, -1)
         self._matrix: np.ndarray | None = None
         self._matrix_ids: list[str] = []
         self._lexical: _LexicalIndex | None = None
@@ -291,9 +298,19 @@ class Store:
         self._revision += 1
 
     @property
-    def revision(self) -> int:
-        """Monotonic write counter. Cheap cache key — no COUNT queries needed."""
-        return self._revision
+    def revision(self) -> tuple[int, int]:
+        """Changes whenever the index changes, from this process or another.
+
+        Two parts, because neither suffices alone. The local counter is bumped
+        by every write through this object. ``PRAGMA data_version`` changes
+        when *another connection* commits — ``chekhovsgun capture``/``import``
+        or a sync run while ``serve`` is up — and stays put for this
+        connection's own writes. Reading it is a pragma, not a query, so it is
+        still a cheap cache key.
+        """
+        with self._lock:
+            external = int(self._conn.execute("PRAGMA data_version").fetchone()[0])
+            return (self._revision, external)
 
     # ------------------------------------------------------------------ meta
     def set_meta(self, key: str, value: str) -> None:
@@ -555,11 +572,15 @@ class Store:
         if tag:
             # user_tags is a JSON array; a LIKE on the quoted form is exact
             # enough here and needs no JSON1 extension.
-            clauses.append("user_tags LIKE ?")
-            params.append(f'%"{tag}"%')
+            # Wildcards are escaped so a tag like "50%_off" matches itself.
+            clauses.append("user_tags LIKE ? ESCAPE '\\'")
+            params.append(f"%{_like_escape(json.dumps(tag, ensure_ascii=False))}%")
         if query:
-            clauses.append("(title LIKE ? OR author LIKE ? OR description LIKE ?)")
-            like = f"%{query}%"
+            clauses.append(
+                "(title LIKE ? ESCAPE '\\' OR author LIKE ? ESCAPE '\\' "
+                "OR description LIKE ? ESCAPE '\\')"
+            )
+            like = f"%{_like_escape(query)}%"
             params.extend([like, like, like])
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
@@ -630,6 +651,9 @@ class Store:
     def _rebuild_caches(self) -> None:
         """Load every chunk once and build both the vector matrix and BM25 index."""
         with self._lock:
+            # Taken before the read, so a write landing mid-rebuild leaves the
+            # cache marked stale rather than wrongly current.
+            revision = self.revision
             rows = self._conn.execute(
                 "SELECT id, text, tokens, embedding, dim FROM chunks ORDER BY rowid"
             ).fetchall()
@@ -665,11 +689,11 @@ class Store:
         self._matrix_ids = ids
         self._token_sets = token_sets
         self._lexical = _LexicalIndex(ids, token_lists)
-        self._cache_revision = self._revision
+        self._cache_revision = revision
         log.debug("rebuilt caches: %d chunks, dim=%d", len(ids), dim)
 
     def _ensure_caches(self) -> None:
-        if self._cache_revision != self._revision or self._lexical is None:
+        if self._lexical is None or self._cache_revision != self.revision:
             self._rebuild_caches()
 
     def dense_search(self, query_vector: np.ndarray, limit: int) -> list[tuple[str, float]]:
