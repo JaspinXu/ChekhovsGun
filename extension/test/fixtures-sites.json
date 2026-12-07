@@ -80,6 +80,62 @@
   "digest": "a6338c12e5cde909"
  },
  {
+  "url": "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123&chksm=8a1b&scene=21#wechat_redirect",
+  "canonical": "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123",
+  "source": "wechat",
+  "source_id": "57f9fd076fe109f1",
+  "media_kind": "post",
+  "digest": "57f9fd076fe109f1"
+ },
+ {
+  "url": "https://mp.weixin.qq.com/s?sn=abc123&idx=1&mid=2247&__biz=MzA1&chksm=ffff&sessionid=9&key=k&pass_ticket=t",
+  "canonical": "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123",
+  "source": "wechat",
+  "source_id": "57f9fd076fe109f1",
+  "media_kind": "post",
+  "digest": "57f9fd076fe109f1"
+ },
+ {
+  "url": "https://www.bilibili.com/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+  "canonical": "https://bilibili.com/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+  "source": "bilibili",
+  "source_id": "BV1xx411c7mD",
+  "media_kind": "video",
+  "digest": "4075c8da3981cae6"
+ },
+ {
+  "url": "https://www.bilibili.com/list/ml1234567?oid=1&bvid=BV1xx411c7mD&spm_id_from=x",
+  "canonical": "https://bilibili.com/list/ml1234567?oid=1&bvid=BV1xx411c7mD",
+  "source": "bilibili",
+  "source_id": "BV1xx411c7mD",
+  "media_kind": "video",
+  "digest": "984ec0eddeb4b070"
+ },
+ {
+  "url": "https://www.bilibili.com/medialist/play/ml1234567?bvid=BV1xx411c7mD",
+  "canonical": "https://bilibili.com/medialist/play/ml1234567?bvid=BV1xx411c7mD",
+  "source": "bilibili",
+  "source_id": "BV1xx411c7mD",
+  "media_kind": "video",
+  "digest": "25bb63370cfb8f8f"
+ },
+ {
+  "url": "https://www.bilibili.com/zh-Hans/video/BV1xx411c7mD/?trackid=web_pegasus_0",
+  "canonical": "https://bilibili.com/zh-Hans/video/BV1xx411c7mD?trackid=web_pegasus_0",
+  "source": "bilibili",
+  "source_id": "BV1xx411c7mD",
+  "media_kind": "video",
+  "digest": "bf206bdac00d41fc"
+ },
+ {
+  "url": "https://www.bilibili.com/zh-Hant/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+  "canonical": "https://bilibili.com/zh-Hant/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+  "source": "bilibili",
+  "source_id": "BV1xx411c7mD",
+  "media_kind": "video",
+  "digest": "94da9e48b644ca50"
+ },
+ {
   "url": "https://juejin.cn/post/7123456789",
   "canonical": "https://juejin.cn/post/7123456789",
   "source": "juejin",

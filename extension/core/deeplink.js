@@ -41,6 +41,9 @@ function snippetOf(chars, limit, tail = false) {
   return (space >= 0 ? piece.slice(0, space) : piece).join("");
 }
 
+/** Sentence-final punctuation followed by the space that joined two paragraphs. */
+const SENTENCE_JOIN = /(?<=[。！？!?.…]) /;
+
 /**
  * Build a `:~:text=` fragment that scrolls to and highlights `text`.
  *
@@ -53,16 +56,29 @@ function snippetOf(chars, limit, tail = false) {
  * the page normally, so the result is always safe to append.
  */
 export function textFragment(text, limit = 48) {
-  const chars = Array.from(splitWords(String(text || "")).join(" "));
-  if (chars.length < 8) return "";
-  const start = snippetOf(chars, limit);
-  if (chars.length > limit * 2) {
-    const end = snippetOf(chars, limit, true);
-    if (end && end !== start) {
-      return `:~:text=${escapeFragment(start)},${escapeFragment(end)}`;
-    }
+  const joined = splitWords(String(text || "")).join(" ");
+  if (Array.from(joined).length < 8) return "";
+  // A chunk is paragraphs joined by a space the page does not have, so a term
+  // must stay inside one sentence-ish piece: cut where punctuation meets a space.
+  // Known trade-off: "e.g. x" or "3.5 times" also split here, so a term may be
+  // shorter than it could be; we only skip parts under 8 characters.
+  const parts = joined.split(SENTENCE_JOIN).map((p) => Array.from(p));
+  const MIN = 8;
+  if (parts.length === 1) {
+    // A lone term must end on a word boundary and Chinese has no spaces to back
+    // off to, so anchor a short passage whole rather than cutting it mid-word.
+    const chars = parts[0];
+    if (chars.length <= limit * 2) return `:~:text=${escapeFragment(joined)}`;
   }
-  return `:~:text=${escapeFragment(start)}`;
+  // Short heading/lead-in parts are skipped; never anchor across a join.
+  const longest = parts.reduce((a, b) => (b.length > a.length ? b : a));
+  const first = parts.find((p) => p.length >= MIN) || longest;
+  const last = [...parts].reverse().find((p) => p.length >= MIN) || longest;
+  const start = snippetOf(first, limit);
+  const end = snippetOf(last, limit, true);
+  return end && end !== start
+    ? `:~:text=${escapeFragment(start)},${escapeFragment(end)}`
+    : `:~:text=${escapeFragment(start)}`;
 }
 
 /**

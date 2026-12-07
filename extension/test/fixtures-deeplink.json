@@ -6,7 +6,7 @@
   },
   {
    "text": "a genuinely long passage of body text that should highlight from start to end here",
-   "fragment": ":~:text=a%20genuinely%20long%20passage%20of%20body%20text%20that"
+   "fragment": ":~:text=a%20genuinely%20long%20passage%20of%20body%20text%20that%20should%20highlight%20from%20start%20to%20end%20here"
   },
   {
    "text": "带连字符-的中文句子应该也能正确转义处理",
@@ -22,7 +22,7 @@
   },
   {
    "text": "混合 mixed 中英文 passage with enough length to trigger the two-ended form of the fragment",
-   "fragment": ":~:text=%E6%B7%B7%E5%90%88%20mixed%20%E4%B8%AD%E8%8B%B1%E6%96%87%20passage%20with%20enough%20length%20to"
+   "fragment": ":~:text=%E6%B7%B7%E5%90%88%20mixed%20%E4%B8%AD%E8%8B%B1%E6%96%87%20passage%20with%20enough%20length%20to%20trigger%20the%20two%2Dended%20form%20of%20the%20fragment"
   },
   {
    "text": "这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这🔥是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字",
@@ -35,6 +35,14 @@
   {
    "text": "带﻿特殊空白的文字，长度足够生成片段",
    "fragment": ":~:text=%E5%B8%A6%EF%BB%BF%E7%89%B9%E6%AE%8A%20%E7%A9%BA%E7%99%BD%E7%9A%84%E6%96%87%E5%AD%97%EF%BC%8C%E9%95%BF%E5%BA%A6%E8%B6%B3%E5%A4%9F%E7%94%9F%E6%88%90%E7%89%87%E6%AE%B5"
+  },
+  {
+   "text": "Intro. This second paragraph is a fairly long sentence here.",
+   "fragment": ":~:text=This%20second%20paragraph%20is%20a%20fairly%20long%20sentence,paragraph%20is%20a%20fairly%20long%20sentence%20here."
+  },
+  {
+   "text": "短标题。 这是第二段比较长的中文内容，没有空格可以回退的内容很多很多。",
+   "fragment": ":~:text=%E8%BF%99%E6%98%AF%E7%AC%AC%E4%BA%8C%E6%AE%B5%E6%AF%94%E8%BE%83%E9%95%BF%E7%9A%84%E4%B8%AD%E6%96%87%E5%86%85%E5%AE%B9%EF%BC%8C%E6%B2%A1%E6%9C%89%E7%A9%BA%E6%A0%BC%E5%8F%AF%E4%BB%A5%E5%9B%9E%E9%80%80%E7%9A%84%E5%86%85%E5%AE%B9%E5%BE%88%E5%A4%9A%E5%BE%88%E5%A4%9A%E3%80%82"
   }
  ],
  "timestamps": [

@@ -63,3 +63,35 @@ test("labelFor names the sites the card displays", () => {
   assert.equal(labelFor("bilibili"), "哔哩哔哩");
   assert.equal(labelFor("nonesuch"), "网页 / Web");
 });
+
+test("WeChat article links to one article share one identity (M18)", async () => {
+  const a = "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123&chksm=8a1b&scene=21#wechat_redirect";
+  const b = "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123&chksm=ffff&sessionid=9&key=k&pass_ticket=t&ascene=3";
+  assert.equal(canonicalUrl(a), canonicalUrl(b));
+  assert.deepEqual(await identifyUrl(a), await identifyUrl(b));
+  const other = await identifyUrl("https://mp.weixin.qq.com/s?__biz=MzA1&mid=2248&idx=1&sn=zzz");
+  assert.notEqual(other.sourceId, (await identifyUrl(a)).sourceId);
+});
+
+test("Bilibili /list/ players identify as the BV they are playing (M01)", async () => {
+  for (const url of [
+    "https://www.bilibili.com/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+    "https://www.bilibili.com/list/ml1234567?oid=1&bvid=BV1xx411c7mD&spm_id_from=x",
+    "https://www.bilibili.com/medialist/play/ml1234567?bvid=BV1xx411c7mD",
+  ]) {
+    assert.deepEqual(await identifyUrl(url),
+      { source: "bilibili", sourceId: "BV1xx411c7mD", mediaKind: "video" }, url);
+  }
+});
+
+test("Bilibili's overseas locale prefix (/zh-Hans/video/BV…) is still the same video", async () => {
+  // Visitors outside mainland China get /zh-Hans/ or /zh-Hant/ in front of the path.
+  for (const url of [
+    "https://www.bilibili.com/zh-Hans/video/BV1xx411c7mD/?trackid=web_pegasus_0",
+    "https://www.bilibili.com/zh-Hant/video/BV1xx411c7mD",
+    "https://www.bilibili.com/zh-Hans/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+  ]) {
+    assert.deepEqual(await identifyUrl(url),
+      { source: "bilibili", sourceId: "BV1xx411c7mD", mediaKind: "video" }, url);
+  }
+});

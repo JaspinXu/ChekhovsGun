@@ -321,6 +321,13 @@ def site_fixtures() -> None:
         "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d/65a1b2c3d4e5f6?xsec_token=abc",
         "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d?tab=fav",
         "https://mp.weixin.qq.com/s/AbCdEfGh?scene=23",
+        "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123&chksm=8a1b&scene=21#wechat_redirect",
+        "https://mp.weixin.qq.com/s?sn=abc123&idx=1&mid=2247&__biz=MzA1&chksm=ffff&sessionid=9&key=k&pass_ticket=t",
+        "https://www.bilibili.com/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+        "https://www.bilibili.com/list/ml1234567?oid=1&bvid=BV1xx411c7mD&spm_id_from=x",
+        "https://www.bilibili.com/medialist/play/ml1234567?bvid=BV1xx411c7mD",
+        "https://www.bilibili.com/zh-Hans/video/BV1xx411c7mD/?trackid=web_pegasus_0",
+        "https://www.bilibili.com/zh-Hant/list/watchlater?oid=113&bvid=BV1xx411c7mD",
         "https://juejin.cn/post/7123456789",
         "https://blog.csdn.net/user/article/details/123456",
         "https://www.reddit.com/r/rust/comments/abc123/some_title/",
@@ -368,6 +375,9 @@ def deeplink_fixtures() -> None:
         "这" * 47 + "🔥" + "是一段测试文字" * 10,
         "开头的一些文字内容" * 8 + "🔥" + "尾" * 47,
         "带\ufeff特殊\x85空白的文字，长度足够生成片段",
+        # A short lead-in or closing paragraph must not pull the join into a term.
+        "Intro. This second paragraph is a fairly long sentence here.",
+        "短标题。 这是第二段比较长的中文内容，没有空格可以回退的内容很多很多。",
     ]
     # Video links: a stored URL may already carry a start time (saved
     # mid-video), a fragment, or other parameters that must survive verbatim.

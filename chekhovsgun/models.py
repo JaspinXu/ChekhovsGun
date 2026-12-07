@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -47,6 +48,10 @@ def _snippet(text: str, limit: int, *, tail: bool = False) -> str:
     return piece[: piece.rindex(" ")] if " " in piece else piece
 
 
+#: Sentence-final punctuation followed by the space that joined two paragraphs.
+_SENTENCE_JOIN = re.compile(r"(?<=[。！？!?.…]) ")
+
+
 def text_fragment(text: str, limit: int = 48) -> str:
     """Build a ``:~:text=`` fragment that scrolls to and highlights ``text``.
 
@@ -61,11 +66,23 @@ def text_fragment(text: str, limit: int = 48) -> str:
     text = " ".join((text or "").split())
     if len(text) < 8:
         return ""
-    start = _snippet(text, limit)
-    if len(text) > limit * 2:
-        end = _snippet(text, limit, tail=True)
-        if end and end != start:
-            return f":~:text={_escape_fragment(start)},{_escape_fragment(end)}"
+    # A chunk is paragraphs joined by a space the page does not have, so a term
+    # must stay inside one sentence-ish piece: cut where punctuation meets a space.
+    # Known trade-off: "e.g. x" or "3.5 times" also split here, so a term may be
+    # shorter than it could be; we only skip parts under 8 characters.
+    parts = _SENTENCE_JOIN.split(text)
+    if len(parts) == 1 and len(text) <= limit * 2:
+        # A lone term must end on a word boundary and Chinese has no spaces to
+        # back off to, so anchor a short passage whole rather than cutting it.
+        return f":~:text={_escape_fragment(text)}"
+    # Short heading/lead-in parts are skipped; never anchor across a join.
+    longest = max(parts, key=len)
+    first = next((p for p in parts if len(p) >= 8), longest)
+    last = next((p for p in reversed(parts) if len(p) >= 8), longest)
+    start = _snippet(first, limit)
+    end = _snippet(last, limit, tail=True)
+    if end and end != start:
+        return f":~:text={_escape_fragment(start)},{_escape_fragment(end)}"
     return f":~:text={_escape_fragment(start)}"
 
 

@@ -102,3 +102,15 @@ def test_label_for_names_known_sites_and_shrugs_at_the_rest():
     assert label_for("zhihu") == "知乎"
     assert label_for("web") == "网页 / Web"
     assert label_for("bilibili") == "bilibili"
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.bilibili.com/zh-Hans/video/BV1xx411c7mD/?trackid=web_pegasus_0",
+    "https://www.bilibili.com/zh-Hant/video/BV1xx411c7mD",
+    "https://www.bilibili.com/zh-Hans/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+])
+def test_bilibili_overseas_locale_prefix_is_the_same_video(url):
+    """Visitors outside mainland China get /zh-Hans/ or /zh-Hant/ in front of the path."""
+    from chekhovsgun.adapters import identify_url
+
+    assert identify_url(url) == ("bilibili", "BV1xx411c7mD", "video")

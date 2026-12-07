@@ -21,7 +21,7 @@ from typing import Any, Iterable, Iterator
 from ..config import Config
 from ..http import HttpClient, HttpError
 from ..models import Comment, SavedItem, Segment
-from .base import AdapterError, SourceAdapter
+from .base import AdapterError, AuthExpired, ContentUnavailable, SourceAdapter
 from .wbi import NAV_URL, WbiSigner
 
 log = logging.getLogger(__name__)
@@ -29,10 +29,13 @@ log = logging.getLogger(__name__)
 API = "https://api.bilibili.com"
 VIDEO_URL = "https://www.bilibili.com/video/{bvid}"
 
+#: Visitors outside mainland China get a locale segment first: /zh-Hans/video/BV….
+_LOCALE = r"(?:[a-z]{2}(?:-[A-Za-z]{2,4})?/)?"
 _URL_PATTERNS = (
-    re.compile(r"bilibili\.com/video/(BV[0-9A-Za-z]{10})"),
-    re.compile(r"bilibili\.com/video/(av\d+)", re.IGNORECASE),
-    re.compile(r"bilibili\.com/bangumi/play/(ep\d+|ss\d+)", re.IGNORECASE),
+    re.compile(r"bilibili\.com/" + _LOCALE + r"video/(BV[0-9A-Za-z]{10})"),
+    re.compile(r"bilibili\.com/" + _LOCALE + r"(?:list|medialist)/[^?#]*\?(?:[^#]*&)?bvid=(BV[0-9A-Za-z]{10})"),
+    re.compile(r"bilibili\.com/" + _LOCALE + r"video/(av\d+)", re.IGNORECASE),
+    re.compile(r"bilibili\.com/" + _LOCALE + r"bangumi/play/(ep\d+|ss\d+)", re.IGNORECASE),
 )
 
 #: fav-folder媒体类型: 2=视频稿件, 12=音频, 21=视频合集
@@ -81,10 +84,13 @@ class BilibiliAdapter(SourceAdapter):
         if self.settings.configured:
             return ""
         return (
-            "Set CHEKHOVSGUN_BILIBILI_SESSDATA (and ideally CHEKHOVSGUN_BILIBILI_UID) — "
-            "copy the SESSDATA cookie from a logged-in bilibili.com tab: DevTools → "
-            "Application → Cookies."
+            "还没填 B 站登录信息：在仪表盘「来源」里填 SESSDATA（和 UID），"
+            "或在 config.toml 的 [bilibili] 里写 sessdata = \"…\"。"
+            "SESSDATA 在已登录的 bilibili.com 页面按 F12 → Application → Cookies 里复制。"
         )
+
+    def relogin_hint(self) -> str:
+        return "B 站登录已过期，请重新复制 SESSDATA（仪表盘「来源」里可以更新）"
 
     # ------------------------------------------------------------------- HTTP
     def _fetch_nav(self) -> dict:
@@ -98,10 +104,15 @@ class BilibiliAdapter(SourceAdapter):
         code = payload.get("code", 0)
         if code == 0:
             return payload.get("data")
-        if code in (-101, -400, -403, 22115):
+        if code == -101:
+            raise AuthExpired(
+                f"B 站拒绝了 {path}（code {code}：{payload.get('message', '')}）。"
+                "SESSDATA 可能没填或已失效，请重新登录。"
+            )
+        if code in (-400, -403, 22115):
             raise AdapterError(
-                f"Bilibili rejected {path} (code {code}: {payload.get('message', '')}). "
-                "Your SESSDATA is probably missing or expired."
+                f"B 站拒绝了 {path}（code {code}：{payload.get('message', '')}）。"
+                "SESSDATA 可能没填或已失效，请重新登录。"
             )
         raise AdapterError(f"Bilibili {path} failed: code={code} {payload.get('message', '')}")
 
@@ -113,9 +124,8 @@ class BilibiliAdapter(SourceAdapter):
         data = self._fetch_nav().get("data") or {}
         mid = data.get("mid")
         if not mid:
-            raise AdapterError(
-                "Could not determine your Bilibili uid — set CHEKHOVSGUN_BILIBILI_UID, "
-                "or check that SESSDATA is still valid."
+            raise AuthExpired(
+                "无法确定 B 站账号 uid：请填写 UID，或检查 SESSDATA 是否已失效。"
             )
         self._uid = str(mid)
         return self._uid
@@ -168,7 +178,11 @@ class BilibiliAdapter(SourceAdapter):
                         if budget <= 0:
                             return
             except (AdapterError, HttpError, ValueError) as exc:
-                log.warning("skipping folder %s: %s", folder.get("title") or folder["id"], exc)
+                name = folder.get("title") or folder["id"]
+                log.warning("skipping folder %s: %s", name, exc)
+                self.note_problem(
+                    f"跳过收藏夹 {name}：{exc}", auth=isinstance(exc, AuthExpired)
+                )
                 continue
 
     def _list_folder(self, media_id: str, limit: int | None) -> Iterator[dict]:
@@ -274,7 +288,7 @@ class BilibiliAdapter(SourceAdapter):
         ) or {}
         tracks = ((player.get("subtitle") or {}).get("subtitles")) or []
         if not tracks:
-            raise AdapterError("no subtitle track (neither CC nor AI) for this video")
+            raise ContentUnavailable("no subtitle track (neither CC nor AI) for this video")
 
         track = self._pick_track(tracks)
         url = _https(track.get("subtitle_url") or track.get("subtitle_url_v2") or "")

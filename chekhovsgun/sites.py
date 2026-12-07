@@ -47,6 +47,9 @@ _JUNK_PARAMS = frozenset(
 _JUNK_PREFIXES = ("utm_", "spm_", "share_", "from_", "hm_", "wx", "_hsenc", "_hsmi")
 
 
+_WECHAT_KEYS = ("__biz", "mid", "idx", "sn")
+
+
 def _is_junk(key: str) -> bool:
     lowered = key.lower()
     return lowered in _JUNK_PARAMS or lowered.startswith(_JUNK_PREFIXES)
@@ -98,8 +101,15 @@ def canonical_url(url: str) -> str:
     netloc = host
     if port and port not in (80, 443):
         netloc = f"{host}:{port}"
-    query = urlencode([(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
-                       if not _is_junk(k)])
+    pairs = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _is_junk(k)]
+    # A WeChat article is its __biz/mid/idx/sn; every other parameter is
+    # per-session noise that gave one article a new identity per link.
+    if host == "mp.weixin.qq.com" and parts.path == "/s" and any(k == "__biz" for k, _ in pairs):
+        first = {}
+        for k, v in parse_qsl(parts.query, keep_blank_values=True):
+            first.setdefault(k, v)
+        pairs = [(k, first[k]) for k in _WECHAT_KEYS if k in first]
+    query = urlencode(pairs)
     path = parts.path.rstrip("/") or "/"
     route = quote(app_route(url), safe=_FRAGMENT_SAFE)
     return urlunsplit(("https", netloc, path, query, route))

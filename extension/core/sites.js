@@ -40,6 +40,8 @@ const JUNK_PARAMS = new Set([
 ]);
 const JUNK_PREFIXES = ["utm_", "spm_", "share_", "from_", "hm_", "wx", "_hsenc", "_hsmi"];
 
+const WECHAT_KEYS = ["__biz", "mid", "idx", "sn"];
+
 function isJunk(key) {
   const lowered = key.toLowerCase();
   if (JUNK_PARAMS.has(lowered)) return true;
@@ -85,9 +87,14 @@ export function canonicalUrl(url) {
   const port = parts.port ? Number(parts.port) : null;
   if (port && port !== 80 && port !== 443) netloc = `${host}:${port}`;
 
-  const kept = [];
+  let kept = [];
   for (const [key, value] of parts.searchParams) {
     if (!isJunk(key)) kept.push([key, value]);
+  }
+  // A WeChat article is its __biz/mid/idx/sn; every other parameter is
+  // per-session noise that gave one article a new identity per link.
+  if (host === "mp.weixin.qq.com" && parts.pathname === "/s" && parts.searchParams.has("__biz")) {
+    kept = WECHAT_KEYS.filter((k) => parts.searchParams.has(k)).map((k) => [k, parts.searchParams.get(k)]);
   }
   const query = kept.map(([k, v]) => `${encodeParam(k)}=${encodeParam(v)}`).join("&");
   const path = parts.pathname.replace(/\/+$/, "") || "/";
@@ -121,9 +128,12 @@ const VIDEO_PATTERNS = [
   ["youtube", new RegExp(`(?:youtube\\.com|youtube-nocookie\\.com)/watch\\?(?:[^#]*&)?v=(${VIDEO_ID})`)],
   ["youtube", new RegExp(`youtu\\.be/(${VIDEO_ID})`)],
   ["youtube", new RegExp(`youtube\\.com/(?:shorts|embed|v|live)/(${VIDEO_ID})`)],
-  ["bilibili", /bilibili\.com\/video\/(BV[0-9A-Za-z]{10})/],
-  ["bilibili", /bilibili\.com\/video\/(av\d+)/i],
-  ["bilibili", /bilibili\.com\/bangumi\/play\/(ep\d+|ss\d+)/i],
+  // Visitors outside mainland China get a locale segment first: /zh-Hans/video/BV….
+  ["bilibili", /bilibili\.com\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?video\/(BV[0-9A-Za-z]{10})/],
+  // 稍后再看 / 播放全部 players: the page is the BV in the query, not a feed.
+  ["bilibili", /bilibili\.com\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:list|medialist)\/[^?#]*\?(?:[^#]*&)?bvid=(BV[0-9A-Za-z]{10})/],
+  ["bilibili", /bilibili\.com\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?video\/(av\d+)/i],
+  ["bilibili", /bilibili\.com\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?bangumi\/play\/(ep\d+|ss\d+)/i],
 ];
 
 /**
