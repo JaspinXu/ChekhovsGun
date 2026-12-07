@@ -20,6 +20,13 @@
  *   title/author/body/tags/thumbnail   () => string, override the generic read
  *   saveButtons selectors for the site's own bookmark control; clicking one
  *               is what "只需要收藏" hangs on
+ *   saved       (button) => true | false | null, the site's own word on
+ *               whether the item that button belongs to is saved; without it
+ *               the button's ARIA state, icon or class is read
+ *   saveWaitMs  how long a click may take to become a save: a folder picker
+ *               only saves on 确定 (default 3 s)
+ *   savedItem   (button) => { url, author, body } when the button saves one
+ *               item among several on the page (an answer on a question page)
  *   favorites   { isPage, scope, item, link, title, folder, next } for the
  *               folder scan; `scope` returns the element holding the list when
  *               the page keeps other lists around it, `next` the enabled
@@ -169,7 +176,9 @@
       // "Save to playlist" only opens a picker, so the signal is ticking a
       // playlist in it, not the button that opened it (whose label is also
       // localised). The picker is a sheet of aria-pressed toggles now (checked
-      // 2026-12); the paper-checkbox dialog is the older layout.
+      // 2026-12); the paper-checkbox dialog is the older layout. The sheet
+      // closes on the tick without updating aria-pressed, so the state is
+      // read as the click lands: an unticked row being clicked is a save.
       saveButtons: [
         "yt-sheet-view-model toggleable-list-item-view-model button",
         "ytd-add-to-playlist-renderer tp-yt-paper-checkbox",
@@ -208,7 +217,17 @@
             .map((node) => (node.textContent || "").trim())
             .filter(Boolean)
         )].slice(0, 20),
-      saveButtons: [".video-fav", ".collect", ".ops .collect", "[class*='collect']"],
+      // 收藏 opens a folder picker, and the button only gains "on" once 确定
+      // is pressed; a cancelled picker leaves it as it was (checked 2026-12).
+      // So a click starts a watch, and only "on" captures. 三连 (holding 点赞)
+      // favourites too, which is why the like button starts the same watch.
+      // `.ops .collect` is the older player page.
+      saveButtons: [".video-fav", ".video-like", ".ops .collect"],
+      saved: () => {
+        const button = document.querySelector(".video-fav, .ops .collect");
+        return button ? button.classList.contains("on") : null;
+      },
+      saveWaitMs: 120000,
       favorites: {
         isPage: () => location.hostname === "space.bilibili.com" && /favlist/.test(location.href),
         // The space page (checked 2026-12): one .bili-video-card per
@@ -256,7 +275,27 @@
           .filter(Boolean);
         return blocks.join("\n") || readGeneric();
       },
+      // One click saves to the default collection and the label turns
+      // 收藏 → 已收藏; clicking 已收藏 opens the folder picker (checked 2026-12).
       saveButtons: ["button[aria-label*='收藏']", ".Button--withLabel[class*='Collect']"],
+      saved: (button) => {
+        const label = button.getAttribute("aria-label") || button.textContent || "";
+        return /已收藏|取消收藏/.test(label) ? true : /收藏/.test(label) ? false : null;
+      },
+      // A question page lists many answers, each with its own 收藏; the one
+      // clicked is what was saved, not the question with its top answers.
+      savedItem: (button) => {
+        const item = button.closest(".AnswerItem");
+        const question = (location.pathname.match(/^\/question\/(\d+)/) || [])[1];
+        const answer = item ? item.getAttribute("name") || "" : "";
+        if (!question || !/^\d+$/.test(answer)) return null;
+        const body = item.querySelector(".RichText.ztext");
+        return {
+          url: `https://www.zhihu.com/question/${question}/answer/${answer}`,
+          author: text(".AuthorInfo-name .UserLink-link", item) || text(".AuthorInfo-name", item),
+          body: body ? blockText(body) : "",
+        };
+      },
       favorites: {
         isPage: () => /\/collection\//.test(location.pathname),
         item: ".ContentItem",
@@ -282,9 +321,14 @@
       isDetail: () =>
         /\/(explore|discovery\/item)\//.test(location.pathname) ||
         /^\/user\/profile\/[0-9a-f]+\/[0-9a-f]+/.test(location.pathname),
-      title: () => firstText("#detail-title", ".note-content .title") || meta("og:title"),
+      // A note without a title only has og:title, which carries the site name.
+      title: () =>
+        firstText("#detail-title", ".note-content .title") ||
+        meta("og:title").replace(/\s*-\s*(小红书|rednote)$/i, ""),
       author: () => firstText(".author-wrapper .username", ".author .name"),
       body: () => firstText("#detail-desc", ".note-content .desc") || readGeneric(),
+      // The star swaps its sprite: <use href="…#collect"> until saved, then
+      // "…#collected" (checked 2026-12); savedState reads that both ways.
       saveButtons: [".collect-wrapper", "[class*='collect']"],
       favorites: {
         // A profile page shows notes by default; only its 收藏 tab is a
@@ -492,6 +536,105 @@
   }
 
   /**
+   * The page as captured by a click on `button`: the page itself, unless the
+   * recipe says the button saves one item among several on it.
+   */
+  function readSaved(recipe, button) {
+    const page = readPage(recipe);
+    let own = null;
+    try {
+      own = recipe.savedItem && button ? recipe.savedItem(button) : null;
+    } catch (error) {
+      own = null;
+    }
+    if (!own) return page;
+    const body = String(own.body || "");
+    return {
+      ...page,
+      url: own.url || page.url,
+      author: String(own.author || page.author).slice(0, 120),
+      text: page.media_kind === "video" ? "" : body.slice(0, 60000) || page.text,
+      excerpt: body ? body.slice(0, 600) : page.excerpt,
+    };
+  }
+
+  // ------------------------------------------------------------- save clicks
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // A state word in the control's own class. "fav" alone is not one: it names
+  // the control (Bilibili's is "video-fav" whether or not the video is saved).
+  const ACTIVE = /(^|[\s_-])(active|selected|checked|on|liked|collected|faved|favou?rited)([\s_-]|$)/i;
+  // Some controls only swap their icon: Xiaohongshu's star is <use
+  // href="…#collect"> until saved, then "…#collected" (the sprite file may or
+  // may not be spelled out before the #).
+  const ICON_ON = /#[\w-]*?(collected|liked|favou?rited|faved)$/i;
+  const ICON_OFF = /#[\w-]*?(collect|like|favou?rite|fav)$/i;
+
+  /** aria-pressed / aria-checked on the element itself: true, false or null. */
+  function ariaState(element) {
+    const value = element.getAttribute?.("aria-pressed") ?? element.getAttribute?.("aria-checked");
+    return value === "true" ? true : value === "false" ? false : null;
+  }
+
+  const controlSized = (element) => {
+    const box = element.getBoundingClientRect();
+    return box.width <= 260 && box.height <= 96;
+  };
+
+  /**
+   * What a bookmark control says about itself: true (saved), false (not
+   * saved), or null when it exposes nothing readable. Only the control is
+   * read, never the page around it: a layout wrapper's "active" says nothing
+   * about the bookmark (Xiaohongshu's whole note sits in "ai-layout-active").
+   */
+  function savedState(element) {
+    const use = element.querySelector?.("svg use");
+    const icon = use ? use.getAttribute("href") || use.getAttribute("xlink:href") || "" : "";
+    if (ICON_ON.test(icon)) return true;
+    if (ICON_OFF.test(icon)) return false;
+    for (let el = element; el && el !== document.body; el = el.parentElement) {
+      if (el !== element && !controlSized(el)) break;
+      const aria = ariaState(el);
+      if (aria !== null) return aria;
+      if (typeof el.className === "string" && ACTIVE.test(el.className)) return true;
+    }
+    return null;
+  }
+
+  /**
+   * Did a click on a bookmark control save the item? Resolves true or false.
+   *
+   *   read       () => true | false | null, the item's saved state now
+   *   before     that state as the click landed, before the site handled it
+   *   toggle     the control's own aria-pressed/checked at that moment
+   *   waitMs     how long the site may take; a folder picker waits for 确定
+   *   stillHere  () => false once the page has moved on, or a newer click
+   *              has taken over
+   *
+   * Sites toggle one control both ways, and capturing on un-save would add
+   * the thing the user just threw away, so an item already saved is never
+   * captured. A switch that was off is being switched on, whatever it shows
+   * afterwards (YouTube's sheet closes before updating). Otherwise watch for
+   * the state to turn on. With nothing readable at all, capture: a spurious
+   * save is one click to delete, a missed one is invisible.
+   */
+  async function clickSaved({ read, before, toggle = null, waitMs = 3000, stepMs = 150,
+                              stillHere = () => true }) {
+    if (before === true) return false;
+    if (toggle === false) return true;
+    let seen = before;
+    const deadline = Date.now() + waitMs;
+    while (Date.now() < deadline) {
+      await sleep(stepMs);
+      if (!stillHere()) return false;
+      const now = read();
+      if (now === true) return true;
+      if (now !== null) seen = now;
+    }
+    return seen === null;
+  }
+
+  /**
    * Walk a favourites folder and collect `{ url, title, folder }` per entry.
    *
    * Lists come in two shapes: feeds that grow as you scroll (YouTube, Zhihu,
@@ -513,7 +656,6 @@
       settleMs = 700,
       pageTimeoutMs = 8000,
     } = options;
-    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const folder = typeof spec.folder === "function" ? spec.folder() : spec.folder || "";
     const seen = new Map();
     const root = () => (typeof spec.scope === "function" && spec.scope()) || document;
@@ -580,6 +722,7 @@
   }
 
   self.ChekhovsGunRecipes = {
-    RECIPES, GENERIC, recipeFor, readPage, readGeneric, blockText, scanFolder,
+    RECIPES, GENERIC, recipeFor, readPage, readSaved, readGeneric, blockText, scanFolder,
+    ariaState, savedState, clickSaved,
   };
 })();

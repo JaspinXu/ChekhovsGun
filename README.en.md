@@ -165,7 +165,9 @@ against a local IndexedDB that never leaves your machine.
 
 - **Click a site's own 收藏 / save / bookmark button** and the page comes in: the save
   button on Bilibili, Zhihu, Xiaohongshu (including rednote.com outside China), Juejin and
-  CSDN; ticking a playlist under YouTube's *Save*; bookmarking on X. WeChat articles, Weibo,
+  CSDN; ticking a playlist under YouTube's *Save*; bookmarking on X. On Bilibili it counts
+  once you press 确定 in the folder picker, not when you close it; on a Zhihu question page,
+  saving one answer brings in that answer; un-saving never brings anything in. WeChat articles, Weibo,
   Jianshu, Reddit, Stack Overflow and Medium have reading recipes but no save-button hook
   (WeChat's favourites live in the app), so save those from the extension icon.
 - **On a favourites page**, a button appears: *把这个收藏夹收进 ChekhovsGun*. It works on

@@ -23,7 +23,7 @@
   收藏夹扫描：B 站、知乎、小红书「收藏」、YouTube 播放列表。其余站点只有正文规则，走工具栏按钮。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 159 项全过；`pytest` 343 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 171 项全过；`pytest` 343 项通过、3 项 strict xfail（跨语言用例）。
 
 ## 仓库结构
 
@@ -120,7 +120,9 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 验证方法：把推到 GitHub 的某个提交的 `recipes.js` 从 `raw.githubusercontent.com` 拉下来，
   在页面里 `(0, eval)(src)`，再调 `readPage` / `scanFolder`。YouTube（Trusted Types）和
   Stack Overflow（CSP）不能这样做，就直接跑选择器；不要想办法绕过站点的安全策略。
-- 只读 DOM。不替用户点真正的收藏 / 书签 / 勾选播放列表；打开选择框看结构可以，看完关掉。
+- 默认只读 DOM。真点收藏 / 书签 / 勾选播放列表要用户当次授权：挑没收藏过的内容，点完核对、立刻撤销。
+  打开选择框看结构可以，看完关掉。点击判断（`savedState` / `clickSaved`）有 `recipes.test.js` 盯着，
+  新站点的收藏按钮要先在真实页面上看清「点之前 / 点之后 / 取消」三种状态各长什么样。
 - 扫描结果要和站点自己的数字对账：分页看页数，虚拟列表一屏一屏滚，带标签页的页面用 `scope` 只看可见面板。
 - 直接从仓库的 `extension/` 加载的扩展，切分支就等于换了扩展代码；改完要在扩展页点刷新、再刷新网页。
 

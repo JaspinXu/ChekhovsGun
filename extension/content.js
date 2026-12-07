@@ -26,7 +26,8 @@
   if (window.__chekhovsgunLoaded) return;
   window.__chekhovsgunLoaded = true;
 
-  const { recipeFor, readPage, scanFolder } = self.ChekhovsGunRecipes;
+  const { recipeFor, readPage, readSaved, scanFolder, ariaState, savedState, clickSaved } =
+    self.ChekhovsGunRecipes;
   const recipe = recipeFor();
   const DEBOUNCE_MS = 1400;
   const METADATA_RETRIES = 12;
@@ -305,42 +306,6 @@
   }
 
   // ------------------------------------------------------- 1. collect on save
-  const ACTIVE = /(^|[\s_-])(active|selected|checked|on|liked|collected|fav(ou?rite)?d?)([\s_-]|$)/i;
-
-  /**
-   * What the control says about itself: true (saved), false (not saved), or
-   * null when it exposes nothing readable.
-   */
-  function savedState(element) {
-    // Some controls only swap their icon: Xiaohongshu's star is <use
-    // href="…#collect"> until saved, then "…#collected" (the sprite file may
-    // or may not be spelled out before the #).
-    const use = element.querySelector?.("svg use");
-    const icon = use ? use.getAttribute("href") || use.getAttribute("xlink:href") || "" : "";
-    if (/#[\w-]*?(collected|liked|favou?rited|faved)$/i.test(icon)) return true;
-    for (let el = element; el && el !== document.body; el = el.parentElement) {
-      const pressed = el.getAttribute?.("aria-pressed") ?? el.getAttribute?.("aria-checked");
-      if (pressed === "true") return true;
-      if (pressed === "false") return false;
-      if (typeof el.className === "string" && ACTIVE.test(el.className)) return true;
-    }
-    return null;
-  }
-
-  /**
-   * Did that click turn the bookmark ON, or off again? Sites toggle one
-   * control for both, and capturing on un-save would add the thing the user
-   * just threw away. The state is read before the site handles the click and
-   * again after, so a control that was already on and is now off (or now
-   * unreadable) counts as an un-save. With nothing readable at all we capture:
-   * a spurious save is one click to delete, a missed one is invisible.
-   */
-  function turnedOn(before, after) {
-    if (after === false) return false;
-    if (before === true && after !== true) return false;
-    return true;
-  }
-
   /**
    * `[class*='collect']` also matches whole panels and list items. Only a
    * control-sized element, or a real button, counts as the bookmark button.
@@ -351,8 +316,8 @@
     return box.width > 0 && box.width <= 260 && box.height <= 96;
   }
 
-  async function captureThisPage(origin) {
-    const page = readPage(recipe);
+  async function captureThisPage(origin, button = null) {
+    const page = readSaved(recipe, button);
     if (!page.title) return { ok: false };
     if (origin === "save-click") {
       // Ask before saying anything: a switched-off site must stay silent.
@@ -376,8 +341,13 @@
     return result;
   }
 
+  // Which item the page shows: the path, plus YouTube's ?v= (every video
+  // there lives at /watch). Tracking parameters come and go on their own.
+  const pageKey = () => location.pathname + (new URLSearchParams(location.search).get("v") || "");
+
   if (recipe.saveButtons && recipe.saveButtons.length) {
     const selector = recipe.saveButtons.join(",");
+    let latestClick = 0;
     document.addEventListener(
       "click",
       (event) => {
@@ -392,11 +362,28 @@
           }
           return;
         }
-        const before = savedState(target);
-        // Let the site update its own state before reading it back.
-        setTimeout(() => {
-          if (turnedOn(before, savedState(target))) captureThisPage("save-click");
-        }, 700);
+        // This listener runs in the capture phase, before the site's own
+        // handler, so these reads are the state the click is about to change.
+        const read = () => {
+          let state = null;
+          try {
+            state = recipe.saved ? recipe.saved(target) : null;
+          } catch (error) {
+            state = null;
+          }
+          return state ?? savedState(target);
+        };
+        const click = ++latestClick;
+        const key = pageKey();
+        clickSaved({
+          read,
+          before: read(),
+          toggle: ariaState(target),
+          waitMs: recipe.saveWaitMs || 3000,
+          stillHere: () => click === latestClick && pageKey() === key,
+        }).then((saved) => {
+          if (saved) captureThisPage("save-click", target);
+        });
       },
       true
     );
