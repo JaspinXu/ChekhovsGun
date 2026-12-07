@@ -23,3 +23,6 @@ node_modules/
 extension/models/
 extension/vendor/
 output/playwright/
+
+# Local agent worktrees
+.claude/worktrees/

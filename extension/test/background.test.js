@@ -17,7 +17,7 @@ import { IDBFactory } from "fake-indexeddb";
 function installChromeStub() {
   const messageListeners = [];
   const changeListeners = [];
-  const storage = { sync: {}, session: {} };
+  const storage = { sync: {}, session: {}, local: {} };
 
   const area = (name) => ({
     async get(defaults) {
@@ -57,12 +57,20 @@ function installChromeStub() {
           globalThis.chrome.runtime.lastError = null;
           return;
         }
-        for (const listener of messageListeners) listener(message, {}, callback);
+        // Extension pages (popup, options, library) are the default sender;
+        // `sendFrom` below plays a content script on a web page instead.
+        const sender = globalThis.__nextSender || {
+          id: "test-extension",
+          url: "chrome-extension://test/popup.html",
+        };
+        globalThis.__nextSender = null;
+        for (const listener of messageListeners) listener(message, sender, callback);
       },
     },
     storage: {
       sync: area("sync"),
       session: area("session"),
+      local: area("local"),
       onChanged: { addListener: (fn) => changeListeners.push(fn) },
     },
     alarms: {
@@ -74,18 +82,27 @@ function installChromeStub() {
       async createDocument() {
         throw new Error("offscreen unavailable in this test");
       },
+      async closeDocument() {},
     },
   };
+  // The lite build: the model's files are not in the package.
+  globalThis.fetch = async () => ({ ok: false, status: 404 });
 
   globalThis.indexedDB = new IDBFactory();
   return {
     storage,
     send: (message) =>
       new Promise((resolve) => globalThis.chrome.runtime.sendMessage(message, resolve)),
+    sendFrom: (sender, message) =>
+      new Promise((resolve) => {
+        globalThis.__nextSender = sender;
+        globalThis.chrome.runtime.sendMessage(message, resolve);
+      }),
   };
 }
 
-const { storage, send } = installChromeStub();
+const { storage, send, sendFrom } = installChromeStub();
+const CONTENT_SCRIPT = { id: "test-extension", url: "https://www.zhihu.com/question/1", tab: { id: 7 } };
 // Imported after the stub exists: the worker touches `chrome` while loading.
 await import("../background.js");
 
@@ -308,8 +325,8 @@ test("batch capture counts invalid rows and skips URL variants without erasing b
   assert.equal(result.skipped, 1);
   assert.equal(result.added, 0);
   assert.equal(result.failed, 1);
-  const recent = await send({ type: "recent" });
-  assert.equal(recent.items.find((item) => item.id === "zhihu:990").title, "完整正文");
+  const library = await send({ type: "library" });
+  assert.equal(library.items.find((item) => item.id === "zhihu:990").title, "完整正文");
 });
 
 test("stored backend address is honoured on the first request and search includes remote saves", async () => {
@@ -337,6 +354,8 @@ test("disabling the model during warmup cannot be undone by its stale completion
   const originalSend = chrome.runtime.sendMessage;
   const originalContexts = chrome.runtime.getContexts;
   const originalCreate = chrome.alarms.create;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, status: 200 }); // this build has the model
   let finish, started;
   const waiting = new Promise((resolve) => { started = resolve; });
   const alarms = [];
@@ -349,17 +368,117 @@ test("disabling the model during warmup cannot be undone by its stale completion
     } else originalSend(message, callback);
   };
   try {
+    await chrome.storage.sync.set({ useModel: false });
     await chrome.storage.sync.set({ useModel: true });
     await waiting;
     await chrome.storage.sync.set({ useModel: false });
+    // Switching off schedules its own conversion back to hashing; what must
+    // not happen is the stale warmup promoting the model afterwards.
+    alarms.length = 0;
     finish();
     await new Promise((resolve) => setImmediate(resolve));
     const result = await send({ type: "status" });
     assert.equal(result.status.model, null);
     assert.ok(!alarms.includes("chekhovsgun-reembed"));
   } finally {
+    globalThis.fetch = originalFetch;
     chrome.runtime.sendMessage = originalSend;
     chrome.runtime.getContexts = originalContexts;
     chrome.alarms.create = originalCreate;
   }
+});
+
+test("a content script cannot read out or delete the library", async () => {
+  for (const type of ["library", "export", "remove", "import", "status", "search", "unmuteAll"]) {
+    const result = await sendFrom(CONTENT_SCRIPT, { type, itemId: "zhihu:x", query: "x" });
+    assert.equal(result.ok, false, `${type} must be refused from a web page`);
+  }
+  const settings = await sendFrom(CONTENT_SCRIPT, { type: "settings" });
+  assert.equal(settings.enabled, true, "the card's own messages still work");
+});
+
+test("never again for this page survives a browser restart", async () => {
+  const context = { source: "web", source_id: "forever-article", title: "分布式共识 Raft 的 leader 选举" };
+  assert.equal((await send({ type: "relate", context })).fired, true);
+  await sendFrom(CONTENT_SCRIPT, { type: "mute", key: "web:forever-article" });
+  storage.session = {}; // what a restart does to session storage
+  const again = await send({ type: "relate", context });
+  assert.equal(again.fired, false);
+  assert.match(again.reason, /muted/);
+  assert.ok(storage.local.mutedPages["web:forever-article"], "kept in local storage");
+});
+
+test("不相关 hides that save on that page only", async () => {
+  const context = { source: "web", source_id: "dismiss-article", title: "Docker 镜像分层与合并指令减小体积" };
+  const first = await send({ type: "relate", context });
+  assert.equal(first.fired, true);
+  const itemId = first.hits[0].item.id;
+  await sendFrom(CONTENT_SCRIPT, { type: "dismiss", key: "web:dismiss-article", itemId });
+  storage.session = {};
+  const again = await send({ type: "relate", context });
+  assert.ok(!again.hits?.some((h) => h.item.id === itemId), "the dismissed save stays away here");
+  const elsewhere = await send({
+    type: "relate",
+    context: { ...context, source_id: "another-docker-article" },
+  });
+  assert.ok(elsewhere.hits.some((h) => h.item.id === itemId), "but still fires on other pages");
+});
+
+test("re-saving a page reports an update, not a second save", async () => {
+  const payload = {
+    url: "https://www.zhihu.com/p/resave-me",
+    source: "zhihu",
+    media_kind: "post",
+    title: "重复收藏的帖子",
+    text: "第一次收藏时的正文。",
+    origin: "toolbar",
+  };
+  assert.equal((await send({ type: "capture", payload })).state, "saved");
+  const second = await send({ type: "capture", payload });
+  assert.equal(second.state, "updated");
+  assert.equal(second.added, 0);
+});
+
+test("an automatic save on a switched-off site is skipped", async () => {
+  const settings = await send({ type: "settings" });
+  await chrome.storage.sync.set({ sites: { ...settings.sites, zhihu: false } });
+  const result = await sendFrom(CONTENT_SCRIPT, {
+    type: "capture",
+    payload: { url: "https://www.zhihu.com/p/site-off", source: "zhihu", title: "t", text: "正文", origin: "save-click" },
+  });
+  assert.equal(result.state, "skipped");
+  await chrome.storage.sync.set({ sites: { ...settings.sites, zhihu: true } });
+});
+
+test("export → import round-trips the library, status included", async () => {
+  const exported = await send({ type: "export" });
+  assert.equal(exported.ok, true);
+  const { data } = exported;
+  assert.equal(data.format, "chekhovsgun-library");
+  assert.ok(data.items.length >= 16);
+  assert.ok(data.items.every((row) => Array.isArray(row.chunks) && row.chunks.length));
+  assert.ok(!JSON.stringify(data).includes("\"vector\""), "vectors stay behind");
+
+  const target = data.items.find((row) => row.status === "digested") || data.items[0];
+  await send({ type: "remove", itemId: target.id });
+  const result = await send({ type: "import", data });
+  assert.equal(result.ok, true);
+  assert.equal(result.added, 1);
+  assert.equal(result.failed, 0);
+
+  const library = await send({ type: "library" });
+  const back = library.items.find((item) => item.id === target.id);
+  assert.ok(back, "the removed item is back");
+  assert.equal(back.status, target.status);
+  const { chunks } = await send({ type: "passages", itemId: target.id });
+  assert.equal(chunks.length, target.chunks.length);
+
+  assert.equal((await send({ type: "import", data: { items: [] } })).ok, false, "foreign files are refused");
+});
+
+test("status explains a lite install instead of reporting an error", async () => {
+  const { status } = await send({ type: "status" });
+  assert.equal(status.modelInstalled, false);
+  assert.equal(status.model, null);
+  assert.equal(typeof status.mutedPages, "number");
 });

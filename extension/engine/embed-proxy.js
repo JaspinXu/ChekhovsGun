@@ -10,6 +10,7 @@
 
 const OFFSCREEN_PATH = "offscreen.html";
 const MODEL_SIGNATURE = "multilingual-e5-small:384";
+const MODEL_FILE = "models/multilingual-e5-small/config.json";
 
 let creating = null;
 
@@ -81,6 +82,29 @@ export class ModelEmbedder {
   async embedOne(text) {
     const [vector] = await this._embed([text], "query");
     return vector;
+  }
+
+  /**
+   * Does this build ship the model at all? The lite zip does not, and asking
+   * the extension's own files is far cheaper than an offscreen round trip.
+   */
+  static async installed() {
+    try {
+      const response = await fetch(chrome.runtime.getURL(MODEL_FILE), { method: "HEAD" });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Close the offscreen document; it holds the WASM runtime in memory. */
+  static async release() {
+    try {
+      const existing = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+      if (existing && existing.length) await chrome.offscreen.closeDocument();
+    } catch {
+      // Already gone, or the API is missing: either way there is nothing held.
+    }
   }
 
   /** Is the model actually present and loadable? Never throws. */

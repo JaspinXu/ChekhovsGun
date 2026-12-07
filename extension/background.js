@@ -45,6 +45,11 @@ const DEFAULTS = {
 };
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
+/** How long a message waits for the model to come online before using hashing. */
+const BOOT_GRACE_MS = 1500;
+/** After a failed model load, leave it alone this long before trying again. */
+const MODEL_RETRY_MS = 30 * 60 * 1000;
+const MAX_REMEMBERED = 2000;
 const cache = new Map(); // item key -> { at, payload }
 
 const store = new IdbStore();
@@ -78,8 +83,19 @@ async function bootstrapModel() {
   const settings = await getSettings();
   if (!settings.useModel) return;
   if (embedder.usingModel) return;
+  // The lite build ships without the model. Checking for its files is one
+  // local fetch; probing would spin up an offscreen document on every worker
+  // start just to learn the same thing again.
+  if (!(await ModelEmbedder.installed())) return;
+  const { modelFailedAt = 0 } = await chrome.storage.session.get(["modelFailedAt"]);
+  if (Date.now() - modelFailedAt < MODEL_RETRY_MS) return;
   const ready = await ModelEmbedder.probe();
-  if (!ready || generation !== modelGeneration) return;
+  if (!ready) {
+    await chrome.storage.session.set({ modelFailedAt: Date.now() });
+    await ModelEmbedder.release();
+    return;
+  }
+  if (generation !== modelGeneration) return;
   if (!(await getSettings()).useModel || generation !== modelGeneration) return;
   embedder.promote();
   local.setEmbedder(embedder);
@@ -98,6 +114,15 @@ async function bootstrapModel() {
  * is durable after every step.
  */
 async function reembedStep() {
+  // Re-embedding converts the library to whatever space the embedder is in
+  // *now*. If the model was wanted but has just failed, that space is the
+  // hashing fallback, and converting to it would throw away good model
+  // vectors over a transient error. Only a deliberate switch-off goes back.
+  const settings = await getSettings();
+  if (settings.useModel && !embedder.usingModel) {
+    chrome.alarms.clear(REEMBED_ALARM);
+    return;
+  }
   try {
     const done = await local.reembedBatch(64);
     if (!done) chrome.alarms.clear(REEMBED_ALARM);
@@ -107,9 +132,45 @@ async function reembedStep() {
   }
 }
 
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === REEMBED_ALARM) reembedStep();
-  if (alarm.name === MODEL_ALARM) bootstrapModel();
+let booting = null;
+
+/**
+ * One bootstrap at a time; callers share the one in flight. A bootstrap that
+ * started before the model setting last changed will abandon itself (its
+ * generation is stale), so a caller from the new generation queues a fresh
+ * one behind it instead of sharing it.
+ */
+function boot() {
+  const generation = modelGeneration;
+  if (booting && booting.generation === generation) return booting;
+  const run = (booting || Promise.resolve())
+    .then(() => bootstrapModel())
+    .catch((error) => console.warn("[chekhovsgun] model bootstrap failed:", error))
+    .finally(() => {
+      if (booting === run) booting = null;
+    });
+  run.generation = generation;
+  booting = run;
+  return run;
+}
+
+/**
+ * A message that arrives while the worker is still bringing the model up
+ * would otherwise be embedded by the hashing fallback and compared against
+ * nothing but the model's own rows by BM25. Waiting a moment is cheaper than
+ * a worse first card; waiting longer than that is not.
+ */
+async function settled() {
+  if (!booting) return;
+  await Promise.race([booting, new Promise((resolve) => setTimeout(resolve, BOOT_GRACE_MS))]);
+}
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === REEMBED_ALARM) {
+    await settled();
+    await reembedStep();
+  }
+  if (alarm.name === MODEL_ALARM) await boot();
 });
 
 // ------------------------------------------------------------------- muting
@@ -126,12 +187,34 @@ async function isMuted(key, cooldownMinutes) {
   return Date.now() - last < cooldownMinutes * 60 * 1000;
 }
 
-async function markFired(key, forever = false) {
+async function markFired(key) {
   const { shots = {} } = await chrome.storage.session.get(["shots"]);
-  shots[key] = forever ? "forever" : Date.now();
+  shots[key] = Date.now();
   const keys = Object.keys(shots);
   if (keys.length > 400) delete shots[keys[0]];
   await chrome.storage.session.set({ shots });
+}
+
+/**
+ * The two choices a user makes on the card that must outlive the browser
+ * session: "this page, never again" and "this save has nothing to do with
+ * this page". Both are local, not synced: they are about pages one person
+ * reads, and sync storage is small.
+ */
+async function remember(area, key) {
+  const { [area]: map = {} } = await chrome.storage.local.get([area]);
+  map[key] = Date.now();
+  const keys = Object.keys(map);
+  if (keys.length > MAX_REMEMBERED) {
+    keys.sort((a, b) => map[a] - map[b]);
+    for (const old of keys.slice(0, keys.length - MAX_REMEMBERED)) delete map[old];
+  }
+  await chrome.storage.local.set({ [area]: map });
+}
+
+async function recall(area) {
+  const { [area]: map = {} } = await chrome.storage.local.get([area]);
+  return map;
 }
 
 // ------------------------------------------------------------------ the wire
@@ -151,6 +234,7 @@ function toWire(hit) {
     confidence: Number((hit.confidence || 0).toFixed(4)),
     deep_link: deepLink(hit),
     origins: hit.origins || ["local"],
+    terms: hit.terms || [],
     item: {
       id: item.id,
       source: item.source || "",
@@ -163,6 +247,7 @@ function toWire(hit) {
       folder: item.folder || "",
       status: item.status || "active",
       media_kind: item.mediaKind || "video",
+      saved_at: item.savedAt || item.saved_at || 0,
     },
     chunks: (hit.chunks || []).map((chunk) => ({
       id: chunk.id,
@@ -177,8 +262,7 @@ function toWire(hit) {
 
 // ----------------------------------------------------------------- handlers
 
-async function handleRelate(context) {
-  const settings = await getSettings();
+async function handleRelate(context, settings) {
   if (context.url && !context.source_id) {
     const identity = await identifyUrl(context.url);
     context = { ...context, source: context.source || identity.source, source_id: identity.sourceId };
@@ -189,13 +273,19 @@ async function handleRelate(context) {
   }
 
   const key = `${context.source}:${context.source_id}`;
+  const [mutedPages, dismissed] = await Promise.all([recall("mutedPages"), recall("dismissed")]);
+  if (mutedPages[key]) return { fired: false, reason: "muted for this page" };
   if (await isMuted(key, settings.cooldownMinutes)) {
-    return { fired: false, reason: "muted for this page" };
+    return { fired: false, reason: "shown recently" };
   }
+  const prefix = `${key}|`;
+  const excludeItems = Object.keys(dismissed)
+    .filter((pair) => pair.startsWith(prefix))
+    .map((pair) => pair.slice(prefix.length));
 
   const cacheKey = JSON.stringify([key, context.title, context.author, context.description,
     context.tags, settings.maxItems, settings.useBackend, settings.serverUrl,
-    store.revision, embedder.signature]);
+    store.revision, embedder.signature, excludeItems]);
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     if (cached.payload.fired) await markFired(key);
@@ -215,11 +305,16 @@ async function handleRelate(context) {
   // Local and remote run together; the remote half is allowed to fail and
   // resolves to [] rather than rejecting, so this never needs a catch.
   const [localResult, remoteHits] = await Promise.all([
-    local.relate(normalized, { limit: settings.maxItems }),
+    local.relate(normalized, { limit: settings.maxItems, excludeItems }),
     settings.useBackend ? remote.relate(context, { limit: settings.maxItems }) : [],
   ]);
 
-  const merged = federate(localResult.hits, remoteHits, { limit: settings.maxItems });
+  const excluded = new Set(excludeItems);
+  const merged = federate(
+    localResult.hits,
+    remoteHits.filter((hit) => !excluded.has(hit.item && hit.item.id)),
+    { limit: settings.maxItems }
+  );
   const payload = {
     contextKey: key,
     fired: merged.length > 0,
@@ -239,8 +334,15 @@ async function handleRelate(context) {
 }
 
 async function handleCapture(payload, settings) {
-  if (payload?.origin === "save-click" && !settings.captureOnSave) {
-    return { ok: true, state: "skipped", reason: "captureOnSave disabled" };
+  if (payload?.origin === "save-click") {
+    // Automatic capture follows the same switches as the card: off globally,
+    // off for this site, or the user only wants the toolbar button.
+    if (!settings.enabled || !settings.captureOnSave) {
+      return { ok: true, state: "skipped", reason: "captureOnSave disabled" };
+    }
+    if (payload.source && settings.sites[payload.source] === false) {
+      return { ok: true, state: "skipped", reason: `${payload.source} disabled in settings` };
+    }
   }
   const result = await local.capture(payload || {});
   // A new save can change what fires anywhere, so every page's cached relate is
@@ -251,7 +353,13 @@ async function handleCapture(payload, settings) {
   // is already written, so a failure here costs nothing.
   if (settings.useBackend) remote.forwardCapture(payload).catch(() => {});
 
-  return { ok: true, state: "saved", added: 1, item: result.item, chunks: result.chunks };
+  return {
+    ok: true,
+    state: result.created ? "saved" : "updated",
+    added: result.created ? 1 : 0,
+    item: result.item,
+    chunks: result.chunks,
+  };
 }
 
 async function handleCaptureBatch(payload, settings) {
@@ -291,8 +399,13 @@ async function handleSearch(message, settings) {
   return { ok: true, hits: federate(localHits, remoteHits, { limit }).map(toWire) };
 }
 
-async function handleStatus() {
-  const [stats, settings] = await Promise.all([local.stats(), getSettings()]);
+async function handleStatus(settings) {
+  const [stats, installed, mutedPages, dismissed] = await Promise.all([
+    local.stats(),
+    ModelEmbedder.installed(),
+    recall("mutedPages"),
+    recall("dismissed"),
+  ]);
   const backendUp = settings.useBackend ? await remote.available() : false;
   return {
     ok: true,
@@ -302,22 +415,95 @@ async function handleStatus() {
       backend: backendUp,
       backendError: backendUp ? "" : remote.lastError,
       model: embedder.usingModel ? embedder.model.signature : null,
+      modelInstalled: installed,
+      modelLoading: Boolean(booting) && !embedder.usingModel,
       modelError: embedder.lastError,
+      mutedPages: Object.keys(mutedPages).length,
+      dismissed: Object.keys(dismissed).length,
     },
   };
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+// --------------------------------------------------------------- the library
+
+const EXPORT_FORMAT = "chekhovsgun-library";
+
+async function handleExport() {
+  const items = await store.allItems();
+  const rows = [];
+  for (const item of items) {
+    const chunks = await store.chunksOf(item.id);
+    rows.push({
+      ...item,
+      // Vectors are not exported: they belong to one encoder and are rebuilt
+      // on import by whichever one the importing browser has.
+      chunks: chunks.map(({ kind, text, start, end, ordinal }) => ({ kind, text, start, end, ordinal })),
+    });
+  }
+  return { ok: true, data: { format: EXPORT_FORMAT, version: 1, exportedAt: Date.now() / 1000, items: rows } };
+}
+
+async function handleImport(data, settings) {
+  if (!data || data.format !== EXPORT_FORMAT || !Array.isArray(data.items)) {
+    return { ok: false, error: "这不是 ChekhovsGun 导出的收藏库文件" };
+  }
+  let added = 0;
+  let updated = 0;
+  let failed = 0;
+  for (const row of data.items) {
+    try {
+      const { created } = await local.restore(row, row.chunks || []);
+      if (created) added += 1;
+      else updated += 1;
+    } catch (error) {
+      failed += 1;
+      console.warn("[chekhovsgun] import failed for", row && row.url, error);
+    }
+  }
+  cache.clear();
+  if (settings.useBackend) {
+    // The backend re-reads pages itself; it only needs to know which.
+    const urls = data.items.filter((row) => row.url).map((row) => ({ url: row.url, title: row.title }));
+    if (urls.length) remote.forwardCapture({ items: urls, origin: "import" }).catch(() => {});
+  }
+  return { ok: true, added, updated, failed };
+}
+
+/** Messages a content script may send. Everything else needs an extension page. */
+const CONTENT_SCRIPT_TYPES = new Set([
+  "relate", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "feedback",
+  "openLibrary",
+]);
+
+/**
+ * A content script runs inside the page's renderer, so its messages are only
+ * as trustworthy as that renderer. Reading out or deleting the library is
+ * reserved for the extension's own pages.
+ */
+function fromExtensionPage(sender) {
+  if (!sender || sender.id !== chrome.runtime.id) return false;
+  const root = chrome.runtime.getURL("");
+  return typeof sender.url === "string" && sender.url.startsWith(root);
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // The offscreen document answers its own messages; ignoring them here keeps
   // this listener from replying "unknown message" and closing the channel.
   if (message && message.target === "offscreen") return false;
+  if (!CONTENT_SCRIPT_TYPES.has(message?.type) && !fromExtensionPage(sender)) {
+    sendResponse({ ok: false, error: `${message?.type} is only available to extension pages` });
+    return false;
+  }
 
   (async () => {
     try {
+      if (["relate", "capture", "captureBatch", "search", "import"].includes(message?.type)) {
+        await settled();
+      }
       const settings = await getSettings();
       switch (message?.type) {
         case "relate":
-          sendResponse(await handleRelate(message.context || {}));
+          sendResponse(await handleRelate(message.context || {}, settings));
           break;
         case "capture":
           sendResponse(await handleCapture(message.payload, settings));
@@ -329,13 +515,27 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           sendResponse(settings);
           break;
         case "status":
-          sendResponse(await handleStatus());
+          sendResponse(await handleStatus(settings));
           break;
         case "search":
           sendResponse(await handleSearch(message, settings));
           break;
         case "mute":
-          await markFired(message.key, true);
+          await remember("mutedPages", String(message.key || ""));
+          cache.clear();
+          sendResponse({ ok: true });
+          break;
+        case "dismiss":
+          // "不相关": this save, on this page, is noise. Logged as feedback
+          // too, because it is the only labelled negative the product gets.
+          await remember("dismissed", `${message.key}|${message.itemId}`);
+          await store.logEvent("feedback", { context_id: message.key, item_id: message.itemId, useful: false });
+          cache.clear();
+          sendResponse({ ok: true });
+          break;
+        case "unmuteAll":
+          await chrome.storage.local.set({ mutedPages: {}, dismissed: {} });
+          cache.clear();
           sendResponse({ ok: true });
           break;
         case "mark":
@@ -349,12 +549,28 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           cache.clear();
           sendResponse({ ok: true });
           break;
+        case "openLibrary":
+          await chrome.tabs.create({ url: chrome.runtime.getURL("library.html") });
+          sendResponse({ ok: true });
+          break;
+        case "has":
+          sendResponse({ ok: true, saved: await local.has(String(message.url || "")) });
+          break;
+        case "library":
+          sendResponse({ ok: true, items: await store.allItems() });
+          break;
+        case "passages":
+          sendResponse({ ok: true, chunks: await store.chunksOf(message.itemId) });
+          break;
+        case "export":
+          sendResponse(await handleExport());
+          break;
+        case "import":
+          sendResponse(await handleImport(message.data, settings));
+          break;
         case "feedback":
           await store.logEvent("feedback", message.payload || {});
           sendResponse({ ok: true });
-          break;
-        case "recent":
-          sendResponse({ ok: true, items: await store.allItems() });
           break;
         default:
           sendResponse({ ok: false, error: `unknown message ${message?.type}` });
@@ -367,27 +583,41 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   return true; // keep the message channel open for the async reply
 });
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
   const current = await chrome.storage.sync.get(DEFAULTS);
   await chrome.storage.sync.set({ ...DEFAULTS, ...current });
-  bootstrapModel();
+  // First run lands on the library page's welcome state: what to do first,
+  // and why nothing will pop up until there are a few saves.
+  if (details && details.reason === "install" && chrome.tabs) {
+    chrome.tabs.create({ url: chrome.runtime.getURL("library.html?welcome=1") });
+  }
+  boot();
 });
 
-chrome.runtime.onStartup.addListener(() => bootstrapModel());
+chrome.runtime.onStartup.addListener(() => boot());
 
 // Settings can point the backend somewhere else at any time.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "sync") return;
   cache.clear();
   if (changes.serverUrl) remote.setBaseUrl(changes.serverUrl.newValue);
-  if (changes.useModel) modelGeneration += 1;
-  if (changes.useModel && !changes.useModel.newValue) {
+  // Install writes every default back, useModel included; only a real flip
+  // (an unset value counts as the default, on) invalidates a bootstrap.
+  const modelFlipped =
+    changes.useModel && (changes.useModel.oldValue ?? true) !== changes.useModel.newValue;
+  if (modelFlipped) modelGeneration += 1;
+  if (modelFlipped && !changes.useModel.newValue) {
     embedder.demote();
     local.setEmbedder(embedder);
-    chrome.alarms.clear(REEMBED_ALARM);
+    ModelEmbedder.release();
+    // Switched off on purpose: bring the model's rows back into the hashing
+    // space so they are fully comparable again, not just findable by BM25.
+    chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
   }
-  if (changes.useModel && changes.useModel.newValue) bootstrapModel();
+  if (modelFlipped && changes.useModel.newValue) {
+    chrome.storage.session.set({ modelFailedAt: 0 }).then(() => boot());
+  }
 });
 
 // A worker start is the only reliable "the browser is awake" signal MV3 gives.
-bootstrapModel();
+boot();
