@@ -2,45 +2,42 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>ChekhovsGun 设置</title>
+<link rel="stylesheet" href="ui.css" />
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body { max-width: 600px; margin: 40px auto 80px; padding: 0 20px;
-         font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-         background: #0d0f14; color: #e8eaf0; }
-  @media (prefers-color-scheme: light) { body { background: #f7f6f3; color: #1c1d21; } }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .sub { opacity: .6; font-size: 13px; margin: 0; }
-  fieldset { border: 1px solid rgba(128,128,128,.28); border-radius: 12px; padding: 14px 18px 16px; margin: 18px 0; }
-  legend { padding: 0 6px; font-size: 13px; opacity: .75; }
-  .field { display: block; margin: 12px 0 5px; font-size: 13.5px; }
-  input[type=text], input[type=number] {
-    width: 100%; padding: 8px 11px; border-radius: 8px; font: inherit; font-size: 14px;
-    border: 1px solid rgba(128,128,128,.35); background: rgba(128,128,128,.08); color: inherit;
-  }
-  input[type=number] { width: 120px; }
-  .hint { font-size: 12px; opacity: .6; margin: 4px 0 0; }
-  .check { display: flex; align-items: center; gap: 9px; margin: 8px 0; font-size: 14px; cursor: pointer; }
-  .check input { width: 16px; height: 16px; margin: 0; accent-color: #e0a458; flex: none; cursor: pointer; }
-  .sites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; }
-  @media (max-width: 480px) { .sites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-  button { padding: 7px 14px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer;
-           border: 1px solid rgba(224,164,88,.55); background: transparent; color: #e0a458; }
-  button:hover { background: rgba(224,164,88,.12); }
-  button:disabled { opacity: .5; cursor: default; background: transparent; }
-  a { color: #e0a458; }
-  code { font-size: 12px; }
-  #saved { position: fixed; top: 16px; right: 18px; padding: 5px 12px; border-radius: 99px;
-           font-size: 12.5px; background: rgba(86,194,113,.16); color: #3f9d58;
-           opacity: 0; transition: opacity .2s; pointer-events: none; }
+  body { max-width: 40rem; margin: 0 auto; padding: var(--s-6) var(--s-5) 80px; }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+  h1 { display: flex; align-items: center; gap: 12px; }
+  .help { font-size: var(--fs-sm); }
+  .lede { margin-top: var(--s-2); color: var(--ink-2); font-size: var(--fs-sm); }
+
+  fieldset { margin: 0; padding: var(--s-5) 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
+  fieldset:first-of-type { margin-top: var(--s-5); }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: var(--s-2); font-size: var(--fs-lg); font-weight: 650; line-height: 1.3; }
+  legend + * { clear: both; }
+  .field { margin-top: var(--s-4); }
+  .field + input + .hint { margin-top: var(--s-2); }
+
+  .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); column-gap: var(--s-3); }
+  .row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-3); }
+  .row .hint { margin: 0; }
+  #backendHelp { margin-top: var(--s-3); line-height: 1.7; }
+
+  #saved { position: fixed; top: var(--s-4); right: var(--s-4); z-index: 10; padding: 5px 14px; border-radius: var(--r-pill);
+           font-size: var(--fs-sm); font-weight: 600; color: var(--good); background: var(--good-tint); border: 1px solid #b5d6bd;
+           box-shadow: var(--shadow-2); opacity: 0; transition: opacity .2s; pointer-events: none; }
   #saved.show { opacity: 1; }
+  @media (max-width: 480px) { #saved { left: var(--s-4); text-align: center; } body { padding-inline: var(--s-4); } }
 </style>
 </head>
 <body>
-  <h1>ChekhovsGun 设置</h1>
-  <p class="sub">默认收藏、索引和检索全部在这个浏览器里完成，不会把收藏和浏览记录发到别的地方；只有打开下面的本地服务，才会发给本机的那个服务。改动会自动保存。</p>
+<main>
+  <header>
+    <h1><span class="mark" aria-hidden="true"></span>设置</h1>
+    <a class="help" href="https://github.com/JaspinXu/ChekhovsGun#遇到问题" target="_blank" rel="noopener">遇到问题？</a>
+  </header>
+  <p class="lede">收藏、索引和检索都在这个浏览器里完成，不会发到别处。改动自动保存。</p>
   <p id="saved" role="status" aria-live="polite">已保存</p>
 
   <fieldset>
@@ -48,46 +45,47 @@
     <label class="check"><input type="checkbox" id="enabled" />刷到相关内容时提醒我</label>
     <label class="check"><input type="checkbox" id="autoCollapse" />卡片默认折叠，只露出标题栏</label>
     <label class="field" for="cooldownMinutes">同一个页面多久之内不重复提醒（分钟）</label>
-    <input type="number" id="cooldownMinutes" min="0" max="1440" step="5" />
+    <input type="number" id="cooldownMinutes" inputmode="numeric" min="0" max="1440" step="5" />
     <p class="hint">填 0 表示每次打开都提醒。</p>
     <label class="field" for="maxItems">卡片上最多列几条收藏</label>
     <input type="number" id="maxItems" min="1" max="10" />
     <div class="row">
-      <span class="hint" id="mutedState" style="margin:0"></span>
-      <button type="button" id="unmute" hidden>全部恢复提醒</button>
+      <span class="hint" id="mutedState" role="status" aria-live="polite"></span>
+      <button type="button" class="small" id="unmute" hidden>全部恢复提醒</button>
     </div>
   </fieldset>
 
   <fieldset>
-    <legend>收藏采集</legend>
+    <legend>收藏</legend>
     <label class="check"><input type="checkbox" id="captureOnSave" />点网站自己的「收藏」按钮时，自动收进 ChekhovsGun</label>
     <p class="hint">关掉之后仍可以点扩展图标手动收。有的网站收藏和取消收藏是同一个按钮，读不出状态时按「收藏」处理，多收的可以在<a href="library.html" target="_blank">收藏库</a>里删掉。</p>
   </fieldset>
 
   <fieldset>
-    <legend>在哪些网站上启用</legend>
+    <legend>在哪些网站上用</legend>
     <div class="sites" id="sites"></div>
-    <p class="hint">关掉某个网站后，ChekhovsGun 在那里既不提醒也不自动采集。</p>
+    <p class="hint">关掉某个网站后，那里既不提醒，也不自动收。</p>
   </fieldset>
 
   <fieldset>
     <legend>语义模型</legend>
     <label class="check"><input type="checkbox" id="useModel" />有模型时用它来判断相关性</label>
-    <p class="hint" id="modelState">正在检查…</p>
+    <p class="hint" id="modelState" role="status" aria-live="polite">正在检查…</p>
   </fieldset>
 
   <fieldset>
-    <legend>本地 Python 服务（可选）</legend>
+    <legend>本地服务（可选）</legend>
     <label class="check"><input type="checkbox" id="useBackend" />同时使用本机的 ChekhovsGun 服务</label>
-    <p class="hint">不开也完全能用。开了之后额外获得：扫描到的链接自动补正文、Whisper 本地转写、YouTube 播放列表 / B 站收藏夹批量同步，两边的结果会合并去重。</p>
+    <p class="hint">不开也完全能用。开了之后多出：给扫描到的链接补正文、Whisper 本地转写、YouTube 播放列表和 B 站收藏夹批量同步，两边的结果合并去重。</p>
     <label class="field" for="serverUrl">服务地址</label>
-    <input type="text" id="serverUrl" placeholder="http://127.0.0.1:8700" spellcheck="false" />
-    <p class="hint" id="backendState">默认地址 http://127.0.0.1:8700。</p>
-    <p class="hint" id="backendHelp" hidden>它是一个单独的程序，扩展没法替你启动。到
+    <input type="text" id="serverUrl" autocomplete="off" inputmode="url" placeholder="http://127.0.0.1:8700" spellcheck="false" />
+    <p class="hint" id="backendState" role="status" aria-live="polite">默认地址 http://127.0.0.1:8700。</p>
+    <p class="note warm" id="backendHelp" hidden>它是一个单独的程序，扩展没法替你启动。到
       <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest" target="_blank" rel="noopener">Releases</a>
       下载你系统的包（Windows 是 <code>ChekhovsGun-windows.zip</code>），解压后双击 <code>ChekhovsGun.exe</code>，
       托盘里出现图标就好，这里会自动变成「已连上」。从源码装的运行 <code>chekhovsgun tray</code>。</p>
   </fieldset>
+</main>
 <script src="options.js"></script>
 </body>
 </html>

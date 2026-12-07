@@ -45,6 +45,17 @@
   $("maxItems").value = stored.maxItems;
   $("useModel").checked = stored.useModel !== false;
   $("useBackend").checked = stored.useBackend === true;
+  // Settings sync between devices, the loopback permission does not: on a
+  // machine that never granted it, the tick would be silently dead. Only untick
+  // here: writing it back would switch the backend off on other devices.
+  let permissionLost = false;
+  if ($("useBackend").checked) {
+    const has = await chrome.permissions.contains(LOOPBACK).catch(() => false);
+    if (!has) {
+      permissionLost = true;
+      $("useBackend").checked = false;
+    }
+  }
 
   for (const name of Object.keys(LABELS)) {
     const row = document.createElement("label");
@@ -123,6 +134,7 @@
         return;
       }
     }
+    permissionLost = false;
     await save({ useBackend: $("useBackend").checked });
     refreshState();
   });
@@ -180,7 +192,9 @@
         ? "已连上本机服务。"
         : "还没连上本机服务，扩展本身照常可用。";
     } else {
-      $("backendState").textContent = "默认地址 http://127.0.0.1:8700。";
+      $("backendState").textContent = permissionLost
+        ? "这台电脑还没授权访问本机地址，已先关掉。要用就重新勾选，并在弹出的提示里允许。"
+        : "默认地址 http://127.0.0.1:8700。";
     }
     if (waiting && !document.hidden) backendPoll = setTimeout(refreshState, 3000);
   }

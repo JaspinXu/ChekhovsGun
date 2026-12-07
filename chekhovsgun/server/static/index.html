@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
 <title>ChekhovsGun</title>
 <link rel="stylesheet" href="/app.css" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>📖</text></svg>" />
@@ -11,84 +12,90 @@
 <header class="masthead">
   <div class="wrap">
     <div>
-      <h1 class="wordmark">藏<span>知</span></h1>
+      <h1 class="wordmark">Chekhovs<span>Gun</span></h1>
       <p class="epigraph">收藏不是学会。刷到相关内容时，把你收藏过的那一段讲给你听。</p>
     </div>
-    <a class="link-out" id="health" href="/docs">本地服务 · API</a>
+    <a class="link-out" id="health" href="/docs">接口文档</a>
   </div>
 </header>
 
 <main>
-  <section class="ledger">
+  <section class="ledger" aria-label="学习进度">
     <div class="wrap">
-      <div class="tally" id="tally"><span class="skeleton">正在读取藏书…</span></div>
+      <div class="tally" id="tally" aria-live="polite"><span class="skeleton">正在读取藏书…</span></div>
       <div class="shelf" id="shelf" aria-hidden="true"></div>
       <p class="shelf-note" id="shelf-note"></p>
       <div class="onboard" id="onboard" hidden></div>
+      <div class="notice" id="config-warnings" role="status" hidden></div>
     </div>
   </section>
 
   <div class="wrap">
-    <section class="panel">
+    <section class="panel" aria-labelledby="h-ask">
       <div class="panel-head">
-        <h2>问一问</h2>
-        <span class="hint">贴一个链接，看看刷到它会不会提醒你；输入词句，就是搜你自己的收藏。</span>
+        <h2 id="h-ask">问一问</h2>
+        <span class="hint">贴链接看会不会提醒你，输入词句搜自己的收藏。</span>
       </div>
       <form class="row" id="ask-form">
+        <label class="sr" for="ask-input">链接或关键词</label>
         <input type="text" id="ask-input" autocomplete="off"
-               placeholder="粘贴任意链接，或输入你想找的东西…" />
+               placeholder="粘贴链接，或输入想找的内容" />
         <button class="btn primary" type="submit">查</button>
       </form>
-      <div id="ask-result" class="result"></div>
+      <div id="ask-result" class="result" aria-live="polite"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel" aria-labelledby="h-sources">
       <div class="panel-head">
-        <h2>收进来</h2>
-        <span class="hint">装上浏览器扩展后，你在网站上点「收藏」，这里就会多一条。</span>
+        <h2 id="h-sources">收进来</h2>
+        <span class="hint">装好扩展，在网站上点「收藏」，这里就会多一条。</span>
         <span class="spacer"></span>
         <button class="btn" id="sync-all">同步全部</button>
       </div>
       <div class="cards" id="sources"></div>
-      <div class="job" id="job" hidden></div>
+      <div class="job" id="job" role="status" hidden></div>
     </section>
 
-    <section class="panel">
+    <section class="panel" aria-labelledby="h-library">
       <div class="panel-head">
-        <h2>藏书</h2>
-        <span class="hint" id="library-count"></span>
+        <h2 id="h-library">藏书</h2>
+        <span class="hint" id="library-count" aria-live="polite"></span>
       </div>
       <div class="row filters">
-        <select id="library-status" aria-label="按状态筛选">
+        <label class="sr" for="library-status">按状态筛选</label>
+        <select id="library-status">
           <option value="">全部</option>
           <option value="active">还欠着</option>
           <option value="digested">已学完</option>
-          <option value="muted">已静音</option>
+          <option value="muted">不再提醒</option>
         </select>
-        <select id="library-media" aria-label="按类型筛选">
+        <label class="sr" for="library-media">按类型筛选</label>
+        <select id="library-media">
           <option value="">视频和帖子</option>
           <option value="video">只看视频</option>
           <option value="post">只看帖子</option>
         </select>
-        <select id="library-source" aria-label="按来源筛选">
+        <label class="sr" for="library-source">按来源筛选</label>
+        <select id="library-source">
           <option value="">全部来源</option>
         </select>
-        <select id="library-tag" aria-label="按标签筛选"><option value="">全部标签</option></select>
+        <label class="sr" for="library-tag">按标签筛选</label>
+        <select id="library-tag"><option value="">全部标签</option></select>
       </div>
       <div id="library" class="library"></div>
       <button class="btn wide" id="load-more" hidden>再看 20 条</button>
     </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>最近</h2></div>
+    <section class="panel" aria-labelledby="h-events">
+      <div class="panel-head"><h2 id="h-events">最近</h2></div>
       <ul id="events" class="events"></ul>
     </section>
   </div>
 </main>
 
 <footer class="wrap foot">
-  <span>ChekhovsGun · 全部在本地运行，收藏和浏览记录不会离开这台机器。</span>
-  <a href="/docs">API</a>
+  <span>ChekhovsGun 默认在本地运行：收藏和浏览记录保存在这台电脑上；只有你自己打开的功能（如 AI 解释）才会把内容发给第三方。</span>
+  <a href="/docs">接口文档</a>
 </footer>
 
 <script src="/app.js"></script>

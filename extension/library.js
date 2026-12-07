@@ -64,7 +64,7 @@
     items = (result.items || []).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
     const digested = items.filter((i) => i.status === "digested").length;
     $("summary").textContent = items.length
-      ? `${items.length} 条收藏 · 已学完 ${digested} 条`
+      ? `${items.length} 条收藏，学完 ${digested} 条`
       : "还没有收藏";
     const welcome = new URLSearchParams(location.search).has("welcome");
     $("welcome").hidden = !(welcome || !items.length);
@@ -97,7 +97,18 @@
     $("list").replaceChildren(...rows.slice(0, shown).map(row));
     $("more").hidden = rows.length <= shown;
     if (items.length && !rows.length) {
-      $("list").replaceChildren(el("li", { className: "empty", textContent: "没有符合条件的收藏" }));
+      const clear = el("button", { type: "button", textContent: "清除筛选" });
+      clear.addEventListener("click", () => {
+        $("filter").value = "";
+        $("source").value = "";
+        status = "all";
+        document.querySelectorAll("[data-status]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === "all")));
+        shown = PAGE;
+        render();
+        $("filter").focus();
+      });
+      $("list").replaceChildren(el("li", { className: "item empty" },
+        el("h2", { textContent: "没有符合的收藏" }), clear));
     }
   }
 
@@ -105,8 +116,8 @@
   // has its title and description only; saving it again changes nothing.
   function thin(item) {
     return item.mediaKind === "video"
-      ? { textContent: "· 没有字幕", title: "视频字幕要靠可选的本地服务同步，扩展自己读不到。" }
-      : { textContent: "· 只有标题", title: "收的时候没读到正文。打开原页面再收一次可以补上。" };
+      ? { className: "thin", textContent: "没有字幕", title: "视频字幕要靠可选的本地服务同步，扩展自己读不到。" }
+      : { className: "thin", textContent: "只有标题", title: "收的时候没读到正文。打开原页面再收一次可以补上。" };
   }
 
   function row(item) {
@@ -118,25 +129,27 @@
     const meta = el("div", { className: "meta" },
       el("span", { className: "src", textContent: label(item.source) }),
       item.author ? el("span", { textContent: item.author }) : null,
-      item.folder ? el("span", { textContent: `· ${item.folder}` }) : null,
-      item.savedAt ? el("span", { textContent: `· ${day(item.savedAt)} 收藏` }) : null,
-      done ? el("span", { className: "badge", textContent: "· 已学完" }) : null,
+      item.folder ? el("span", { textContent: item.folder }) : null,
+      item.savedAt ? el("span", { textContent: `${day(item.savedAt)} 收藏` }) : null,
+      done ? el("span", { className: "badge done", textContent: "已学完" }) : null,
       item.hasTranscript ? null : el("span", thin(item)));
 
-    const toggle = el("button", { type: "button", textContent: done ? "恢复提醒" : "✓ 学完了" });
+    const toggle = el("button", { type: "button", className: "small", textContent: done ? "恢复提醒" : "学完了" });
     toggle.addEventListener("click", async () => {
       toggle.disabled = true;
       await send({ type: "mark", itemId: item.id, status: done ? "active" : "digested" });
       await load();
     });
 
-    const peek = el("button", { type: "button", className: "quiet", textContent: "看收进了什么" });
+    const peek = el("button", { type: "button", className: "quiet small", textContent: "看收进了什么" });
+    peek.setAttribute("aria-expanded", "false");
     let box = null;
     peek.addEventListener("click", async () => {
       if (box) {
         box.remove();
         box = null;
         peek.textContent = "看收进了什么";
+        peek.setAttribute("aria-expanded", "false");
         return;
       }
       peek.disabled = true;
@@ -151,16 +164,17 @@
       li.append(box);
       peek.disabled = false;
       peek.textContent = "收起";
+      peek.setAttribute("aria-expanded", "true");
     });
 
     // Deleting is the one irreversible action here: it asks inline, in place,
     // rather than through a browser dialog that blocks the whole page.
-    const remove = el("button", { type: "button", className: "quiet", textContent: "删除" });
+    const remove = el("button", { type: "button", className: "quiet small remove", textContent: "删除" });
     remove.addEventListener("click", () => {
-      const confirm = el("button", { type: "button", className: "danger", textContent: "确认删除" });
-      const cancel = el("button", { type: "button", className: "quiet", textContent: "取消" });
+      const confirm = el("button", { type: "button", className: "danger small", textContent: "确认删除" });
+      const cancel = el("button", { type: "button", className: "quiet small", textContent: "取消" });
       remove.replaceWith(confirm, cancel);
-      cancel.addEventListener("click", () => { confirm.remove(); cancel.replaceWith(remove); });
+      cancel.addEventListener("click", () => { confirm.remove(); cancel.replaceWith(remove); remove.focus(); });
       confirm.addEventListener("click", async () => {
         confirm.disabled = true;
         await send({ type: "remove", itemId: item.id });
@@ -187,19 +201,43 @@
   });
   $("more").addEventListener("click", () => { shown += PAGE; render(); });
 
+  // The platform error text is English and means nothing to the user.
+  const failText = (error, what) =>
+    /exceeded maximum allowed size|Extension context invalidated|message port closed/i.test(error || "")
+      ? `${what}时数据太大或扩展刚被更新，请刷新这个页面后重试。`
+      : error || `${what}失败`;
+
+  const EXPORT_PAGE = 50;
+  const IMPORT_BATCH = 25;
+
   $("export").addEventListener("click", async () => {
     $("export").disabled = true;
-    const result = await send({ type: "export" });
-    $("export").disabled = false;
-    if (!result.ok) {
-      notice(result.error || "导出失败");
-      return;
+    try {
+      // Page by page: one message carrying the whole library hits Chrome's 64 MiB cap.
+      const parts = [];
+      let offset = 0;
+      let total = 0;
+      let count = 0;
+      do {
+        const page = await send({ type: "exportPage", offset, limit: EXPORT_PAGE });
+        if (!page.ok) {
+          notice(failText(page.error, "导出"));
+          return;
+        }
+        total = page.total;
+        for (const row of page.rows) parts.push((count ? "," : "") + JSON.stringify(row)), count += 1;
+        offset += EXPORT_PAGE;
+        notice(`正在导出 ${Math.min(count, total)} / ${total}…`);
+      } while (offset < total);
+      const head = JSON.stringify({ format: "chekhovsgun-library", version: 1, exportedAt: Date.now() / 1000 });
+      const blob = new Blob([head.slice(0, -1), ',"items":[', ...parts, "]}"], { type: "application/json" });
+      const link = el("a", { href: URL.createObjectURL(blob), download: `chekhovsgun-${day(Date.now() / 1000)}.json` });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      notice(`已导出 ${count} 条收藏。在另一个浏览器的收藏库里点「导入」就能搬过去。`);
+    } finally {
+      $("export").disabled = false;
     }
-    const blob = new Blob([JSON.stringify(result.data)], { type: "application/json" });
-    const link = el("a", { href: URL.createObjectURL(blob), download: `chekhovsgun-${day(Date.now() / 1000)}.json` });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    notice(`已导出 ${result.data.items.length} 条收藏。在另一个浏览器的收藏库里点「导入」就能搬过去。`);
   });
 
   $("import").addEventListener("click", () => $("file").click());
@@ -214,16 +252,34 @@
       notice("这个文件不是有效的 JSON");
       return;
     }
-    notice("正在导入，条目多时要一会儿…");
-    $("import").disabled = true;
-    const result = await send({ type: "import", data });
-    $("import").disabled = false;
-    if (!result.ok) {
-      notice(result.error || "导入失败");
+    if (!data || data.format !== "chekhovsgun-library" || !Array.isArray(data.items)) {
+      notice("这不是 ChekhovsGun 导出的收藏库文件");
       return;
     }
-    notice(`导入完成：新增 ${result.added} 条，更新 ${result.updated} 条${result.failed ? `，${result.failed} 条没能导入` : ""}。`);
-    await load();
+    // Same file as an interrupted import: skip what already went in.
+    const fileKey = `${file.name}:${file.size}`;
+    const resume = localStorage.getItem("importInterrupted") === fileKey;
+    localStorage.setItem("importInterrupted", fileKey);
+    $("import").disabled = true;
+    const totals = { added: 0, updated: 0, failed: 0, skipped: 0 };
+    try {
+      const rows = data.items;
+      for (let i = 0; i < rows.length; i += IMPORT_BATCH) {
+        notice(`正在导入 ${i} / ${rows.length}…`);
+        const result = await send({ type: "importBatch", rows: rows.slice(i, i + IMPORT_BATCH), resume });
+        if (!result.ok) {
+          notice(`${failText(result.error, "导入")}已导入 ${i} 条；再选一次同一个文件会从断点继续。`);
+          return;
+        }
+        for (const key of Object.keys(totals)) totals[key] += result[key] || 0;
+      }
+      localStorage.removeItem("importInterrupted");
+      const skipped = totals.skipped ? `，${totals.skipped} 条已存在已跳过` : "";
+      notice(`导入完成：新增 ${totals.added} 条，更新 ${totals.updated} 条${skipped}${totals.failed ? `，${totals.failed} 条没能导入` : ""}。`);
+      await load();
+    } finally {
+      $("import").disabled = false;
+    }
   });
 
   await load();

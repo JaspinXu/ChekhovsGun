@@ -15,6 +15,9 @@
     String(value ?? "").replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  // Only web links become hrefs: a javascript: href would run in this page's origin.
+  const safeHref = (url) => (/^https?:\/\//i.test(String(url || "")) ? url : "#");
+
   const timestamp = (seconds) => {
     const total = Math.max(0, Math.floor(seconds || 0));
     const m = Math.floor(total / 60);
@@ -42,14 +45,14 @@
   const sourceLabel = (name) => SOURCE_LABEL[name] || name;
 
   const QUIET = {
-    no_match: "没有够相关的收藏 —— 这正是它该保持安静的时候",
-    self_saved: "这条本身就在你的藏书里；除它以外没有别的相关收藏",
-    unknown_url: "这不是一个能打开的链接",
+    no_match: "没有够相关的收藏，所以它保持安静",
+    self_saved: "这条本身就在你的藏书里，没有别的相关收藏",
+    unknown_url: "这不是能打开的链接",
     page_unreadable: "读不出这个页面的内容，没有东西可以拿来比对",
     empty_context: "没有可以用来检索的标题或正文",
     library_too_small: "藏书还太少，判断不准，先不打扰你",
   };
-  const STATE_LABEL = { digested: "已学完", muted: "已静音" };
+  const STATE_LABEL = { digested: "已学完", muted: "不再提醒" };
 
   let popupThreshold = 0;
 
@@ -73,7 +76,7 @@
       .join("");
 
     const thumb = item.thumbnail
-      ? `<img class="thumb" src="${esc(item.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
+      ? `<img class="thumb" width="108" height="61" src="${esc(item.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
       : `<div class="thumb placeholder${isPost ? " post" : ""}">${
           esc((item.title || "?").trim().charAt(0))}</div>`;
 
@@ -84,8 +87,8 @@
       .map((tag) => `<span class="utag">${esc(tag)}</span>`).join("");
     const marks = options.actions
       ? `<div class="marks">
-           <button class="btn tiny" data-mark="digested" data-id="${esc(item.id)}">✓ 学完了</button>
-           <button class="btn tiny" data-mark="muted" data-id="${esc(item.id)}">别再提醒</button>
+           <button class="btn tiny" data-mark="digested" data-id="${esc(item.id)}">学完了</button>
+           <button class="btn tiny" data-mark="muted" data-id="${esc(item.id)}">不再提醒</button>
            ${item.status !== "active"
              ? `<button class="btn tiny" data-mark="active" data-id="${esc(item.id)}">放回</button>`
              : ""}
@@ -96,7 +99,7 @@
       <article class="hit ${item.status && item.status !== "active" ? "is-" + esc(item.status) : ""}">
         ${thumb}
         <div class="body">
-          <p class="title"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(item.title)}</a></p>
+          <p class="title"><a href="${esc(safeHref(link))}" target="_blank" rel="noopener">${esc(item.title)}</a></p>
           <div class="meta">
             <span class="dot ${esc(item.source)}"></span>
             <span>${esc(sourceLabel(item.source))}</span>
@@ -125,8 +128,8 @@
       .join("");
     $("shelf-note").textContent = shown.length
       ? items.length > MAX
-        ? `最近 ${MAX} 条 · 实心是已经学完的`
-        : "实心是已经学完的"
+        ? `最近 ${MAX} 条，实心 = 学完了`
+        : "实心 = 学完了"
       : "";
   }
 
@@ -139,6 +142,9 @@
         `<p class="error">连不上本地服务：${esc(error.message)}。先运行 <code>chekhovsgun serve</code>。</p>`;
       return null;
     }
+    const warnings = status.config_warnings || [];
+    $("config-warnings").hidden = !warnings.length;
+    $("config-warnings").innerHTML = warnings.map((text) => `<p>${esc(text)}</p>`).join("");
     const s = status.stats;
     popupThreshold = status.popup_threshold || 0;
     const owed = (s.by_status && s.by_status.active) || 0;
@@ -149,8 +155,8 @@
       <div class="figure owed"><b>${owed}</b><span>还欠着</span></div>
       <div class="figure"><b>${done}</b><span>已学完</span></div>
       <div class="rest">
-        共 <em>${s.items}</em> 条 · 视频 <em>${media.video || 0}</em> · 帖子 <em>${media.post || 0}</em><br>
-        ${s.chunks} 个可检索片段${s.pending_body ? ` · <em>${s.pending_body}</em> 条待取正文` : ""}
+        共 <em>${s.items}</em> 条：视频 <em>${media.video || 0}</em>，帖子 <em>${media.post || 0}</em><br>
+        ${s.chunks} 个可检索片段${s.pending_body ? `，<em>${s.pending_body}</em> 条待取正文` : ""}
       </div>`;
 
     // The library is the shelf, newest first — the same order you saved them in.
@@ -166,14 +172,12 @@
       box.hidden = false;
       box.innerHTML = `
         <b>再收 ${popupThreshold - s.items} 条，提醒就会打开。</b>
-        <p>藏书太少时判断不准，一个常见的词就足以让毫不相干的东西匹配上，所以现在宁可不打扰你。
-           上面的「问一问」不受影响，随时可用。</p>`;
+        <p>藏书太少时容易乱提醒，所以现在先不打扰你。「问一问」不受影响，随时能用。</p>`;
     } else if (s.items && !done) {
       box.hidden = false;
       box.innerHTML = `
-        <b>还没有标记过「学完了」。</b>
-        <p>刷到相关内容时卡片会弹出来，看完点一下「学完了」，它就不会再来烦你 ——
-           这个数字才是这个东西有没有用的唯一指标。</p>`;
+        <b>还没有学完的。</b>
+        <p>看到提醒卡片、读完后点「学完了」，这个数字才会动。</p>`;
     } else {
       box.hidden = true;
     }
@@ -184,20 +188,76 @@
   const CAPTURE_CARD = `
     <div class="card">
       <h3><span class="dot web"></span>浏览器采集<span class="badge ok">随时可用</span></h3>
-      <p>在知乎、小红书、公众号、B站…点网站自己的「收藏」，ChekhovsGun 就收进来。
-         收藏夹页面上还会出现「整个收进来」。</p>
+      <p>在知乎、小红书、B站等网站点「收藏」，就会收进来。收藏夹页面上还能点「把这个收藏夹整个收进来」。</p>
       <div class="actions">
         <button class="btn tiny" id="hydrate">补齐正文</button>
       </div>
     </div>`;
 
+  // Logins live in a block outside #sources so a refresh never wipes what is
+  // being typed. Values are write-only: the server only says which are filled.
+  function renderCredentials(status) {
+    let box = $("credentials");
+    const w = status.whisper || {};
+    const whisperNote = w.enabled && !w.available && w.hint
+      ? `<p class="setup-note">没有字幕的视频不会本地转写：${esc(w.hint)}</p>` : "";
+    if (box) {
+      const note = box.querySelector(".whisper-note");
+      if (note) note.innerHTML = whisperNote;
+      return;
+    }
+    box = document.createElement("details");
+    box.id = "credentials";
+    box.className = "credentials";
+    box.innerHTML = `
+      <summary>填写 B 站、YouTube 登录信息</summary>
+      <form id="cred-form">
+        <label>B 站 SESSDATA <input name="bilibili_sessdata" type="password" autocomplete="off" placeholder="在已登录的 bilibili.com 按 F12，到 Application、Cookies 里复制"></label>
+        <label>B 站 UID（可选） <input name="bilibili_uid" type="text" autocomplete="off" placeholder="你的数字 ID"></label>
+        <label>YouTube API key <input name="youtube_api_key" type="password" autocomplete="off" placeholder="Google Cloud 的 YouTube Data API v3 密钥"></label>
+        <label>YouTube 播放列表 ID（逗号分隔） <input name="youtube_playlists" type="text" autocomplete="off" placeholder="网址里 PL 开头的那串"></label>
+        <div class="actions"><button class="btn tiny primary" type="submit">保存</button>
+          <span id="cred-msg" class="cred-msg" role="status"></span></div>
+        <p class="setup-note">保存在这台电脑的 config.toml，不会上传。留空的栏位保持原值。</p>
+      </form>
+      <div class="whisper-note">${whisperNote}</div>`;
+    $("sources").insertAdjacentElement("afterend", box);
+    api("/api/credentials").then((c) => {
+      const form = $("cred-form");
+      form.bilibili_uid.value = c.bilibili_uid || "";
+      form.youtube_playlists.value = c.youtube_playlists || "";
+      if (c.bilibili_sessdata) form.bilibili_sessdata.placeholder = "已保存，留空则不变";
+      if (c.youtube_api_key) form.youtube_api_key.placeholder = "已保存，留空则不变";
+    }).catch(() => {});
+    $("cred-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const body = Object.fromEntries(new FormData(form).entries());
+      try {
+        await api("/api/credentials", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        form.bilibili_sessdata.value = "";
+        form.youtube_api_key.value = "";
+        $("cred-msg").textContent = "已保存，可以同步了";
+        refresh();
+      } catch (error) {
+        $("cred-msg").textContent = `保存失败：${error.message}`;
+      }
+    });
+  }
+
   function renderSources(status) {
     const s = status.stats;
     const cards = status.adapters.map((adapter) => {
       const count = s.by_source[adapter.name] || 0;
-      const badge = adapter.configured
-        ? `<span class="badge ok">已连上</span>`
-        : `<span class="badge warn">未配置</span>`;
+      const badge = adapter.needs_login
+        ? `<span class="badge warn">需要重新登录</span>`
+        : adapter.configured
+          ? `<span class="badge ok">已连上</span>`
+          : `<span class="badge warn">未配置</span>`;
       return `
         <div class="card">
           <h3><span class="dot ${esc(adapter.name)}"></span>${esc(adapter.label)}${badge}</h3>
@@ -210,6 +270,7 @@
         </div>`;
     });
     $("sources").innerHTML = cards.join("") + CAPTURE_CARD;
+    renderCredentials(status);
 
     document.querySelectorAll("[data-sync]").forEach((button) =>
       button.addEventListener("click", () =>
@@ -280,11 +341,21 @@
     if (!result) return "";
     if (Array.isArray(result)) {
       return result
-        .map((r) => `${sourceLabel(r.source)}：新增 ${r.added} · 更新 ${r.updated} · 未变 ${r.skipped}`)
-        .join("   ") || "没有可同步的来源";
+        .map((r) => {
+          if (r.needs_login) {
+            const why = (r.errors || []).find((e) => /登录|失效/.test(e));
+            return `${sourceLabel(r.source)}：${why || "登录已失效，请重新填写"}`;
+          }
+          let line = `${sourceLabel(r.source)}：新增 ${r.added}，更新 ${r.updated}，未变 ${r.skipped}`;
+          if (r.failed) line += `，失败 ${r.failed}`;
+          if (r.retry_pending) line += `，${r.retry_pending} 条正文下次重试`;
+          if (r.failed && r.errors && r.errors[0]) line += `（${r.errors[0].slice(0, 80)}）`;
+          return line;
+        })
+        .join("   ") || "没有可同步的来源：先填 B 站或 YouTube 登录信息";
     }
     if (result.indexed != null) {
-      return `补齐 ${result.indexed} 条正文 · ${result.failed} 条读不到 · ${result.chunks} 个片段`;
+      return `补齐 ${result.indexed} 条正文，${result.failed} 条读不到，新增 ${result.chunks} 个片段`;
     }
     return "";
   }
@@ -309,21 +380,21 @@
         });
         if (!result.fired) {
           target.innerHTML =
-            `<p class="empty">不会提醒你 —— ${esc(QUIET[result.reason_code] || result.reason)}</p>`;
+            `<p class="empty">不会提醒你：${esc(QUIET[result.reason_code] || result.reason)}</p>`;
           return;
         }
         const why = result.explanation;
         const head = why && why.text
           ? `<div class="why"><span class="tag">${
-              why.generated ? `模型生成 · ${esc(why.model)}` : "摘自原文（未配置 LLM）"
-            } · ${result.took_ms}ms</span>${esc(why.text)}</div>`
+              why.generated ? `模型生成（${esc(why.model)}）` : "摘自原文，未配置 LLM"
+            }，用时 ${result.took_ms} 毫秒</span>${esc(why.text)}</div>`
           : "";
         target.innerHTML = head + result.hits.map((hit) => renderHit(hit)).join("");
       } else {
         const result = await api(`/api/search?${new URLSearchParams({ q: value, limit: "10" })}`);
         target.innerHTML = result.hits.length
           ? result.hits.map((hit) => renderHit(hit)).join("")
-          : `<p class="empty">藏书里没有相关的东西。</p>`;
+          : `<p class="empty">没找到相关的收藏。</p>`;
       }
     } catch (error) {
       target.innerHTML = `<p class="error">${esc(error.message)}</p>`;
@@ -363,8 +434,7 @@
       $("load-more").hidden = result.items.length < PAGE;
       if (!offset) {
         $("library").innerHTML = `
-          <p class="empty">藏书是空的。装上浏览器扩展后点网站的「收藏」就会进来，
-            或者先运行 <code>chekhovsgun demo</code> 灌一批示例看看效果。</p>`;
+          <p class="empty">还没有收藏。装好扩展，在网站上点「收藏」，这里就会多一条。</p>`;
       }
     } catch (error) {
       $("library").innerHTML = `<p class="error">${esc(error.message)}</p>`;
@@ -416,7 +486,7 @@
   const EVENT_TEXT = {
     fired: (e) => `在《${(e.payload.watching || "").slice(0, 50)}》上想起了 ${e.payload.matched} 条收藏`,
     captured: (e) => `收进《${(e.payload.title || "").slice(0, 50)}》`,
-    ingest: (e) => `同步 ${sourceLabel(e.source)}：新增 ${e.payload.added || 0} · 更新 ${e.payload.updated || 0}`,
+    ingest: (e) => `同步 ${sourceLabel(e.source)}：新增 ${e.payload.added || 0}，更新 ${e.payload.updated || 0}`,
     status: (e) => (e.payload.status === "digested" ? "标记了一条「学完了」" : "改了一条的状态"),
   };
 

@@ -84,7 +84,10 @@
   const IDLE_LABEL = "收进 ChekhovsGun";
   if (!peek?.page?.url) {
     $("capture").disabled = true;
-    $("capture").textContent = "这个页面收不了";
+    $("capture").textContent = "这个页面收不进来";
+    $("known").className = "note";
+    $("known").textContent = "请在文章、视频或帖子页面使用";
+    $("known").hidden = false;
   } else if (peek.isDetail === false) {
     // A feed holds many items; saving "the page" would store the feed itself.
     $("capture").disabled = true;
@@ -94,7 +97,7 @@
     if (known.ok && known.saved) {
       $("capture").textContent = "再收一次，更新内容";
       $("known").hidden = false;
-      $("known").textContent = "这个页面已经在你的收藏里";
+      $("known").textContent = "这一页已经收过了";
     }
   }
   if (peek?.canScan) {
@@ -113,7 +116,7 @@
     if (!current?.page?.url) {
       button.textContent = IDLE_LABEL;
       button.disabled = false;
-      note("读不到这个页面的内容（浏览器内置页面不支持）", "bad");
+      note("读不到这个页面的内容，浏览器自带的页面收不了", "bad");
       return;
     }
     const saved = await send({ type: "capture", payload: { ...current.page, origin: "toolbar" } });
@@ -124,7 +127,15 @@
       return;
     }
     button.textContent = saved.state === "updated" ? "已更新 ✓" : "已收进 ChekhovsGun ✓";
-    $("known").hidden = true;
+    const page = current.page;
+    if (page.media_kind !== "video" && !String(page.text || "").trim() && !String(page.excerpt || "").trim()) {
+      // A PDF or an image in the browser's viewer: say so instead of a plain ✓.
+      $("known").className = "note warm";
+      $("known").textContent = "只收了标题：这个页面读不到正文（比如 PDF），之后按标题能搜到它";
+      $("known").hidden = false;
+    } else {
+      $("known").hidden = true;
+    }
     refresh();
   });
 
@@ -140,16 +151,16 @@
     const query = $("search-query").value.trim();
     if (!query) return;
     const version = ++searchVersion;
-    $("search-state").textContent = "正在搜索…";
+    $("search-state").textContent = "正在搜…";
     $("search-results").replaceChildren();
     const result = await send({ type: "search", query, limit: 5 });
     if (version !== searchVersion) return;
     if (!result.ok) {
-      $("search-state").textContent = result.error || "搜索失败，请重试";
+      $("search-state").textContent = result.error || "没搜成，再试一次";
       return;
     }
     const hits = result.hits || [];
-    $("search-state").textContent = hits.length ? `找到 ${hits.length} 条相关收藏` : "没有找到相关收藏，试试更具体的关键词";
+    $("search-state").textContent = hits.length ? `找到 ${hits.length} 条` : "没找到相关的收藏，换个更具体的词试试";
     for (const hit of hits) {
       const article = document.createElement("article");
       article.className = "result";
@@ -183,12 +194,12 @@
       $("progress").hidden = true;
       $("note").className = "note warm";
       $("note").replaceChildren(
-        "在 B站、知乎、YouTube 等网站点「收藏」，就会自动收进来；已有的收藏夹打开后可以一次导入。",
+        "照常在 B站、知乎、YouTube 等网站点「收藏」，就会自动收进来；已有的收藏夹打开后可以一次导入。",
         document.createElement("br"),
         Object.assign(document.createElement("a"), {
           href: "library.html?welcome=1",
           target: "_blank",
-          textContent: "看看怎么开始 →",
+          textContent: "看看怎么开始",
         })
       );
       return;
@@ -206,7 +217,7 @@
       // designed, and saying nothing at all.
       const left = Math.max(0, (stats.minLibraryItems || 0) - stats.items);
       note(
-        `再收 ${left} 条就会开始提醒你。收藏太少时判断不准，宁可先不打扰你；搜索随时可用。`,
+        `再收 ${left} 条，就会开始提醒你。收藏太少时判断不准，先不打扰你；搜索现在就能用。`,
         "warm"
       );
       return;
@@ -229,7 +240,7 @@
       parts.push("轻量版：按关键词匹配");
     }
     if (stats.backend) parts.push("已接上本地服务");
-    note(parts.join(" · "));
+    note(parts.join("，"));
   }
 
   refresh();
