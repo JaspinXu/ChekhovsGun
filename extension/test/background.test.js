@@ -1155,6 +1155,59 @@ test("AI explanation: a title-only Bilibili save is filled in from Bilibili once
   assert.equal(storage.local[`filled:bilibili:${bvid}`], undefined, "deleting the save deletes what was kept for it");
 });
 
+test("AI explanation: a title-only YouTube save brings its description, without the links in it", async () => {
+  const videoId = "aircAruvnKk";
+  await send({ type: "captureBatch", payload: { origin: "scan", items: [{
+    url: `https://www.youtube.com/watch?v=${videoId}&list=WL`, source: "youtube", title: "注意力机制 Transformer 讲解",
+  }] } });
+  const youtube = [];
+  const site = async (url, init) => {
+    if (!url.startsWith("https://www.youtube.com/")) return null;
+    youtube.push([url, init && init.credentials]);
+    const state = { videoDetails: { videoId, title: "注意力机制 Transformer 讲解", author: "频道主", lengthSeconds: "600",
+      shortDescription: "自注意力的直观解释：查询和键的点积。\n赞助：https://www.patreon.com/example" } };
+    return { ok: true, status: 200, text: async () => `<script>var ytInitialPlayerResponse = ${JSON.stringify(state)};</script>` };
+  };
+  const context = { source: "youtube", source_id: "dQw4w9WgXcQ", title: "Transformer 注意力机制到底在算什么", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" };
+  await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
+    const result = await send({ type: "relate", context });
+    assert.equal(result.fired, true);
+    assert.deepEqual(youtube, [[`https://www.youtube.com/watch?v=${videoId}`, "include"]]);
+    assert.match(calls[0].user, /（简介）自注意力的直观解释：查询和键的点积。/, "the description reached the explanation");
+    assert.match(calls[0].user, /作者：频道主/);
+    assert.ok(!calls[0].user.includes("patreon"), "links written into a description are not sent");
+  }, { site });
+  await send({ type: "remove", itemId: `youtube:${videoId}` });
+  assert.equal(storage.local[`filled:youtube:${videoId}`], undefined);
+});
+
+test("AI explanation: a starred repository brings its README; a busy API is asked again next time", async () => {
+  await send({ type: "captureBatch", payload: { origin: "scan", items: [{
+    url: "https://github.com/acme/attention-kit", title: "acme/attention-kit: 注意力机制 Transformer 讲解",
+  }] } });
+  let status = 403;
+  const api = [];
+  const site = async (url, init) => {
+    if (!url.startsWith("https://api.github.com/")) return null;
+    api.push([url, init && init.credentials]);
+    return { ok: status === 200, status, text: async () => "# attention-kit\n\n自注意力的直观实现：查询和键的点积，再做 softmax。" };
+  };
+  const context = { source: "github", title: "Transformer 注意力机制到底在算什么", url: "https://github.com/other/transformer-notes" };
+  await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
+    assert.equal((await send({ type: "relate", context })).fired, true);
+    assert.equal(api.length, 1);
+    assert.ok(!calls[0].user.includes("softmax"), "rate-limited: explained from the title");
+  }, { site });
+  status = 200;
+  await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
+    await send({ type: "relate", context: { ...context, url: "https://github.com/other/transformer-notes-2" } });
+    assert.deepEqual(api.at(-1), ["https://api.github.com/repos/acme/attention-kit/readme", "omit"], "asked again, without cookies");
+    assert.match(calls[0].user, /（正文）[^\n]*查询和键的点积，再做 softmax/, "the README reached the explanation");
+    assert.match(calls[0].user, /作者：acme/);
+  }, { site });
+  await send({ type: "remove", itemId: "github:acme/attention-kit" });
+});
+
 test("AI explanation: 0.4's separate review switch is retired on update, and its host given back", async () => {
   const removed = [];
   const before = chrome.permissions;

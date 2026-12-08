@@ -269,9 +269,10 @@ async function filledShortlist(shortlist, context) {
         const author = String(found?.author || "").slice(0, 100);
         if (passages.length) fresh[filledKey(hit.item.id)] = { at: Date.now(), passages, ...(author ? { author } : {}) };
         else nothing.push(hit.item.id);
-      } catch {
-        // Out of time is not the site's answer: ask again next time.
-        if (!controller.signal.aborted) nothing.push(hit.item.id);
+      } catch (error) {
+        // Out of time, or a site too busy to answer, is not the site's
+        // answer: ask again next time.
+        if (!controller.signal.aborted && !error?.retry) nothing.push(hit.item.id);
       }
     }));
     clearTimeout(timer);

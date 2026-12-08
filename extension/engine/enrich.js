@@ -13,11 +13,16 @@
  * title-only match reads weaker: on a real 401-save library, indexing 43
  * filled-in saves cut plain hits from 9 of 19 pages to 3.
  *
- * Bilibili and 小红书, the two folder scans that collect the most. The request
- * goes out with the user's own session, as the site's own page would:
- * anonymous callers get no subtitles from Bilibili, and 小红书 shows a note only
- * with the xsec_token its link carried. 抖音 is left out: its pages and APIs
- * want signed requests, and a video's text there is its title anyway.
+ * Bilibili, 小红书, YouTube and GitHub, whose folder, playlist and Stars scans
+ * collect titles. The request goes out with the user's own session, as the
+ * site's own page would: anonymous callers get no subtitles from Bilibili,
+ * 小红书 shows a note only with the xsec_token its link carried, and YouTube asks
+ * anonymous European visitors to consent first. A YouTube video gives its
+ * description: its captions want a proof-of-origin token the page mints in
+ * script. A GitHub repository gives its README, from the public API, which
+ * needs no session. 抖音 and TikTok are left out: their pages want signed
+ * requests or a script challenge, and a video's text there is its caption,
+ * which the scan already kept. X's scan keeps each post's text.
  * Not part of `core/`: it uses `fetch`.
  */
 
@@ -30,6 +35,14 @@ const BVID = /^BV[0-9A-Za-z]{10}$/;
 const API = "https://api.bilibili.com";
 const NOTE_ID = /^[0-9a-f]{24}$/;
 const NOTE_HOSTS = new Set(["www.xiaohongshu.com", "www.rednote.com"]);
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+/** `owner/repo` for a GitHub repository save (not an issue or a file), else "". */
+const githubRepo = (item) => {
+  const id = String(item.sourceId || "");
+  return REPO.test(id) && !id.split("/").some((part) => /^\.+$/.test(part)) ? id : "";
+};
 
 /** Whether this shortlisted save can be filled in from its site. */
 export function canEnrich(hit) {
@@ -37,13 +50,21 @@ export function canEnrich(hit) {
   if (!titleOnly(hit)) return false;
   if (item.source === "bilibili") return BVID.test(item.sourceId || "");
   if (item.source === "xiaohongshu") return Boolean(xiaohongshuUrl(item));
+  if (item.source === "youtube") return VIDEO_ID.test(item.sourceId || "");
+  if (item.source === "github") return Boolean(githubRepo(item));
   return false;
 }
 
-/** What the site says about a save, or null: see fetchBilibili / fetchXiaohongshu. */
+/**
+ * What the site says about a save, or null: see fetchBilibili /
+ * fetchXiaohongshu / fetchYoutube / fetchGithub. Throws when the site is
+ * busy rather than answering (`error.retry`): ask again next time.
+ */
 export async function fetchFill(item, options = {}) {
   if (item.source === "bilibili") return fetchBilibili(item.sourceId, options);
   if (item.source === "xiaohongshu") return fetchXiaohongshu(item, options);
+  if (item.source === "youtube") return fetchYoutube(item.sourceId, options);
+  if (item.source === "github") return fetchGithub(githubRepo(item), options);
   return null;
 }
 
@@ -182,6 +203,99 @@ export async function fetchXiaohongshu(item, { fetchImpl = globalThis.fetch.bind
     duration: 0,
     segments: [],
   };
+}
+
+/**
+ * The JSON object that starts at `html[start]` (a `{`), as text: braces inside
+ * strings do not count. "" when it never closes.
+ */
+function objectAt(html, start) {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < html.length; i += 1) {
+    const c = html[i];
+    if (inString) {
+      if (c === "\\") i += 1;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "{") depth += 1;
+    else if (c === "}" && --depth === 0) return html.slice(start, i + 1);
+  }
+  return "";
+}
+
+/**
+ * The watch page's `ytInitialPlayerResponse`, or null: the player's own copy
+ * of the video's details, in the page because the player starts from it.
+ */
+export function playerResponseFromHtml(html) {
+  const found = /ytInitialPlayerResponse\s*=\s*\{/.exec(String(html));
+  if (!found) return null;
+  try {
+    return JSON.parse(objectAt(html, found.index + found[0].length - 1));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A YouTube video's description, or null when the video is gone, private, or
+ * the site showed something else (a consent or sign-in page).
+ */
+export async function fetchYoutube(videoId, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
+  if (!VIDEO_ID.test(videoId || "")) return null;
+  const response = await fetchImpl(`https://www.youtube.com/watch?v=${videoId}`, { signal, credentials: "include" });
+  if (!response.ok) return null;
+  const details = playerResponseFromHtml(await response.text())?.videoDetails;
+  if (!details || details.videoId !== videoId) return null;
+  return {
+    title: String(details.title || ""),
+    author: String(details.author || ""),
+    description: String(details.shortDescription || "").trim(),
+    body: "",
+    duration: Number(details.lengthSeconds) || 0,
+    segments: [],
+  };
+}
+
+/**
+ * What a README says, without its markup: badges, images, HTML, link targets
+ * and code fences go; the code itself and the link texts stay.
+ */
+export function readmeText(markdown) {
+  return String(markdown || "")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/^\s*\[[^\]\n]+\]:\s*\S+.*$/gm, "")
+    .replace(/\[!\[[^\]\n]*\]\([^)\n]*\)\]\([^)\n]*\)/g, " ")
+    .replace(/!\[[^\]\n]*\]\([^)\n]*\)/g, " ")
+    .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
+    .replace(/<[^>\n]+>/g, " ")
+    .replace(/^ {0,3}(?:`{3,}|~{3,}).*$/gm, "")
+    .replace(/^ {0,3}#{1,6}\s+/gm, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * A GitHub repository's README, or null when it has none or is private. The
+ * API answers callers without a token sixty times an hour; past that it says
+ * 403 / 429, which is not the repository's answer.
+ */
+export async function fetchGithub(repo, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
+  if (!githubRepo({ sourceId: repo })) return null;
+  const response = await fetchImpl(`https://api.github.com/repos/${repo}/readme`, {
+    signal, credentials: "omit", headers: { Accept: "application/vnd.github.raw+json" },
+  });
+  if (response.status === 403 || response.status === 429) {
+    throw Object.assign(new Error(`HTTP ${response.status}`), { retry: true });
+  }
+  if (!response.ok) return null;
+  const body = readmeText(await response.text());
+  if (!body) return null;
+  return { title: repo, author: repo.split("/")[0], description: "", body, duration: 0, segments: [] };
 }
 
 const DESCRIPTION_KEPT = 2000;

@@ -1,6 +1,7 @@
 /**
- * Filling in a title-only Bilibili save for the explanation: which saves
- * qualify, which requests go out (and with which cookies), and what comes back.
+ * Filling in a title-only Bilibili, 小红书 or YouTube save for the explanation:
+ * which saves qualify, which requests go out (and with which cookies), and
+ * what comes back.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -9,10 +10,12 @@ import { canEnrich, fetchBilibili, parseSubtitle, pickTrack } from "../engine/en
 
 const titleOnly = (source, sourceId) => ({ item: { source, sourceId, title: "t" }, chunks: [{ kind: "title", text: "t" }] });
 
-test("only a title-only Bilibili video with a BV id qualifies", () => {
+test("only a title-only video with its site's id qualifies", () => {
   assert.equal(canEnrich(titleOnly("bilibili", "BV11M4y1k7de")), true);
   assert.equal(canEnrich(titleOnly("bilibili", "4d5bb53259ed2cfb")), false, "a hashed address is not a video");
-  assert.equal(canEnrich(titleOnly("youtube", "dQw4w9WgXcQ")), false);
+  assert.equal(canEnrich(titleOnly("youtube", "dQw4w9WgXcQ")), true);
+  assert.equal(canEnrich(titleOnly("youtube", "4d5bb53259ed2cfb")), false, "nor on YouTube");
+  assert.equal(canEnrich(titleOnly("douyin", "7300000000000000000")), false, "抖音 wants signed requests");
   const filled = titleOnly("bilibili", "BV11M4y1k7de");
   filled.chunks.push({ kind: "description", text: "简介" });
   assert.equal(canEnrich(filled), false, "it already has something to say");
@@ -190,10 +193,104 @@ test("fetchXiaohongshu sends the user's cookie to the note page and keeps the te
   assert.equal(await fetchFill(xhsSave(TOKEN_URL).item, { fetchImpl: gone }), null);
 });
 
+// A YouTube watch page as the site serves it (trimmed): the player's state is
+// a JSON object assigned in a script, followed by more script.
+const YT_ID = "aircAruvnKk";
+const ytPage = (details) => `<html><script nonce="n">var ytInitialPlayerResponse = ${JSON.stringify({
+  responseContext: { serviceTrackingParams: [{ service: "GFEEDBACK", params: [{ key: "e", value: "{not}json\\\"" }] }] },
+  playabilityStatus: { status: details ? "OK" : "ERROR", reason: "Video unavailable" },
+  ...(details ? { videoDetails: details } : {}),
+})};var meta = document.createElement('meta');</script><script>var ytInitialData = {"x":"}"};</script></html>`;
+const DETAILS = {
+  videoId: YT_ID, title: "But what is a neural network? | Deep learning chapter 1", lengthSeconds: "1092",
+  author: "3Blue1Brown", shortDescription: "What are the neurons, why are there layers, and what is the math underlying it?\nHelp fund future projects: https://www.patreon.com/3blue1brown\n\n0:00 Introduction {sic}\n",
+};
+
+test("playerResponseFromHtml reads the player's state, braces and quotes inside strings and all", async () => {
+  const { playerResponseFromHtml } = await import("../engine/enrich.js");
+  const state = playerResponseFromHtml(ytPage(DETAILS));
+  assert.equal(state.videoDetails.author, "3Blue1Brown");
+  assert.equal(state.responseContext.serviceTrackingParams[0].params[0].value, "{not}json\\\"");
+  assert.equal(playerResponseFromHtml(ytPage(null)).videoDetails, undefined, "an unavailable video has no details");
+  assert.equal(playerResponseFromHtml("<html>Before you continue to YouTube</html>"), null, "the consent page");
+  assert.equal(playerResponseFromHtml(`<script>var ytInitialPlayerResponse = {"a":"never closes`), null);
+});
+
+test("fetchYoutube sends the user's cookie to the watch page and keeps the uploader's description", async () => {
+  const { fetchFill, fetchYoutube, passagesOf } = await import("../engine/enrich.js");
+  const calls = [];
+  const page = (details) => async (url, init = {}) => {
+    calls.push({ url, credentials: init.credentials });
+    return { ok: true, status: 200, text: async () => ytPage(details) };
+  };
+  const found = await fetchFill({ source: "youtube", sourceId: YT_ID, url: `https://youtu.be/${YT_ID}` }, { fetchImpl: page(DETAILS) });
+  assert.deepEqual(calls, [{ url: `https://www.youtube.com/watch?v=${YT_ID}`, credentials: "include" }]);
+  assert.deepEqual(found, {
+    title: DETAILS.title, author: "3Blue1Brown", description: DETAILS.shortDescription.trim(), body: "", duration: 1092, segments: [],
+  });
+  const passages = passagesOf(`youtube:${YT_ID}`, found);
+  assert.deepEqual(passages.map((p) => p.kind), ["description"]);
+  assert.equal(await fetchYoutube(YT_ID, { fetchImpl: page(null) }), null, "gone or private");
+  assert.equal(await fetchYoutube(YT_ID, { fetchImpl: page({ ...DETAILS, videoId: "dQw4w9WgXcQ" }) }), null, "another video's page is not this one");
+  const refused = async () => ({ ok: false, status: 429, text: async () => "" });
+  assert.equal(await fetchYoutube(YT_ID, { fetchImpl: refused }), null);
+  assert.equal(await fetchYoutube("x/../watch", { fetchImpl: () => assert.fail("no request for a bad id") }), null);
+});
+
 test("fetchFill picks the site; anything else is not fetched", async () => {
   const { fetchFill } = await import("../engine/enrich.js");
   let called = 0;
   const fetchImpl = async () => { called += 1; throw new Error("no"); };
-  assert.equal(await fetchFill({ source: "youtube", sourceId: "dQw4w9WgXcQ", url: "https://youtube.com/watch?v=dQw4w9WgXcQ" }, { fetchImpl }), null);
+  assert.equal(await fetchFill({ source: "douyin", sourceId: "7300000000000000000", url: "https://www.douyin.com/video/7300000000000000000" }, { fetchImpl }), null);
+  assert.equal(await fetchFill({ source: "web", sourceId: "abc", url: "https://example.com/" }, { fetchImpl }), null);
   assert.equal(called, 0);
+});
+
+test("a title-only GitHub repository qualifies; an issue or a hashed address does not", () => {
+  assert.equal(canEnrich(titleOnly("github", "karpathy/nanogpt")), true);
+  assert.equal(canEnrich(titleOnly("github", "karpathy/nanogpt/issues/12")), false);
+  assert.equal(canEnrich(titleOnly("github", "../..")), false);
+  assert.equal(canEnrich(titleOnly("github", "4d5bb53259ed2cfb")), false);
+});
+
+test("readmeText keeps what a README says and drops its markup", async () => {
+  const { readmeText } = await import("../engine/enrich.js");
+  const md = [
+    "<!-- badges -->",
+    "# nanoGPT",
+    "[![CI](https://img.shields.io/ci.svg)](https://github.com/x/ci) ![logo](assets/logo.png)",
+    "The **simplest**, fastest repo for training `gpt-2`. See [the docs](https://example.com/docs) and <a href=\"q\">here</a>.",
+    "```sh",
+    "pip install torch",
+    "```",
+    "",
+    "",
+    "",
+    "## install_notes",
+    "[docs]: https://example.com/docs",
+  ].join("\n");
+  assert.equal(readmeText(md),
+    "nanoGPT\n\nThe simplest, fastest repo for training gpt-2. See the docs and here .\n\npip install torch\n\ninstall_notes");
+});
+
+test("fetchGithub reads the README from the public API without the user's cookies", async () => {
+  const { fetchFill, fetchGithub, passagesOf } = await import("../engine/enrich.js");
+  const calls = [];
+  const api = (status, body = "") => async (url, init = {}) => {
+    calls.push({ url, credentials: init.credentials, accept: init.headers && init.headers.Accept });
+    return { ok: status === 200, status, text: async () => body };
+  };
+  const found = await fetchFill({ source: "github", sourceId: "karpathy/nanogpt", url: "https://github.com/karpathy/nanogpt" },
+    { fetchImpl: api(200, "# nanoGPT\n\nThe simplest repo for training medium-sized GPTs.") });
+  assert.deepEqual(calls, [{ url: "https://api.github.com/repos/karpathy/nanogpt/readme", credentials: "omit", accept: "application/vnd.github.raw+json" }]);
+  assert.equal(found.author, "karpathy");
+  assert.equal(found.body, "nanoGPT\n\nThe simplest repo for training medium-sized GPTs.");
+  assert.ok(passagesOf("github:karpathy/nanogpt", found).every((p) => p.kind === "body"));
+  assert.equal(await fetchGithub("karpathy/nanogpt", { fetchImpl: api(404) }), null, "no README, or private");
+  assert.equal(await fetchGithub("karpathy/nanogpt", { fetchImpl: api(200, "<!-- empty -->") }), null);
+  for (const status of [403, 429]) {
+    await assert.rejects(fetchGithub("karpathy/nanogpt", { fetchImpl: api(status) }), (error) => error.retry === true,
+      "over the hourly allowance: ask again later, not never");
+  }
+  assert.equal(await fetchGithub("a/b/issues/1", { fetchImpl: () => assert.fail("no request") }), null);
 });
