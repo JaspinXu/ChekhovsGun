@@ -30,6 +30,9 @@ function installChromeStub() {
       }
       return { ...(defaults || {}), ...storage[name] };
     },
+    async remove(key) {
+      delete storage[name][key];
+    },
     async set(values) {
       const changes = Object.fromEntries(Object.entries(values).map(([key, newValue]) =>
         [key, { oldValue: storage[name][key], newValue }]));
@@ -80,6 +83,7 @@ function installChromeStub() {
       get: async () => undefined,
       onAlarm: { addListener: (fn) => alarmListeners.push(fn) },
     },
+    permissions: { contains: async () => false },
     offscreen: {
       async createDocument() {
         throw new Error("offscreen unavailable in this test");
@@ -721,4 +725,93 @@ test("the toolbar refuses a page with neither title nor text instead of saving a
   assert.equal(result.ok, false);
   assert.match(result.error, /标题|正文/);
   assert.equal((await send({ type: "has", url: "https://files.example.org/scan-0001" })).saved, false);
+});
+
+// ---- the optional AI review: opt-in, falls back to plain retrieval on any failure
+
+const LLM = { enabled: true, provider: "openai", baseUrl: "https://llm.example.com/v1", model: "m", apiKey: "sk-secret" };
+
+/** Run `body` with the review on and a scripted LLM; `body` gets the list of calls made. */
+async function withLlm(reply, body) {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).startsWith("https://llm.example.com")) return realFetch(url, init);
+    calls.push({ url, init });
+    return reply(calls.length);
+  };
+  const before = chrome.permissions;
+  chrome.permissions = { contains: async () => true };
+  storage.local.llmReview = LLM;
+  storage.session = {};
+  try {
+    await body(calls);
+  } finally {
+    globalThis.fetch = realFetch;
+    chrome.permissions = before;
+    delete storage.local.llmReview;
+  }
+}
+const answer = (text) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: text } }] }) });
+
+test("AI review: a rejected candidate is dropped, an accepted one carries its reason", async () => {
+  await withLlm(() => answer('{"matches":[{"id":1,"reason":"都在讲混合检索"}]}'), async (calls) => {
+    const result = await send({ type: "relate", context: cardContext("llm-a", "BM25 和向量召回怎么融合才好") });
+    assert.equal(result.fired, true);
+    assert.equal(result.hits[0].reason, "都在讲混合检索");
+    assert.equal(calls.length, 1);
+  });
+  await withLlm(() => answer('{"matches":[]}'), async () => {
+    const result = await send({ type: "relate", context: cardContext("llm-b", "BM25 和向量召回怎么融合才好") });
+    assert.equal(result.fired, false, "the LLM said none of them is the same subject");
+  });
+});
+
+test("AI review: an error, a network failure or garbage falls back to the plain result", async () => {
+  const replies = [
+    () => ({ ok: false, status: 500, json: async () => ({}) }),
+    () => { throw new Error("network down"); },
+    () => answer("I cannot help with that"),
+  ];
+  for (const [i, reply] of replies.entries()) {
+    await withLlm(reply, async () => {
+      const result = await send({ type: "relate", context: cardContext(`llm-f${i}`, "BM25 和向量召回怎么融合才好") });
+      assert.equal(result.fired, true, "plain retrieval still answers");
+      assert.equal(result.hits[0].reason, "");
+    });
+  }
+});
+
+test("AI review: the decision is remembered per page, and without permission nothing is sent", async () => {
+  const context = cardContext("llm-c", "BM25 和向量召回怎么融合才好");
+  await withLlm(() => answer('{"matches":[{"id":1,"reason":"同一件事"}]}'), async (calls) => {
+    await send({ type: "relate", context });
+    // A new save clears the in-memory cache; the stored decision must still hold.
+    await send({ type: "capture", payload: {
+      url: "https://www.zhihu.com/p/llm-cache", source: "zhihu", title: "无关的新收藏",
+      text: "完全不相关的一段正文内容", origin: "toolbar",
+    } });
+    const again = await send({ type: "relate", context });
+    assert.equal(again.hits[0].reason, "同一件事");
+    assert.equal(calls.length, 1, "the same page does not call the LLM twice");
+  });
+  await withLlm(() => answer('{"matches":[]}'), async (calls) => {
+    chrome.permissions = { contains: async () => false };
+    const result = await send({ type: "relate", context: cardContext("llm-d", "BM25 和向量召回怎么融合才好") });
+    assert.equal(result.fired, true);
+    assert.equal(calls.length, 0, "no host permission, no call");
+  });
+});
+
+test("AI review: off by default, so a plain install never calls out", async () => {
+  const realFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async (...args) => { called = true; return realFetch(...args); };
+  try {
+    const result = await send({ type: "relate", context: cardContext("llm-e", "BM25 和向量召回怎么融合才好") });
+    assert.equal(result.fired, true);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

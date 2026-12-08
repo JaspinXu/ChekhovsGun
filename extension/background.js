@@ -21,6 +21,7 @@ import { LocalEngine } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
 import { FallbackEmbedder, ModelEmbedder } from "./engine/embed-proxy.js";
 import { federate } from "./engine/federate.js";
+import { isConfigured, pick, providerOrigin, reviewCandidates, testConnection } from "./engine/review.js";
 
 const DEFAULTS = {
   enabled: true,
@@ -67,6 +68,57 @@ async function getSettings() {
   const stored = await chrome.storage.sync.get(DEFAULTS);
   remote.setBaseUrl(stored.serverUrl);
   return { ...DEFAULTS, ...stored, sites: { ...DEFAULTS.sites, ...(stored.sites || {}) } };
+}
+
+// ------------------------------------------------------------- the AI review
+
+/**
+ * The optional LLM review's settings. Kept in `local` storage, never `sync`: an
+ * API key must not roam to the user's other devices.
+ */
+async function loadLlm() {
+  const { llmReview } = await chrome.storage.local.get(["llmReview"]);
+  return llmReview || null;
+}
+
+/** Configured, and the browser has been told the user allows that host. */
+async function reviewReady(llm) {
+  if (!isConfigured(llm)) return false;
+  const origin = providerOrigin(llm);
+  if (!origin || !chrome.permissions || !chrome.permissions.contains) return false;
+  try {
+    return Boolean(await chrome.permissions.contains({ origins: [origin] }));
+  } catch {
+    return false;
+  }
+}
+
+const MAX_REVIEWS_REMEMBERED = 100;
+
+/**
+ * The reviewed local hits for this page, or null to use the plain result. The
+ * decision is remembered per page (session storage) so asking again, from a
+ * reload or another tab, does not spend another call.
+ */
+async function reviewedHits(llm, key, context, candidates, limit) {
+  const signature = JSON.stringify([context.title, candidates.map((hit) => hit.item.id)]);
+  const { llmReviews = {} } = await chrome.storage.session.get(["llmReviews"]);
+  let accepted = llmReviews[key] && llmReviews[key].signature === signature
+    ? llmReviews[key].accepted
+    : null;
+  if (!accepted) {
+    try {
+      accepted = await reviewCandidates(llm, context, candidates);
+    } catch (error) {
+      console.warn("[chekhovsgun] AI review failed, using the plain result:", error && error.name);
+      return null;
+    }
+    llmReviews[key] = { signature, accepted };
+    const keys = Object.keys(llmReviews);
+    if (keys.length > MAX_REVIEWS_REMEMBERED) delete llmReviews[keys[0]];
+    await chrome.storage.session.set({ llmReviews });
+  }
+  return pick(candidates, accepted, limit);
 }
 
 // ----------------------------------------------------------------- the model
@@ -296,6 +348,7 @@ function toWire(hit) {
   const item = hit.item || {};
   return {
     score: hit.score || 0,
+    reason: hit.reason || "",
     confidence: Number((hit.confidence || 0).toFixed(4)),
     deep_link: safeDeepLink(hit),
     origins: hit.origins || ["local"],
@@ -358,9 +411,12 @@ async function handleRelate(context, settings) {
     ...Object.keys(shownItems).filter((id) => Date.now() - shownItems[id] < cooldownMs),
   ];
 
+  const llm = await loadLlm();
+  const reviewOn = await reviewReady(llm);
   const cacheKey = JSON.stringify([key, context.title, context.author, context.description,
     context.tags, settings.maxItems, settings.useBackend, settings.serverUrl,
-    store.revision, embedder.signature, excludeItems]);
+    store.revision, embedder.signature, excludeItems,
+    reviewOn ? [llm.provider, llm.baseUrl, llm.model] : null]);
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     return { ...cached.payload, cached: true };
@@ -378,14 +434,23 @@ async function handleRelate(context, settings) {
 
   // Local and remote run together; the remote half is allowed to fail and
   // resolves to [] rather than rejecting, so this never needs a catch.
-  const [localResult, remoteHits] = await Promise.all([
+  const [localResult, remoteHits, candidates] = await Promise.all([
     local.relate(normalized, { limit: settings.maxItems, excludeItems }),
     settings.useBackend ? remote.relate(context, { limit: settings.maxItems }) : [],
+    reviewOn ? local.relateCandidates(normalized, { excludeItems }).catch(() => []) : [],
   ]);
+
+  // The AI review replaces the local half's decision when it answers; any
+  // failure leaves the plain result in place.
+  let localHits = localResult.hits;
+  if (candidates.length) {
+    const reviewed = await reviewedHits(llm, key, normalized, candidates, settings.maxItems);
+    if (reviewed) localHits = reviewed;
+  }
 
   const excluded = new Set(excludeItems);
   const merged = federate(
-    localResult.hits,
+    localHits,
     await keptRemote(remoteHits.filter((hit) => !excluded.has(hit.item && hit.item.id))),
     { limit: settings.maxItems }
   );
@@ -700,6 +765,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse(await handleCaptureBatch(payload, settings));
           break;
         }
+        case "llmTest":
+          sendResponse(await testConnection({ ...(message.llm || {}), enabled: true }));
+          break;
         case "settings":
           sendResponse(settings);
           break;
@@ -829,6 +897,10 @@ chrome.runtime.onStartup.addListener(() => boot());
 
 // Settings can point the backend somewhere else at any time.
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.llmReview) {
+    cache.clear();
+    chrome.storage.session.remove("llmReviews").catch(() => {});
+  }
   if (area !== "sync") return;
   cache.clear();
   if (changes.serverUrl) remote.setBaseUrl(changes.serverUrl.newValue);

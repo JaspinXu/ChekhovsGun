@@ -74,6 +74,29 @@
   </fieldset>
 
   <fieldset>
+    <legend>AI 复核（可选）</legend>
+    <label class="check"><input type="checkbox" id="llmEnabled" />用我自己的 AI 再确认一遍，少弹错的、多弹对的</label>
+    <p class="hint">开了之后，每次要判断是否弹卡时，会把当前页面的标题、简介，和几条候选收藏的标题、一小段摘录发给下面的服务商，除此之外什么都不发。密钥只存在这台电脑上，不同步。不填密钥就完全不会联网。</p>
+    <label class="field" for="llmProvider">服务商类型</label>
+    <select id="llmProvider">
+      <option value="openai">OpenAI 兼容（OpenAI、DeepSeek、通义、Kimi 等）</option>
+      <option value="anthropic">Anthropic（Claude）</option>
+    </select>
+    <div id="llmBaseRow">
+      <label class="field" for="llmBaseUrl">接口地址</label>
+      <input type="text" id="llmBaseUrl" autocomplete="off" inputmode="url" spellcheck="false" placeholder="https://api.openai.com/v1" />
+    </div>
+    <label class="field" for="llmModel">模型</label>
+    <input type="text" id="llmModel" autocomplete="off" spellcheck="false" />
+    <label class="field" for="llmKey">密钥</label>
+    <input type="password" id="llmKey" autocomplete="off" spellcheck="false" />
+    <div class="row">
+      <button type="button" class="small" id="llmTest">测试一下</button>
+      <span class="hint" id="llmState" role="status" aria-live="polite"></span>
+    </div>
+  </fieldset>
+
+  <fieldset>
     <legend>本地服务（可选）</legend>
     <label class="check"><input type="checkbox" id="useBackend" />同时使用本机的 ChekhovsGun 服务</label>
     <p class="hint">不开也完全能用。开了之后多出：给扫描到的链接补正文、Whisper 本地转写、YouTube 播放列表和 B 站收藏夹批量同步，两边的结果合并去重。</p>

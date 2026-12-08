@@ -139,6 +139,106 @@
     refreshState();
   });
 
+  // ---- AI review. Lives in `local` storage only: a key must never roam via sync.
+  const LLM_DEFAULTS = { enabled: false, provider: "openai", baseUrl: "", model: "", apiKey: "" };
+  const MODEL_HINT = { openai: "例如 gpt-4o-mini、deepseek-chat", anthropic: "claude-haiku-5-5" };
+  const localArea = chrome.storage.local;
+  const llm = {
+    ...LLM_DEFAULTS,
+    ...((localArea ? await localArea.get(["llmReview"]) : {}).llmReview || {}),
+  };
+  const llmOrigin = () => {
+    try {
+      return `${new URL(llm.provider === "anthropic" ? "https://api.anthropic.com" : llm.baseUrl).origin}/*`;
+    } catch {
+      return "";
+    }
+  };
+  function paintLlm() {
+    $("llmEnabled").checked = llm.enabled;
+    $("llmProvider").value = llm.provider;
+    $("llmBaseUrl").value = llm.baseUrl;
+    $("llmModel").value = llm.model;
+    $("llmModel").placeholder = MODEL_HINT[llm.provider] || "";
+    $("llmKey").value = llm.apiKey;
+    $("llmBaseRow").hidden = llm.provider === "anthropic";
+  }
+  paintLlm();
+
+  async function saveLlm() {
+    await localArea.set({ llmReview: { ...llm } });
+    $("saved").classList.add("show");
+    clearTimeout(flash);
+    flash = setTimeout(() => $("saved").classList.remove("show"), 1400);
+  }
+
+  /** Ask for the provider's host. Must be called from inside a click/change handler. */
+  async function allowProvider() {
+    const origin = llmOrigin();
+    if (!origin) {
+      $("llmState").textContent = "接口地址要以 https:// 开头。";
+      return false;
+    }
+    const granted = await chrome.permissions.request({ origins: [origin] }).catch(() => false);
+    if (!granted) $("llmState").textContent = "没有授权访问这个服务商，AI 复核没有开启。";
+    return granted;
+  }
+
+  function readLlmFields() {
+    llm.provider = $("llmProvider").value;
+    llm.baseUrl = $("llmBaseUrl").value.trim().replace(/\/+$/, "");
+    llm.model = $("llmModel").value.trim();
+    llm.apiKey = $("llmKey").value.trim();
+  }
+
+  $("llmEnabled").addEventListener("change", async () => {
+    readLlmFields();
+    if ($("llmEnabled").checked) {
+      if (!llm.apiKey || (llm.provider !== "anthropic" && !llm.baseUrl)) {
+        $("llmEnabled").checked = false;
+        $("llmState").textContent = "先填好接口地址和密钥，再打开。";
+        return;
+      }
+      if (!(await allowProvider())) {
+        $("llmEnabled").checked = false;
+        return;
+      }
+    }
+    llm.enabled = $("llmEnabled").checked;
+    $("llmState").textContent = llm.enabled ? "已开启。" : "已关闭，不会再联网。";
+    await saveLlm();
+  });
+  $("llmProvider").addEventListener("change", async () => {
+    readLlmFields();
+    $("llmModel").placeholder = MODEL_HINT[llm.provider] || "";
+    $("llmBaseRow").hidden = llm.provider === "anthropic";
+    // A different provider means a different host: ask again if it is on.
+    if (llm.enabled && !(await allowProvider())) llm.enabled = false;
+    paintLlm();
+    await saveLlm();
+  });
+  for (const id of ["llmBaseUrl", "llmModel", "llmKey"]) {
+    $(id).addEventListener("change", async () => {
+      readLlmFields();
+      if (llm.enabled && id === "llmBaseUrl" && !(await allowProvider())) llm.enabled = false;
+      paintLlm();
+      await saveLlm();
+    });
+  }
+  $("llmTest").addEventListener("click", async () => {
+    readLlmFields();
+    if (!llm.apiKey) {
+      $("llmState").textContent = "先填密钥。";
+      return;
+    }
+    if (!(await allowProvider())) return;
+    $("llmState").textContent = "测试中…";
+    $("llmTest").disabled = true;
+    const result = await send({ type: "llmTest", llm: { ...llm } });
+    $("llmTest").disabled = false;
+    $("llmState").textContent = result.message || "没有收到回应。";
+  });
+
   $("unmute").addEventListener("click", async () => {
     $("unmute").disabled = true;
     await send({ type: "unmuteAll" });
