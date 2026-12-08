@@ -22,8 +22,10 @@
   收藏按钮自动收：B 站、知乎、小红书 / rednote、掘金、CSDN、YouTube（勾选播放列表）、X（书签）；
   收藏夹扫描：B 站、知乎、小红书「收藏」、YouTube 播放列表。其余站点只有正文规则，走工具栏按钮。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
+- 可选 **AI 复核**（设置页填自己的密钥才生效，默认关）：`engine/review.js` 审 `Retriever.relateCandidates`
+  的候选；失败退回原结果；数字和取舍见 `eval/README.md`、`docs/history.md` 的「下一版」。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 250 项全过；`pytest` 447 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 275 项全过；`pytest` 447 项通过、3 项 strict xfail（跨语言用例）。
 
 ## 仓库结构
 
@@ -78,6 +80,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 ### 隐私与安全
 
 - 没有遥测。收藏正文只在 IndexedDB / 本地 SQLite。
+- 扩展的 AI 复核只在用户于设置页开启并授权服务商域名后才联网；密钥只放 `chrome.storage.local`（不进 `sync`），
+  只发页面标题 / 作者 / 简介 / 标签和候选的标题 / 作者 / 短摘录，不发网址（`review.test.js` 盯着）。
 - LLM 只读 `CHEKHOVSGUN_LLM_*`，**不要**回退到 `OPENAI_API_KEY`（那会在用户没同意时把页面内容发给第三方）。
   解释默认关闭：`POST /api/relate` 的 `explain` 默认 false，`GET` 从不调用 LLM。
 - 后端抓 URL 必须经过 `http.assert_public_url`：每一跳都拒绝回环 / 私网 / 保留地址，
