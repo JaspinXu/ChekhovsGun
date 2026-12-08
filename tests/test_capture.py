@@ -53,9 +53,15 @@ class TestCapture:
         assert result["canonical_url"] == "https://zhihu.com/question/123/answer/456"
         again = capture_answer(engine, url="https://zhihu.com/question/123/answer/456")
         assert again["item_id"] == result["item_id"]
-        # ...but the link we keep is the address the user visited.
+        # ...but the link we keep is the address the user visited, less the
+        # trackers: www. stays, utm_* and Bilibili's account-bound vd_source go.
         stored = engine.store.get_item(result["item_id"]).url
-        assert stored == "https://www.zhihu.com/question/123/answer/456?utm_source=wechat"
+        assert stored == "https://www.zhihu.com/question/123/answer/456"
+        video = engine.capture(
+            "https://www.bilibili.com/video/BV1xx411c7mD/?p=2&vd_source=deadbeef&spm_id_from=333.1",
+            title="t", text=ANSWER,
+        )
+        assert engine.store.get_item(video["item_id"]).url == "https://www.bilibili.com/video/BV1xx411c7mD/?p=2"
 
     def test_scheme_and_app_routes_survive_storage(self, engine):
         result = engine.capture("http://intranet.local/wiki/page", title="内网", text=ANSWER)

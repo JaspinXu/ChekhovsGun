@@ -271,6 +271,7 @@ test("a payload in the exact shape recipes.js produces is captured correctly", a
 
   const stored = await engine.store.getItem("zhihu:12345-67890");
   assert.ok(stored, "identity must come from the URL, matching the Python rules");
+  assert.equal(stored.url, "https://www.zhihu.com/question/12345/answer/67890", "trackers are not kept");
   assert.equal(stored.mediaKind, "post");
   assert.deepEqual(stored.tags, ["检索", "RAG"]);
 

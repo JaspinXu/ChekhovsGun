@@ -51,7 +51,7 @@ from chekhovsgun.rag.retriever import (
     confidence_of,
 )
 from chekhovsgun.rag.text import normalize, script_of, sentences, snippet, tokenize
-from chekhovsgun.sites import canonical_url, url_digest
+from chekhovsgun.sites import canonical_url, url_digest, without_tracking
 
 
 def write(name: str, payload) -> None:
@@ -314,6 +314,9 @@ def site_fixtures() -> None:
         "https://www.zhihu.com/question/12345/answer/67890?utm_source=weixin&spm=abc",
         "https://zhuanlan.zhihu.com/p/998877/",
         "https://www.bilibili.com/video/BV1xx411c7mD?spm_id_from=333.999&vd_source=deadbeef",
+        "https://www.bilibili.com/video/BV1xx411c7mD/?p=2&vd_source=deadbeef&t=95#reply123",
+        "https://example.com/a?UTM_Source=x&q=%E4%B8%AD+%E6%96%87&spm%5Fid=1&utm_%FF=2&keep=",
+        "https://example.com/app#/route?utm_source=x",
         "https://www.youtube.com/watch?v=Xpzbywj7HbQ&t=1000s&feature=share",
         "https://youtu.be/Xpzbywj7HbQ",
         "https://www.xiaohongshu.com/explore/65a1b2c3d4e5f6?xhsshare=CopyLink&shareRedId=xyz",
@@ -352,6 +355,7 @@ def site_fixtures() -> None:
             {
                 "url": url,
                 "canonical": canonical_url(url),
+                "stored": without_tracking(url),
                 "source": source,
                 "source_id": source_id,
                 "media_kind": media_kind,

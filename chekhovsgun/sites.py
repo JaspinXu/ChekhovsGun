@@ -26,7 +26,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from typing import Callable
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, unquote_plus, urlencode, urlsplit, urlunsplit
 
 MEDIA_VIDEO = "video"
 MEDIA_POST = "post"
@@ -53,6 +53,25 @@ _WECHAT_KEYS = ("__biz", "mid", "idx", "sn")
 def _is_junk(key: str) -> bool:
     lowered = key.lower()
     return lowered in _JUNK_PARAMS or lowered.startswith(_JUNK_PREFIXES)
+
+
+def without_tracking(url: str) -> str:
+    """The address as visited, minus the tracking parameters listed above.
+
+    Unlike ``canonical_url`` nothing else changes: scheme, host, port, path,
+    the spelling and order of the parameters kept, and the fragment. Bilibili's
+    ``vd_source`` is tied to the signed-in account; it has no business in an
+    export or a shared link. Mirrors ``withoutTracking`` in ``core/sites.js``.
+    """
+    base, hash_mark, fragment = url.partition("#")
+    path, question, query = base.partition("?")
+    if not question:
+        return url
+    kept = [
+        pair for pair in query.split("&")
+        if pair and not _is_junk(unquote_plus(pair.split("=", 1)[0]))
+    ]
+    return path + ("?" + "&".join(kept) if kept else "") + hash_mark + fragment
 
 
 #: What the WHATWG URL parser leaves unescaped in a fragment, so a route

@@ -79,17 +79,18 @@ def _check_web_url(url: str) -> None:
 def _stored_url(url: str) -> str:
     """The address to keep for an item: what the user visited, minus our own noise.
 
-    Only the text-fragment directive (``#:~:text=…``, which our deep links
-    append) is removed; scheme, port, query and any app route in the fragment
-    are kept, because those are what make the link open the right page.
+    The text-fragment directive (``#:~:text=…``, which our deep links append)
+    and the tracking parameters ``sites`` lists are removed; scheme, port, the
+    rest of the query and any app route in the fragment are kept, because
+    those are what make the link open the right page.
     """
     if "://" not in url:
         url = f"https://{url}"
     base, hash_mark, fragment = url.partition("#")
     if hash_mark and ":~:" in fragment:
         fragment = fragment.split(":~:", 1)[0]
-        return f"{base}#{fragment}" if fragment else base
-    return url
+        url = f"{base}#{fragment}" if fragment else base
+    return sites.without_tracking(url)
 
 
 #: Fields a thinner capture may refresh. Content-bearing state (chunks, the

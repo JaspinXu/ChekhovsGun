@@ -15,7 +15,7 @@ import { MemoryIndex } from "../core/index-memory.js";
 import { Retriever, contextAsQuery, contextTitleQuery } from "../core/retrieve.js";
 import { strip, tokenize, wellFormed } from "../core/text.js";
 import { makeChunkId, makeItemId, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
-import { identifyUrl } from "../core/sites.js";
+import { identifyUrl, withoutTracking } from "../core/sites.js";
 
 export class LocalEngine {
   /**
@@ -364,7 +364,7 @@ async function normalizeCapture(capture) {
     source,
     sourceId,
     title: capture.title || "",
-    url: url.href,
+    url: withoutTracking(url.href),
     author: capture.author || "",
     // A video's `excerpt` is its description; a post's is a preview of a body
     // we are also indexing, and the chunker drops it in that case so one item

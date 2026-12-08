@@ -10,7 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { canonicalUrl, identifyUrl, labelFor, urlDigest } from "../core/sites.js";
+import { canonicalUrl, identifyUrl, labelFor, urlDigest, withoutTracking } from "../core/sites.js";
 
 const fx = JSON.parse(
   readFileSync(new URL("./fixtures-sites.json", import.meta.url), "utf-8")
@@ -20,6 +20,20 @@ test("canonicalUrl matches Python for every fixture", () => {
   for (const c of fx) {
     assert.equal(canonicalUrl(c.url), c.canonical, c.url);
   }
+});
+
+test("withoutTracking matches Python for every fixture", () => {
+  for (const c of fx) {
+    assert.equal(withoutTracking(c.url), c.stored, c.url);
+  }
+});
+
+test("withoutTracking keeps what opens the page and drops the account tracker", () => {
+  assert.equal(
+    withoutTracking("https://www.bilibili.com/video/BV1xx411c7mD/?p=2&vd_source=deadbeef&t=95#reply123"),
+    "https://www.bilibili.com/video/BV1xx411c7mD/?p=2&t=95#reply123"
+  );
+  assert.equal(withoutTracking("https://www.bilibili.com/video/BV1xx411c7mD/?vd_source=x"), "https://www.bilibili.com/video/BV1xx411c7mD/");
 });
 
 test("urlDigest matches Python for every fixture", async () => {

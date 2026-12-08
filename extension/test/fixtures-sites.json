@@ -2,6 +2,7 @@
  {
   "url": "https://www.zhihu.com/question/12345/answer/67890?utm_source=weixin&spm=abc",
   "canonical": "https://zhihu.com/question/12345/answer/67890?spm=abc",
+  "stored": "https://www.zhihu.com/question/12345/answer/67890?spm=abc",
   "source": "zhihu",
   "source_id": "12345-67890",
   "media_kind": "post",
@@ -10,6 +11,7 @@
  {
   "url": "https://zhuanlan.zhihu.com/p/998877/",
   "canonical": "https://zhuanlan.zhihu.com/p/998877",
+  "stored": "https://zhuanlan.zhihu.com/p/998877/",
   "source": "zhihu",
   "source_id": "998877",
   "media_kind": "post",
@@ -18,14 +20,43 @@
  {
   "url": "https://www.bilibili.com/video/BV1xx411c7mD?spm_id_from=333.999&vd_source=deadbeef",
   "canonical": "https://bilibili.com/video/BV1xx411c7mD",
+  "stored": "https://www.bilibili.com/video/BV1xx411c7mD",
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
   "digest": "2c514f320c48bc86"
  },
  {
+  "url": "https://www.bilibili.com/video/BV1xx411c7mD/?p=2&vd_source=deadbeef&t=95#reply123",
+  "canonical": "https://bilibili.com/video/BV1xx411c7mD?p=2&t=95",
+  "stored": "https://www.bilibili.com/video/BV1xx411c7mD/?p=2&t=95#reply123",
+  "source": "bilibili",
+  "source_id": "BV1xx411c7mD",
+  "media_kind": "video",
+  "digest": "ead7e188cb532bea"
+ },
+ {
+  "url": "https://example.com/a?UTM_Source=x&q=%E4%B8%AD+%E6%96%87&spm%5Fid=1&utm_%FF=2&keep=",
+  "canonical": "https://example.com/a?q=%E4%B8%AD+%E6%96%87&keep=",
+  "stored": "https://example.com/a?q=%E4%B8%AD+%E6%96%87&keep=",
+  "source": "web",
+  "source_id": "5c019deb60a77416",
+  "media_kind": "post",
+  "digest": "5c019deb60a77416"
+ },
+ {
+  "url": "https://example.com/app#/route?utm_source=x",
+  "canonical": "https://example.com/app#/route?utm_source=x",
+  "stored": "https://example.com/app#/route?utm_source=x",
+  "source": "web",
+  "source_id": "de87bc9c36d66cec",
+  "media_kind": "post",
+  "digest": "de87bc9c36d66cec"
+ },
+ {
   "url": "https://www.youtube.com/watch?v=Xpzbywj7HbQ&t=1000s&feature=share",
   "canonical": "https://youtube.com/watch?v=Xpzbywj7HbQ&t=1000s",
+  "stored": "https://www.youtube.com/watch?v=Xpzbywj7HbQ&t=1000s",
   "source": "youtube",
   "source_id": "Xpzbywj7HbQ",
   "media_kind": "video",
@@ -34,6 +65,7 @@
  {
   "url": "https://youtu.be/Xpzbywj7HbQ",
   "canonical": "https://youtu.be/Xpzbywj7HbQ",
+  "stored": "https://youtu.be/Xpzbywj7HbQ",
   "source": "youtube",
   "source_id": "Xpzbywj7HbQ",
   "media_kind": "video",
@@ -42,6 +74,7 @@
  {
   "url": "https://www.xiaohongshu.com/explore/65a1b2c3d4e5f6?xhsshare=CopyLink&shareRedId=xyz",
   "canonical": "https://xiaohongshu.com/explore/65a1b2c3d4e5f6?shareRedId=xyz",
+  "stored": "https://www.xiaohongshu.com/explore/65a1b2c3d4e5f6?shareRedId=xyz",
   "source": "xiaohongshu",
   "source_id": "65a1b2c3d4e5f6",
   "media_kind": "post",
@@ -50,6 +83,7 @@
  {
   "url": "https://www.rednote.com/discovery/item/65a1b2c3d4e5f6?xsec_token=abc",
   "canonical": "https://rednote.com/discovery/item/65a1b2c3d4e5f6?xsec_token=abc",
+  "stored": "https://www.rednote.com/discovery/item/65a1b2c3d4e5f6?xsec_token=abc",
   "source": "xiaohongshu",
   "source_id": "65a1b2c3d4e5f6",
   "media_kind": "post",
@@ -58,6 +92,7 @@
  {
   "url": "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d/65a1b2c3d4e5f6?xsec_token=abc",
   "canonical": "https://xiaohongshu.com/user/profile/5f0a1b2c3d/65a1b2c3d4e5f6?xsec_token=abc",
+  "stored": "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d/65a1b2c3d4e5f6?xsec_token=abc",
   "source": "xiaohongshu",
   "source_id": "65a1b2c3d4e5f6",
   "media_kind": "post",
@@ -66,6 +101,7 @@
  {
   "url": "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d?tab=fav",
   "canonical": "https://xiaohongshu.com/user/profile/5f0a1b2c3d?tab=fav",
+  "stored": "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d?tab=fav",
   "source": "xiaohongshu",
   "source_id": "e5a855dae46d8aab",
   "media_kind": "post",
@@ -74,6 +110,7 @@
  {
   "url": "https://mp.weixin.qq.com/s/AbCdEfGh?scene=23",
   "canonical": "https://mp.weixin.qq.com/s/AbCdEfGh",
+  "stored": "https://mp.weixin.qq.com/s/AbCdEfGh",
   "source": "wechat",
   "source_id": "a6338c12e5cde909",
   "media_kind": "post",
@@ -82,6 +119,7 @@
  {
   "url": "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123&chksm=8a1b&scene=21#wechat_redirect",
   "canonical": "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123",
+  "stored": "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123&chksm=8a1b#wechat_redirect",
   "source": "wechat",
   "source_id": "57f9fd076fe109f1",
   "media_kind": "post",
@@ -90,6 +128,7 @@
  {
   "url": "https://mp.weixin.qq.com/s?sn=abc123&idx=1&mid=2247&__biz=MzA1&chksm=ffff&sessionid=9&key=k&pass_ticket=t",
   "canonical": "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123",
+  "stored": "https://mp.weixin.qq.com/s?sn=abc123&idx=1&mid=2247&__biz=MzA1&chksm=ffff&sessionid=9&key=k&pass_ticket=t",
   "source": "wechat",
   "source_id": "57f9fd076fe109f1",
   "media_kind": "post",
@@ -98,6 +137,7 @@
  {
   "url": "https://www.bilibili.com/list/watchlater?oid=113&bvid=BV1xx411c7mD",
   "canonical": "https://bilibili.com/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+  "stored": "https://www.bilibili.com/list/watchlater?oid=113&bvid=BV1xx411c7mD",
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
@@ -106,6 +146,7 @@
  {
   "url": "https://www.bilibili.com/list/ml1234567?oid=1&bvid=BV1xx411c7mD&spm_id_from=x",
   "canonical": "https://bilibili.com/list/ml1234567?oid=1&bvid=BV1xx411c7mD",
+  "stored": "https://www.bilibili.com/list/ml1234567?oid=1&bvid=BV1xx411c7mD",
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
@@ -114,6 +155,7 @@
  {
   "url": "https://www.bilibili.com/medialist/play/ml1234567?bvid=BV1xx411c7mD",
   "canonical": "https://bilibili.com/medialist/play/ml1234567?bvid=BV1xx411c7mD",
+  "stored": "https://www.bilibili.com/medialist/play/ml1234567?bvid=BV1xx411c7mD",
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
@@ -122,6 +164,7 @@
  {
   "url": "https://www.bilibili.com/zh-Hans/video/BV1xx411c7mD/?trackid=web_pegasus_0",
   "canonical": "https://bilibili.com/zh-Hans/video/BV1xx411c7mD?trackid=web_pegasus_0",
+  "stored": "https://www.bilibili.com/zh-Hans/video/BV1xx411c7mD/?trackid=web_pegasus_0",
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
@@ -130,6 +173,7 @@
  {
   "url": "https://www.bilibili.com/zh-Hant/list/watchlater?oid=113&bvid=BV1xx411c7mD",
   "canonical": "https://bilibili.com/zh-Hant/list/watchlater?oid=113&bvid=BV1xx411c7mD",
+  "stored": "https://www.bilibili.com/zh-Hant/list/watchlater?oid=113&bvid=BV1xx411c7mD",
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
@@ -138,6 +182,7 @@
  {
   "url": "https://juejin.cn/post/7123456789",
   "canonical": "https://juejin.cn/post/7123456789",
+  "stored": "https://juejin.cn/post/7123456789",
   "source": "juejin",
   "source_id": "7123456789",
   "media_kind": "post",
@@ -146,6 +191,7 @@
  {
   "url": "https://blog.csdn.net/user/article/details/123456",
   "canonical": "https://blog.csdn.net/user/article/details/123456",
+  "stored": "https://blog.csdn.net/user/article/details/123456",
   "source": "csdn",
   "source_id": "123456",
   "media_kind": "post",
@@ -154,6 +200,7 @@
  {
   "url": "https://www.reddit.com/r/rust/comments/abc123/some_title/",
   "canonical": "https://reddit.com/r/rust/comments/abc123/some_title",
+  "stored": "https://www.reddit.com/r/rust/comments/abc123/some_title/",
   "source": "reddit",
   "source_id": "abc123",
   "media_kind": "post",
@@ -162,6 +209,7 @@
  {
   "url": "https://x.com/someone/status/1234567890",
   "canonical": "https://x.com/someone/status/1234567890",
+  "stored": "https://x.com/someone/status/1234567890",
   "source": "x",
   "source_id": "1234567890",
   "media_kind": "post",
@@ -170,6 +218,7 @@
  {
   "url": "https://stackoverflow.com/questions/4567/how-do-i",
   "canonical": "https://stackoverflow.com/questions/4567/how-do-i",
+  "stored": "https://stackoverflow.com/questions/4567/how-do-i",
   "source": "stackoverflow",
   "source_id": "4567",
   "media_kind": "post",
@@ -178,6 +227,7 @@
  {
   "url": "https://medium.com/@a/some-title-0123456789ab",
   "canonical": "https://medium.com/@a/some-title-0123456789ab",
+  "stored": "https://medium.com/@a/some-title-0123456789ab",
   "source": "medium",
   "source_id": "0123456789ab",
   "media_kind": "post",
@@ -186,6 +236,7 @@
  {
   "url": "https://example.com/some/random/page?a=1&utm_medium=x",
   "canonical": "https://example.com/some/random/page?a=1",
+  "stored": "https://example.com/some/random/page?a=1",
   "source": "web",
   "source_id": "e1d00802e49b0192",
   "media_kind": "post",
@@ -194,6 +245,7 @@
  {
   "url": "https://m.weibo.cn/detail/4899887766",
   "canonical": "https://m.weibo.cn/detail/4899887766",
+  "stored": "https://m.weibo.cn/detail/4899887766",
   "source": "weibo",
   "source_id": "4899887766",
   "media_kind": "post",
@@ -202,6 +254,7 @@
  {
   "url": "https://www.jianshu.com/p/abc123def",
   "canonical": "https://jianshu.com/p/abc123def",
+  "stored": "https://www.jianshu.com/p/abc123def",
   "source": "jianshu",
   "source_id": "abc123def",
   "media_kind": "post",
@@ -210,6 +263,7 @@
  {
   "url": "https://news.ycombinator.com/item?id=123",
   "canonical": "https://news.ycombinator.com/item?id=123",
+  "stored": "https://news.ycombinator.com/item?id=123",
   "source": "web",
   "source_id": "355794d502692d5a",
   "media_kind": "post",
@@ -218,6 +272,7 @@
  {
   "url": "https://notes.example.com/#/note/42",
   "canonical": "https://notes.example.com/#/note/42",
+  "stored": "https://notes.example.com/#/note/42",
   "source": "web",
   "source_id": "df62fe7a07b7b2e5",
   "media_kind": "post",
@@ -226,6 +281,7 @@
  {
   "url": "https://notes.example.com/#/笔记/4 2",
   "canonical": "https://notes.example.com/#/%E7%AC%94%E8%AE%B0/4%202",
+  "stored": "https://notes.example.com/#/笔记/4 2",
   "source": "web",
   "source_id": "9c9c168d8b795f09",
   "media_kind": "post",
@@ -234,6 +290,7 @@
  {
   "url": "https://app.example.com/#!/inbox?x=1:~:text=foo",
   "canonical": "https://app.example.com/#!/inbox?x=1",
+  "stored": "https://app.example.com/#!/inbox?x=1:~:text=foo",
   "source": "web",
   "source_id": "8d9dff13d06ac986",
   "media_kind": "post",
@@ -242,6 +299,7 @@
  {
   "url": "https://example.com/post#comment-42",
   "canonical": "https://example.com/post",
+  "stored": "https://example.com/post#comment-42",
   "source": "web",
   "source_id": "833d03178109cdfc",
   "media_kind": "post",
@@ -250,6 +308,7 @@
  {
   "url": "https://example.com/#/",
   "canonical": "https://example.com/",
+  "stored": "https://example.com/#/",
   "source": "web",
   "source_id": "b559c7edd3fb6737",
   "media_kind": "post",

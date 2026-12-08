@@ -48,6 +48,36 @@ function isJunk(key) {
   return JUNK_PREFIXES.some((prefix) => lowered.startsWith(prefix));
 }
 
+/** Python's `unquote_plus` for a parameter name; a broken escape stays as written. */
+function decodeKey(key) {
+  try {
+    return decodeURIComponent(key.replace(/\+/g, " "));
+  } catch {
+    return key;
+  }
+}
+
+/**
+ * The address as visited, minus the tracking parameters listed above. Unlike
+ * canonicalUrl nothing else changes: scheme, host, port, path, the spelling
+ * and order of the parameters kept, and the fragment. Bilibili's vd_source is
+ * tied to the signed-in account; it has no business in an export or a shared
+ * link. Mirrors `without_tracking` in `chekhovsgun/sites.py`.
+ */
+export function withoutTracking(url) {
+  url = String(url || "");
+  const hashAt = url.indexOf("#");
+  const base = hashAt < 0 ? url : url.slice(0, hashAt);
+  const fragment = hashAt < 0 ? "" : url.slice(hashAt);
+  const questionAt = base.indexOf("?");
+  if (questionAt < 0) return url;
+  const kept = base
+    .slice(questionAt + 1)
+    .split("&")
+    .filter((pair) => pair && !isJunk(decodeKey(pair.split("=")[0])));
+  return base.slice(0, questionAt) + (kept.length ? `?${kept.join("&")}` : "") + fragment;
+}
+
 /**
  * Strip tracking noise so the same page always produces the same string.
  *
