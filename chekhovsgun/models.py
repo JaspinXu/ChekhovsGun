@@ -328,3 +328,6 @@ class Context:
     def as_query(self) -> str:
         parts = [self.title, self.author, " ".join(self.tags), self.description[:600]]
         return "\n".join(p for p in parts if p).strip()
+
+    def title_query(self) -> str:
+        return self.title.strip()

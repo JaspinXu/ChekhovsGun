@@ -229,10 +229,13 @@ export class FallbackEmbedder {
   async embedWithSignature(texts, { query = false } = {}) {
     if (this.retryDue) await this.retryModel();
     const encoder = this.usingModel ? this.model : this.hash;
-    const run = async (backend) => ({
-      vectors: query ? [await backend.embedOne(texts[0])] : await backend.embed(texts),
-      signature: backend.signature,
-    });
+    const run = async (backend) => {
+      if (!query) return { vectors: await backend.embed(texts), signature: backend.signature };
+      // One query at a time: a padded batch shifts q8 outputs.
+      const vectors = [];
+      for (const text of texts) vectors.push(await backend.embedOne(text));
+      return { vectors, signature: backend.signature };
+    };
     try {
       return await run(encoder);
     } catch (error) {

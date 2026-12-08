@@ -384,8 +384,47 @@ export class Retriever {
         if (item.status && item.status !== STATUS_ACTIVE) exclude.add(item.id);
       }
     }
-    return this.searchItems(contextAsQuery(context), { limit, excludeItems: exclude });
+    const query = contextAsQuery(context);
+    const hits = this.searchItems(query, { limit, excludeItems: exclude });
+    // A save scanned from a favourites folder is a title alone. Against a
+    // video page's uploader, dozen tags and plug for likes, a twenty-character
+    // title cannot cover enough of the query, so even the save the page ranks
+    // first stays under the floor. Read that one save like with like, the
+    // page's title against its title, and let it through only when that
+    // reading is clearly confident: two readings agreeing on one save is the
+    // evidence a bare title cannot give on its own. Saves with a transcript or
+    // body keep the full query, whose description is what tells a lexical
+    // trap from the real subject.
+    const title = contextTitleQuery(context);
+    if (!title || title === query) return hits;
+    const [lead] = this.searchItems(query, { limit: 1, excludeItems: exclude, minScore: 0 });
+    if (!lead || !this.index.isTitleOnly(lead.item.id)) return hits;
+    if (hits.some((hit) => hit.item.id === lead.item.id)) return hits;
+    const floor = this.confidenceFloor() + cfg.titleMatchMargin;
+    const echo = this.searchItems(title, { limit, excludeItems: exclude })
+      .find((hit) => hit.item.id === lead.item.id && hit.confidence >= floor);
+    if (!echo) return hits;
+    return mergeRelated(hits, [echo], limit || cfg.topKItems);
   }
+}
+
+/** Mirrors `Context.title_query` in `chekhovsgun/models.py`. */
+export function contextTitleQuery(context) {
+  return strip(context.title || "");
+}
+
+/**
+ * The page's answer plus the one title-only save its title confirmed, in
+ * searchItems' order. Mirrors `_merge_related`.
+ */
+function mergeRelated(first, second, limit) {
+  const best = new Map();
+  for (const hit of [...first, ...second]) {
+    const kept = best.get(hit.item.id);
+    if (!kept || hit.confidence > kept.confidence) best.set(hit.item.id, hit);
+  }
+  const weight = (hit) => hit.score * (0.2 + 0.8 * hit.confidence);
+  return [...best.values()].sort((a, b) => weight(b) - weight(a)).slice(0, limit);
 }
 
 /** Mirrors `Context.as_query` in `chekhovsgun/models.py`. */

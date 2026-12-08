@@ -110,6 +110,18 @@ def confidence_of(dense: float, coverage: float) -> float:
     return 0.55 * arithmetic + 0.45 * geometric
 
 
+def _merge_related(first: list[ItemHit], second: list[ItemHit], limit: int) -> list[ItemHit]:
+    """The page's answer plus the one title-only save its title confirmed, in
+    ``search_items``' order. Mirrors ``mergeRelated``."""
+    best: dict[str, ItemHit] = {}
+    for hit in [*first, *second]:
+        kept = best.get(hit.item.id)
+        if kept is None or hit.confidence > kept.confidence:
+            best[hit.item.id] = hit
+    merged = sorted(best.values(), key=lambda hit: -(hit.score * (0.2 + 0.8 * hit.confidence)))
+    return merged[:limit]
+
+
 class Retriever:
     """Turns a query (or a "what I'm watching now" context) into ranked saves."""
 
@@ -335,4 +347,32 @@ class Retriever:
         exclude: set[str] = set(exclude_items or ())
         if self.config.exclude_same_video and context.source and context.source_id:
             exclude.add(f"{context.source}:{context.source_id}")
-        return self.search_items(context.as_query(), limit=limit, exclude_items=exclude)
+        query = context.as_query()
+        hits = self.search_items(query, limit=limit, exclude_items=exclude)
+        # A save scanned from a favourites folder is a title alone. Against a
+        # video page's uploader, dozen tags and plug for likes, a twenty-character
+        # title cannot cover enough of the query, so even the save the page
+        # ranks first stays under the floor. Read that one save like with like,
+        # the page's title against its title, and let it through only when that
+        # reading is clearly confident: two readings agreeing on one save is the
+        # evidence a bare title cannot give on its own. Saves with a transcript
+        # or body keep the full query, whose description is what tells a
+        # lexical trap from the real subject.
+        title = context.title_query()
+        if not title or title == query:
+            return hits
+        lead = self.search_items(query, limit=1, exclude_items=exclude, min_score=0.0)
+        if not lead or not self.store.title_only_items([lead[0].item.id]):
+            return hits
+        lead_id = lead[0].item.id
+        if any(hit.item.id == lead_id for hit in hits):
+            return hits
+        floor = self.confidence_floor() + self.config.title_match_margin
+        echo = next(
+            (hit for hit in self.search_items(title, limit=limit, exclude_items=exclude)
+             if hit.item.id == lead_id and hit.confidence >= floor),
+            None,
+        )
+        if echo is None:
+            return hits
+        return _merge_related(hits, [echo], limit or self.config.top_k_items)

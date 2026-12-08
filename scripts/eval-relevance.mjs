@@ -19,6 +19,7 @@
  *   node scripts/eval-relevance.mjs --model    # multilingual-e5-small, needs `npm run fetch-model`
  *   node scripts/eval-relevance.mjs --json out.json
  *   node scripts/eval-relevance.mjs --gate     # exit 1 if worse than eval/baseline.json (CI runs this)
+ *   node scripts/eval-relevance.mjs --titles   # every save is a bare title, as a favourites-folder scan stores it
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -34,6 +35,7 @@ const args = process.argv.slice(2);
 const useModel = args.includes("--model");
 const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
 const gate = args.includes("--gate");
+const titlesOnly = args.includes("--titles");
 
 const POSITIVE = ["related", "cross_lang", "paraphrase"];
 const NEGATIVE = ["hard_negative", "lexical_trap", "unrelated"];
@@ -62,10 +64,14 @@ async function modelEmbedder() {
     usingModel: true,
     embed: (texts) => run(texts, "passage"),
     embedOne: async (text) => (await run([text], "query"))[0],
-    embedWithSignature: async (texts, { query = false } = {}) => ({
-      vectors: await run(texts, query ? "query" : "passage"),
-      signature,
-    }),
+    // Queries one at a time, as the extension's EmbedProxy sends them: padding
+    // a batch shifts q8 outputs enough to move a borderline page.
+    embedWithSignature: async (texts, { query = false } = {}) => {
+      if (!query) return { vectors: await run(texts, "passage"), signature };
+      const vectors = [];
+      for (const text of texts) vectors.push((await run([text], "query"))[0]);
+      return { vectors, signature };
+    },
   };
 }
 
@@ -84,6 +90,8 @@ const HOSTS = {
 /** What the extension would have captured: posts arrive as `blockText` does, one line per paragraph. */
 function toCapture(item) {
   const url = (HOSTS[item.source] || HOSTS.medium)(item.id);
+  // A folder scan sees only the list: link, title, folder.
+  if (titlesOnly) return { url, title: item.title, folder: item.folder, mediaKind: item.kind };
   const base = {
     url,
     title: item.title,
@@ -201,7 +209,7 @@ async function main() {
       : { n: group.length, quiet: group.filter((r) => !r.fired).length };
   }
 
-  console.log(`\nembedder      ${summary.embedder}`);
+  console.log(`\nembedder      ${summary.embedder}${titlesOnly ? " · saves are titles only" : ""}`);
   console.log(`library       ${library.length} saves · ${scored} pages scored · ${skipped} ambiguous left out`);
   console.log(`hit rate      ${pct(pos.filter((r) => r.topCorrect).length, pos.length)}  (should fire, right save on top; ${pos.length} pages)`);
   console.log(`any-hit rate  ${pct(pos.filter((r) => r.anyCorrect).length, pos.length)}  (right save anywhere on the card)`);
@@ -220,7 +228,8 @@ async function main() {
 /** Fail when this run is worse than the recorded baseline for its embedder. */
 async function checkGate(pos, neg) {
   const all = JSON.parse(await readFile(join(ROOT, "eval", "baseline.json"), "utf-8"));
-  const base = all[useModel ? "model" : "hash"];
+  const base = all[`${useModel ? "model" : "hash"}${titlesOnly ? "Titles" : ""}`];
+  if (!base) throw new Error("no baseline for this mode in eval/baseline.json");
   const now = {
     positives: pos.length,
     hits: pos.filter((r) => r.topCorrect).length,

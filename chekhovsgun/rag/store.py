@@ -688,6 +688,22 @@ class Store:
                     out[row["id"]] = _row_to_chunk(row)
         return out
 
+    def title_only_items(self, item_ids: Iterable[str]) -> set[str]:
+        """The items saved as a title and nothing else (a scanned folder entry)."""
+        ids = list(dict.fromkeys(item_ids))
+        found: set[str] = set()
+        with self._lock:
+            for start in range(0, len(ids), 500):
+                batch = ids[start:start + 500]
+                placeholders = ",".join("?" * len(batch))
+                rows = self._conn.execute(
+                    f"SELECT item_id FROM chunks WHERE item_id IN ({placeholders}) "
+                    "GROUP BY item_id HAVING COUNT(*) = 1",
+                    batch,
+                ).fetchall()
+                found.update(row["item_id"] for row in rows)
+        return found
+
     def item_chunks(self, item_id: str) -> list[Chunk]:
         with self._lock:
             rows = self._conn.execute(

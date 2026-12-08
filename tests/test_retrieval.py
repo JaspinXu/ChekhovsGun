@@ -146,6 +146,82 @@ class TestRelate:
         assert seeded.relate_url("https://example.com/x")["fired"] is False
 
 
+# Shared with extension/test/retrieve.test.js: a library scanned from a
+# favourites folder holds titles only, and a video page around it carries an
+# uploader, a dozen tags and a plug for likes and coins.
+SCANNED_TITLES = [
+    "黑神话：悟空 第三回片尾曲《戒网》完整版",
+    "【黑神话：悟空】黄风岭 BOSS 战配乐合集",
+    "【砂金 | 台词向】卡卡瓦夏的赌局",
+    "《崩坏：星穹铁道》星期日角色PV",
+    "【混剪】镜流 · 月下剑舞",
+    "LangChain + LangGraph 开发实战全套课程",
+    "万字拆解 AI Agent 演进史",
+    "【MBTI || INTJ】填词翻唱《理想》",
+    "INTJ 的日常：我放弃了考试周复习",
+    "全网最全！AI 替代危机下的职业生存指南",
+    "【干货】如何 3 小时睡够 8 小时？",
+    "水浒传：他们为什么走上梁山",
+    "三角洲行动 全面战场武器推荐",
+    "雨夜 高架桥 迈巴赫 氛围混剪",
+    "太极与自然 纪录片",
+    "游戏科学 新作发布会全程回顾",
+    "我的大学生活 vlog | 关注我看更多",
+    "点赞投币关注 三连 年度总结",
+    "猪肉价格又涨了 菜市场实拍",
+]
+
+# Shares the page's "Hi-Res … 无损" boilerplate, not its subject.
+DECOY_TITLE = "Hi-Res 无损音乐 试听合集"
+
+NOISY_PAGE = Context(
+    source="bilibili",
+    source_id="BVnoisy",
+    title="黑神话悟空 大圣战歌《云宫迅音》 豪华典藏无损版",
+    author="游戏音乐搬运工",
+    tags=["发现《云宫迅音》", "黑神话天命人来也", "西游记", "悟空", "孙悟空", "黑神话", "黑神话悟空攻略",
+          "大闹天宫", "西天取经", "猪八戒", "游戏科学", "《黑神话：悟空》8.20 直面天命"],
+    description="黑神话悟空 大圣战歌《云宫迅音》 可开Hi-Res效果 豪华典藏无损版\n"
+    "再次听到这首歌让我想起小时候夏天在家里看西游记的日子 这次再和大圣一起西天走一遭\n"
+    "喜欢的小伙伴可以 点赞 投币 关注 非常感谢各位的支持！\n祝大家生活幸福~游戏快乐~",
+)
+
+
+class TestRelateNoisyPages:
+    @pytest.fixture
+    def scanned(self, engine: Engine) -> Engine:
+        for i, title in enumerate(SCANNED_TITLES):
+            engine.capture(f"https://example.com/saved/s{i}", title=title, source="bilibili")
+        return engine
+
+    def test_fires_through_tags_an_uploader_and_boilerplate(self, scanned):
+        hits = scanned.retriever.relate(NOISY_PAGE)
+        assert hits, "the saved 黑神话 soundtrack should surface"
+        assert "黑神话" in hits[0].item.title
+
+    def test_asking_the_title_alone_does_not_raise_an_unrelated_page(self, scanned):
+        page = Context(
+            source="bilibili", source_id="BVcat", title="猫咪第一次剪指甲全过程",
+            author="铲屎官日记", tags=["萌宠", "猫咪", "橘猫", "铲屎官"],
+            description="第一次给家里的橘猫剪指甲，它全程很配合，最后奖励了一根猫条。",
+        )
+        assert scanned.retriever.relate(page) == []
+
+    def test_a_title_match_alone_does_not_fire_when_the_page_points_elsewhere(self, scanned):
+        # The page as a whole ranks the boilerplate decoy first; its title alone
+        # ranks a 黑神话 save first. Two readings that disagree are no evidence.
+        scanned.capture("https://example.com/saved/decoy", title=DECOY_TITLE, source="bilibili")
+        assert scanned.retriever.relate(NOISY_PAGE) == []
+
+    def test_saves_with_a_body_keep_the_full_query(self, engine):
+        # Only title-only saves take the title's own answer: with a body to read,
+        # the description is what tells a lexical trap from the real subject.
+        for i, title in enumerate(SCANNED_TITLES):
+            engine.capture(f"https://example.com/saved/s{i}", title=title, source="bilibili",
+                           text="这一期聊的是装修预算和瓷砖怎么选，和标题关系不大。" * 3)
+        assert engine.retriever.relate(NOISY_PAGE) == []
+
+
 class Anisotropic(Embedder):
     """An encoder with e5's habit of putting every text at cosine ~0.8 of every other."""
 

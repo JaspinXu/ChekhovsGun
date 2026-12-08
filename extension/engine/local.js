@@ -12,7 +12,7 @@
 import { RETRIEVAL_DEFAULTS } from "../core/config.js";
 import { chunkItem } from "../core/chunker.js";
 import { MemoryIndex } from "../core/index-memory.js";
-import { Retriever, contextAsQuery } from "../core/retrieve.js";
+import { Retriever, contextAsQuery, contextTitleQuery } from "../core/retrieve.js";
 import { strip, tokenize, wellFormed } from "../core/text.js";
 import { makeChunkId, makeItemId, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
 import { identifyUrl } from "../core/sites.js";
@@ -100,19 +100,28 @@ export class LocalEngine {
    * string, so embedding it once up front costs nothing and keeps the whole
    * ranking path free of promises.
    */
-  async _retrieverFor(query) {
-    const { vectors: [vector], signature } = await this._embed([query], true);
+  async _retrieverFor(...queries) {
+    const texts = [...new Set(queries.filter(Boolean))];
+    const { vectors, signature } = await this._embed(texts, true);
     // Embedding can demote the model. Build the view for the resulting space,
     // so this very query receives lexical fallback for the model's old rows.
     const index = await this.index(signature);
-    return new Retriever(index, { embedOne: () => vector }, this.config);
+    const byText = new Map(texts.map((text, i) => [text, vectors[i]]));
+    const embedOne = (text) => {
+      const vector = byText.get(text);
+      if (!vector) throw new Error("query was not embedded up front");
+      return vector;
+    };
+    return new Retriever(index, { embedOne }, this.config);
   }
 
   async _embed(texts, query = false) {
     const encoder = this.embedder;
     if (encoder.embedWithSignature) return encoder.embedWithSignature(texts, { query });
     const signature = encoder.signature;
-    const vectors = query ? [await encoder.embedOne(texts[0])] : await encoder.embed(texts);
+    const vectors = [];
+    if (query) for (const text of texts) vectors.push(await encoder.embedOne(text));
+    else vectors.push(...(await encoder.embed(texts)));
     return { vectors, signature };
   }
 
@@ -137,7 +146,7 @@ export class LocalEngine {
     }
     const query = contextAsQuery(context);
     if (!query.trim()) return { hits: [], gated: false, itemCount: index.itemCount };
-    const retriever = await this._retrieverFor(query);
+    const retriever = await this._retrieverFor(query, contextTitleQuery(context));
     return {
       hits: retriever.relate(context, { limit, excludeItems }),
       gated: false,

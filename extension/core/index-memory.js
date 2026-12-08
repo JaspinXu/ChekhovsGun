@@ -32,6 +32,10 @@ export class MemoryIndex {
   _build() {
     const chunks = [...this.chunks.values()];
     this.chunkIds = chunks.map((c) => c.id);
+    this.chunksPerItem = new Map();
+    for (const chunk of chunks) {
+      this.chunksPerItem.set(chunk.itemId, (this.chunksPerItem.get(chunk.itemId) || 0) + 1);
+    }
     this.tokenSets = new Map();
     const tokenLists = chunks.map((chunk) => {
       const tokens = chunk.tokens && chunk.tokens.length ? chunk.tokens : tokenize(chunk.text);
@@ -57,6 +61,11 @@ export class MemoryIndex {
   // The service worker applies its own writes here instead of reloading the
   // whole library from storage, which is what made every capture followed by a
   // relate cost a full cold build.
+
+  /** True when the item was saved as a title and nothing else (a scanned folder entry). */
+  isTitleOnly(itemId) {
+    return this.chunksPerItem.get(itemId) === 1;
+  }
 
   /** Replace an item's row (a status or metadata change). */
   setItem(item) {

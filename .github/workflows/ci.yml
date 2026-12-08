@@ -87,6 +87,11 @@ jobs:
       - name: Relevance eval gate
         run: node scripts/eval-relevance.mjs --gate
 
+      # The same pages against a library of bare titles, which is what a
+      # favourites-folder scan stores and the main way users fill the library.
+      - name: Relevance eval gate (titles-only library)
+        run: node scripts/eval-relevance.mjs --titles --gate
+
       # The JavaScript engine is a port of the Python one, held to it by
       # fixtures captured from the real Python functions. Regenerating them and
       # finding a diff means the two have drifted apart — which would show up in

@@ -195,6 +195,79 @@ test("relate excludes items marked 学完了", () => {
   assert.equal(hits.length, 0, "a digested item must stop firing");
 });
 
+// A library scanned from a favourites folder holds titles only. A video page
+// around it carries an uploader, a dozen tags and a plug for likes and coins.
+// Shared with tests/test_retrieval.py (TestRelateNoisyPages).
+const SCANNED_TITLES = [
+  "黑神话：悟空 第三回片尾曲《戒网》完整版",
+  "【黑神话：悟空】黄风岭 BOSS 战配乐合集",
+  "【砂金 | 台词向】卡卡瓦夏的赌局",
+  "《崩坏：星穹铁道》星期日角色PV",
+  "【混剪】镜流 · 月下剑舞",
+  "LangChain + LangGraph 开发实战全套课程",
+  "万字拆解 AI Agent 演进史",
+  "【MBTI || INTJ】填词翻唱《理想》",
+  "INTJ 的日常：我放弃了考试周复习",
+  "全网最全！AI 替代危机下的职业生存指南",
+  "【干货】如何 3 小时睡够 8 小时？",
+  "水浒传：他们为什么走上梁山",
+  "三角洲行动 全面战场武器推荐",
+  "雨夜 高架桥 迈巴赫 氛围混剪",
+  "太极与自然 纪录片",
+  "游戏科学 新作发布会全程回顾",
+  "我的大学生活 vlog | 关注我看更多",
+  "点赞投币关注 三连 年度总结",
+  "猪肉价格又涨了 菜市场实拍",
+];
+// Shares the page's "Hi-Res … 无损" boilerplate, not its subject.
+const DECOY_TITLE = "Hi-Res 无损音乐 试听合集";
+
+function scannedLibrary(titles = SCANNED_TITLES) {
+  return buildLibrary(titles.map((title, i) => ({
+    item: {
+      id: `bilibili:s${i}`, source: "bilibili", sourceId: `s${i}`, title, author: "",
+      url: `https://www.bilibili.com/video/s${i}`, tags: [], status: "active",
+    },
+    segments: [],
+  })));
+}
+
+const NOISY_PAGE = {
+  source: "bilibili",
+  sourceId: "BVnoisy",
+  title: "黑神话悟空 大圣战歌《云宫迅音》 豪华典藏无损版",
+  author: "游戏音乐搬运工",
+  tags: ["发现《云宫迅音》", "黑神话天命人来也", "西游记", "悟空", "孙悟空", "黑神话", "黑神话悟空攻略",
+    "大闹天宫", "西天取经", "猪八戒", "游戏科学", "《黑神话：悟空》8.20 直面天命"],
+  description: "黑神话悟空 大圣战歌《云宫迅音》 可开Hi-Res效果 豪华典藏无损版\n" +
+    "再次听到这首歌让我想起小时候夏天在家里看西游记的日子 这次再和大圣一起西天走一遭\n" +
+    "喜欢的小伙伴可以 点赞 投币 关注 非常感谢各位的支持！\n祝大家生活幸福~游戏快乐~",
+};
+
+test("relate still fires when the page carries tags, an uploader and boilerplate", () => {
+  const retriever = new Retriever(scannedLibrary(), embedder);
+  const hits = retriever.relate(NOISY_PAGE);
+  assert.ok(hits.length, "the saved 黑神话 soundtrack should surface");
+  assert.match(hits[0].item.title, /黑神话/);
+});
+
+test("asking the title on its own does not raise an unrelated page", () => {
+  const retriever = new Retriever(scannedLibrary(), embedder);
+  const hits = retriever.relate({
+    source: "bilibili", sourceId: "BVcat", title: "猫咪第一次剪指甲全过程",
+    author: "铲屎官日记", tags: ["萌宠", "猫咪", "橘猫", "铲屎官"],
+    description: "第一次给家里的橘猫剪指甲，它全程很配合，最后奖励了一根猫条。",
+  });
+  assert.deepEqual(hits, []);
+});
+
+test("a title match alone does not fire when the whole page points to another save", () => {
+  // The page as a whole ranks the boilerplate decoy first; its title alone
+  // ranks a 黑神话 save first. Two readings that disagree are no evidence.
+  const retriever = new Retriever(scannedLibrary([...SCANNED_TITLES, DECOY_TITLE]), embedder);
+  assert.deepEqual(retriever.relate(NOISY_PAGE), []);
+});
+
 test("contextAsQuery matches the Python Context.as_query shape", () => {
   assert.equal(
     contextAsQuery({ title: "T", author: "A", tags: ["x", "y"], description: "D" }),

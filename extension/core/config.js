@@ -31,6 +31,13 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
   minConfidenceNeural: 0.4,
   /** Secondary, relative cut against the best hit of this query. */
   minScoreRatio: 0.45,
+  /**
+   * How far above the floor a page's title alone must match a title-only save
+   * (one scanned from a favourites folder) before that save may fire. The
+   * like-with-like reading is easy to satisfy with template words, so it has
+   * to be clearly confident, and the whole page must point to the same save.
+   */
+  titleMatchMargin: 0.08,
   /** How many passages one saved item may contribute to the candidate list. */
   maxChunksPerItem: 4,
   excludeDigested: true,

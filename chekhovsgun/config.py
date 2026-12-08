@@ -225,6 +225,11 @@ class RetrievalConfig:
     min_confidence_neural: float = 0.40
     #: Secondary, relative cut against the best hit of this query.
     min_score_ratio: float = 0.45
+    #: How far above the floor a page's title alone must match a title-only
+    #: save (one scanned from a favourites folder) before that save may fire.
+    #: The like-with-like reading is easy to satisfy with template words, so it
+    #: has to be clearly confident, and the whole page must point to that save.
+    title_match_margin: float = 0.08
     #: How many passages one saved item may contribute to the candidate list.
     max_chunks_per_item: int = 4
     #: Items you marked 已学完 stop firing. They stay fully searchable — the
