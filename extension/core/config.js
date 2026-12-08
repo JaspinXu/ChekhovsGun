@@ -38,6 +38,12 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
    * to be clearly confident, and the whole page must point to the same save.
    */
   titleMatchMargin: 0.08,
+  /**
+   * How far below the floor a save may sit and still be shown to the optional
+   * LLM review (extension/engine/review.js). Python does not run the review;
+   * the number lives here so both sides agree on the config's shape.
+   */
+  llmReviewSlack: 0.12,
   /** How many passages one saved item may contribute to the candidate list. */
   maxChunksPerItem: 4,
   excludeDigested: true,
