@@ -20,6 +20,7 @@
 <h3>
 <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest">Download</a> ·
 <a href="#install-it-in-30-seconds">Install in 30 s</a> ·
+<a href="#let-ai-walk-you-through-it-optional">AI explanations</a> ·
 <a href="#how-it-works">How it works</a> ·
 <a href="#how-retrieval-works-and-why">Retrieval</a> ·
 <a href="#known-limitations">Limitations</a>
@@ -47,7 +48,8 @@ runs locally by default; optional backend integrations are described below.
 
 > [!TIP]
 > The extension is the whole product: no Python, no server, no API key, and capture,
-> indexing and retrieval all happen inside the browser. The optional Python backend only
+> indexing and retrieval all happen inside the browser. To have AI walk you through a save,
+> add your own key (off by default). The optional Python backend only
 > adds local Whisper transcription, bulk sync through platform APIs, and body fetching
 > for scanned links. Cards stay quiet until the library holds 15 saves,
 > which is deliberate; searching on purpose works from the very first one.
@@ -58,6 +60,7 @@ runs locally by default; optional backend integrations are described below.
 - [Highlights](#highlights)
 - [How it works](#how-it-works)
 - [Install it in 30 seconds](#install-it-in-30-seconds)
+- [Let AI walk you through it (optional)](#let-ai-walk-you-through-it-optional)
 - [Turn on semantic search](#turn-on-semantic-search)
 - [The optional Python backend](#the-optional-python-backend)
 - [Connect your video accounts](#connect-your-video-accounts)
@@ -67,6 +70,7 @@ runs locally by default; optional backend integrations are described below.
 - [How retrieval works (and why)](#how-retrieval-works-and-why)
 - [That little "read"](#that-little-read)
 - [Command line](#command-line)
+- [Troubleshooting](#troubleshooting)
 - [Where the data lives](#where-the-data-lives)
 - [Development](#development)
 - [Packaging](#packaging)
@@ -86,8 +90,8 @@ runs locally by default; optional backend integrations are described below.
 <td width="33%" valign="top"><b>Take in the backlog at once</b><br>A one-click scan scrolls and pages through a whole favourites folder and collects every link. Standalone mode initially stores titles and links.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><b>Hybrid retrieval</b><br>A BM25 inverted index and vector recall run side by side, fused by rank with RRF, with a separate confidence score deciding whether this is worth interrupting you at all.</td>
-<td width="33%" valign="top"><b>Built for Chinese</b><br>CJK character unigrams + bigrams shared by both retrieval paths; counters and numerals such as 一个 or 三次 do not count as evidence. Optional multilingual-e5-small adds semantic vectors.</td>
+<td width="33%" valign="top"><b>Hybrid retrieval, built for Chinese</b><br>A BM25 inverted index and vector recall run side by side, fused by rank with RRF, with a separate confidence score deciding whether this is worth interrupting you at all. Chinese is split into character unigrams + bigrams; counters such as 一个 or 三次 do not count as evidence.</td>
+<td width="33%" valign="top"><b>AI walks you through it (optional)</b><br>Add your own DeepSeek, Claude or other OpenAI-compatible key: the AI drops the candidates that are not about this page, then explains the related save from its own text and names the moment worth rewatching. Off by default.</td>
 <td width="33%" valign="top"><b>Four content sources</b><br>Subtitles (Bilibili CC and AI tracks, YouTube player tracks), top comments, local Whisper transcription as a fallback, and heuristic article extraction for posts.</td>
 </tr>
 <tr>
@@ -199,16 +203,8 @@ semantic vectors in the background.
 - **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
   there, searchable by title, author or folder and filterable by state and source. While the
   library is still empty, the page opens with a three-step getting-started guide.
-- **To have AI walk you through it** (optional, off by default), put your own OpenAI-compatible
-  or Anthropic key under 「AI 讲解」 in the settings (deepseek-chat is recommended: it decides in
-  under a second). Before the card shows, the model drops the saves that are not about this page,
-  then explains the one worth learning from, out of its own text, and names the moment worth
-  rewatching; songs and sketches still pop up, without an explanation. A save that holds only its
-  title is filled in first: its description and subtitles from Bilibili, its text from 小红书.
-  Only titles, authors and matched passages of the page and at most five candidates are sent,
-  never addresses, and any error keeps the plain result. On the synthetic eval hits go from 55%
-  to 75% and false pops from 2.4% to 1.2% (7.1% to 0 on a titles-only library). The details can
-  be off; the video is the reference. Numbers and trade-offs are in [eval/README.md](eval/README.md).
+- **To have AI walk you through it** (optional, off by default), see the next section,
+  [Let AI walk you through it](#let-ai-walk-you-through-it-optional).
 
 > [!IMPORTANT]
 > The card stays quiet until your library holds 15 saves. That is deliberate, not a bug —
@@ -225,6 +221,69 @@ in `options.js`; if it needs its own URL identity, change `extension/core/sites.
 `chekhovsgun/sites.py` together. A site with no recipe still works
 through the toolbar button: the generic reader picks out the element carrying the most
 text that isn't inside links, which is the article on nearly any page.
+
+---
+
+## Let AI walk you through it (optional)
+
+By default the card shows the passage of your save that matched. Add your own key and the card
+makes one model call as it pops up, which does two things:
+
+1. **Picks:** of the up to five candidates retrieval found, which ones are about the same specific
+   thing as this page. Only those pop up; the rest stay quiet.
+2. **Explains:** the one worth learning from, out of its own text, naming the moment worth
+   rewatching. The text streams onto the card, capped at about 300 characters. Songs and sketches
+   still pop up, without an explanation.
+
+**To turn it on:** extension settings → 「AI 讲解（可选）」, fill it in as below, press 「测试一下」
+(test), then tick 「卡片弹出时，让 AI 把相关的收藏讲一遍」. The browser asks for access to the
+provider's address; allow it. Turning AI explanations off hands that access back.
+
+| 服务商类型 (provider type) | 接口地址 (address) | 模型 (model) | Notes |
+| --- | --- | --- | --- |
+| OpenAI 兼容 | `https://api.deepseek.com` | `deepseek-chat` | **Recommended:** decides in under a second, first word in about one |
+| Anthropic（Claude） | not needed | empty means `claude-haiku-5-5` | Fewer false pops, but 2–3 s to decide and ~7 s to the first word |
+| OpenAI 兼容 | your provider's (e.g. `https://api.openai.com/v1`) | e.g. `gpt-4o-mini` | Qwen, Kimi, a local Ollama and others work the same way |
+
+Pick a model without reasoning: a reasoning model thinks before it answers, and the card waits
+several seconds longer.
+
+**All that is sent:** the current page's title, author and description, and the title, author and
+matched passages of at most five candidate saves. No addresses, no other saves, no folder names.
+The key stays on this computer and is not synced with your browser profile. Any failure (a wrong
+key, a timeout, an unreadable reply) keeps the plain retrieval result; the card still pops up,
+says what went wrong and offers 「再试一次」 (try again).
+
+**A save that holds only its title** (as a folder scan brings in) is filled in first, with your own
+login: its description and subtitles from Bilibili, its text from 小红书, kept on this machine.
+The filled-in text stays out of the search index, because long subtitles in the index would
+dilute every other save's matches.
+
+**Results.** Synthetic eval (60 pages that should pop, 84 that should not, hashed encoder):
+
+| | Hit rate | False pops |
+| --- | --- | --- |
+| No AI | 55.0% | 2.4% |
+| + deepseek-chat | 75.0% | 1.2% |
+| + claude-haiku-5-5 | 76.7% | 0.0% |
+
+On a titles-only library false pops drop from 7.1% to 0. Used for real on Bilibili, Douyin and
+Xiaohongshu with a real library and deepseek-chat, timed from opening the page:
+
+| Site | Should pop, did | Should not, did | Card shows | Explanation done |
+| --- | --- | --- | --- | --- |
+| Bilibili | 11/19 | 0/19 | ~5.7 s | ~7.1 s |
+| Douyin | 7/7 | 0/4 | 4.7–5.3 s | 5.4–6.5 s |
+| Xiaohongshu | 2/2 | 0/4 | 5.9–6.6 s | ~7.5 s |
+
+The Douyin and Xiaohongshu samples are small: they show it works, not how well. Most of the card's
+time is the page itself: Douyin draws its caption about 4.7 s after load.
+
+> [!CAUTION]
+> The details can be off. Checked sentence by sentence, about half of deepseek-chat's explanations
+> had one detail drift, mostly a reworded term or two passages joined into one, rarely anything
+> invented. The video or post is the reference. Numbers, prompts and trade-offs are in
+> [eval/README.md](eval/README.md#ai-讲解--llm).
 
 ---
 
@@ -401,7 +460,8 @@ chekhovsgun import urls.txt               # one link per line
 ## Four content sources
 
 **Subtitles** do the heavy lifting. Bilibili's CC and AI tracks are both collected, with
-human ones preferred; YouTube goes through the player route.
+human ones preferred; YouTube goes through the player route. On Douyin, saving a video
+also brings in the 「章节要点」 under it (Douyin's own chapter summary) along with the caption.
 
 **Comments** are a goldmine most comparable tools ignore. Top comments routinely contain
 what the video itself doesn't: corrections, the prerequisite the author skipped, "this
@@ -620,15 +680,18 @@ The things that made it fast, all measured rather than guessed:
 The backend's `relate` (CLI, dashboard and `/api/relate`) writes a sentence for each hit,
 explaining how the save relates to what you're watching and what you'd gain from going back.
 With an LLM configured it's generated; without one it quotes the subtitle text directly —
-**quoting can never fabricate**, so the default path is safe. The extension's card skips this
-step and shows the saved passage itself with the matched terms highlighted, so the popup
-never hangs on a loading spinner.
+**quoting can never fabricate**, so the default path is safe. This configuration is the
+backend's alone; the [AI explanation](#let-ai-walk-you-through-it-optional) on the extension's
+card uses the key you put in the extension's settings, and the two never mix.
 
 ```bash
 export CHEKHOVSGUN_LLM_API_KEY=sk-...
-export CHEKHOVSGUN_LLM_MODEL=gpt-4o-mini
-export CHEKHOVSGUN_LLM_BASE_URL=            # any OpenAI-compatible endpoint
+export CHEKHOVSGUN_LLM_BASE_URL=https://api.deepseek.com   # any OpenAI-compatible endpoint; empty means OpenAI
+export CHEKHOVSGUN_LLM_MODEL=deepseek-chat                 # empty means gpt-4o-mini
 ```
+
+The backend reads only `CHEKHOVSGUN_LLM_*` and never picks up an `OPENAI_API_KEY` already in your
+environment: without your explicit setting, no page content goes to any provider.
 
 ---
 
@@ -661,6 +724,10 @@ export CHEKHOVSGUN_LLM_BASE_URL=            # any OpenAI-compatible endpoint
   pin ChekhovsGun.
 - **The card never appears:** it needs 15 saves first and only shows on a single item's page
   on built-in sites, never on feed pages; see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
+- **The card pops up without an AI explanation:** the card says why (key refused, model not found,
+  quota used up, timeout); press 「测试一下」 (test) in the settings to check, or 「再试一次」 (try again)
+  on the card. With no reason given, the save was judged a song, sketch or the like, which pops up
+  without an explanation.
 - **Library is empty after an upgrade:** most likely you loaded the new package from a
   different folder, which is a different extension. Load the old folder again, press Export
   there, then Import in the new one. Exporting before an upgrade is the safe way.
@@ -731,7 +798,7 @@ what *should* fire and what *shouldn't*. Any retrieval change that breaks one of
 red. The cross-language cases are marked strict xfail (expected to fail): the day they start
 passing, the test goes red to tell you to remove the mark.
 
-Adding a third source (Xiaohongshu, Zhihu, Pocket…) means implementing three methods from
+Adding a sync source to the backend (Zhihu, Pocket…) means implementing three methods from
 `chekhovsgun/adapters/base.py`: list saves, fetch content, recognize a URL. The rest of
 the code doesn't know where a chunk came from.
 
@@ -773,6 +840,11 @@ by hand once its notes are written.
 ## Known limitations
 
 - Standalone video capture stores titles and descriptions; subtitles, top comments and Whisper transcripts come from optional backend sync.
+- **AI explanations can get details wrong** (see [above](#let-ai-walk-you-through-it-optional)), and
+  now and then explain a trailer or a top-ten list that should only pop up. Douyin and YouTube saves
+  that hold only a title are not filled in before explaining; Douyin saves from a folder scan carry no
+  「章节要点」. Without a key nothing filters out what is not worth learning: a sketch pops up just
+  like a tutorial.
 - Folder scanning turns pages and handles virtualized lists, but cannot see entries the site
   itself no longer returns (deleted or made private): a Xiaohongshu 收藏 tab showing 190 yields 149.
   Standalone mode does not fetch article bodies in the background.

@@ -33,7 +33,9 @@
   作者一起存下（扫描来的收藏没有作者）。失败退回原结果；只在开着时持有服务商域名权限。数字和取舍见 `eval/README.md`、
   `docs/history.md` 的 v0.5.0。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 339 项全过；`pytest` 453 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 339 项全过；`pytest` 460 项通过、3 项 strict xfail（跨语言用例）。
+- 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
+  o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 
 ## 仓库结构
 
