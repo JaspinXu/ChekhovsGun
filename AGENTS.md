@@ -119,7 +119,7 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 ### 文档与配图
 
 - README 有中英两版（`README.md` 为默认中文，`README.en.md`），改一边就改另一边。
-  只做定点修改，不要整体重写。
+  只做定点修改，不要整体重写。中文段落不要在两个汉字之间折行：GitHub 把换行渲染成空格，句中会多出空隙。
 - 配图由 `scripts/readme_figures/` 从 HTML 渲染：只做浅色、不加角落小标注、能合并就合并。
   现在只有 hero / pipeline / retrieval 三张，每张中英各一，放在 `docs/assets/v2/`。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
