@@ -15,13 +15,13 @@ import vm from "node:vm";
 const SOURCE = readFileSync(new URL("../recipes.js", import.meta.url), "utf-8");
 
 /** recipes.js in a sandbox with just enough of a browser around it. */
-function load({ path = "/", host = "example.com", search = "", find = () => null, findAll = () => [], body = null, walk = [], contentType = "text/html" } = {}) {
+function load({ path = "/", host = "example.com", search = "", title = "", find = () => null, findAll = () => [], body = null, walk = [], contentType = "text/html" } = {}) {
   const document = {
     body,
     contentType,
     documentElement: { scrollHeight: 400 },
     createTreeWalker: () => { let i = 0; return { nextNode: () => walk[i++] || null }; },
-    title: "",
+    title,
     querySelector: find,
     querySelectorAll: findAll,
   };
@@ -525,4 +525,93 @@ test("TikTok: a Favourites card's caption comes out of its cover's alt text", as
   const { items } = await scanFolder(spec, { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 });
   assert.deepEqual(Array.from(items, (row) => row.title),
     ["From chains to graphs", "Why RAG beats fine-tuning", "no template here"]);
+});
+
+// GitHub, as seen on the live site (checked 2026-12).
+test("GitHub: a repository is its README, filed under the repository's own address", () => {
+  const readme = { innerText: "LLM\nA CLI tool and Python library for interacting with large language models" };
+  // The sidebar is rendered twice, for wide and narrow screens.
+  const topics = [{ textContent: "ai" }, { textContent: " llms " }, { textContent: "ai" }, { textContent: "llms" }];
+  let label = "Star simonw/llm";
+  const { recipeFor } = load({
+    host: "github.com", path: "/simonw/llm/tree/main",
+    title: "GitHub - simonw/llm: Access large language models from the command-line",
+    find: (selector) => (selector === "article.markdown-body" ? readme
+      : selector === "[data-testid='star-button']" ? { getAttribute: () => label } : null),
+    findAll: (selector) => (selector === "a[href^='/topics/']" ? topics : []),
+  });
+  const github = recipeFor("github.com");
+  assert.equal(github.isDetail(), true);
+  assert.equal(github.url(), "https://github.com/simonw/llm");
+  assert.equal(github.title(), "simonw/llm: Access large language models from the command-line");
+  assert.equal(github.author(), "simonw");
+  assert.match(github.body(), /CLI tool/);
+  assert.deepEqual(Array.from(github.tags()), ["ai", "llms"]);
+  // The button names what a click would do.
+  assert.equal(github.saved(), false);
+  label = "Unstar simonw/llm";
+  assert.equal(github.saved(), true);
+  assert.equal(github.savesPage(), true);
+});
+
+test("GitHub: a thread reads its opening post; pages GitHub keeps for itself are no repository", () => {
+  const { recipeFor } = load({
+    host: "github.com", path: "/simonw/llm/issues/1",
+    title: "Initial design · Issue #1 · simonw/llm",
+    find: (selector) => ({
+      "[data-testid='issue-title'], bdi.js-issue-title": { textContent: " Initial design " },
+      "[data-testid='issue-body-header-author'], a.author": { textContent: "simonw" },
+      "[data-testid='issue-body'] .markdown-body, .comment-body": { innerText: "Initially this tool will let you run things against ChatGPT" },
+    })[selector] || null,
+  });
+  const issue = recipeFor("github.com");
+  assert.equal(issue.isDetail(), true);
+  assert.equal(issue.url(), "");
+  assert.equal(issue.title(), "Initial design");
+  assert.equal(issue.author(), "simonw");
+  assert.match(issue.body(), /ChatGPT/);
+  assert.equal(issue.savesPage(), false);
+
+  const pull = load({
+    host: "github.com", path: "/simonw/llm/pull/1998/files",
+    title: "Document how to build the docs by Eminence-bit · Pull Request #1998 · simonw/llm",
+  }).recipeFor("github.com");
+  assert.equal(pull.title(), "Document how to build the docs");
+
+  for (const path of ["/topics/llm", "/settings/profile", "/simonw/llm/blob/main/README.md", "/simonw"]) {
+    assert.equal(load({ host: "github.com", path }).recipeFor("github.com").isDetail(), false, path);
+  }
+});
+
+test("GitHub: the Stars tab turns its pages and keeps each description", async () => {
+  const row = (name, about) => {
+    const anchor = { href: `https://github.com/${name.replace(/\s/g, "")}`, textContent: `\n  ${name}\n` };
+    const description = about ? { textContent: `\n ${about} \n` } : null;
+    return { querySelector: (s) => (s === "h3 a[href]" ? anchor : s === "p[itemprop='description']" ? description : null) };
+  };
+  const pages = [
+    [row("bytedance / deer-flow", "A deep research framework"), row("simonw / llm", "")],
+    [row("nanobrowser / nanobrowser", "Open-source AI agent for web automation")],
+  ];
+  let page = 0;
+  const list = {
+    querySelector: (s) => (s === "div.col-12" ? pages[page][0] : null),
+    querySelectorAll: (s) => (s === "div.col-12" ? pages[page] : []),
+  };
+  const next = { textContent: " Next ", click: () => { page = 1; } };
+  const { recipeFor, scanFolder } = load({
+    host: "github.com", path: "/JaspinXu", search: "?tab=stars",
+    find: (s) => (s === "#user-starred-repos" ? list : null),
+    findAll: (s) => (s === "#user-starred-repos a" && page === 0 ? [next] : []),
+  });
+  const spec = recipeFor("github.com").favorites;
+  assert.equal(spec.isPage(), true);
+  const { items, pages: turned } = await scanFolder(spec, { stepMs: 0, settleMs: 0, pageTimeoutMs: 50 });
+  assert.equal(turned, 2);
+  assert.deepEqual(Array.from(items, (item) => item.title), [
+    "bytedance/deer-flow: A deep research framework",
+    "simonw/llm",
+    "nanobrowser/nanobrowser: Open-source AI agent for web automation",
+  ]);
+  assert.equal(items[0].folder, "GitHub Stars");
 });

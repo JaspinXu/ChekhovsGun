@@ -9,7 +9,7 @@
   const DEFAULT_SITES = {
     youtube: true, bilibili: true, zhihu: true, xiaohongshu: true, wechat: true,
     weibo: true, juejin: true, csdn: true, jianshu: true, reddit: true,
-    x: true, stackoverflow: true, medium: true, douyin: true, tiktok: true,
+    x: true, stackoverflow: true, medium: true, douyin: true, tiktok: true, github: true,
   };
   const DEFAULTS = {
     enabled: true,
@@ -26,7 +26,7 @@
     youtube: "YouTube", bilibili: "哔哩哔哩", douyin: "抖音", tiktok: "TikTok", zhihu: "知乎", xiaohongshu: "小红书",
     wechat: "微信公众号", weibo: "微博", juejin: "掘金", csdn: "CSDN",
     jianshu: "简书", reddit: "Reddit", x: "X / Twitter",
-    stackoverflow: "Stack Overflow", medium: "Medium",
+    stackoverflow: "Stack Overflow", medium: "Medium", github: "GitHub",
   };
 
   const LOOPBACK = { origins: ["http://127.0.0.1/*", "http://localhost/*"] };

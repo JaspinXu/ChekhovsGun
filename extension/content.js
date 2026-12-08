@@ -93,7 +93,7 @@
     youtube: "YouTube", bilibili: "B站", douyin: "抖音", tiktok: "TikTok", zhihu: "知乎", xiaohongshu: "小红书",
     wechat: "公众号", weibo: "微博", juejin: "掘金", csdn: "CSDN",
     jianshu: "简书", reddit: "Reddit", x: "X", stackoverflow: "Stack Overflow",
-    medium: "Medium", douban: "豆瓣", web: "网页", local: "本地",
+    medium: "Medium", github: "GitHub", douban: "豆瓣", web: "网页", local: "本地",
   };
   const label = (source) => SOURCE_LABEL[source] || source || "网页";
 

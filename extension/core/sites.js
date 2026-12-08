@@ -192,6 +192,28 @@ function reId(pattern) {
   };
 }
 
+// First path segments GitHub keeps for itself; anything else is an owner.
+const GITHUB_RESERVED =
+  "about|account|apps|codespaces|collections|contact|customer-stories|dashboard|" +
+  "enterprise|enterprises|events|explore|features|github-copilot|issues|login|logout|" +
+  "marketplace|new|notifications|orgs|organizations|pricing|pulls|readme|resources|" +
+  "search|security|sessions|settings|signup|site|solutions|sponsors|stars|team|" +
+  "topics|trending|users";
+const githubPath = reId(
+  `^/(?!(?:${GITHUB_RESERVED})/)` +
+  "(?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:issues|pull|discussions)/\\d+)(?:/|$)" +
+  "|([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$)"
+);
+
+/**
+ * `owner/repo`, or `owner/repo/issues/12` for a thread; GitHub ignores case.
+ * A starred repository is its own page; anything deeper but a thread (a file,
+ * a branch) keeps the hashed address. Mirrors `_github_id` in `sites.py`.
+ */
+function githubId(path) {
+  return githubPath(path).toLowerCase();
+}
+
 /**
  * Post-shaped sites worth naming. Anything absent still works — it just lands
  * under `web` with a hashed id and a generic label.
@@ -219,7 +241,7 @@ const SITES = [
   { name: "medium", label: "Medium", hosts: ["medium.com"], id: reId("-([0-9a-f]{8,})$") },
   { name: "stackoverflow", label: "Stack Overflow",
     hosts: ["stackoverflow.com", "stackexchange.com"], id: reId("/questions/(\\d+)") },
-  { name: "github", label: "GitHub", hosts: ["github.com"], id: null },
+  { name: "github", label: "GitHub", hosts: ["github.com"], id: githubId },
   { name: "substack", label: "Substack", hosts: ["substack.com"], id: null },
   // Short-video sites without an adapter: the id is the aweme / item id in the
   // path (checked 2026-12); share short links (v.douyin.com, vm.tiktok.com)

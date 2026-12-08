@@ -269,6 +269,42 @@
     return captionTitle(caption);
   };
 
+  // GitHub (checked 2026-12). A repository's own page is /<owner>/<repo>, or
+  // its branch root /tree/<branch>, which shows the same README; first path
+  // segments GitHub keeps for itself are not owners.
+  const GITHUB_RESERVED = new RegExp(
+    "^/(about|account|apps|codespaces|collections|contact|customer-stories|dashboard|" +
+    "enterprise|enterprises|events|explore|features|github-copilot|issues|login|logout|" +
+    "marketplace|new|notifications|orgs|organizations|pricing|pulls|readme|resources|" +
+    "search|security|sessions|settings|signup|site|solutions|sponsors|stars|team|" +
+    "topics|trending|users)(/|$)"
+  );
+  const githubRepo = () => {
+    if (GITHUB_RESERVED.test(location.pathname)) return null;
+    const match = location.pathname.match(/^\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/tree\/[^/]+)?\/?$/);
+    return match ? { owner: match[1], repo: match[2] } : null;
+  };
+  // An issue, pull request or discussion: a thread with an opening post.
+  const githubThread = () => !GITHUB_RESERVED.test(location.pathname) &&
+    /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/(issues|pull|discussions)\/\d+/.test(location.pathname);
+  // "owner/repo: description", "Title · Issue #1 · owner/repo",
+  // "Title by someone · Pull Request #2 · owner/repo".
+  const githubDocTitle = () => document.title.replace(/^GitHub - /, "").replace(/ · GitHub$/, "").trim();
+  const githubThreadTitle = () => {
+    const shown = (document.querySelector("[data-testid='issue-title'], bdi.js-issue-title")?.textContent || "").trim();
+    if (shown) return shown;
+    const head = githubDocTitle().split(" · ")[0];
+    return /\/pull\//.test(location.pathname) ? head.replace(/ by [^ ]+$/, "") : head;
+  };
+  // The star button names the action it would take: "Star owner/repo" or
+  // "Unstar owner/repo". Read it fresh: the button re-renders on a click.
+  const githubStarred = () => {
+    const label = document.querySelector("[data-testid='star-button']")?.getAttribute("aria-label") || "";
+    if (/^Unstar\b/i.test(label)) return true;
+    if (/^Star\b/i.test(label)) return false;
+    return null;
+  };
+
   const ytScoped = (...selectors) => {
     const root = location.pathname.startsWith("/shorts/")
       ? "ytd-reel-video-renderer[is-active]"
@@ -485,6 +521,57 @@
         link: "a[href*='/video/'], a[href*='/photo/']",
         title: tiktokCardTitle,
         folder: () => "TikTok 收藏",
+      },
+    },
+    {
+      name: "github",
+      label: "GitHub",
+      kind: "post",
+      hosts: ["github.com"],
+      // Everything around the README or the opening post is navigation.
+      noGeneric: true,
+      isDetail: () => Boolean(githubRepo()) || githubThread(),
+      url: () => {
+        const repo = githubRepo();
+        return repo ? `https://github.com/${repo.owner}/${repo.repo}` : "";
+      },
+      title: () => (githubThread() ? githubThreadTitle() : githubDocTitle()),
+      author: () => (githubThread()
+        ? (document.querySelector("[data-testid='issue-body-header-author'], a.author")?.textContent || "").trim()
+        : githubRepo()?.owner || ""),
+      body: () => (githubThread()
+        ? document.querySelector("[data-testid='issue-body'] .markdown-body, .comment-body")
+        : document.querySelector("article.markdown-body"))?.innerText || "",
+      // The sidebar is rendered twice, for wide and narrow screens.
+      tags: () => (githubThread() ? [] : [...new Set(Array.from(
+        document.querySelectorAll("a[href^='/topics/']"), (node) => (node.textContent || "").trim()
+      ).filter(Boolean))].slice(0, 20)),
+      // The new pages carry no og:image, and the first avatar on a repository
+      // page is the latest committer's; the owner's stands in.
+      thumbnail: () => meta("og:image") ||
+        (githubRepo() ? `https://github.com/${githubRepo().owner}.png?size=200` : ""),
+      // Star saves at once; the list menu beside it is another button
+      // (checked 2026-12). Only a repository's own page has the README to keep.
+      saveButtons: ["[data-testid='star-button']"],
+      saved: () => githubStarred(),
+      savesPage: () => Boolean(githubRepo()),
+      favorites: {
+        // A profile's Stars tab (checked 2026-12): /<user>?tab=stars, thirty
+        // a page; Next turns the page in place.
+        isPage: () => new URLSearchParams(location.search).get("tab") === "stars" &&
+          Boolean(document.querySelector("#user-starred-repos")),
+        scope: () => document.querySelector("#user-starred-repos"),
+        item: "div.col-12",
+        link: "h3 a[href]",
+        // The same "owner/repo: description" the repository's page is titled.
+        title: (row, link) => {
+          const name = (link.textContent || "").replace(/\s+/g, "");
+          const about = (row.querySelector("p[itemprop='description']")?.textContent || "").replace(/\s+/g, " ").trim();
+          return about ? `${name}: ${about}` : name;
+        },
+        folder: () => "GitHub Stars",
+        next: () => Array.from(document.querySelectorAll("#user-starred-repos a"))
+          .find((node) => (node.textContent || "").trim() === "Next") || null,
       },
     },
     {

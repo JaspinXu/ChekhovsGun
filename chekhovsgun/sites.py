@@ -164,6 +164,30 @@ def _re_id(pattern: str) -> Callable[[str], str]:
     return extract
 
 
+#: First path segments GitHub keeps for itself; anything else is an owner.
+_GITHUB_RESERVED = (
+    "about|account|apps|codespaces|collections|contact|customer-stories|dashboard|"
+    "enterprise|enterprises|events|explore|features|github-copilot|issues|login|logout|"
+    "marketplace|new|notifications|orgs|organizations|pricing|pulls|readme|resources|"
+    "search|security|sessions|settings|signup|site|solutions|sponsors|stars|team|"
+    "topics|trending|users"
+)
+_github_path = _re_id(
+    rf"^/(?!(?:{_GITHUB_RESERVED})/)"
+    r"(?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:issues|pull|discussions)/\d+)(?:/|$)"
+    r"|([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$)"
+)
+
+
+def _github_id(path: str) -> str:
+    """``owner/repo``, or ``owner/repo/issues/12`` for a thread; GitHub ignores case.
+
+    A starred repository is its own page; anything deeper but a thread (a file,
+    a branch) keeps the hashed address. Mirrors ``githubId`` in ``core/sites.js``.
+    """
+    return _github_path(path).lower()
+
+
 #: Post-shaped sites worth naming. Anything absent still works — it just lands
 #: under ``web`` with a hashed id and a generic label.
 SITES: tuple[Site, ...] = (
@@ -189,7 +213,7 @@ SITES: tuple[Site, ...] = (
     Site("medium", "Medium", ("medium.com",), MEDIA_POST, _re_id(r"-([0-9a-f]{8,})$")),
     Site("stackoverflow", "Stack Overflow", ("stackoverflow.com", "stackexchange.com"),
          MEDIA_POST, _re_id(r"/questions/(\d+)")),
-    Site("github", "GitHub", ("github.com",), MEDIA_POST, None),
+    Site("github", "GitHub", ("github.com",), MEDIA_POST, _github_id),
     Site("substack", "Substack", ("substack.com",), MEDIA_POST, None),
     # Short-video sites without an adapter: the id is the aweme / item id in
     # the path (checked 2026-12); share short links (v.douyin.com, vm.tiktok.com)

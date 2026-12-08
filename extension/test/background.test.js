@@ -243,6 +243,24 @@ test("marking an item 学完了 stops it coming back", async () => {
   );
 });
 
+test("a page saved under its hashed address is not raised on itself", async () => {
+  // Saved before its site had a readable id (GitHub, Douyin, TikTok before
+  // 0.4): the item carries the hashed address, the page now a readable id.
+  const url = `https://www.zhihu.com/p/${encodeURIComponent("如何理解混合检索")}`;
+  const saved = (await send({ type: "library" })).items.find((item) => item.url === url);
+  assert.ok(saved, "seeded under its address");
+  const context = {
+    source: "zhihu",
+    source_id: "a-readable-id",
+    title: "如何理解混合检索",
+    description: "向量检索擅长语义，BM25 擅长精确术语。用 RRF 融合起来可以同时拿到两边的好处。",
+  };
+  const elsewhere = await send({ type: "relate", context: { ...context, url: "https://example.com/hybrid" } });
+  assert.ok(elsewhere.hits.some((hit) => hit.item.id === saved.id), "the save is related to another page");
+  const here = await send({ type: "relate", context: { ...context, url } });
+  assert.ok(!here.hits.some((hit) => hit.item.id === saved.id), "but never to itself");
+});
+
 test("an unrelated page stays silent", async () => {
   const result = await send({
     type: "relate",

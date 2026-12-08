@@ -81,6 +81,23 @@ class TestIdentify:
         # second copy of an answer already saved from the desktop.
         assert identify("https://m.zhihu.com/question/1/answer/2")[0] == "zhihu"
 
+    def test_short_video_sites_name_the_video_wherever_it_plays(self):
+        video = ("douyin", "7702414014789242153", "video")
+        assert identify("https://www.douyin.com/video/7702414014789242153") == video
+        assert identify("https://www.douyin.com/jingxuan?modal_id=7702414014789242153") == video
+        assert identify("https://www.douyin.com/article/7696750977537772260")[1] == "7696750977537772260"
+        assert identify("https://www.tiktok.com/@kodekloud/video/7548816985082121477?is_from_webapp=1") == (
+            "tiktok", "7548816985082121477", "video",
+        )
+
+    def test_github_repository_and_threads_ignore_case_and_subtabs(self):
+        assert identify("https://github.com/SimonW/LLM")[1] == "simonw/llm"
+        assert identify("https://github.com/simonw/llm/pull/1998/files")[1] == "simonw/llm/pull/1998"
+        assert identify("https://github.com/simonw/llm/issues/1#issuecomment-1")[1] == "simonw/llm/issues/1"
+        # GitHub's own pages and a file inside a repository keep the hashed address.
+        assert len(identify("https://github.com/topics/llm")[1]) == 16
+        assert len(identify("https://github.com/simonw/llm/blob/main/README.md")[1]) == 16
+
     def test_known_site_without_an_id_pattern_still_names_the_site(self):
         source, source_id, kind = identify("https://mp.weixin.qq.com/s/AbCdEf")
         assert source == "wechat" and kind == "post" and len(source_id) == 16

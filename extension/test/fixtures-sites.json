@@ -369,6 +369,105 @@
   "digest": "737eceacea0ccea8"
  },
  {
+  "url": "https://github.com/SimonW/LLM",
+  "canonical": "https://github.com/SimonW/LLM",
+  "stored": "https://github.com/SimonW/LLM",
+  "source": "github",
+  "source_id": "simonw/llm",
+  "media_kind": "post",
+  "digest": "fc162b609bd12180"
+ },
+ {
+  "url": "https://github.com/simonw/llm/",
+  "canonical": "https://github.com/simonw/llm",
+  "stored": "https://github.com/simonw/llm/",
+  "source": "github",
+  "source_id": "simonw/llm",
+  "media_kind": "post",
+  "digest": "6c7b15256e0ce6a7"
+ },
+ {
+  "url": "https://github.com/simonw/llm/issues/1#issuecomment-1",
+  "canonical": "https://github.com/simonw/llm/issues/1",
+  "stored": "https://github.com/simonw/llm/issues/1#issuecomment-1",
+  "source": "github",
+  "source_id": "simonw/llm/issues/1",
+  "media_kind": "post",
+  "digest": "b32aabbdec233e1b"
+ },
+ {
+  "url": "https://github.com/simonw/llm/pull/1998/files",
+  "canonical": "https://github.com/simonw/llm/pull/1998/files",
+  "stored": "https://github.com/simonw/llm/pull/1998/files",
+  "source": "github",
+  "source_id": "simonw/llm/pull/1998",
+  "media_kind": "post",
+  "digest": "fc325221adcbe75b"
+ },
+ {
+  "url": "https://github.com/simonw/llm/discussions/7",
+  "canonical": "https://github.com/simonw/llm/discussions/7",
+  "stored": "https://github.com/simonw/llm/discussions/7",
+  "source": "github",
+  "source_id": "simonw/llm/discussions/7",
+  "media_kind": "post",
+  "digest": "7f971752ac68ca9f"
+ },
+ {
+  "url": "https://github.com/simonw/llm/tree/main",
+  "canonical": "https://github.com/simonw/llm/tree/main",
+  "stored": "https://github.com/simonw/llm/tree/main",
+  "source": "github",
+  "source_id": "e06bc0505370705f",
+  "media_kind": "post",
+  "digest": "e06bc0505370705f"
+ },
+ {
+  "url": "https://github.com/simonw/llm/blob/main/README.md",
+  "canonical": "https://github.com/simonw/llm/blob/main/README.md",
+  "stored": "https://github.com/simonw/llm/blob/main/README.md",
+  "source": "github",
+  "source_id": "d2953939061acadf",
+  "media_kind": "post",
+  "digest": "d2953939061acadf"
+ },
+ {
+  "url": "https://github.com/topics/llm",
+  "canonical": "https://github.com/topics/llm",
+  "stored": "https://github.com/topics/llm",
+  "source": "github",
+  "source_id": "dc92f3bd91ea9d06",
+  "media_kind": "post",
+  "digest": "dc92f3bd91ea9d06"
+ },
+ {
+  "url": "https://github.com/settings/profile",
+  "canonical": "https://github.com/settings/profile",
+  "stored": "https://github.com/settings/profile",
+  "source": "github",
+  "source_id": "122c2615513ca24c",
+  "media_kind": "post",
+  "digest": "122c2615513ca24c"
+ },
+ {
+  "url": "https://github.com/JaspinXu?tab=stars",
+  "canonical": "https://github.com/JaspinXu?tab=stars",
+  "stored": "https://github.com/JaspinXu?tab=stars",
+  "source": "github",
+  "source_id": "633d171f730df061",
+  "media_kind": "post",
+  "digest": "633d171f730df061"
+ },
+ {
+  "url": "https://github.com/my.org/web-3_0.js",
+  "canonical": "https://github.com/my.org/web-3_0.js",
+  "stored": "https://github.com/my.org/web-3_0.js",
+  "source": "github",
+  "source_id": "my.org/web-3_0.js",
+  "media_kind": "post",
+  "digest": "090b065579d84a9f"
+ },
+ {
   "url": "https://news.ycombinator.com/item?id=123",
   "canonical": "https://news.ycombinator.com/item?id=123",
   "stored": "https://news.ycombinator.com/item?id=123",

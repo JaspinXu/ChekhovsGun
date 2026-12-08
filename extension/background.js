@@ -16,7 +16,7 @@ import { IdbStore } from "./platform/idb.js";
 import { HashingEmbedder } from "./core/embed-hash.js";
 import { deepLink } from "./core/deeplink.js";
 import { STATUS_ACTIVE, STATUS_DIGESTED } from "./core/ids.js";
-import { identifyUrl } from "./core/sites.js";
+import { identifyUrl, urlDigest } from "./core/sites.js";
 import { LocalEngine } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
 import { FallbackEmbedder, ModelEmbedder } from "./engine/embed-proxy.js";
@@ -35,7 +35,7 @@ const DEFAULTS = {
   sites: {
     youtube: true, bilibili: true, zhihu: true, xiaohongshu: true, wechat: true,
     weibo: true, juejin: true, csdn: true, jianshu: true, reddit: true,
-    x: true, stackoverflow: true, medium: true, douyin: true, tiktok: true,
+    x: true, stackoverflow: true, medium: true, douyin: true, tiktok: true, github: true,
   },
   // Capture automatically when you click a site's own 收藏 button. This is the
   // whole "只需要收藏" promise; turning it off leaves the toolbar button.
@@ -410,6 +410,13 @@ async function handleRelate(context, settings) {
     // An item raised recently is not raised again on the next page.
     ...Object.keys(shownItems).filter((id) => Date.now() - shownItems[id] < cooldownMs),
   ];
+  // A page saved before its site had a readable id (GitHub, Douyin and TikTok
+  // until 0.4) is filed under its hashed address, or under `web` before the
+  // site had a name. It is still this page and must not be raised on it.
+  if (context.url) {
+    const digest = await urlDigest(context.url);
+    if (digest !== context.source_id) excludeItems.push(`${context.source}:${digest}`, `web:${digest}`);
+  }
 
   const llm = await loadLlm();
   const reviewOn = await reviewReady(llm);
