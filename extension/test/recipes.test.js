@@ -19,6 +19,7 @@ function load({ path = "/", host = "example.com", search = "", find = () => null
   const document = {
     body,
     contentType,
+    documentElement: { scrollHeight: 400 },
     createTreeWalker: () => { let i = 0; return { nextNode: () => walk[i++] || null }; },
     title: "",
     querySelector: find,
@@ -32,6 +33,7 @@ function load({ path = "/", host = "example.com", search = "", find = () => null
     NodeFilter: { SHOW_TEXT: 4 },
     setTimeout,
     URLSearchParams,
+    window: { scrollY: 0, innerHeight: 800, scrollBy() {}, scrollTo() {} },
   };
   vm.runInNewContext(SOURCE, sandbox);
   return sandbox.self.ChekhovsGunRecipes;
@@ -149,6 +151,29 @@ test("saving one answer on a Zhihu question page captures that answer", () => {
   assert.equal(page.author, "铁十三");
   assert.equal(page.text, "基围虾这个名字在不同地方指的是不同的虾。");
   assert.equal(page.source, "zhihu");
+});
+
+test("a Bilibili uploader name loses the separator the page puts after it", () => {
+  const { recipeFor } = load({
+    host: "www.bilibili.com", path: "/video/BV148sge8E8T/",
+    find: (selector) => (selector === ".up-info--right .up-name" ? { textContent: " 冈部伦太郎· " } : null),
+  });
+  assert.equal(recipeFor("www.bilibili.com").author(), "冈部伦太郎");
+});
+
+test("a Bilibili folder scan leaves out the husks of removed videos", async () => {
+  const card = (bv, title) => {
+    const anchor = { href: `https://www.bilibili.com/video/${bv}/`, textContent: title };
+    return { querySelector: () => anchor };
+  };
+  const nodes = [card("BV1aa", "黑神话：悟空 片尾曲"), card("BV1bb", "已失效视频"), card("BV1cc", "镜流 混剪")];
+  const { recipeFor, scanFolder } = load({
+    host: "space.bilibili.com", path: "/1/favlist",
+    findAll: (selector) => (selector.includes("items__item") ? nodes : []),
+  });
+  const spec = recipeFor("space.bilibili.com").favorites;
+  const { items } = await scanFolder(spec, { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 });
+  assert.deepEqual(Array.from(items, (item) => item.title), ["黑神话：悟空 片尾曲", "镜流 混剪"]);
 });
 
 test("a 收藏 outside any answer captures the page as it is", () => {

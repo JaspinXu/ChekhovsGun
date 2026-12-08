@@ -273,7 +273,8 @@
         firstText("h1.video-title", ".video-info-title-inner .video-title") ||
         attr("h1[title]", "title") ||
         document.title.replace(/_哔哩哔哩.*$/, ""),
-      author: () => firstText(".up-info--right .up-name", ".up-name", ".username"),
+      // The name is followed by a "·" before the charge badge (checked 2026-12).
+      author: () => firstText(".up-info--right .up-name", ".up-name", ".username").replace(/[\s·・•]+$/u, ""),
       body: () =>
         firstText(".basic-desc-info", ".desc-info-text", "#v_desc .desc-info") ||
         meta("description"),
@@ -303,6 +304,9 @@
         item: ".fav-list-main .items__item, .fav-video-list .small-item",
         link: ".bili-video-card__title a, a.title, a[href*='/video/']",
         title: ".bili-video-card__title a, a.title",
+        // A video the uploader removed stays in the folder as a husk titled
+        // 已失效视频 (checked 2026-12); the API adapter skips it the same way.
+        skip: (title) => title === "已失效视频",
         folder: () =>
           text(".favlist-info-detail__title-row") || text(".fav-header .name") || "B站收藏夹",
         next: () =>
@@ -755,8 +759,9 @@
         const href = anchor?.href;
         if (!href || seen.has(href)) continue;
         const title =
-          (spec.title ? node.querySelector(spec.title)?.textContent : anchor.textContent) || "";
-        seen.set(href, { url: href, title: title.trim().slice(0, 300), folder });
+          ((spec.title ? node.querySelector(spec.title)?.textContent : anchor.textContent) || "").trim();
+        if (spec.skip && spec.skip(title)) continue;
+        seen.set(href, { url: href, title: title.slice(0, 300), folder });
       }
     };
     const height = () => document.documentElement.scrollHeight;
