@@ -49,6 +49,12 @@
   const recipe = recipeFor();
   const DEBOUNCE_MS = 1400;
   const METADATA_RETRIES = 12;
+  // A page with no title yet is waited for: Douyin's video page has no <title>
+  // in its HTML and draws the caption about 5 s after load (checked 2026-12),
+  // later on a slow machine. Every 0.4 s for 8 s so the card is not late,
+  // then every 2 s up to ~26 s.
+  const TITLE_RETRIES = 29;
+  const titleWait = (attempt) => (attempt < 20 ? 400 : 2000);
 
   // After the extension is reloaded or updated, this copy of the script is
   // orphaned: chrome.runtime.id goes away and every call throws.
@@ -264,6 +270,15 @@
     .linkish:disabled { cursor: default; text-decoration: none; }
     .actions .linkish { margin-left: auto; }
 
+    /* the AI explanation: first in the card, on the accent's tint */
+    .explain { padding: 10px 14px 12px; border-bottom: 1px solid var(--line); background: var(--accent-tint); }
+    .explain .who { margin: 0 0 2px; font-size: 12px; color: var(--ink-3); }
+    .explain .say { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--ink);
+                    white-space: pre-wrap; overflow-wrap: anywhere; }
+    .explain .say.wait { color: var(--ink-3); }
+    .explain .err { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2);
+                    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
     .foot { display: flex; gap: 10px; align-items: center; padding: 4px 14px;
             font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); }
     .foot .spacer { margin-left: auto; }
@@ -305,10 +320,17 @@
     return { element, root };
   }
 
-  let card = null; // { element, root, href }
+  let card = null; // { element, root, key, port }
 
   function dismiss() {
-    if (card) card.element.remove();
+    if (card) {
+      card.element.remove();
+      try {
+        if (card.port) card.port.disconnect();
+      } catch {
+        // the worker already let go of it
+      }
+    }
     card = null;
   }
 
@@ -629,6 +651,12 @@
       })
       .join("");
 
+    const explainHtml = result.explain ? `
+          <div class="explain" aria-busy="true">
+            <p class="who">AI 讲解</p>
+            <p class="say wait">正在想…</p>
+          </div>` : "";
+
     root.innerHTML = `
       <style>${CSS}</style>
       <section class="root${settings.autoCollapse ? " collapsed" : ""}" role="complementary"
@@ -641,6 +669,7 @@
           <button class="iconbtn" id="close" title="关闭" aria-label="关闭">×</button>
         </header>
         <div class="body">
+          ${explainHtml}
           ${items}
         </div>
         <div class="foot">
@@ -666,6 +695,8 @@
     });
     root.getElementById("library").addEventListener("click", () => send({ type: "openLibrary" }));
 
+    if (result.explain) explainInto(root, contextKey, result.explain);
+
     const settle = (row) => {
       row.classList.add("done");
       if (!root.querySelectorAll(".item:not(.done)").length) setTimeout(dismiss, 700);
@@ -689,6 +720,93 @@
     });
   }
 
+  const EXPLAIN_ERRORS = {
+    HTTP_401: "密钥被拒绝了，去设置里检查一下。",
+    HTTP_403: "密钥被拒绝了，去设置里检查一下。",
+    HTTP_404: "找不到这个模型或接口地址，去设置里检查一下。",
+    HTTP_429: "请求太频繁，或者额度用完了。",
+    TIMEOUT: "AI 太久没回应。",
+    EMPTY_LENGTH: "模型想得太久，没来得及讲。换个不带推理的模型会好些。",
+    NETWORK: "连不上 AI 服务。",
+    OFF: "AI 讲解已经关掉了。",
+    SETTINGS: "AI 设置刚改过。",
+  };
+
+  /**
+   * Stream the AI explanation into the card. The worker makes the call (the
+   * key never comes near the page) and sends the text so far as it grows.
+   */
+  function explainInto(root, key, explain) {
+    const mine = card;
+    const box = root.querySelector(".explain");
+    const say = box.querySelector(".say");
+    let finished = false;
+    const show = (text) => {
+      if (!text) return;
+      say.textContent = text;
+      say.classList.remove("wait");
+    };
+    const end = () => {
+      finished = true;
+      box.setAttribute("aria-busy", "false");
+      try {
+        if (mine.port) mine.port.disconnect();
+      } catch {
+        // already gone
+      }
+      mine.port = null;
+    };
+    const fail = (code, text) => {
+      end();
+      show(text);
+      if (!text) say.remove();
+      const line = document.createElement("p");
+      line.className = "err";
+      line.textContent = EXPLAIN_ERRORS[code] || "这次没讲出来。";
+      if (code !== "OFF") {
+        const again = document.createElement("button");
+        again.className = "linkish";
+        again.textContent = "再试一次";
+        again.addEventListener("click", () => {
+          line.remove();
+          const fresh = document.createElement("p");
+          fresh.className = "say wait";
+          fresh.textContent = "正在想…";
+          box.querySelector(".say")?.remove();
+          box.appendChild(fresh);
+          explainInto(root, key, { state: "retry" });
+        });
+        line.appendChild(again);
+      }
+      box.appendChild(line);
+    };
+    if (explain.state === "error") return fail(explain.code);
+    box.setAttribute("aria-busy", "true");
+    let port;
+    try {
+      if (orphaned()) throw new Error("orphaned");
+      port = chrome.runtime.connect({ name: "explain" });
+    } catch {
+      return fail("GONE");
+    }
+    mine.port = port;
+    port.onMessage.addListener((message) => {
+      if (card !== mine || finished) return;
+      if (message.type === "text") show(message.text);
+      else if (message.type === "done") {
+        end();
+        // The AI found nothing worth explaining after all.
+        if (message.text) show(message.text);
+        else box.remove();
+      } else if (message.type === "error") fail(message.code, message.text);
+    });
+    port.onDisconnect.addListener(() => {
+      void chrome.runtime.lastError;
+      if (card === mine && !finished) fail("GONE", say.classList.contains("wait") ? "" : say.textContent);
+    });
+    port.postMessage({ key, retry: explain.state === "retry" });
+  }
+
   // ---------------------------------------------------------------- the loop
   let currentKey = "";
   let lastRead = null;
@@ -708,8 +826,9 @@
     const context = readContext();
     // These apps swap the URL before they swap the content; retry briefly
     // rather than querying with the previous page's metadata.
-    if (!context && attempt < METADATA_RETRIES) {
-      setTimeout(() => evaluate(attempt + 1), 400);
+    if (!context && attempt < TITLE_RETRIES) {
+      // On `timer`, so moving to another page cancels this page's wait.
+      timer = setTimeout(() => evaluate(attempt + 1), titleWait(attempt));
       return;
     }
     if (!context) {
@@ -723,7 +842,7 @@
     // The address changed but the page still shows the previous one: a slow
     // swap. Wait for the new content rather than filing it under this key.
     if (staleRead(lastRead, context, key) && attempt < METADATA_RETRIES) {
-      setTimeout(() => evaluate(attempt + 1), 400);
+      timer = setTimeout(() => evaluate(attempt + 1), 400);
       return;
     }
     lastRead = { key, title: context.title, description: context.description };

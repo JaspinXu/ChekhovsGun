@@ -139,15 +139,16 @@
     refreshState();
   });
 
-  // ---- AI review. Lives in `local` storage only: a key must never roam via sync.
-  const LLM_DEFAULTS = { enabled: false, provider: "openai", baseUrl: "", model: "", apiKey: "" };
+  // ---- AI explanation. Lives in `local` storage only: a key must never roam
+  // via sync. (`enabled` was 0.4's separate review, now part of the explanation.)
+  const LLM_DEFAULTS = { explain: false, provider: "openai", baseUrl: "", model: "", apiKey: "" };
   const MODEL_HINT = { openai: "例如 gpt-4o-mini、deepseek-chat", anthropic: "claude-haiku-5-5" };
   const localArea = chrome.storage.local;
   const llm = {
     ...LLM_DEFAULTS,
     ...((localArea ? await localArea.get(["llmReview"]) : {}).llmReview || {}),
   };
-  // The same host as providerOrigin() in engine/review.js; this page is a
+  // The same host as providerOrigin() in engine/llm.js; this page is a
   // classic script and cannot import it.
   const llmOrigin = () => {
     try {
@@ -156,8 +157,11 @@
       return "";
     }
   };
+  // The provider's host is held only while the explanation is on.
+  const isOn = () => Boolean(llm.explain);
+  const complete = () => Boolean(llm.apiKey && (llm.provider === "anthropic" || (llm.baseUrl && llm.model)));
   function paintLlm() {
-    $("llmEnabled").checked = llm.enabled;
+    $("llmExplain").checked = isOn();
     $("llmProvider").value = llm.provider;
     $("llmBaseUrl").value = llm.baseUrl;
     $("llmModel").value = llm.model;
@@ -182,12 +186,12 @@
       return false;
     }
     const granted = await chrome.permissions.request({ origins: [origin] }).catch(() => false);
-    if (!granted) $("llmState").textContent = "没有授权访问这个服务商，AI 复核没有开启。";
+    if (!granted) $("llmState").textContent = "没有授权访问这个服务商，AI 讲解没有开启。";
     return granted;
   }
 
   /**
-   * A host is only held while AI review uses it. Loopback is left alone: the
+   * A host is only held while the AI explanation uses it. Loopback is left alone: the
    * local backend shares that permission. A required site host cannot be
    * dropped and stays.
    */
@@ -198,8 +202,8 @@
 
   /** The address changed: hold the new host (if still on), let go of the one before. */
   async function moveProvider(before) {
-    if (llm.enabled && !(await allowProvider())) llm.enabled = false;
-    if (before !== (llm.enabled ? llmOrigin() : "")) await dropOrigin(before);
+    if (isOn() && !(await allowProvider())) llm.explain = false;
+    if (before !== (isOn() ? llmOrigin() : "")) await dropOrigin(before);
   }
 
   function readLlmFields() {
@@ -209,23 +213,27 @@
     llm.apiKey = $("llmKey").value.trim();
   }
 
-  $("llmEnabled").addEventListener("change", async () => {
+  // Asking for the host must come first: it needs the click.
+  $("llmExplain").addEventListener("change", async () => {
     readLlmFields();
-    if (!$("llmEnabled").checked) {
-      await dropOrigin(llmOrigin());
-    } else {
-      if (!llm.apiKey || (llm.provider !== "anthropic" && !llm.baseUrl)) {
-        $("llmEnabled").checked = false;
-        $("llmState").textContent = "先填好接口地址和密钥，再打开。";
+    if ($("llmExplain").checked) {
+      if (!complete()) {
+        $("llmExplain").checked = false;
+        $("llmState").textContent = llm.provider === "anthropic"
+          ? "先填好密钥，再打开。" : "先填好接口地址、模型和密钥，再打开。";
         return;
       }
       if (!(await allowProvider())) {
-        $("llmEnabled").checked = false;
+        $("llmExplain").checked = false;
         return;
       }
+      llm.explain = true;
+      $("llmState").textContent = "已开启：卡片弹出时会讲一遍。";
+    } else {
+      llm.explain = false;
+      await dropOrigin(llmOrigin());
+      $("llmState").textContent = "已关闭，不会再联网。";
     }
-    llm.enabled = $("llmEnabled").checked;
-    $("llmState").textContent = llm.enabled ? "已开启。" : "已关闭，不会再联网。";
     await saveLlm();
   });
   $("llmProvider").addEventListener("change", async () => {
@@ -258,7 +266,7 @@
     $("llmTest").disabled = true;
     const result = await send({ type: "llmTest", llm: { ...llm } });
     // Granted only for the test: not kept for a feature that is still off.
-    if (!llm.enabled) await dropOrigin(llmOrigin());
+    if (!isOn()) await dropOrigin(llmOrigin());
     $("llmTest").disabled = false;
     $("llmState").textContent = result.message || "没有收到回应。";
   });

@@ -21,7 +21,11 @@ import { LocalEngine } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
 import { FallbackEmbedder, ModelEmbedder } from "./engine/embed-proxy.js";
 import { federate } from "./engine/federate.js";
-import { isConfigured, pick, providerOrigin, reviewCandidates, testConnection } from "./engine/review.js";
+import { providerOrigin, testConnection } from "./engine/llm.js";
+import {
+  MAX_CANDIDATES, buildExplainMessage, explainConfigured, explainEvents, pickRelated, plainText,
+} from "./engine/explain.js";
+import { canEnrich, closestPassages, fetchFill, passagesOf } from "./engine/enrich.js";
 
 const DEFAULTS = {
   enabled: true,
@@ -70,20 +74,20 @@ async function getSettings() {
   return { ...DEFAULTS, ...stored, sites: { ...DEFAULTS.sites, ...(stored.sites || {}) } };
 }
 
-// ------------------------------------------------------------- the AI review
+// -------------------------------------------------------- the AI explanation
 
 /**
- * The optional LLM review's settings. Kept in `local` storage, never `sync`: an
- * API key must not roam to the user's other devices.
+ * The optional AI explanation's settings. Kept in `local` storage, never
+ * `sync`: an API key must not roam to the user's other devices.
  */
 async function loadLlm() {
   const { llmReview } = await chrome.storage.local.get(["llmReview"]);
   return llmReview || null;
 }
 
-/** Configured, and the browser has been told the user allows that host. */
-async function reviewReady(llm) {
-  if (!isConfigured(llm)) return false;
+/** Switched on, configured, and the browser has been told the user allows that host. */
+async function explainReady(llm) {
+  if (!explainConfigured(llm)) return false;
   const origin = providerOrigin(llm);
   if (!origin || !chrome.permissions || !chrome.permissions.contains) return false;
   try {
@@ -93,33 +97,287 @@ async function reviewReady(llm) {
   }
 }
 
-const MAX_REVIEWS_REMEMBERED = 100;
+/** How long the card waits for the AI's decision before it shows the plain result. */
+const DECISION_WAIT_MS = 20_000;
+/** An explanation still being written after this is cut off. */
+const EXPLAIN_TIMEOUT_MS = 60_000;
+/** Filling in title-only saves must not hold the card up for long. */
+const ENRICH_TIMEOUT_MS = 4000;
+const MAX_ENRICH = 3;
+/** A save the site had nothing more for is asked again after a week, not every page. */
+const ENRICH_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_EXPLANATIONS = 30;
+
+/** Running calls, per page. Lost with the worker; `explanations` in session storage is not. */
+const explainJobs = new Map();
+
+/** A failure as a short code; the card turns it into words. */
+function errorCode(error) {
+  if (!error) return "FAILED";
+  if (error.name === "AbortError" || error.name === "TimeoutError") return "TIMEOUT";
+  const msg = String(error.message || error);
+  const http = msg.match(/HTTP (\d+)/);
+  if (http) return `HTTP_${http[1]}`;
+  if (/^EMPTY_LENGTH/.test(msg)) return "EMPTY_LENGTH";
+  if (/^EMPTY/.test(msg)) return "EMPTY";
+  if (/fetch|network/i.test(msg)) return "NETWORK";
+  return "FAILED";
+}
 
 /**
- * The reviewed local hits for this page, or null to use the plain result. The
- * decision is remembered per page (session storage) so asking again, from a
- * reload or another tab, does not spend another call.
+ * Per page, in session storage: the message sent (so a retry, or a worker
+ * restart mid-stream, can ask again), the decision, and the explanation once
+ * finished. Writes are chained: two streams finishing together must not lose
+ * each other's entry.
  */
-async function reviewedHits(llm, key, context, candidates, limit) {
-  const signature = JSON.stringify([context.title, candidates.map((hit) => hit.item.id)]);
-  const { llmReviews = {} } = await chrome.storage.session.get(["llmReviews"]);
-  let accepted = llmReviews[key] && llmReviews[key].signature === signature
-    ? llmReviews[key].accepted
-    : null;
-  if (!accepted) {
-    try {
-      accepted = await reviewCandidates(llm, context, candidates);
-    } catch (error) {
-      console.warn("[chekhovsgun] AI review failed, using the plain result:", error && error.name);
-      return null;
-    }
-    llmReviews[key] = { signature, accepted };
-    const keys = Object.keys(llmReviews);
-    if (keys.length > MAX_REVIEWS_REMEMBERED) delete llmReviews[keys[0]];
-    await chrome.storage.session.set({ llmReviews });
-  }
-  return pick(candidates, accepted, limit);
+let explanationWrites = Promise.resolve();
+function writeExplanation(key, change, { fresh = false } = {}) {
+  explanationWrites = explanationWrites.then(async () => {
+    const { explanations = {} } = await chrome.storage.session.get(["explanations"]);
+    if (!fresh && !explanations[key]) return;
+    const next = { ...(fresh ? {} : explanations[key]), ...change };
+    // Re-inserted, so the oldest key below is the least recently written one:
+    // a page whose stream is still running must not be the one dropped.
+    delete explanations[key];
+    explanations[key] = next;
+    const keys = Object.keys(explanations);
+    if (keys.length > MAX_EXPLANATIONS) delete explanations[keys[0]];
+    await chrome.storage.session.set({ explanations });
+  }).catch((error) => console.warn("[chekhovsgun] could not keep the explanation", error));
+  return explanationWrites;
 }
+
+async function readExplanation(key) {
+  await explanationWrites;
+  const { explanations = {} } = await chrome.storage.session.get(["explanations"]);
+  return explanations[key] || null;
+}
+
+function post(job, message) {
+  for (const port of job.ports) {
+    try {
+      port.postMessage(message);
+    } catch {
+      job.ports.delete(port);
+    }
+  }
+}
+
+/**
+ * One streamed call for one page. `job.head` settles with the decision, or
+ * rejects when the call fails before deciding; the explanation keeps arriving
+ * after that and goes to whichever cards are listening.
+ */
+function startJob(key, llm, entry, { restart = false } = {}) {
+  const previous = explainJobs.get(key);
+  const job = {
+    key, signature: entry.signature, text: "", done: false, error: "", stopCode: "",
+    ports: new Set(), controller: new AbortController(),
+  };
+  if (previous && !previous.done) {
+    // Cards still listening to the old call (this page in another tab) follow
+    // the new one instead of being told it timed out.
+    for (const port of previous.ports) job.ports.add(port);
+    previous.ports.clear();
+    previous.controller.abort();
+  }
+  // A retry, or a restart after the worker died, asks again from the stored
+  // message, but the card's saves are already on screen. Say which they are,
+  // and explain nothing rather than a save the card does not show.
+  const shown = restart && Array.isArray(entry.shown) ? entry.shown : null;
+  const onCard = shown ? (entry.ids || []).map((id, i) => (shown.includes(id) ? i + 1 : 0)).filter(Boolean) : [];
+  const message = onCard.length ? `${entry.message}\n\n卡片上显示的是第 ${onCard.join("、")} 条，只讲这几条里的。` : entry.message;
+  let settle;
+  let fail;
+  job.head = new Promise((resolve, reject) => {
+    settle = resolve;
+    fail = reject;
+  });
+  job.head.catch(() => {});
+  explainJobs.set(key, job);
+  const timer = setTimeout(() => job.controller.abort(), EXPLAIN_TIMEOUT_MS);
+  writeExplanation(key, restart
+    ? { text: "", done: false, error: "" }
+    : { ...entry, related: null, teach: null, text: "", done: false, error: "" }, { fresh: !restart });
+
+  (async () => {
+    let decided = false;
+    try {
+      for await (const event of explainEvents(llm, message, entry.count, { signal: job.controller.signal })) {
+        if (event.type === "head") {
+          decided = true;
+          if (!restart && !event.unparsed) {
+            const ids = (list) => list.map((i) => entry.ids[i]);
+            writeExplanation(key, { related: ids(event.related), teach: ids(event.teach) });
+          }
+          settle(event);
+          // Nothing to explain: the decision was all this call was for.
+          if (!event.unparsed && !event.teach.length) break;
+          if (shown && !event.unparsed && !event.teach.some((i) => shown.includes(entry.ids[i]))) break;
+          continue;
+        }
+        job.text += event.text;
+        post(job, { type: "text", text: plainText(job.text) });
+      }
+    } catch (error) {
+      job.error = job.stopCode || errorCode(error);
+      fail(error);
+      console.warn("[chekhovsgun] AI explanation failed:", job.error);
+    } finally {
+      clearTimeout(timer);
+      job.controller.abort();
+      job.done = true;
+      if (!decided) fail(new Error(job.error || "EMPTY"));
+      post(job, job.error ? { type: "error", code: job.error, text: plainText(job.text) } : { type: "done", text: plainText(job.text) });
+      if (explainJobs.get(key) === job) {
+        writeExplanation(key, { text: job.text, done: true, error: job.error });
+      }
+    }
+  })();
+  return job;
+}
+
+/** Where a filled-in save's passages are kept: one key per save, beside the library. */
+const filledKey = (itemId) => `filled:${itemId}`;
+
+/**
+ * The shortlist as the explanation sees it: a title-only save that its site
+ * can fill in gets the passages closest to this page. New ones are fetched
+ * (a few, briefly) and kept, so a save is asked about once. The card itself
+ * shows the shortlist as retrieval found it.
+ */
+async function filledShortlist(shortlist, context) {
+  const fillable = shortlist.filter(canEnrich);
+  if (!fillable.length) return shortlist;
+  const stored = await chrome.storage.local.get(fillable.map((hit) => filledKey(hit.item.id)));
+  const tried = await recall("enrichTried");
+  const due = fillable
+    .filter((hit) => !stored[filledKey(hit.item.id)])
+    .filter((hit) => !(Date.now() - (tried[hit.item.id] || 0) < ENRICH_RETRY_MS))
+    .slice(0, MAX_ENRICH);
+  if (due.length) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ENRICH_TIMEOUT_MS);
+    const nothing = [];
+    const fresh = {};
+    await Promise.all(due.map(async (hit) => {
+      try {
+        const found = await fetchFill(hit.item, { signal: controller.signal });
+        const passages = found ? passagesOf(hit.item.id, found) : [];
+        // The author too: a scanned save has none, and without it the AI
+        // guessed "the same creator" from a shared title prefix.
+        const author = String(found?.author || "").slice(0, 100);
+        if (passages.length) fresh[filledKey(hit.item.id)] = { at: Date.now(), passages, ...(author ? { author } : {}) };
+        else nothing.push(hit.item.id);
+      } catch {
+        // Out of time is not the site's answer: ask again next time.
+        if (!controller.signal.aborted) nothing.push(hit.item.id);
+      }
+    }));
+    clearTimeout(timer);
+    if (Object.keys(fresh).length) {
+      await chrome.storage.local.set(fresh);
+      Object.assign(stored, fresh);
+    }
+    for (const id of nothing) await remember("enrichTried", id);
+  }
+  return shortlist.map((hit) => {
+    const filled = stored[filledKey(hit.item.id)];
+    if (!filled || !canEnrich(hit)) return hit;
+    return {
+      ...hit,
+      item: hit.item.author || !filled.author ? hit.item : { ...hit.item, author: filled.author },
+      chunks: [...(hit.chunks || []), ...closestPassages(filled.passages, context)],
+    };
+  });
+}
+
+/**
+ * The AI's decision for this page: which shortlisted saves the card shows, and
+ * whether an explanation is coming (`explain.state` "stream"), or why not
+ * ("error"). `hits: null` means "show the plain result".
+ */
+async function decide(llm, key, context, excludeItems, limit) {
+  const shortlist = (await local.relateCandidates(context, { excludeItems, limit: MAX_CANDIDATES }))
+    .slice(0, MAX_CANDIDATES);
+  if (!shortlist.length) return null;
+
+  const ids = shortlist.map((hit) => hit.item.id);
+  const signature = JSON.stringify([context.title, ids, llm.provider, llm.baseUrl, llm.model]);
+  const pickIds = (list) => pickRelated(shortlist, list.map((id) => ids.indexOf(id)).filter((i) => i >= 0), limit);
+  const stored = await readExplanation(key);
+  if (stored && stored.signature === signature && Array.isArray(stored.related)) {
+    return { hits: pickIds(stored.related), explain: stored.teach.length ? { state: "stream" } : null };
+  }
+
+  const running = explainJobs.get(key);
+  const job = running && running.signature === signature && !running.error
+    ? running
+    : startJob(key, llm, {
+      signature, ids, count: ids.length,
+      message: buildExplainMessage(context, await filledShortlist(shortlist, context)),
+    });
+  let head;
+  let timer;
+  try {
+    head = await Promise.race([
+      job.head,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error("decision timeout"), { name: "TimeoutError" })), DECISION_WAIT_MS);
+      }),
+    ]);
+  } catch (error) {
+    job.controller.abort();
+    return { hits: null, explain: { state: "error", code: job.error || errorCode(error) } };
+  } finally {
+    clearTimeout(timer);
+  }
+  if (head.unparsed) return { hits: null, explain: { state: "stream" } };
+  return {
+    hits: pickRelated(shortlist, head.related, limit),
+    explain: head.teach.length ? { state: "stream" } : null,
+  };
+}
+
+/** The card asks for its explanation by page key; a retry asks the AI again. */
+async function jobFor(key, retry) {
+  const running = explainJobs.get(key);
+  if (running && !retry) return running;
+  const stored = await readExplanation(key);
+  if (!stored || !stored.message) return null;
+  if (!retry && stored.done) return { text: stored.text || "", done: true, error: stored.error || "", ports: null };
+  const llm = await loadLlm();
+  if (!(await explainReady(llm))) return { text: "", done: true, error: "OFF", ports: null };
+  return startJob(key, llm, stored, { restart: true });
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "explain") return;
+  if (!port.sender || port.sender.id !== chrome.runtime.id) {
+    port.disconnect();
+    return;
+  }
+  let job = null;
+  port.onMessage.addListener(async (message) => {
+    if (job && job.ports) job.ports.delete(port);
+    job = await jobFor(String((message && message.key) || ""), Boolean(message && message.retry));
+    try {
+      if (!job) return port.postMessage({ type: "error", code: "GONE" });
+      if (job.ports && !job.done) job.ports.add(port);
+      if (job.text) port.postMessage({ type: "text", text: plainText(job.text) });
+      if (job.done) {
+        port.postMessage(job.error
+          ? { type: "error", code: job.error, text: plainText(job.text) }
+          : { type: "done", text: plainText(job.text) });
+      }
+    } catch {
+      // the card went away meanwhile
+    }
+  });
+  port.onDisconnect.addListener(() => {
+    if (job && job.ports) job.ports.delete(port);
+  });
+});
 
 // ----------------------------------------------------------------- the model
 
@@ -431,11 +689,11 @@ async function handleRelate(context, settings) {
   }
 
   const llm = await loadLlm();
-  const reviewOn = await reviewReady(llm);
+  const explainOn = await explainReady(llm);
   const cacheKey = JSON.stringify([key, context.title, context.author, context.description,
     context.tags, settings.maxItems, settings.useBackend, settings.serverUrl,
     store.revision, embedder.signature, excludeItems,
-    reviewOn ? [llm.provider, llm.baseUrl, llm.model] : null]);
+    explainOn ? [llm.provider, llm.baseUrl, llm.model] : null]);
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     return { ...cached.payload, cached: true };
@@ -453,19 +711,20 @@ async function handleRelate(context, settings) {
 
   // Local and remote run together; the remote half is allowed to fail and
   // resolves to [] rather than rejecting, so this never needs a catch.
-  const [localResult, remoteHits, candidates] = await Promise.all([
+  const [localResult, remoteHits, decision] = await Promise.all([
     local.relate(normalized, { limit: settings.maxItems, excludeItems }),
     settings.useBackend ? remote.relate(context, { limit: settings.maxItems }) : [],
-    reviewOn ? local.relateCandidates(normalized, { excludeItems }).catch(() => []) : [],
+    explainOn
+      ? decide(llm, key, normalized, excludeItems, settings.maxItems).catch((error) => {
+        console.warn("[chekhovsgun] AI decision failed, using the plain result:", error && error.name);
+        return null;
+      })
+      : null,
   ]);
 
-  // The AI review replaces the local half's decision when it answers; any
-  // failure leaves the plain result in place.
-  let localHits = localResult.hits;
-  if (candidates.length) {
-    const reviewed = await reviewedHits(llm, key, normalized, candidates, settings.maxItems);
-    if (reviewed) localHits = reviewed;
-  }
+  // The AI's decision replaces the local half's when it answers; any failure
+  // leaves the plain result in place.
+  const localHits = decision && decision.hits ? decision.hits : localResult.hits;
 
   const excluded = new Set(excludeItems);
   const merged = federate(
@@ -483,7 +742,10 @@ async function handleRelate(context, settings) {
     reason: localResult.gated && !merged.length
       ? `library too small (${localResult.itemCount}/${local.config.minLibraryItems})`
       : "",
+    ...(decision && decision.explain && merged.length ? { explain: decision.explain } : {}),
   };
+  // What the card shows, so a retried explanation keeps to it.
+  if (payload.explain) writeExplanation(key, { shown: payload.hits.map((hit) => hit.item.id) });
 
   cache.set(cacheKey, { at: Date.now(), payload });
   if (cache.size > 200) cache.delete(cache.keys().next().value);
@@ -785,7 +1047,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           break;
         }
         case "llmTest":
-          sendResponse(await testConnection({ ...(message.llm || {}), enabled: true }));
+          sendResponse(await testConnection(message.llm || {}));
           break;
         case "settings":
           sendResponse(settings);
@@ -831,6 +1093,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case "remove":
           await local.remove(message.itemId);
           await remember("removedItems", String(message.itemId || ""));
+          await chrome.storage.local.remove(filledKey(String(message.itemId || "")));
           if (settings.useBackend) remote.remove(message.itemId).catch(() => {});
           cache.clear();
           sendResponse({ ok: true });
@@ -877,6 +1140,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   // Session storage survives an extension reload; a user who just fixed the
   // model files must not wait out the retry cooldown.
   try { await chrome.storage.session.remove("modelFailedAt"); } catch { /* no session area */ }
+  await retireReview();
   // First run lands on the library page's welcome state: what to do first,
   // and why nothing will pop up until there are a few saves.
   if (details && details.reason === "install" && chrome.tabs) {
@@ -912,13 +1176,40 @@ async function injectIntoOpenTabs() {
   }
 }
 
+/**
+ * 0.4's AI review is folded into the explanation, which sends more of each
+ * save (the matched passages, not a 200-character snippet). Nobody who only
+ * agreed to the review is moved onto it: the switch is off until they turn
+ * the explanation on, and the provider's host goes back if nothing uses it.
+ */
+async function retireReview() {
+  try {
+    const { llmReview } = await chrome.storage.local.get(["llmReview"]);
+    if (!llmReview || !llmReview.enabled) return;
+    await chrome.storage.local.set({ llmReview: { ...llmReview, enabled: false } });
+    const origin = providerOrigin(llmReview);
+    if (!llmReview.explain && origin.startsWith("https://") && chrome.permissions && chrome.permissions.remove) {
+      await chrome.permissions.remove({ origins: [origin] }).catch(() => false);
+    }
+  } catch (error) {
+    console.warn("[chekhovsgun] could not retire the AI review setting", error);
+  }
+}
+
 chrome.runtime.onStartup.addListener(() => boot());
 
 // Settings can point the backend somewhere else at any time.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.llmReview) {
     cache.clear();
-    chrome.storage.session.remove("llmReviews").catch(() => {});
+    // Say why on the card: switched off, or the provider changed (try again).
+    const stopCode = changes.llmReview.newValue?.explain ? "SETTINGS" : "OFF";
+    for (const job of explainJobs.values()) {
+      job.stopCode = stopCode;
+      job.controller.abort();
+    }
+    explainJobs.clear();
+    chrome.storage.session.remove("explanations").catch(() => {});
   }
   if (area !== "sync") return;
   cache.clear();

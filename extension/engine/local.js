@@ -17,6 +17,9 @@ import { strip, tokenize, wellFormed } from "../core/text.js";
 import { makeChunkId, makeItemId, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
 import { identifyUrl, withoutTracking } from "../core/sites.js";
 
+// How long a page's query vectors are shared between calls (see _queryVectors).
+const QUERY_MEMO_MS = 5000;
+
 export class LocalEngine {
   /**
    * @param {import("../platform/idb.js").IdbStore} store
@@ -102,7 +105,7 @@ export class LocalEngine {
    */
   async _retrieverFor(...queries) {
     const texts = [...new Set(queries.filter(Boolean))];
-    const { vectors, signature } = await this._embed(texts, true);
+    const { vectors, signature } = await this._queryVectors(texts);
     // Embedding can demote the model. Build the view for the resulting space,
     // so this very query receives lexical fallback for the model's old rows.
     const index = await this.index(signature);
@@ -113,6 +116,25 @@ export class LocalEngine {
       return vector;
     };
     return new Retriever(index, { embedOne }, this.config);
+  }
+
+  /**
+   * Query vectors, shared by calls that ask for the same texts moments apart.
+   * With the AI explanation on, a card runs `relate` and `relateCandidates`
+   * on one page together; the model runs one query at a time, and embedding
+   * the page twice held the card back by about a second. A failure is not
+   * kept, and nothing outlives a few seconds (the model may arrive meanwhile).
+   */
+  _queryVectors(texts) {
+    const key = JSON.stringify(texts);
+    const memo = this._queryMemo;
+    if (memo && memo.key === key && Date.now() - memo.at < QUERY_MEMO_MS) return memo.promise;
+    const promise = this._embed(texts, true);
+    this._queryMemo = { key, at: Date.now(), promise };
+    promise.catch(() => {
+      if (this._queryMemo && this._queryMemo.promise === promise) this._queryMemo = null;
+    });
+    return promise;
   }
 
   async _embed(texts, query = false) {

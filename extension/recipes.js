@@ -245,6 +245,36 @@
       ? document.querySelector("[data-e2e='detail-video-info'] h1")
       : douyinActive()?.querySelector("[data-e2e='video-desc']"));
   };
+  // The AI 章节要点 under some videos (checked 2026-12): a summary, then each
+  // chapter's start time, heading and a sentence or two. The panel has only
+  // hashed class names, so it is found by its label inside this video's own
+  // player; after autoplay moves on, the next video's panel is not this one's.
+  const CHAPTER_TIME = /^\d{1,2}:\d{2}(?::\d{2})?$/;
+  const douyinChapters = () => {
+    const id = location.pathname.match(/^\/video\/(\d+)/)?.[1];
+    const root = douyinOwnPage()
+      ? (id ? document.querySelector(`[data-e2e='player-container'].video_${id}`) : null)
+      : douyinActive();
+    if (!root) return "";
+    const label = Array.from(root.querySelectorAll("div, span"))
+      .find((el) => el.childElementCount === 0 && el.textContent.trim() === "章节要点");
+    let panel = label;
+    while (panel && panel !== root && (panel.innerText || "").trim() === "章节要点") panel = panel.parentElement;
+    if (!panel || panel === root) return "";
+    const lines = (panel.innerText || "").split("\n").map((line) => line.trim()).filter(Boolean).slice(1);
+    const summary = [];
+    const chapters = [];
+    for (const line of lines) {
+      if (CHAPTER_TIME.test(line)) chapters.push({ time: line, parts: [] });
+      else (chapters.length ? chapters.at(-1).parts : summary).push(line);
+    }
+    if (!chapters.length) return "";
+    return [
+      ...(summary.length ? [`章节要点：${summary.join(" ")}`] : []),
+      ...chapters.map(({ time, parts }) =>
+        [`${time} ${parts[0] || ""}`.trim(), parts.slice(1).join(" ")].filter(Boolean).join("：")),
+    ].join("\n");
+  };
   // The player keeps a collect control per video, hidden on the video's own
   // page, whose data-e2e-state is video-player-no-collect or
   // video-player-is-collected; the 收藏 under the title toggles it too.
@@ -484,7 +514,7 @@
           ? Array.from(document.querySelectorAll("[data-e2e='user-info'] a[href*='/user/']"))
             .map((node) => (node.textContent || "").trim()).find(Boolean) || ""
           : text("[data-e2e='feed-video-nickname']", douyinActive()).replace(/^@/, ""),
-      body: () => douyinCaption().text,
+      body: () => [douyinCaption().text, douyinChapters()].filter(Boolean).join("\n"),
       tags: () => douyinCaption().tags,
       thumbnail: () => (douyinOwnPage() ? meta("lark:url:video_cover_image_url") : "") ||
         attr("video", "poster", douyinActive()),

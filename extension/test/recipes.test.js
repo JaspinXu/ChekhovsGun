@@ -431,6 +431,33 @@ test("Douyin: a video's own page keeps its address and reads the caption under t
   assert.equal(douyin.author(), "水球泡");
 });
 
+test("Douyin: the AI 章节要点 under a video is kept with its caption", () => {
+  // As on the live site (checked 2026-12): hashed class names only, so the
+  // panel is found by its label inside this video's own player.
+  const id = "7555834450207558958";
+  const player = {};
+  const panel = {
+    innerText: "章节要点\n手冲的步骤包括选豆、研磨、注水。\n00:04\n咖啡豆选择与研磨\n\n称取15克，磨成粉末状。\n\n"
+      + "00:54\n注水过程\n\n焖蒸30秒，分三段注水。\n\n01:44\n成品展示",
+    parentElement: player,
+  };
+  const wrap = { innerText: "章节要点", parentElement: panel };
+  const label = { childElementCount: 0, textContent: " 章节要点 ", innerText: "章节要点", parentElement: wrap };
+  player.querySelectorAll = (selector) => (selector === "div, span" ? [{ childElementCount: 1, textContent: "章节要点" }, label] : []);
+  const pages = {
+    [`[data-e2e='player-container'].video_${id}`]: player,
+    "[data-e2e='detail-video-info'] h1": captionNode("新手小白必看的手冲咖啡教程#手冲咖啡", ["#手冲咖啡"]),
+  };
+  const { recipeFor } = load({ host: "www.douyin.com", path: `/video/${id}`, find: (s) => pages[s] || null });
+  const body = recipeFor("www.douyin.com").body();
+  assert.equal(body, "新手小白必看的手冲咖啡教程#手冲咖啡\n章节要点：手冲的步骤包括选豆、研磨、注水。\n"
+    + "00:04 咖啡豆选择与研磨：称取15克，磨成粉末状。\n00:54 注水过程：焖蒸30秒，分三段注水。\n01:44 成品展示");
+
+  // Another video's panel (autoplay moved on) or no panel at all: the caption alone.
+  delete pages[`[data-e2e='player-container'].video_${id}`];
+  assert.equal(recipeFor("www.douyin.com").body(), "新手小白必看的手冲咖啡教程#手冲咖啡");
+});
+
 test("Douyin: a feed with nothing playing full-screen is not a page to read", () => {
   const { recipeFor } = load({ host: "www.douyin.com", path: "/jingxuan" });
   assert.equal(recipeFor("www.douyin.com").isDetail(), false);

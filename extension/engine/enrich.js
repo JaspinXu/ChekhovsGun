@@ -1,0 +1,223 @@
+/**
+ * Fill in a save that has only its title, when the explanation needs it.
+ *
+ * Saves collected by scanning a favourites folder are titles: the folder page
+ * lists nothing else. Explaining a title alone says little, so when the AI
+ * explanation is on, the background asks the site once for what the save
+ * says (a Bilibili video's description and subtitles, a 小红书 note's text)
+ * and keeps it, cut into passages, next to the library: the explanation
+ * quotes the passages closest to the page.
+ *
+ * They are not indexed for retrieval. Coverage is measured against the words
+ * the library has seen, so long subtitles widen that vocabulary and every
+ * title-only match reads weaker: on a real 401-save library, indexing 43
+ * filled-in saves cut plain hits from 9 of 19 pages to 3.
+ *
+ * Bilibili and 小红书, the two folder scans that collect the most. The request
+ * goes out with the user's own session, as the site's own page would:
+ * anonymous callers get no subtitles from Bilibili, and 小红书 shows a note only
+ * with the xsec_token its link carried. 抖音 is left out: its pages and APIs
+ * want signed requests, and a video's text there is its title anyway.
+ * Not part of `core/`: it uses `fetch`.
+ */
+
+import { chunkSegments, chunkText } from "../core/chunker.js";
+import { contextAsQuery } from "../core/retrieve.js";
+import { cpSlice, tokenize } from "../core/text.js";
+import { titleOnly } from "./explain.js";
+
+const BVID = /^BV[0-9A-Za-z]{10}$/;
+const API = "https://api.bilibili.com";
+const NOTE_ID = /^[0-9a-f]{24}$/;
+const NOTE_HOSTS = new Set(["www.xiaohongshu.com", "www.rednote.com"]);
+
+/** Whether this shortlisted save can be filled in from its site. */
+export function canEnrich(hit) {
+  const item = hit.item || {};
+  if (!titleOnly(hit)) return false;
+  if (item.source === "bilibili") return BVID.test(item.sourceId || "");
+  if (item.source === "xiaohongshu") return Boolean(xiaohongshuUrl(item));
+  return false;
+}
+
+/** What the site says about a save, or null: see fetchBilibili / fetchXiaohongshu. */
+export async function fetchFill(item, options = {}) {
+  if (item.source === "bilibili") return fetchBilibili(item.sourceId, options);
+  if (item.source === "xiaohongshu") return fetchXiaohongshu(item, options);
+  return null;
+}
+
+/** Human Chinese > human anything > AI Chinese > AI anything, as the backend does. */
+export function pickTrack(tracks) {
+  const rank = (track) => {
+    const lan = String(track.lan || "").toLowerCase();
+    const ai = Number(track.ai_status || 0) !== 0 || lan.startsWith("ai-");
+    const chinese = lan.startsWith("zh") || lan.startsWith("ai-zh");
+    return (ai ? 2 : 0) + (chinese ? 0 : 1);
+  };
+  return [...(tracks || [])].sort((a, b) => rank(a) - rank(b))[0] || null;
+}
+
+/** Subtitle files live on Bilibili's own hosts; anything else is not fetched. */
+function subtitleUrl(raw) {
+  try {
+    const url = new URL(String(raw || "").startsWith("//") ? `https:${raw}` : String(raw || ""));
+    const host = url.hostname;
+    const ours = host === "hdslb.com" || host.endsWith(".hdslb.com") || host.endsWith(".bilibili.com");
+    return url.protocol === "https:" && ours ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+export function parseSubtitle(payload) {
+  return ((payload && payload.body) || [])
+    .map((row) => ({
+      text: String(row.content || "").trim(),
+      start: Number(row.from) || 0,
+      end: Number(row.to) || 0,
+    }))
+    .filter((row) => row.text);
+}
+
+/**
+ * A Bilibili video's description and subtitles, or null when the video is
+ * gone, private, or the site refused. Subtitles are best effort: the
+ * description alone is still worth having.
+ */
+export async function fetchBilibili(bvid, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
+  if (!BVID.test(bvid)) return null;
+  const json = async (url, init) => {
+    const response = await fetchImpl(url, { signal, ...init });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  };
+  const view = await json(`${API}/x/web-interface/view?bvid=${bvid}`, { credentials: "include" });
+  const data = view && view.code === 0 && view.data;
+  if (!data) return null;
+  const description = String(data.desc || "").trim();
+  let segments = [];
+  try {
+    const player = await json(
+      `${API}/x/player/wbi/v2?aid=${data.aid}&cid=${data.cid}&bvid=${bvid}`,
+      { credentials: "include" }
+    );
+    const track = pickTrack(player && player.data && player.data.subtitle && player.data.subtitle.subtitles);
+    const url = track && subtitleUrl(track.subtitle_url || track.subtitle_url_v2);
+    // The subtitle file is on a CDN that needs no cookie, so none is sent.
+    if (url) segments = parseSubtitle(await json(url, { credentials: "omit" }));
+  } catch (error) {
+    if (signal && signal.aborted) throw error;
+  }
+  return {
+    title: String(data.title || ""),
+    author: String((data.owner && data.owner.name) || ""),
+    // "-" is what Bilibili shows for "no description".
+    description: description === "-" ? "" : description,
+    duration: Number(data.duration) || 0,
+    segments,
+  };
+}
+
+/**
+ * The note page for a 小红书 save, carrying the xsec_token its saved link had
+ * (from the 收藏 tab, a profile path; from a feed, /explore/): "" without one.
+ */
+export function xiaohongshuUrl(item) {
+  try {
+    const saved = new URL(item.url);
+    const host = saved.hostname.startsWith("www.") ? saved.hostname : `www.${saved.hostname}`;
+    const token = saved.searchParams.get("xsec_token");
+    if (saved.protocol !== "https:" || !NOTE_HOSTS.has(host) || !token || !NOTE_ID.test(item.sourceId || "")) return "";
+    const page = new URL(`https://${host}/explore/${item.sourceId}`);
+    page.searchParams.set("xsec_token", token);
+    page.searchParams.set("xsec_source", saved.searchParams.get("xsec_source") || "pc_collect");
+    return page.href;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The note in a 小红书 page's `window.__INITIAL_STATE__`, or null. The state is
+ * a JavaScript literal: `undefined` and `new Map([])` appear in it.
+ */
+export function noteFromHtml(html, noteId) {
+  const marker = "window.__INITIAL_STATE__=";
+  const start = String(html).indexOf(marker);
+  if (start < 0) return null;
+  const end = html.indexOf("</script>", start);
+  const literal = html.slice(start + marker.length, end < 0 ? undefined : end).trim().replace(/;$/, "")
+    .replace(/\bundefined\b/g, "null")
+    .replace(/new (?:Map|Set)\([^()]*\)/g, "null");
+  try {
+    const entry = JSON.parse(literal)?.note?.noteDetailMap?.[noteId];
+    const note = entry && entry.note;
+    return note && (note.desc || note.title) ? note : null;
+  } catch {
+    return null;
+  }
+}
+
+// "#咖啡[话题]#" is how a topic is written in a note's text, "[赞R]" an emoji.
+const noteText = (desc) => String(desc || "")
+  .replace(/#([^#\[\n]+)\[话题\]#/g, "#$1")
+  .replace(/\[[^\[\]\n]{1,8}R\]/g, "")
+  .replace(/[ \t]+\n/g, "\n")
+  .trim();
+
+/** A 小红书 note's text, or null when the note is gone or the site refused. */
+export async function fetchXiaohongshu(item, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
+  const url = xiaohongshuUrl(item);
+  if (!url) return null;
+  const response = await fetchImpl(url, { signal, credentials: "include" });
+  if (!response.ok) return null;
+  const note = noteFromHtml(await response.text(), item.sourceId);
+  if (!note) return null;
+  return {
+    title: String(note.title || ""),
+    author: String((note.user && note.user.nickname) || ""),
+    description: "",
+    body: noteText(note.desc),
+    duration: 0,
+    segments: [],
+  };
+}
+
+const DESCRIPTION_KEPT = 2000;
+const TEXT_KEPT = 30_000;
+
+/** What is kept for a filled-in save: its description, text and subtitle passages, bounded. */
+export function passagesOf(itemId, found) {
+  const passages = [];
+  if (found.description) passages.push({ kind: "description", text: cpSlice(found.description, 0, DESCRIPTION_KEPT), start: 0 });
+  for (const chunk of chunkText(itemId, cpSlice(found.body || "", 0, TEXT_KEPT), { kind: "body" })) {
+    passages.push({ kind: "body", text: chunk.text, start: 0 });
+  }
+  let kept = 0;
+  for (const chunk of chunkSegments(itemId, found.segments || [])) {
+    if (kept + chunk.text.length > TEXT_KEPT) break;
+    kept += chunk.text.length;
+    passages.push({ kind: "transcript", text: chunk.text, start: chunk.start || 0 });
+  }
+  return passages;
+}
+
+/**
+ * The passages of a filled-in save that say the most about this page: its
+ * description (the uploader's own summary) and the subtitle passages sharing
+ * the most words with the page, in the video's order. With nothing shared,
+ * the opening, where a video usually says what it is about.
+ */
+export function closestPassages(passages, context, max = 3) {
+  const query = new Set(tokenize(contextAsQuery(context)).filter((token) => token.length >= 2));
+  const description = passages.filter((p) => p.kind === "description").slice(0, 1);
+  const spoken = passages
+    .filter((p) => p.kind !== "description")
+    .map((p, order) => ({ p, order, shared: new Set(tokenize(p.text).filter((t) => query.has(t))).size }));
+  const room = Math.max(0, max - description.length);
+  const best = spoken.some((s) => s.shared)
+    ? [...spoken].sort((a, b) => b.shared - a.shared || a.order - b.order).slice(0, room)
+    : spoken.slice(0, room);
+  return [...description, ...best.sort((a, b) => a.order - b.order).map((s) => s.p)];
+}

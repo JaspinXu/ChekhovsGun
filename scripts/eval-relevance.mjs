@@ -20,12 +20,14 @@
  *   node scripts/eval-relevance.mjs --json out.json
  *   node scripts/eval-relevance.mjs --gate     # exit 1 if worse than eval/baseline.json (CI runs this)
  *   node scripts/eval-relevance.mjs --titles   # every save is a bare title, as a favourites-folder scan stores it
- *   node scripts/eval-relevance.mjs --llm      # also run the optional AI review (needs a key, never gated)
+ *   node scripts/eval-relevance.mjs --llm      # also run the AI explanation's decision (needs a key, never gated)
  *
  * --llm reads CHEKHOVSGUN_LLM_PROVIDER (openai|anthropic), CHEKHOVSGUN_LLM_BASE_URL,
  * CHEKHOVSGUN_LLM_MODEL and CHEKHOVSGUN_LLM_API_KEY from the environment and
- * prints the plain result and the reviewed result side by side. It uses the
- * extension's own engine/review.js, so it measures the shipped code.
+ * prints the plain result and the AI-decided result side by side, with how long
+ * the decision took. It uses the extension's own engine/explain.js, so it
+ * measures the shipped code, and stops each call after the decision line: the
+ * explanation itself is not paid for.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -35,7 +37,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { IdbStore } from "../extension/platform/idb.js";
 import { HashingEmbedder } from "../extension/core/embed-hash.js";
 import { LocalEngine } from "../extension/engine/local.js";
-import { pick, reviewCandidates } from "../extension/engine/review.js";
+import { MAX_CANDIDATES, buildExplainMessage, explainEvents, pickRelated } from "../extension/engine/explain.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -183,10 +185,10 @@ async function main() {
     const { hits } = await engine.relate(context);
     latencies.push(performance.now() - started);
     rows.push(rowOf(ctx, gold, hits));
-    if (useLlm) shortlists.push({ context, candidates: await engine.relateCandidates(context) });
+    if (useLlm) shortlists.push({ context, candidates: await engine.relateCandidates(context, { limit: MAX_CANDIDATES }) });
   }
 
-  const llmRows = useLlm ? await reviewAll(rows, shortlists) : null;
+  const llmRows = useLlm ? await decideAll(rows, shortlists) : null;
 
   const { pos, neg, fired } = split(rows);
   const summary = {
@@ -222,7 +224,7 @@ async function main() {
     console.log(`  ${cat.padEnd(14)} ${String(good).padStart(3)}/${String(c.n).padEnd(3)} ${POSITIVE.includes(cat) ? "fired on the right save" : "stayed quiet"}`);
   }
   if (llmRows) {
-    const label = `with AI review · ${process.env.CHEKHOVSGUN_LLM_PROVIDER || "openai"} · ${process.env.CHEKHOVSGUN_LLM_MODEL || "default model"}`;
+    const label = `with the AI decision · ${process.env.CHEKHOVSGUN_LLM_PROVIDER || "openai"} · ${process.env.CHEKHOVSGUN_LLM_MODEL || "default model"}`;
     summary.llm = report(label, llmRows);
   }
   if (jsonOut) await writeFile(jsonOut, JSON.stringify({ summary, rows, llmRows }, null, 1));
@@ -254,10 +256,29 @@ function split(rows) {
   };
 }
 
+/** The decision line for one shortlist, or null when there was no usable one. */
+async function decideOnce(llm, context, candidates) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60_000);
+  const started = performance.now();
+  try {
+    const message = buildExplainMessage(context, candidates);
+    const count = Math.min(candidates.length, MAX_CANDIDATES);
+    for await (const event of explainEvents(llm, message, count, { signal: controller.signal })) {
+      if (event.type === "head") return event.unparsed ? null : { ...event, ms: performance.now() - started };
+    }
+    return null;
+  } finally {
+    clearTimeout(timer);
+    // The decision is all this eval needs: the explanation is not paid for.
+    controller.abort();
+  }
+}
+
 /** Ask the LLM about every page's shortlist, a few at a time. A failed call keeps the plain result. */
-async function reviewAll(rows, shortlists) {
+async function decideAll(rows, shortlists) {
   const llm = {
-    enabled: true,
+    explain: true,
     provider: process.env.CHEKHOVSGUN_LLM_PROVIDER || "openai",
     baseUrl: process.env.CHEKHOVSGUN_LLM_BASE_URL || "",
     model: process.env.CHEKHOVSGUN_LLM_MODEL || "",
@@ -265,6 +286,7 @@ async function reviewAll(rows, shortlists) {
   };
   if (!llm.apiKey) throw new Error("--llm needs CHEKHOVSGUN_LLM_API_KEY");
   const out = new Array(rows.length);
+  const waits = [];
   let next = 0;
   let failed = 0;
   let calls = 0;
@@ -272,28 +294,35 @@ async function reviewAll(rows, shortlists) {
     while (next < rows.length) {
       const i = next++;
       const { context, candidates } = shortlists[i];
-      let accepted = null;
+      let decision = null;
       if (candidates.length) {
         calls += 1;
-        for (let attempt = 0; attempt < 2 && !accepted; attempt += 1) {
+        for (let attempt = 0; attempt < 2 && !decision; attempt += 1) {
           try {
-            accepted = await reviewCandidates(llm, context, candidates, { timeoutMs: 60_000 });
+            decision = await decideOnce(llm, context, candidates);
           } catch {
             // retry once, then keep the plain result
           }
         }
-        if (!accepted) failed += 1;
+        if (decision) waits.push(decision.ms);
+        else failed += 1;
       }
       // Nothing near the floor, or no usable answer: the plain result stands.
       const r = rows[i];
-      out[i] = accepted
-        ? rowOf({ id: r.id, category: r.category }, { fire: r.shouldFire, ids: new Set(r.gold) },
-          pick(candidates, accepted, CARD_ITEMS))
+      out[i] = decision
+        ? {
+          ...rowOf({ id: r.id, category: r.category }, { fire: r.shouldFire, ids: new Set(r.gold) },
+            pickRelated(candidates, decision.related, CARD_ITEMS)),
+          explained: decision.teach.length > 0,
+        }
         : r;
     }
   };
   await Promise.all(Array.from({ length: LLM_CONCURRENCY }, worker));
-  console.log(`\nAI review: ${calls} calls, ${failed} failed (kept the plain result)`);
+  waits.sort((a, b) => a - b);
+  const at = (q) => (waits.length ? (waits[Math.min(waits.length - 1, Math.floor(waits.length * q))] / 1000).toFixed(1) : "-");
+  console.log(`
+AI decision: ${calls} calls, ${failed} failed (kept the plain result); decision p50 ${at(0.5)}s · p90 ${at(0.9)}s`);
   return out;
 }
 

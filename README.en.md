@@ -169,7 +169,7 @@ Downloads: cleaning up Downloads would delete the extension.
    - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
      choose Replace.
    - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
-     `chekhovsgun-0.4.0-lite`, or one ending in "2") and never overwrites the old one. Open it
+     `chekhovsgun-0.5.0-lite`, or one ending in "2") and never overwrites the old one. Open it
      in Finder, select all the files inside, drag them into the old folder and choose Replace.
 4. Back on `chrome://extensions`, press the extension's reload button; without it Chrome may
    keep running the old background code. Pages that were already open switch to the new
@@ -199,11 +199,16 @@ semantic vectors in the background.
 - **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
   there, searchable by title, author or folder and filterable by state and source. While the
   library is still empty, the page opens with a three-step getting-started guide.
-- **For sharper cards** (optional, off by default), put your own OpenAI-compatible or Anthropic
-  key under 「AI 复核」 in the settings. Saves that fall just short of the bar get a second look
-  from the model, which decides whether they are about the same thing; only titles, authors and
-  a short excerpt of the page and the candidates are sent, never addresses, and any error keeps
-  the plain result. On the synthetic eval hits go from 55% to 77% and false pops from 2.4% to 0.
+- **To have AI walk you through it** (optional, off by default), put your own OpenAI-compatible
+  or Anthropic key under 「AI 讲解」 in the settings (deepseek-chat is recommended: it decides in
+  under a second). Before the card shows, the model drops the saves that are not about this page,
+  then explains the one worth learning from, out of its own text, and names the moment worth
+  rewatching; songs and sketches still pop up, without an explanation. A save that holds only its
+  title is filled in first: its description and subtitles from Bilibili, its text from 小红书.
+  Only titles, authors and matched passages of the page and at most five candidates are sent,
+  never addresses, and any error keeps the plain result. On the synthetic eval hits go from 55%
+  to 75% and false pops from 2.4% to 1.2% (7.1% to 0 on a titles-only library). The details can
+  be off; the video is the reference. Numbers and trade-offs are in [eval/README.md](eval/README.md).
 
 > [!IMPORTANT]
 > The card stays quiet until your library holds 15 saves. That is deliberate, not a bug —

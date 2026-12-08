@@ -18,6 +18,8 @@ function installChromeStub() {
   const messageListeners = [];
   const changeListeners = [];
   const alarmListeners = [];
+  const connectListeners = [];
+  const installListeners = [];
   const storage = { sync: {}, session: {}, local: {} };
 
   const area = (name) => ({
@@ -47,7 +49,8 @@ function installChromeStub() {
       id: "test-extension",
       getURL: (path) => `chrome-extension://test/${path}`,
       onMessage: { addListener: (fn) => messageListeners.push(fn) },
-      onInstalled: { addListener: () => {} },
+      onConnect: { addListener: (fn) => connectListeners.push(fn) },
+      onInstalled: { addListener: (fn) => installListeners.push(fn) },
       onStartup: { addListener: () => {} },
       async getContexts() {
         return [];
@@ -98,6 +101,45 @@ function installChromeStub() {
   return {
     storage,
     fireAlarm: (name) => Promise.all(alarmListeners.map((fn) => fn({ name }))),
+    install: (details) => Promise.all(installListeners.map((fn) => fn(details))),
+    /** Play the card's end of a `chrome.runtime.connect` port. */
+    connect(name, sender) {
+      const toWorker = [];
+      const gone = [];
+      const received = [];
+      let wake = () => {};
+      const port = {
+        name,
+        sender,
+        onMessage: { addListener: (fn) => toWorker.push(fn) },
+        onDisconnect: { addListener: (fn) => gone.push(fn) },
+        postMessage(message) {
+          received.push(message);
+          wake();
+        },
+        disconnect() {},
+      };
+      for (const fn of connectListeners) fn(port);
+      return {
+        received,
+        send: (message) => toWorker.forEach((fn) => fn(message)),
+        close: () => gone.forEach((fn) => fn()),
+        /** Resolves with the last message once the stream has ended. */
+        finished() {
+          const last = () => received.find((m) => m.type === "done" || m.type === "error");
+          return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error(`no end: ${JSON.stringify(received)}`)), 3000);
+            wake = () => {
+              if (last()) {
+                clearTimeout(timer);
+                resolve(last());
+              }
+            };
+            wake();
+          });
+        },
+      };
+    },
     send: (message) =>
       new Promise((resolve) => globalThis.chrome.runtime.sendMessage(message, resolve)),
     sendFrom: (sender, message) =>
@@ -108,7 +150,7 @@ function installChromeStub() {
   };
 }
 
-const { storage, send, sendFrom, fireAlarm } = installChromeStub();
+const { storage, send, sendFrom, fireAlarm, connect, install } = installChromeStub();
 const CONTENT_SCRIPT = { id: "test-extension", url: "https://www.zhihu.com/question/1", tab: { id: 7 } };
 // Imported after the stub exists: the worker touches `chrome` while loading.
 await import("../background.js");
@@ -771,21 +813,51 @@ test("the toolbar refuses a page with neither title nor text instead of saving a
   assert.equal((await send({ type: "has", url: "https://files.example.org/scan-0001" })).saved, false);
 });
 
-// ---- the optional AI review: opt-in, falls back to plain retrieval on any failure
+// ---- the optional AI explanation: opt-in, one streamed call decides and explains,
+// and any failure before the decision falls back to plain retrieval
 
-const LLM = { enabled: true, provider: "openai", baseUrl: "https://llm.example.com/v1", model: "m", apiKey: "sk-secret" };
+const LLM = { explain: true, provider: "openai", baseUrl: "https://llm.example.com/v1", model: "m", apiKey: "sk-secret" };
+const encoder = new TextEncoder();
 
-/** Run `body` with the review on and a scripted LLM; `body` gets the list of calls made. */
-async function withLlm(reply, body) {
+/** An OpenAI-compatible streamed reply, cut into a few pieces. */
+function sse(text, { error = false } = {}) {
+  const parts = text.match(/[\s\S]{1,6}/g) || [];
+  const events = parts.map((content) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`);
+  events.push(error
+    ? `data: ${JSON.stringify({ type: "error", error: { type: "overloaded_error" } })}\n\n`
+    : "data: [DONE]\n\n");
+  return {
+    ok: true,
+    status: 200,
+    body: {
+      getReader() {
+        let i = 0;
+        return { read: async () => (i < events.length ? { value: encoder.encode(events[i++]), done: false } : { done: true }) };
+      },
+    },
+  };
+}
+
+/**
+ * Run `body` with the explanation on and a scripted LLM (and, optionally, a
+ * scripted Bilibili); `body` gets the list of LLM calls made.
+ */
+async function withLlm(reply, body, { site = null, permitted = true } = {}) {
   const realFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url, init) => {
-    if (!String(url).startsWith("https://llm.example.com")) return realFetch(url, init);
-    calls.push({ url, init });
-    return reply(calls.length);
+    if (String(url).startsWith("https://llm.example.com")) {
+      calls.push({ url, init, user: JSON.parse(init.body).messages.at(-1).content });
+      return reply(calls.length);
+    }
+    if (site) {
+      const answer = await site(String(url), init);
+      if (answer) return answer;
+    }
+    return realFetch(url, init);
   };
   const before = chrome.permissions;
-  chrome.permissions = { contains: async () => true };
+  chrome.permissions = { contains: async () => permitted };
   storage.local.llmReview = LLM;
   storage.session = {};
   try {
@@ -796,66 +868,276 @@ async function withLlm(reply, body) {
     delete storage.local.llmReview;
   }
 }
-const answer = (text) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: text } }] }) });
 
-test("AI review: a rejected candidate is dropped, an accepted one carries its reason", async () => {
-  await withLlm(() => answer('{"matches":[{"id":1,"reason":"都在讲混合检索"}]}'), async (calls) => {
-    const result = await send({ type: "relate", context: cardContext("llm-a", "BM25 和向量召回怎么融合才好") });
+const ON_TOPIC = "BM25 和向量召回怎么融合才好";
+
+/** Open the card's port for a page and wait for the stream to end. */
+async function explanationOf(key, { retry = false } = {}) {
+  const port = connect("explain", CONTENT_SCRIPT);
+  port.send({ key, retry });
+  return port.finished();
+}
+
+test("AI explanation: the decision picks the card's saves, and the explanation streams to the card", async () => {
+  await withLlm(() => sse("相关：1；可讲：1\n混合检索把 BM25 和向量召回用 RRF 融合。"), async (calls) => {
+    const result = await send({ type: "relate", context: cardContext("ex-a", ON_TOPIC) });
     assert.equal(result.fired, true);
-    assert.equal(result.hits[0].reason, "都在讲混合检索");
+    assert.equal(result.hits.length, 1, "only what the AI called related");
+    assert.deepEqual(result.explain, { state: "stream" });
+    const end = await explanationOf(result.contextKey);
+    assert.deepEqual(end, { type: "done", text: "混合检索把 BM25 和向量召回用 RRF 融合。" });
     assert.equal(calls.length, 1);
-  });
-  await withLlm(() => answer('{"matches":[]}'), async () => {
-    const result = await send({ type: "relate", context: cardContext("llm-b", "BM25 和向量召回怎么融合才好") });
-    assert.equal(result.fired, false, "the LLM said none of them is the same subject");
+    assert.doesNotMatch(calls[0].user, /example\.com|zhihu\.com/, "no URLs leave the browser");
+    assert.match(calls[0].user, /<saved>[\s\S]*\[1\]/);
+    assert.equal(JSON.parse(calls[0].init.body).stream, true);
   });
 });
 
-test("AI review: an error, a network failure or garbage falls back to the plain result", async () => {
-  const replies = [
-    () => ({ ok: false, status: 500, json: async () => ({}) }),
-    () => { throw new Error("network down"); },
-    () => answer("I cannot help with that"),
+test("AI explanation: nothing related means no card; related but nothing to learn means no explanation", async () => {
+  await withLlm(() => sse("相关：无"), async () => {
+    const result = await send({ type: "relate", context: cardContext("ex-b", ON_TOPIC) });
+    assert.equal(result.fired, false, "the AI said none of them is the same subject");
+  });
+  await withLlm(() => sse("相关：1；可讲：无"), async () => {
+    const result = await send({ type: "relate", context: cardContext("ex-c", ON_TOPIC) });
+    assert.equal(result.fired, true);
+    assert.equal(result.explain, undefined, "a song or a sketch is still shown, just not explained");
+  });
+});
+
+test("AI explanation: a failure before deciding shows the plain result and says why", async () => {
+  const cases = [
+    [() => ({ ok: false, status: 401 }), "HTTP_401"],
+    [() => { throw new TypeError("Failed to fetch"); }, "NETWORK"],
+    [() => sse(""), "EMPTY"],
   ];
-  for (const [i, reply] of replies.entries()) {
+  for (const [i, [reply, code]] of cases.entries()) {
     await withLlm(reply, async () => {
-      const result = await send({ type: "relate", context: cardContext(`llm-f${i}`, "BM25 和向量召回怎么融合才好") });
+      const result = await send({ type: "relate", context: cardContext(`ex-f${i}`, ON_TOPIC) });
       assert.equal(result.fired, true, "plain retrieval still answers");
-      assert.equal(result.hits[0].reason, "");
+      assert.deepEqual(result.explain, { state: "error", code });
+    });
+  }
+  await withLlm(() => sse("这条收藏讲的是混合检索。"), async () => {
+    const result = await send({ type: "relate", context: cardContext("ex-f9", ON_TOPIC) });
+    assert.equal(result.fired, true, "a reply without the decision line keeps the plain result");
+    assert.equal((await explanationOf(result.contextKey)).text, "这条收藏讲的是混合检索。");
+  });
+});
+
+test("AI explanation: the decision and the text are kept per page, so a reload costs nothing", async () => {
+  const context = cardContext("ex-d", ON_TOPIC);
+  await withLlm(() => sse("相关：1；可讲：1\n讲过一次的内容。"), async (calls) => {
+    const first = await send({ type: "relate", context });
+    await explanationOf(first.contextKey);
+    // A new save clears the in-memory cache; the stored decision must still hold.
+    await send({ type: "capture", payload: {
+      url: "https://www.zhihu.com/p/ex-cache", source: "zhihu", title: "无关的新收藏",
+      text: "完全不相关的一段正文内容", origin: "toolbar",
+    } });
+    const again = await send({ type: "relate", context });
+    assert.deepEqual(again.explain, { state: "stream" });
+    assert.equal((await explanationOf(again.contextKey)).text, "讲过一次的内容。");
+    assert.equal(calls.length, 1, "the same page does not call the LLM twice");
+  });
+});
+
+test("AI explanation: a stream that breaks keeps what was said, and 再试一次 asks again", async () => {
+  await withLlm((n) => (n === 1 ? sse("相关：1；可讲：1\n说到一半", { error: true }) : sse("相关：1；可讲：1\n完整的讲解。")), async (calls) => {
+    const result = await send({ type: "relate", context: cardContext("ex-e", ON_TOPIC) });
+    const broken = await explanationOf(result.contextKey);
+    assert.deepEqual(broken, { type: "error", code: "FAILED", text: "说到一半" });
+    const retried = await explanationOf(result.contextKey, { retry: true });
+    assert.deepEqual(retried, { type: "done", text: "完整的讲解。" });
+    assert.equal(calls.length, 2);
+  });
+});
+
+test("AI explanation: a retry after a failed decision explains only a save the card shows", async () => {
+  const replies = [
+    () => ({ ok: false, status: 500 }),
+    () => sse("相关：1,2；可讲：2\n讲的是卡片上没有的那条。"),
+    () => sse("相关：1；可讲：1\n讲卡片上的那条。"),
+  ];
+  await chrome.storage.sync.set({ maxItems: 1 });
+  try {
+    await withLlm((n) => replies[n - 1](), async (calls) => {
+      const result = await send({ type: "relate", context: cardContext("ex-r", ON_TOPIC) });
+      assert.deepEqual(result.explain, { state: "error", code: "HTTP_500" }, "the card shows the plain result");
+      assert.equal(result.hits.length, 1);
+      assert.match(calls[0].user, /\[2\]/, "the AI saw more candidates than the card shows");
+      const shownAt = calls[0].user.match(/\[(\d)\][^\n]*/g).findIndex((line) => line.includes(result.hits[0].item.title)) + 1;
+      assert.equal(shownAt, 1);
+
+      // The retried call picks a save that is not on the card: say nothing.
+      assert.deepEqual(await explanationOf(result.contextKey, { retry: true }), { type: "done", text: "" });
+      assert.match(calls[1].user, /卡片上显示的是第 1 条，只讲这几条里的。$/);
+      // One the card shows is explained.
+      assert.deepEqual(await explanationOf(result.contextKey, { retry: true }), { type: "done", text: "讲卡片上的那条。" });
+    });
+  } finally {
+    await chrome.storage.sync.set({ maxItems: 3 });
+  }
+});
+
+test("AI explanation: a call replaced by a retry hands its other cards to the new one", async () => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const slow = {
+    ok: true, status: 200,
+    body: { getReader() {
+      let i = 0;
+      const head = `data: ${JSON.stringify({ choices: [{ delta: { content: "相关：1；可讲：1\n先说" } }] })}\n\n`;
+      return { read: async () => {
+        if (i++ === 0) return { value: encoder.encode(head), done: false };
+        await held;
+        return { done: true };
+      } };
+    } },
+  };
+  await withLlm((n) => (n === 1 ? slow : sse("相关：1；可讲：1\n重新讲的。")), async () => {
+    const result = await send({ type: "relate", context: cardContext("ex-t", ON_TOPIC) });
+    const otherTab = connect("explain", CONTENT_SCRIPT);
+    otherTab.send({ key: result.contextKey });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(await explanationOf(result.contextKey, { retry: true }), { type: "done", text: "重新讲的。" });
+    assert.deepEqual(await otherTab.finished(), { type: "done", text: "重新讲的。" }, "not told the old call timed out");
+    release();
+  });
+});
+
+test("AI explanation: switching it off mid-stream says so, not that the AI timed out", async () => {
+  let release;
+  let held;
+  const hanging = () => ({
+    ok: true, status: 200,
+    body: { getReader() {
+      let i = 0;
+      const head = `data: ${JSON.stringify({ choices: [{ delta: { content: "相关：1；可讲：1\n讲到" } }] })}\n\n`;
+      return { read: async () => {
+        if (i++ === 0) return { value: encoder.encode(head), done: false };
+        await held;
+        throw Object.assign(new Error("aborted"), { name: "AbortError" });
+      } };
+    } },
+  });
+  for (const [change, code] of [[{ ...LLM, explain: false }, "OFF"], [{ ...LLM, model: "other" }, "SETTINGS"]]) {
+    held = new Promise((resolve) => { release = resolve; });
+    await withLlm(hanging, async () => {
+      const result = await send({ type: "relate", context: cardContext(`ex-o${code}`, ON_TOPIC) });
+      const port = connect("explain", CONTENT_SCRIPT);
+      port.send({ key: result.contextKey });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await chrome.storage.local.set({ llmReview: change });
+      release();
+      assert.equal((await port.finished()).code, code);
     });
   }
 });
 
-test("AI review: the decision is remembered per page, and without permission nothing is sent", async () => {
-  const context = cardContext("llm-c", "BM25 和向量召回怎么融合才好");
-  await withLlm(() => answer('{"matches":[{"id":1,"reason":"同一件事"}]}'), async (calls) => {
-    await send({ type: "relate", context });
-    // A new save clears the in-memory cache; the stored decision must still hold.
-    await send({ type: "capture", payload: {
-      url: "https://www.zhihu.com/p/llm-cache", source: "zhihu", title: "无关的新收藏",
-      text: "完全不相关的一段正文内容", origin: "toolbar",
-    } });
-    const again = await send({ type: "relate", context });
-    assert.equal(again.hits[0].reason, "同一件事");
-    assert.equal(calls.length, 1, "the same page does not call the LLM twice");
-  });
-  await withLlm(() => answer('{"matches":[]}'), async (calls) => {
-    chrome.permissions = { contains: async () => false };
-    const result = await send({ type: "relate", context: cardContext("llm-d", "BM25 和向量召回怎么融合才好") });
-    assert.equal(result.fired, true);
-    assert.equal(calls.length, 0, "no host permission, no call");
+test("AI explanation: the page written last is never the one evicted", async () => {
+  await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async () => {
+    const result = await send({ type: "relate", context: cardContext("ex-k", ON_TOPIC) });
+    await explanationOf(result.contextKey);
+    // Make it the oldest of a full list, then write to it again (a retry).
+    const { explanations } = await chrome.storage.session.get(["explanations"]);
+    const full = { [result.contextKey]: explanations[result.contextKey] };
+    for (let i = 0; i < 29; i += 1) full[`web:filler-${i}`] = { done: true, text: "" };
+    await chrome.storage.session.set({ explanations: full });
+    await explanationOf(result.contextKey, { retry: true });
+    await send({ type: "relate", context: cardContext("ex-k2", ON_TOPIC) });
+    await explanationOf("web:ex-k2");
+    const after = (await chrome.storage.session.get(["explanations"])).explanations;
+    assert.ok(after[result.contextKey], "the page just written stays");
+    assert.equal(after["web:filler-0"], undefined, "the oldest untouched page goes");
   });
 });
 
-test("AI review: off by default, so a plain install never calls out", async () => {
+test("AI explanation: a port from elsewhere, or for an unknown page, gets nothing", async () => {
+  const stranger = connect("explain", { id: "another-extension" });
+  stranger.send({ key: "web:anything" });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(stranger.received, []);
+  storage.session = {};
+  assert.deepEqual(await explanationOf("web:never-shown"), { type: "error", code: "GONE" });
+});
+
+test("AI explanation: without host permission nothing is sent, and it is off by default", async () => {
+  await withLlm(() => sse("相关：无"), async (calls) => {
+    const result = await send({ type: "relate", context: cardContext("ex-g", ON_TOPIC) });
+    assert.equal(result.fired, true);
+    assert.equal(result.explain, undefined);
+    assert.equal(calls.length, 0, "no host permission, no call");
+  }, { permitted: false });
   const realFetch = globalThis.fetch;
   let called = false;
   globalThis.fetch = async (...args) => { called = true; return realFetch(...args); };
   try {
-    const result = await send({ type: "relate", context: cardContext("llm-e", "BM25 和向量召回怎么融合才好") });
+    const result = await send({ type: "relate", context: cardContext("ex-h", ON_TOPIC) });
     assert.equal(result.fired, true);
     assert.equal(called, false);
   } finally {
     globalThis.fetch = realFetch;
+  }
+});
+
+test("AI explanation: a title-only Bilibili save is filled in from Bilibili once, for the explanation only", async () => {
+  const bvid = "BV1Ex4y1Q7Zz";
+  const scanned = await send({ type: "captureBatch", payload: { origin: "scan", items: [{
+    url: `https://www.bilibili.com/video/${bvid}`, source: "bilibili", title: "注意力机制 Transformer 讲解",
+  }] } });
+  assert.equal(scanned.ok, true);
+  const bilibili = [];
+  const site = async (url, init) => {
+    if (!/bilibili\.com|hdslb\.com/.test(url)) return null;
+    bilibili.push([new URL(url).pathname, init && init.credentials]);
+    const json = (data) => ({ ok: true, status: 200, json: async () => data });
+    if (url.includes("/x/web-interface/view")) {
+      return json({ code: 0, data: { aid: 1, cid: 2, title: "注意力机制 Transformer 讲解", desc: "自注意力的直观解释", duration: 600, owner: { name: "UP" } } });
+    }
+    if (url.includes("/x/player/wbi/v2")) {
+      return json({ code: 0, data: { subtitle: { subtitles: [{ lan: "ai-zh", ai_status: 2, subtitle_url: "//aisubtitle.hdslb.com/s.json?k=1" }] } } });
+    }
+    return json({ body: [{ from: 95, to: 99, content: "注意力权重由查询和键的点积算出来" }] });
+  };
+  const context = { source: "zhihu", source_id: "ex-bili", title: "Transformer 注意力机制到底在算什么", url: "https://www.zhihu.com/question/ex-bili" };
+  await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
+    const result = await send({ type: "relate", context });
+    assert.equal(result.fired, true);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].user, /@1:35 （字幕）注意力权重由查询和键的点积算出来/, "the subtitle reached the explanation");
+    // A scanned save has no author; without one the AI guessed "same creator"
+    // from a shared title prefix.
+    assert.match(calls[0].user, /作者：UP/, "the uploader found while filling in is named");
+    assert.deepEqual(bilibili.map(([, credentials]) => credentials), ["include", "include", "omit"]);
+    const kept = storage.local[`filled:bilibili:${bvid}`];
+    assert.ok(kept && JSON.stringify(kept.passages).includes("点积"), "kept beside the library");
+    assert.equal(kept.author, "UP");
+    const passages = await send({ type: "passages", itemId: `bilibili:${bvid}` });
+    assert.ok(!JSON.stringify(passages).includes("点积"), "but not indexed: retrieval is unchanged");
+  }, { site });
+  bilibili.length = 0;
+  await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
+    await send({ type: "relate", context: { ...context, source_id: "ex-bili-2", url: "https://www.zhihu.com/question/ex-bili-2" } });
+    assert.deepEqual(bilibili, [], "filled in once, never asked again");
+    assert.match(calls[0].user, /作者：UP/, "and the kept author is used again");
+  }, { site });
+  await send({ type: "remove", itemId: `bilibili:${bvid}` });
+  assert.equal(storage.local[`filled:bilibili:${bvid}`], undefined, "deleting the save deletes what was kept for it");
+});
+
+test("AI explanation: 0.4's separate review switch is retired on update, and its host given back", async () => {
+  const removed = [];
+  const before = chrome.permissions;
+  chrome.permissions = { contains: async () => true, remove: async ({ origins }) => { removed.push(...origins); return true; } };
+  storage.local.llmReview = { enabled: true, provider: "openai", baseUrl: "https://api.deepseek.com", model: "deepseek-chat", apiKey: "k" };
+  try {
+    await install({ reason: "update" });
+    assert.equal(storage.local.llmReview.enabled, false);
+    assert.equal(storage.local.llmReview.apiKey, "k", "the provider settings are kept");
+    assert.deepEqual(removed, ["https://api.deepseek.com/*"]);
+  } finally {
+    chrome.permissions = before;
+    delete storage.local.llmReview;
   }
 });

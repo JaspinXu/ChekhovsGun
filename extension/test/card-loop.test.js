@@ -26,7 +26,33 @@ function boot({ handlers = {}, path = "/video/BV1xx411c7mD", visible = true, hos
     get href() { return `https://${host}${this.pathname}${this.search}${this.hash}`; },
   };
   const nav = new EventTarget();
-  const log = { messages: [], cards: 0, removed: 0, toasts: [], listeners: {}, classes: new Set(), attrs: {} };
+  const log = { messages: [], cards: 0, removed: 0, toasts: [], listeners: {}, classes: new Set(), attrs: {}, ports: [] };
+  // The explanation block is stateful: its text grows as the stream arrives.
+  const node = (extra = {}) => ({
+    textContent: "", className: "", children: [], attrs: {}, removed: false, handlers: {},
+    classes: new Set(),
+    get classList() {
+      const self = this;
+      return {
+        add: (name) => self.classes.add(name), remove: (name) => self.classes.delete(name),
+        contains: (name) => self.classes.has(name),
+      };
+    },
+    setAttribute(name, value) { this.attrs[name] = value; },
+    appendChild(child) { this.children.push(child); },
+    addEventListener(type, fn) { this.handlers[type] = fn; },
+    remove() { this.removed = true; },
+    ...extra,
+  });
+  const explainBox = () => {
+    if (!log.explain) {
+      const say = node();
+      say.classes.add("say");
+      say.classes.add("wait");
+      log.explain = node({ say, querySelector: (selector) => (selector === ".say" && !say.removed ? say : null) });
+    }
+    return log.explain;
+  };
   const docListeners = {};
 
   const makeElement = () => ({
@@ -40,7 +66,7 @@ function boot({ handlers = {}, path = "/video/BV1xx411c7mD", visible = true, hos
           else if (value.includes("toast")) log.toasts.push(value);
         },
         get innerHTML() { return this._html; },
-        querySelector: (selector) => ({
+        querySelector: (selector) => selector === ".explain" ? explainBox() : ({
           getBoundingClientRect: () => ({ height: 100 }),
           addEventListener: (type, fn) => { (log.listeners[`${selector}:${type}`] ||= []).push(fn); },
           classList: {
@@ -59,6 +85,9 @@ function boot({ handlers = {}, path = "/video/BV1xx411c7mD", visible = true, hos
       };
     },
     remove() { log.removed += 1; },
+    children: [],
+    appendChild(child) { this.children.push(child); },
+    addEventListener(type, fn) { (this.handlers ||= {})[type] = fn; },
   });
 
   const sandbox = {
@@ -79,6 +108,19 @@ function boot({ handlers = {}, path = "/video/BV1xx411c7mD", visible = true, hos
       runtime: {
         lastError: null, id: "test-extension",
         onMessage: { addListener: (fn) => { log.onMessage = fn; } },
+        connect({ name }) {
+          const port = {
+            name, sent: [], disconnected: false, listeners: [], goneListeners: [],
+            onMessage: { addListener: (fn) => port.listeners.push(fn) },
+            onDisconnect: { addListener: (fn) => port.goneListeners.push(fn) },
+            postMessage: (message) => port.sent.push(message),
+            disconnect: () => { port.disconnected = true; },
+            /** The worker's side: deliver a message to the card. */
+            deliver: (message) => port.listeners.forEach((fn) => fn(message)),
+          };
+          log.ports.push(port);
+          return port;
+        },
         sendMessage(message, callback) {
           log.messages.push(message);
           const handler = handlers[message.type];
@@ -130,6 +172,19 @@ test("a different video still replaces the card", async () => {
   await sleep(WAIT);
   assert.equal(page.count("relate"), 2);
   assert.equal(page.log.cards, 2);
+});
+
+test("a page that draws its title late still gets its card", async () => {
+  // Douyin's video page has no <title> in its HTML and draws the caption about
+  // 5 s after load here; on a slow machine it can take far longer.
+  const page = boot({ handlers: { relate: fired } });
+  page.document.title = "";
+  await sleep(15_000 / SPEED);
+  assert.equal(page.count("relate"), 0, "nothing to ask with yet");
+  page.document.title = "终于画出来的标题_哔哩哔哩_bilibili";
+  await sleep(2600 / SPEED + 120);
+  assert.equal(page.count("relate"), 1);
+  assert.equal(page.log.cards, 1);
 });
 
 test("a failed relate is retried instead of being remembered as seen", async () => {
@@ -204,4 +259,65 @@ test("after an update, a copy re-injected into an open tab takes over from the o
   }
   const twice = boot({ previous: { isAlive: () => true } });
   assert.equal(twice.log.onMessage, undefined, "a live copy is not doubled");
+});
+
+// ---- the AI explanation in the card
+
+const explained = (explain) => () => ({ ...fired(), explain });
+
+test("the explanation streams into the card, then lets go of the port", async () => {
+  const page = boot({ handlers: { relate: explained({ state: "stream" }) } });
+  await sleep(WAIT);
+  assert.match(page.log.cardHtml, /class="explain" aria-busy="true"[\s\S]*AI 讲解[\s\S]*正在想…/);
+  const [port] = page.log.ports;
+  assert.equal(port.name, "explain");
+  assert.equal(JSON.stringify(port.sent), JSON.stringify([{ key: "bilibili:BV1", retry: false }]));
+  port.deliver({ type: "text", text: "第一句" });
+  const box = page.log.explain;
+  assert.equal(box.say.textContent, "第一句");
+  assert.equal(box.say.classList.contains("wait"), false);
+  port.deliver({ type: "text", text: "第一句，第二句" });
+  port.deliver({ type: "done", text: "第一句，第二句。" });
+  assert.equal(box.say.textContent, "第一句，第二句。");
+  assert.equal(box.attrs["aria-busy"], "false", "a screen reader reads it once, when it is done");
+  assert.equal(port.disconnected, true);
+});
+
+test("an explanation that turns out empty is removed instead of hanging on 正在想…", async () => {
+  const page = boot({ handlers: { relate: explained({ state: "stream" }) } });
+  await sleep(WAIT);
+  page.log.ports[0].deliver({ type: "done", text: "" });
+  assert.equal(page.log.explain.removed, true);
+});
+
+test("a failed explanation says why in words and offers 再试一次", async () => {
+  const page = boot({ handlers: { relate: explained({ state: "stream" }) } });
+  await sleep(WAIT);
+  page.log.ports[0].deliver({ type: "error", code: "HTTP_401", text: "" });
+  const box = page.log.explain;
+  const line = box.children.at(-1);
+  assert.match(line.textContent, /密钥/);
+  const again = line.children[0];
+  assert.equal(again.textContent, "再试一次");
+  again.handlers.click();
+  assert.equal(page.log.ports.length, 2);
+  assert.equal(JSON.stringify(page.log.ports[1].sent), JSON.stringify([{ key: "bilibili:BV1", retry: true }]));
+});
+
+test("a decision that failed in the worker shows its reason without opening a port", async () => {
+  const page = boot({ handlers: { relate: explained({ state: "error", code: "TIMEOUT" }) } });
+  await sleep(WAIT);
+  assert.equal(page.log.ports.length, 0);
+  assert.match(page.log.explain.children.at(-1).textContent, /太久/);
+});
+
+test("a card without an explanation has no explanation block, and closing a card closes its port", async () => {
+  const plain = boot({ handlers: { relate: fired } });
+  await sleep(WAIT);
+  assert.doesNotMatch(plain.log.cardHtml, /class="explain"/);
+  assert.equal(plain.log.ports.length, 0);
+  const page = boot({ handlers: { relate: explained({ state: "stream" }) } });
+  await sleep(WAIT);
+  page.log.listeners["#close:click"][0]();
+  assert.equal(page.log.ports[0].disconnected, true);
 });

@@ -39,7 +39,7 @@ test("options unticks a synced useBackend without host permission, without persi
   assert.match(els.get("backendState").textContent, /授权|权限/);
 });
 
-test("AI review gives a provider's host back once it no longer talks to it", async () => {
+test("AI explanation holds the provider's host only while it is on", async () => {
   const els = new Map();
   const el = (id) => {
     if (!els.has(id)) els.set(id, {
@@ -50,7 +50,7 @@ test("AI review gives a provider's host back once it no longer talks to it", asy
     return els.get(id);
   };
   const local = {
-    llmReview: { enabled: true, provider: "openai", baseUrl: "https://api.deepseek.com", model: "deepseek-chat", apiKey: "k" },
+    llmReview: { explain: true, provider: "openai", baseUrl: "https://api.deepseek.com", model: "deepseek-chat", apiKey: "k" },
   };
   const requested = [];
   const removed = [];
@@ -82,9 +82,22 @@ test("AI review gives a provider's host back once it no longer talks to it", asy
   assert.deepEqual(requested, ["https://api.example.com/*"]);
   assert.deepEqual(removed, ["https://api.deepseek.com/*"], "the old address is let go");
 
-  el("llmEnabled").checked = false;
-  await el("llmEnabled").listeners.change();
+  el("llmExplain").checked = false;
+  await el("llmExplain").listeners.change();
   assert.deepEqual(removed, ["https://api.deepseek.com/*", "https://api.example.com/*"],
     "switched off: no host is kept for a feature that is off");
-  assert.equal(local.llmReview.enabled, false);
+  assert.equal(local.llmReview.explain, false);
+
+  // Switching on asks for the host first, and refuses without a complete provider.
+  el("llmKey").value = "";
+  el("llmExplain").checked = true;
+  await el("llmExplain").listeners.change();
+  assert.equal(el("llmExplain").checked, false);
+  assert.match(el("llmState").textContent, /先填好/);
+  el("llmKey").value = "k2";
+  el("llmExplain").checked = true;
+  await el("llmExplain").listeners.change();
+  assert.equal(local.llmReview.explain, true);
+  assert.equal(local.llmReview.apiKey, "k2");
+  assert.deepEqual(requested, ["https://api.example.com/*", "https://api.example.com/*"]);
 });

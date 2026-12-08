@@ -25,6 +25,7 @@ globalThis.chrome = {
     lastError: null, id: "t",
     getURL: (p) => `chrome-extension://t/${p}`,
     onMessage: { addListener: (fn) => listeners.push(fn) },
+    onConnect: { addListener() {} },
     onInstalled: { addListener() {} }, onStartup: { addListener() {} },
     async getContexts() { return [{ contextType: "OFFSCREEN_DOCUMENT" }]; },
     sendMessage(message, cb) {

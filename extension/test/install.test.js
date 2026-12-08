@@ -35,7 +35,7 @@ test("onInstalled injects the content script into already-open matching tabs", a
   globalThis.chrome = {
     runtime: {
       id: "t", lastError: null, getManifest: () => manifest, getURL: (p) => `chrome-extension://t/${p}`,
-      onMessage: { addListener() {} }, onStartup: { addListener() {} },
+      onMessage: { addListener() {} }, onConnect: { addListener() {} }, onStartup: { addListener() {} },
       onInstalled: { addListener: (fn) => installed.push(fn) },
       async getContexts() { return []; }, sendMessage() {},
     },

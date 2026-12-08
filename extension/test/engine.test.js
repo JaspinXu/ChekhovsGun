@@ -94,6 +94,30 @@ test("marking an item 学完了 stops it firing but keeps it searchable", async 
   assert.equal(searched.length, 1, "but explicit search must still find it");
 });
 
+test("relate and the AI shortlist on one page embed its query once", async () => {
+  // The model lives in the offscreen document and runs one query at a time:
+  // embedding the same page twice held the card back by about a second.
+  const engine = freshEngine({ minLibraryItems: 3 });
+  await engine.capture(capture(1, "向量数据库的工作原理", "混合检索把 BM25 和向量召回融合起来解决术语匹配。"));
+  await engine.capture(capture(2, "红烧肉的家常做法", "五花肉先焯水，再炒糖色，小火慢炖。"));
+  await engine.capture(capture(3, "Kubernetes 网络模型", "每个 pod 在集群里都有自己的 IP 地址。"));
+  const hash = new HashingEmbedder();
+  const asked = [];
+  engine.setEmbedder({
+    signature: hash.signature,
+    embedOne: async (text) => { asked.push(text); return hash.embedOne(text); },
+    embed: async (texts) => texts.map((text) => hash.embedOne(text)),
+  });
+  const page = { title: "BM25 和向量召回怎么融合", description: "混合检索", source: "web", sourceId: "p" };
+  const [plain, shortlist] = await Promise.all([engine.relate(page), engine.relateCandidates(page)]);
+  assert.equal(plain.hits[0].item.id, "zhihu:1");
+  assert.equal(shortlist[0].item.id, "zhihu:1");
+  assert.equal(asked.length, new Set(asked).size, `each query text embedded once, got ${JSON.stringify(asked)}`);
+  // Another page is a new query.
+  await engine.relate({ title: "红烧肉怎么做", source: "web", sourceId: "q" });
+  assert.ok(asked.some((text) => text.includes("红烧肉")));
+});
+
 test("the library survives an embedder swap without losing items", async () => {
   const engine = freshEngine({ minLibraryItems: 1 });
   await engine.capture(capture(1, "向量数据库的工作原理", "混合检索把 BM25 和向量召回融合起来解决术语匹配问题。"));

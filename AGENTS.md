@@ -16,7 +16,7 @@
 
 ## 当前状态（2026-12-08）
 
-- 已发布 **0.4.0**（抖音、TikTok、GitHub，逐站真实核对，可选 AI 复核，见 `docs/history.md`）。
+- 已发布 **0.5.0**（可选 AI 讲解，在 B 站、抖音、小红书上真机用过；0.4 加了抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok、GitHub（Star）、掘金、CSDN（这两个先弹选择框，
@@ -25,10 +25,15 @@
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
   `--titles`（每条收藏只剩标题，像扫描收来的）有自己的基线；真实收藏库（401 条，19 相关 / 21 无关页）
   的数字在 `eval/README.md`，只在本机跑（收藏库是用户的私人数据，不进仓库）。
-- 可选 **AI 复核**（设置页填自己的密钥才生效，默认关）：`engine/review.js` 审 `Retriever.relateCandidates`
-  的候选；失败退回原结果；只在用的时候持有服务商域名权限。数字和取舍见 `eval/README.md`、`docs/history.md` 的 v0.4.0。
+- 可选 **AI 讲解**（0.5，设置页填自己的密钥、打开开关才生效，默认关；取代 0.4 的 AI 复核）：一次流式调用，
+  第一行 `相关：…；可讲：…` 决定卡片弹哪几条（候选来自 `Retriever.relateCandidates`），之后是讲解，经
+  `chrome.runtime.connect` 的 "explain" 端口推给卡片，约 300 字封顶（`engine/explain.js`）。只存了标题的
+  B 站 / 小红书收藏讲之前现场取原文（`engine/enrich.js`），存在 `filled:<id>`，**不进索引**（进了会稀释覆盖率）。
+  按模型的请求参数（deepseek-chat 温度 0.3、Claude effort medium）在 `engine/llm.js`，都是量出来的。补全时站点给的
+  作者一起存下（扫描来的收藏没有作者）。失败退回原结果；只在开着时持有服务商域名权限。数字和取舍见 `eval/README.md`、
+  `docs/history.md` 的 v0.5.0。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 296 项全过；`pytest` 453 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 339 项全过；`pytest` 453 项通过、3 项 strict xfail（跨语言用例）。
 
 ## 仓库结构
 
@@ -83,8 +88,10 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 ### 隐私与安全
 
 - 没有遥测。收藏正文只在 IndexedDB / 本地 SQLite。
-- 扩展的 AI 复核只在用户于设置页开启并授权服务商域名后才联网；密钥只放 `chrome.storage.local`（不进 `sync`），
-  只发页面标题 / 作者 / 简介 / 标签和候选的标题 / 作者 / 短摘录，不发网址（`review.test.js` 盯着）。
+- 扩展的 AI 讲解只在用户于设置页开启并授权服务商域名后才联网；密钥只放 `chrome.storage.local`（不进 `sync`）。
+  只发：页面的平台 / 标题 / 作者 / 标签 / 简介 600 字；最多 5 条候选的标题 / 作者和最多 3 段匹配段落（每段 500 字，
+  视频带时间点）。不发网址（段落里写的链接也去掉）、收藏夹、别的收藏（`explain.test.js` 盯着）。
+  补全只存了标题的收藏时，用用户自己的 B 站 / 小红书登录态请求站点自己的接口和页面，取来的内容只存在本机。
 - LLM 只读 `CHEKHOVSGUN_LLM_*`，**不要**回退到 `OPENAI_API_KEY`（那会在用户没同意时把页面内容发给第三方）。
   解释默认关闭：`POST /api/relate` 的 `explain` 默认 false，`GET` 从不调用 LLM。
 - 后端抓 URL 必须经过 `http.assert_public_url`：每一跳都拒绝回环 / 私网 / 保留地址，
@@ -156,6 +163,10 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 知乎对无头浏览器的匿名访问返回 JSON 反爬页；B 站对海外访问会把视频地址改成 `/zh-Hans/video/…`。
 - 在用户自己的浏览器里换扩展代码：CDP 连上扩展的 service worker，先 `self.__cgDbg='old'` 再
   `chrome.runtime.reload()`，确认新 worker 没有这个标记才算换好；重载会关掉扩展自己的页面。
+- 自动化工具（browser-use 等）会给标签页标题加标记；抖音视频页 HTML 里没有 `<title>`，标记会被读成标题、不弹卡。
+  测卡片时从扩展的 service worker 用 `chrome.tabs.update` 打开页面，看 `chrome.storage.session` 的 `shots` / `explanations`。
+- 在真实浏览器里测 AI 讲解：密钥只放在本机只听 127.0.0.1 的转发进程里，浏览器设置填占位符；测完删 `llmReview`、
+  `filled:*`，交还 127.0.0.1 权限。
 - 抖音、TikTok 的标签页在后台不渲染；Edge 的「睡眠标签页」会冻结后台标签页，`executeScript` 卡住，
   重载扩展时的注入也落空。先激活标签页、刷新页面，再读。
 
@@ -174,6 +185,10 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 2026-12 全面审查留下的：JS 与 Python 的 URL 身份在 IDN、非 ASCII 路径、`.`/`..` 路径段、IPv6 主机上
   还可能不一致（多是 CLI 手敲的链接）；SSRF 检查和真正连接之间还有 DNS rebinding 的窗口；
   模型版评测闸门不在 CI 里跑；macOS 后端只有 arm64。
+- AI 讲解：用 Opus 逐句核对，deepseek-chat 约一半讲解有一处细节走样（换词、跨段拼接、把关系说过头），Claude 好一些；
+  「可讲」偶尔把预告、盘点也讲了；Claude 判断要 2–3 秒、首字约 7 秒。没配密钥的用户没有「是不是知识」的过滤。
+  抖音、YouTube 只存了标题的收藏不补全（抖音要签名请求；点收藏时会带上视频下的「章节要点」，扫描收来的没有）。
+  改提示词要重跑真实库和合成评测，见 `eval/README.md`。
 - 跨语言提醒基本不工作（1/12）。可能方向：更大的多语言模型，或查询翻译；都要先过评测。
 - 评审遗留（低优先级、有争议）：帖子只带评论、正文为空的重复采集会被当作「内容更少」，
   只刷新元数据，新评论进不来（`chekhovsgun/engine.py` 的 `_merge_capture`）。
