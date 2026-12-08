@@ -11,6 +11,7 @@
 
 import { Bm25Index } from "./bm25.js";
 import { dot } from "./embed-hash.js";
+import { platformOf } from "./sites.js";
 import { tokenize } from "./text.js";
 
 export class MemoryIndex {
@@ -30,6 +31,7 @@ export class MemoryIndex {
 
   /** Derive postings, token sets and the dense matrix from `this.chunks`. */
   _build() {
+    this._platforms = new Map();
     const chunks = [...this.chunks.values()];
     this.chunkIds = chunks.map((c) => c.id);
     this.chunksPerItem = new Map();
@@ -70,6 +72,7 @@ export class MemoryIndex {
   /** Replace an item's row (a status or metadata change). */
   setItem(item) {
     this.items.set(item.id, item);
+    this._platforms.delete(item.id);
   }
 
   /** Replace one item and its chunks; `chunks` are rows with tokens and vectors. */
@@ -77,12 +80,14 @@ export class MemoryIndex {
     // A brand-new item has no old chunks to find among thousands of rows.
     if (this.items.has(item.id)) this._dropChunks(item.id);
     this.items.set(item.id, item);
+    this._platforms.delete(item.id);
     for (const chunk of chunks) this.chunks.set(chunk.id, chunk);
     this._dirty = true;
   }
 
   removeItem(itemId) {
     if (this.items.delete(itemId)) this._dropChunks(itemId);
+    this._platforms.delete(itemId);
     this._dirty = true;
   }
 
@@ -131,8 +136,15 @@ export class MemoryIndex {
     return this.denseScan(queryVector, limit).hits;
   }
 
-  /** Top hits plus the mean similarity of the query to the whole library. */
-  denseScan(queryVector, limit) {
+  /**
+   * Top hits plus the mean similarity of the query to the whole library.
+   *
+   * `sources`, a Set of item sources, limits the hits to saves from those
+   * platforms *before* the top `limit` is taken, so a platform with few saves
+   * is not crowded out of the pool by a bigger one. The background stays the
+   * whole library's: it measures the encoder, not the platform.
+   */
+  denseScan(queryVector, limit, sources = null) {
     this.refresh();
     if (!this.vectors.length || !queryVector) return { hits: [], background: 0 };
     if (queryVector.length !== this.vectors[0].length) return { hits: [], background: 0 };
@@ -141,21 +153,41 @@ export class MemoryIndex {
     for (let i = 0; i < this.vectors.length; i += 1) {
       const score = dot(this.vectors[i], queryVector);
       total += score;
+      if (sources && !sources.has(this.sourceOfChunk(this.vectorIds[i]))) continue;
       scored.push([this.vectorIds[i], score]);
     }
     scored.sort((a, b) => b[1] - a[1]);
     return {
       hits: scored.slice(0, Math.min(limit, scored.length)),
-      background: total / scored.length,
+      background: total / this.vectors.length,
     };
   }
 
-  lexicalSearch(query, limit) {
+  /** BM25 hits; `sources` as in `denseScan`. */
+  lexicalSearch(query, limit, sources = null) {
     const tokens = tokenize(query);
     if (!tokens.length) return [];
+    const keep = sources ? (index) => sources.has(this.sourceOfChunk(this.chunkIds[index])) : null;
     return this.bm25
-      .search(tokens, limit)
+      .search(tokens, limit, undefined, undefined, keep)
       .map(([index, score]) => [this.chunkIds[index], score]);
+  }
+
+  /** The platform of the save a chunk belongs to (see `platformOf`). */
+  sourceOfChunk(chunkId) {
+    const chunk = this.chunks.get(chunkId);
+    return chunk ? this.platformOfItem(chunk.itemId) : "";
+  }
+
+  /** `platformOf` for a save, worked out once per build. */
+  platformOfItem(itemId) {
+    let platform = this._platforms.get(itemId);
+    if (platform === undefined) {
+      const item = this.items.get(itemId);
+      platform = item ? platformOf(item.source, item.url) : "";
+      this._platforms.set(itemId, platform);
+    }
+    return platform;
   }
 
   idfWeights(tokens) {

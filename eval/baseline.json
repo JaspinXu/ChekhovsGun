@@ -1,27 +1,59 @@
 {
-  "_comment": "Counts the current engine reaches on this dataset. `node scripts/eval-relevance.mjs --gate` fails when hits drop or false popups rise; `--titles` runs the same pages against saves cut down to their titles, as a favourites-folder scan stores them, and checks the *Titles rows. Update these only together with eval/README.md, in the commit that earns them.",
+  "_comment": "Counts the current engine reaches on this dataset. `node scripts/eval-relevance.mjs --gate` fails when hits drop or false popups rise; `--titles` runs the same pages against saves cut down to their titles, as a favourites-folder scan stores them, and checks the *Titles rows. `samePlatform` is the card as it ships, kept to the page's own platform: `hits` counts the pages whose relevant save is on that platform and comes first, `falsePops` the should-stay-quiet pages it fires on, `elsewhereFired` the pages whose relevant saves are all on other platforms that still get a card. Update these only together with eval/README.md, in the commit that earns them.",
   "hash": {
     "positives": 60,
     "hits": 33,
     "negatives": 84,
-    "falsePops": 2
+    "falsePops": 2,
+    "samePlatform": {
+      "here": 25,
+      "hits": 15,
+      "quiet": 84,
+      "falsePops": 0,
+      "elsewhere": 35,
+      "elsewhereFired": 0
+    }
   },
   "model": {
     "positives": 60,
     "hits": 43,
     "negatives": 84,
-    "falsePops": 4
+    "falsePops": 4,
+    "samePlatform": {
+      "here": 25,
+      "hits": 21,
+      "quiet": 84,
+      "falsePops": 2,
+      "elsewhere": 35,
+      "elsewhereFired": 0
+    }
   },
   "hashTitles": {
     "positives": 60,
     "hits": 29,
     "negatives": 84,
-    "falsePops": 6
+    "falsePops": 6,
+    "samePlatform": {
+      "here": 25,
+      "hits": 14,
+      "quiet": 84,
+      "falsePops": 1,
+      "elsewhere": 35,
+      "elsewhereFired": 1
+    }
   },
   "modelTitles": {
     "positives": 60,
     "hits": 31,
     "negatives": 84,
-    "falsePops": 9
+    "falsePops": 9,
+    "samePlatform": {
+      "here": 25,
+      "hits": 14,
+      "quiet": 84,
+      "falsePops": 2,
+      "elsewhere": 35,
+      "elsewhereFired": 1
+    }
   }
 }

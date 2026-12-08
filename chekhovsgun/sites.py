@@ -243,6 +243,36 @@ def _match_host(host: str) -> Site | None:
     return None
 
 
+# Video sites named by their adapters rather than :data:`SITES`.
+_VIDEO_HOSTS: dict[str, str] = {
+    "youtube.com": "youtube", "youtu.be": "youtube", "youtube-nocookie.com": "youtube",
+    "bilibili.com": "bilibili", "b23.tv": "bilibili",
+}
+
+
+def platform_of(source: str, url: str) -> str:
+    """The platform a save or a page belongs to, for keeping a card to the page's own.
+
+    Its source, unless that is the generic ``web``: a page saved before its site
+    had a name (GitHub, Douyin and TikTok until 0.4) is still filed there, and
+    its address says which platform it really came from. Mirrors
+    ``platformOf`` in ``extension/core/sites.js``.
+    """
+    if source and source != GENERIC_SOURCE:
+        return source
+    try:
+        host = (urlsplit(url or "").hostname or "").lower()
+    except ValueError:
+        return source or ""
+    labels = host.split(".")
+    for index in range(len(labels) - 1):
+        video = _VIDEO_HOSTS.get(".".join(labels[index:]))
+        if video:
+            return video
+    site = _match_host(host)
+    return site.name if site is not None else (source or "")
+
+
 def identify(url: str) -> tuple[str, str, str]:
     """``(source, source_id, media_kind)`` for any URL that is not a video.
 
@@ -291,5 +321,6 @@ __all__ = [
     "identify",
     "is_known_post_site",
     "label_for",
+    "platform_of",
     "url_digest",
 ]

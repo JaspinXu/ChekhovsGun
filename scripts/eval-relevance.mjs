@@ -22,6 +22,12 @@
  *   node scripts/eval-relevance.mjs --titles   # every save is a bare title, as a favourites-folder scan stores it
  *   node scripts/eval-relevance.mjs --llm      # also run the AI explanation's decision (needs a key, never gated)
  *
+ * Every run also scores the card as it ships: kept to the page's own platform
+ * (`samePlatform`), a Bilibili page only ever brings back Bilibili saves. The
+ * headline numbers are the engine over the whole library, so they stay
+ * comparable across versions; the "same platform" block below them compares
+ * the two on the pages where it matters, and --gate checks both.
+ *
  * --llm reads CHEKHOVSGUN_LLM_PROVIDER (openai|anthropic), CHEKHOVSGUN_LLM_BASE_URL,
  * CHEKHOVSGUN_LLM_MODEL and CHEKHOVSGUN_LLM_API_KEY from the environment and
  * prints the plain result and the AI-decided result side by side, with how long
@@ -161,7 +167,9 @@ async function main() {
   }
   const indexMs = performance.now() - t0;
 
+  const sourceOf = new Map(library.map((item) => [item.id, item.source]));
   const rows = [];
+  const platformRows = [];
   const shortlists = [];
   let scored = 0;
   let skipped = 0;
@@ -185,6 +193,8 @@ async function main() {
     const { hits } = await engine.relate(context);
     latencies.push(performance.now() - started);
     rows.push(rowOf(ctx, gold, hits));
+    const { hits: own } = await engine.relate(context, { samePlatform: true });
+    platformRows.push(platformRowOf(ctx, gold, hits, own, sourceOf));
     if (useLlm) shortlists.push({ context, candidates: await engine.relateCandidates(context, { limit: MAX_CANDIDATES }) });
   }
 
@@ -223,12 +233,63 @@ async function main() {
     const good = c.hit ?? c.quiet;
     console.log(`  ${cat.padEnd(14)} ${String(good).padStart(3)}/${String(c.n).padEnd(3)} ${POSITIVE.includes(cat) ? "fired on the right save" : "stayed quiet"}`);
   }
+  summary.samePlatform = reportPlatform(platformRows);
   if (llmRows) {
     const label = `with the AI decision · ${process.env.CHEKHOVSGUN_LLM_PROVIDER || "openai"} · ${process.env.CHEKHOVSGUN_LLM_MODEL || "default model"}`;
     summary.llm = report(label, llmRows);
   }
   if (jsonOut) await writeFile(jsonOut, JSON.stringify({ summary, rows, llmRows }, null, 1));
-  if (gate && !useLlm) await checkGate(pos, neg);
+  if (gate && !useLlm) await checkGate(pos, neg, summary.samePlatform);
+}
+
+/**
+ * One page under both readings. `here` is the page's relevant saves on its own
+ * platform: the only ones a card may show now.
+ */
+function platformRowOf(ctx, gold, wholeHits, ownHits, sourceOf) {
+  const here = new Set([...gold.ids].filter((id) => sourceOf.get(id) === ctx.source));
+  const whole = wholeHits.map((h) => idOf.get(h.item.id));
+  const own = ownHits.map((h) => idOf.get(h.item.id));
+  return {
+    id: ctx.id,
+    kind: !gold.fire ? "quiet" : here.size ? "here" : "elsewhere",
+    whole,
+    own,
+    foreign: own.filter((id) => sourceOf.get(id) !== ctx.source).length,
+    ownTop: own.length > 0 && here.has(own[0]),
+    ownAny: own.some((id) => here.has(id)),
+    wholeTop: whole.length > 0 && here.has(whole[0]),
+    wholeAny: whole.some((id) => here.has(id)),
+  };
+}
+
+/** The card as it ships against the whole library, on the pages where they can differ. */
+function reportPlatform(rows) {
+  const here = rows.filter((r) => r.kind === "here");
+  const elsewhere = rows.filter((r) => r.kind === "elsewhere");
+  const quiet = rows.filter((r) => r.kind === "quiet");
+  const count = (list, test) => list.filter(test).length;
+  const out = {
+    here: here.length,
+    hits: count(here, (r) => r.ownTop),
+    hitsWhole: count(here, (r) => r.wholeTop),
+    onCard: count(here, (r) => r.ownAny),
+    onCardWhole: count(here, (r) => r.wholeAny),
+    elsewhere: elsewhere.length,
+    elsewhereFired: count(elsewhere, (r) => r.own.length > 0),
+    elsewhereFiredWhole: count(elsewhere, (r) => r.whole.length > 0),
+    quiet: quiet.length,
+    falsePops: count(quiet, (r) => r.own.length > 0),
+    falsePopsWhole: count(quiet, (r) => r.whole.length > 0),
+    foreign: rows.reduce((n, r) => n + r.foreign, 0),
+  };
+  console.log(`
+same platform: the card only draws on the page's own platform (whole library in brackets)`);
+  console.log(`  relevant save on this platform  ${String(out.here).padStart(3)} pages  right save on top ${out.hits} (${out.hitsWhole}) · on the card ${out.onCard} (${out.onCardWhole})`);
+  console.log(`  relevant saves elsewhere only   ${String(out.elsewhere).padStart(3)} pages  fired with another save ${out.elsewhereFired} (${out.elsewhereFiredWhole})`);
+  console.log(`  should stay quiet               ${String(out.quiet).padStart(3)} pages  false pops ${out.falsePops} (${out.falsePopsWhole})`);
+  console.log(`  saves from another platform on a card: ${out.foreign}`);
+  return out;
 }
 
 function rowOf(ctx, gold, hits) {
@@ -348,7 +409,7 @@ function report(label, rows) {
 }
 
 /** Fail when this run is worse than the recorded baseline for its embedder. */
-async function checkGate(pos, neg) {
+async function checkGate(pos, neg, platform) {
   const all = JSON.parse(await readFile(join(ROOT, "eval", "baseline.json"), "utf-8"));
   const base = all[`${useModel ? "model" : "hash"}${titlesOnly ? "Titles" : ""}`];
   if (!base) throw new Error("no baseline for this mode in eval/baseline.json");
@@ -364,6 +425,19 @@ async function checkGate(pos, neg) {
   }
   if (now.hits < base.hits) problems.push(`hits ${now.hits}/${now.positives}, baseline ${base.hits}`);
   if (now.falsePops > base.falsePops) problems.push(`false popups ${now.falsePops}/${now.negatives}, baseline ${base.falsePops}`);
+  // The card as it ships: kept to the page's platform, it must not lose a
+  // right save the whole library found, nor pop where it should not.
+  const own = base.samePlatform;
+  if (!own) problems.push("no samePlatform baseline for this mode in eval/baseline.json");
+  else {
+    if (platform.hits < own.hits) problems.push(`same-platform hits ${platform.hits}/${platform.here}, baseline ${own.hits}`);
+    if (platform.falsePops > own.falsePops) problems.push(`same-platform false popups ${platform.falsePops}/${platform.quiet}, baseline ${own.falsePops}`);
+    if (platform.elsewhereFired > own.elsewhereFired) {
+      problems.push(`cards on pages whose saves are all elsewhere ${platform.elsewhereFired}/${platform.elsewhere}, baseline ${own.elsewhereFired}`);
+    }
+  }
+  if (platform.hits < platform.hitsWhole) problems.push(`keeping to the platform lost right saves (${platform.hits} < ${platform.hitsWhole})`);
+  if (platform.foreign) problems.push(`${platform.foreign} save(s) from another platform reached a card`);
   if (problems.length) {
     console.error(`eval gate FAILED: ${problems.join("; ")}`);
     process.exitCode = 1;

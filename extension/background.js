@@ -16,7 +16,7 @@ import { IdbStore } from "./platform/idb.js";
 import { HashingEmbedder } from "./core/embed-hash.js";
 import { deepLink } from "./core/deeplink.js";
 import { STATUS_ACTIVE, STATUS_DIGESTED, makeItemId } from "./core/ids.js";
-import { identifyUrl, urlDigest } from "./core/sites.js";
+import { identifyUrl, platformOf, urlDigest } from "./core/sites.js";
 import { LocalEngine } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
 import { FallbackEmbedder, ModelEmbedder } from "./engine/embed-proxy.js";
@@ -298,7 +298,9 @@ async function filledShortlist(shortlist, context) {
  * ("error"). `hits: null` means "show the plain result".
  */
 async function decide(llm, key, context, excludeItems, limit) {
-  const shortlist = (await local.relateCandidates(context, { excludeItems, limit: MAX_CANDIDATES }))
+  const shortlist = (await local.relateCandidates(context, {
+    excludeItems, limit: MAX_CANDIDATES, samePlatform: true,
+  }))
     .slice(0, MAX_CANDIDATES);
   if (!shortlist.length) return null;
 
@@ -712,7 +714,9 @@ async function handleRelate(context, settings) {
   // Local and remote run together; the remote half is allowed to fail and
   // resolves to [] rather than rejecting, so this never needs a catch.
   const [localResult, remoteHits, decision] = await Promise.all([
-    local.relate(normalized, { limit: settings.maxItems, excludeItems }),
+    // A card only ever brings back saves from the page's own platform: a
+    // GitHub star has no business interrupting a Bilibili video.
+    local.relate(normalized, { limit: settings.maxItems, excludeItems, samePlatform: true }),
     settings.useBackend ? remote.relate(context, { limit: settings.maxItems }) : [],
     explainOn
       ? decide(llm, key, normalized, excludeItems, settings.maxItems).catch((error) => {
@@ -727,9 +731,13 @@ async function handleRelate(context, settings) {
   const localHits = decision && decision.hits ? decision.hits : localResult.hits;
 
   const excluded = new Set(excludeItems);
+  // The backend keeps to the page's platform too; an older one does not, so
+  // its other-platform hits are dropped here.
+  const platform = platformOf(normalized.source, normalized.url);
+  const ownPlatform = (hit) => !platform || (hit.item && platformOf(hit.item.source, hit.item.url)) === platform;
   const merged = federate(
     localHits,
-    await keptRemote(remoteHits.filter((hit) => !excluded.has(hit.item && hit.item.id))),
+    await keptRemote(remoteHits.filter((hit) => ownPlatform(hit) && !excluded.has(hit.item && hit.item.id))),
     { limit: settings.maxItems }
   );
   const payload = {

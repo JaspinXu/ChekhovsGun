@@ -222,6 +222,69 @@ class TestRelateNoisyPages:
         assert engine.retriever.relate(NOISY_PAGE) == []
 
 
+
+# Mirrors the platform tests at the end of extension/test/retrieve.test.js.
+RAFT = "Raft 用 leader 选举和日志复制实现分布式共识，心跳超时触发新一轮选举。"
+FILLER = [
+    "红烧肉的家常做法", "Kubernetes 网络模型", "Rust 的所有权", "PostgreSQL 索引选择",
+    "HTTP 缓存策略", "Python 的 GIL", "React 渲染优化", "Docker 镜像分层",
+    "TLS 握手过程", "CSS 层叠上下文", "编译器的寄存器分配", "消息队列的语义",
+]
+RAFT_PAGE = Context(
+    source="bilibili", source_id="BV1Page00000", url="https://www.bilibili.com/video/BV1Page00000",
+    title="Raft 共识算法：leader 选举与日志复制", description="心跳超时之后 follower 发起选举。",
+)
+
+
+class TestPlatforms:
+    @staticmethod
+    def fill(engine: Engine, count: int = len(FILLER)) -> None:
+        for i in range(count):
+            title = FILLER[i % len(FILLER)]
+            engine.capture(f"https://www.zhihu.com/p/9{i:04d}", title=f"{title} {i}", text=f"{title} 第 {i} 篇")
+
+    def test_relate_keeps_to_the_platforms_it_is_given(self, engine):
+        engine.capture("https://www.zhihu.com/p/1", title="Raft 共识算法详解", text=RAFT)
+        engine.capture("https://github.com/someone/raft-rs", title="raft-rs: Raft 共识算法的 Rust 实现", text=RAFT)
+        engine.capture("https://www.bilibili.com/video/BV1Raft00000", title="Raft 算法动画讲解", text=RAFT)
+        self.fill(engine)
+        everywhere = engine.retriever.relate(RAFT_PAGE)
+        assert len(everywhere) > 1, "without a filter the other platforms' Raft saves compete"
+        here = engine.retriever.relate(RAFT_PAGE, sources={"bilibili"})
+        assert [hit.item.id for hit in here] == ["bilibili:BV1Raft00000"]
+
+    def test_a_platform_with_few_saves_is_not_crowded_out_of_the_pool(self, engine):
+        # 120 Zhihu answers (240 passages, past the 160-passage pool) echo the
+        # page word for word and rank above the one good Bilibili video.
+        for i in range(120):
+            engine.capture(
+                f"https://www.zhihu.com/p/1{i:04d}", title=f"{RAFT_PAGE.title} 第{i}讲",
+                text=f"{RAFT_PAGE.description} {RAFT}",
+            )
+        engine.capture("https://www.bilibili.com/video/BV1Raft00000", title="Raft 算法动画讲解", text=RAFT)
+        self.fill(engine, 300)
+        hits = engine.retriever.relate(RAFT_PAGE, sources={"bilibili"})
+        assert [hit.item.id for hit in hits] == ["bilibili:BV1Raft00000"]
+
+    def test_a_save_filed_under_web_counts_for_the_platform_its_address_names(self, engine):
+        legacy = engine.capture(
+            "https://github.com/tikv/raft-rs", title="raft-rs: Raft 共识算法的 Rust 实现",
+            text=RAFT, source="web",
+        )["item_id"]
+        assert legacy.startswith("web:")
+        self.fill(engine)
+        page = Context(source="github", source_id="etcd-io/raft", url="https://github.com/etcd-io/raft",
+                       title=RAFT_PAGE.title, description=RAFT_PAGE.description)
+        assert [hit.item.id for hit in engine.retriever.relate(page, sources={"github"})] == [legacy]
+
+    def test_the_card_path_asks_for_the_page_platform_and_caches_apart(self, engine):
+        engine.capture("https://www.zhihu.com/p/1", title="Raft 共识算法详解", text=RAFT)
+        self.fill(engine, 20)
+        assert engine.relate(RAFT_PAGE, use_cache=True)["fired"] is True, "the whole library by default"
+        card = engine.relate(RAFT_PAGE, use_cache=True, same_platform=True)
+        assert card["fired"] is False, "no Zhihu answer on a Bilibili card, cached or not"
+
+
 class Anisotropic(Embedder):
     """An encoder with e5's habit of putting every text at cosine ~0.8 of every other."""
 

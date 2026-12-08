@@ -16,7 +16,7 @@
 
 ## 当前状态（2026-12-08）
 
-- 已发布 **0.5.1**（0.5.1 修后端对推理模型的请求；0.5 加了可选 AI 讲解，在 B 站、抖音、小红书上真机用过；0.4 加了抖音、TikTok、GitHub），见 `docs/history.md`。
+- 已发布 **0.6.0**（0.6 起卡片只用当前平台的收藏；0.5.1 修后端对推理模型的请求；0.5 加了可选 AI 讲解，在 B 站、抖音、小红书上真机用过；0.4 加了抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok、GitHub（Star）、掘金、CSDN（这两个先弹选择框，
@@ -33,7 +33,10 @@
   作者一起存下（扫描来的收藏没有作者）。失败退回原结果；只在开着时持有服务商域名权限。数字和取舍见 `eval/README.md`、
   `docs/history.md` 的 v0.5.0。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 339 项全过；`pytest` 460 项通过、3 项 strict xfail（跨语言用例）。
+- **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
+  平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
+  `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
+- 测试：`npm test` 346 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
 - 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
   o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 
@@ -84,6 +87,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   选哪个门槛由 `confidenceFloor()` / `confidence_floor()` 按编码器签名是否以 `local-hash` 开头决定。
 - **改检索先后都跑评测。** 数字变差不合入；变好就在同一个提交里更新 `eval/baseline.json`、
   `eval/README.md` 的结果表，以及 README 两个语言版本里的数字。
+- **平台过滤只能放在截取候选之前**（`denseScan(…, sources)` / `lexicalSearch(…, sources)`），IDF 和底噪按全库算；
+  在融合之后才过滤会让小平台的收藏被大平台挤出候选池。卡片路径必须传 `samePlatform: true`，搜索不传。
 - **不要宣称跨语言能力。** 两种模式都只有 1/12。相关黄金用例是 strict xfail，修好时测试会提醒去掉标记。
 - `extension/core/` 不许 import 任何浏览器 API（`chrome.*`、DOM、`fetch`），有测试盯着。
 
@@ -199,7 +204,7 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   收藏夹和回答页用的都是长链，暂不迁移已有数据。
 - Medium 自有域名的专栏、公众号没有核对过；公众号、微博、简书、Reddit、Stack Overflow、Medium 没挂收藏按钮。
 - 站点有可读 id 之前收的页面（GitHub、抖音、TikTok 在 0.4 之前）还存在哈希地址或 `web` 下：relate 在这一页上
-  把它排除，但没有迁移，同一页再收一次会多一条。要根治得在升级时按 `identifyUrl` 重新编号。
+  把它排除、平台隔离按网址认回平台，但没有迁移，同一页再收一次会多一条。要根治得在升级时按 `identifyUrl` 重新编号。
 - GitHub Stars 扫描会比页面计数多出本人的私有仓库；抖音 / TikTok 扫描要标签页可见。
 - 扩展 ID 跟着解压目录走（manifest 没有 `key`），见上面发布规则第 6 条。
 - B 站 SESSDATA 约一个月过期，YouTube OAuth token 一小时过期，需要用户自己续。

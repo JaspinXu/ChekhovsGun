@@ -10,7 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { canonicalUrl, identifyUrl, labelFor, urlDigest, withoutTracking } from "../core/sites.js";
+import { canonicalUrl, identifyUrl, labelFor, platformOf, urlDigest, withoutTracking } from "../core/sites.js";
 
 const fx = JSON.parse(
   readFileSync(new URL("./fixtures-sites.json", import.meta.url), "utf-8")
@@ -26,6 +26,21 @@ test("withoutTracking matches Python for every fixture", () => {
   for (const c of fx) {
     assert.equal(withoutTracking(c.url), c.stored, c.url);
   }
+});
+
+test("platformOf matches Python for every fixture", () => {
+  for (const c of fx) {
+    assert.equal(platformOf("web", c.url), c.platform, c.url);
+  }
+});
+
+test("platformOf keeps a named source and reads a web save's platform off its address", () => {
+  assert.equal(platformOf("zhihu", "https://example.com/x"), "zhihu", "a named source is trusted");
+  assert.equal(platformOf("web", "https://github.com/simonw/llm"), "github", "saved before GitHub had a name");
+  assert.equal(platformOf("web", "https://www.douyin.com/video/7702414014789242153"), "douyin");
+  assert.equal(platformOf("web", "https://some-blog.example/p/1"), "web", "an unknown site stays web");
+  assert.equal(platformOf("web", "not a url"), "web");
+  assert.equal(platformOf("", ""), "", "nothing known, no platform");
 });
 
 test("withoutTracking keeps what opens the page and drops the account tracker", () => {

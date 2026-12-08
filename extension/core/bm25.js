@@ -60,9 +60,13 @@ export class Bm25Index {
   }
 
   /**
+   * `keep(chunkIndex)`, when given, limits the ranking to the chunks it
+   * accepts. IDF and length normalisation still count the whole library, so a
+   * kept chunk scores exactly what it would unfiltered.
+   *
    * @returns {Array<[number, number]>} [chunkIndex, score], best first
    */
-  search(tokens, limit, k1 = K1, b = B) {
+  search(tokens, limit, k1 = K1, b = B, keep = null) {
     if (!this.total) return [];
     const scores = new Float32Array(this.total);
     const avg = this.avgLen || 1.0;
@@ -87,7 +91,7 @@ export class Bm25Index {
 
     const ranked = [];
     for (let i = 0; i < this.total; i += 1) {
-      if (scores[i] > 0) ranked.push([i, scores[i]]);
+      if (scores[i] > 0 && (!keep || keep(i))) ranked.push([i, scores[i]]);
     }
     ranked.sort((a, b2) => b2[1] - a[1]);
     return ranked.slice(0, Math.min(limit, ranked.length));

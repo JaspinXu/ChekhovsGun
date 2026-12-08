@@ -6,7 +6,8 @@
   "source": "zhihu",
   "source_id": "12345-67890",
   "media_kind": "post",
-  "digest": "c2384048677a3234"
+  "digest": "c2384048677a3234",
+  "platform": "zhihu"
  },
  {
   "url": "https://zhuanlan.zhihu.com/p/998877/",
@@ -15,7 +16,8 @@
   "source": "zhihu",
   "source_id": "998877",
   "media_kind": "post",
-  "digest": "e8303817afec8163"
+  "digest": "e8303817afec8163",
+  "platform": "zhihu"
  },
  {
   "url": "https://www.bilibili.com/video/BV1xx411c7mD?spm_id_from=333.999&vd_source=deadbeef",
@@ -24,7 +26,8 @@
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
-  "digest": "2c514f320c48bc86"
+  "digest": "2c514f320c48bc86",
+  "platform": "bilibili"
  },
  {
   "url": "https://www.bilibili.com/video/BV1xx411c7mD/?p=2&vd_source=deadbeef&t=95#reply123",
@@ -33,7 +36,8 @@
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
-  "digest": "ead7e188cb532bea"
+  "digest": "ead7e188cb532bea",
+  "platform": "bilibili"
  },
  {
   "url": "https://example.com/a?UTM_Source=x&q=%E4%B8%AD+%E6%96%87&spm%5Fid=1&utm_%FF=2&keep=",
@@ -42,7 +46,8 @@
   "source": "web",
   "source_id": "5c019deb60a77416",
   "media_kind": "post",
-  "digest": "5c019deb60a77416"
+  "digest": "5c019deb60a77416",
+  "platform": "web"
  },
  {
   "url": "https://example.com/app#/route?utm_source=x",
@@ -51,7 +56,8 @@
   "source": "web",
   "source_id": "de87bc9c36d66cec",
   "media_kind": "post",
-  "digest": "de87bc9c36d66cec"
+  "digest": "de87bc9c36d66cec",
+  "platform": "web"
  },
  {
   "url": "https://www.youtube.com/watch?v=Xpzbywj7HbQ&t=1000s&feature=share",
@@ -60,7 +66,8 @@
   "source": "youtube",
   "source_id": "Xpzbywj7HbQ",
   "media_kind": "video",
-  "digest": "3781ecb7e60a096c"
+  "digest": "3781ecb7e60a096c",
+  "platform": "youtube"
  },
  {
   "url": "https://youtu.be/Xpzbywj7HbQ",
@@ -69,7 +76,8 @@
   "source": "youtube",
   "source_id": "Xpzbywj7HbQ",
   "media_kind": "video",
-  "digest": "3e3f92d9ff9795c9"
+  "digest": "3e3f92d9ff9795c9",
+  "platform": "youtube"
  },
  {
   "url": "https://www.xiaohongshu.com/explore/65a1b2c3d4e5f6?xhsshare=CopyLink&shareRedId=xyz",
@@ -78,7 +86,8 @@
   "source": "xiaohongshu",
   "source_id": "65a1b2c3d4e5f6",
   "media_kind": "post",
-  "digest": "b6bc1e831c8726ed"
+  "digest": "b6bc1e831c8726ed",
+  "platform": "xiaohongshu"
  },
  {
   "url": "https://www.rednote.com/discovery/item/65a1b2c3d4e5f6?xsec_token=abc",
@@ -87,7 +96,8 @@
   "source": "xiaohongshu",
   "source_id": "65a1b2c3d4e5f6",
   "media_kind": "post",
-  "digest": "66f6ccf3ace716ca"
+  "digest": "66f6ccf3ace716ca",
+  "platform": "xiaohongshu"
  },
  {
   "url": "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d/65a1b2c3d4e5f6?xsec_token=abc",
@@ -96,7 +106,8 @@
   "source": "xiaohongshu",
   "source_id": "65a1b2c3d4e5f6",
   "media_kind": "post",
-  "digest": "8624bfc6c03e0db0"
+  "digest": "8624bfc6c03e0db0",
+  "platform": "xiaohongshu"
  },
  {
   "url": "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d?tab=fav",
@@ -105,7 +116,8 @@
   "source": "xiaohongshu",
   "source_id": "e5a855dae46d8aab",
   "media_kind": "post",
-  "digest": "e5a855dae46d8aab"
+  "digest": "e5a855dae46d8aab",
+  "platform": "xiaohongshu"
  },
  {
   "url": "https://mp.weixin.qq.com/s/AbCdEfGh?scene=23",
@@ -114,7 +126,8 @@
   "source": "wechat",
   "source_id": "a6338c12e5cde909",
   "media_kind": "post",
-  "digest": "a6338c12e5cde909"
+  "digest": "a6338c12e5cde909",
+  "platform": "wechat"
  },
  {
   "url": "https://mp.weixin.qq.com/s?__biz=MzA1&mid=2247&idx=1&sn=abc123&chksm=8a1b&scene=21#wechat_redirect",
@@ -123,7 +136,8 @@
   "source": "wechat",
   "source_id": "57f9fd076fe109f1",
   "media_kind": "post",
-  "digest": "57f9fd076fe109f1"
+  "digest": "57f9fd076fe109f1",
+  "platform": "wechat"
  },
  {
   "url": "https://mp.weixin.qq.com/s?sn=abc123&idx=1&mid=2247&__biz=MzA1&chksm=ffff&sessionid=9&key=k&pass_ticket=t",
@@ -132,7 +146,8 @@
   "source": "wechat",
   "source_id": "57f9fd076fe109f1",
   "media_kind": "post",
-  "digest": "57f9fd076fe109f1"
+  "digest": "57f9fd076fe109f1",
+  "platform": "wechat"
  },
  {
   "url": "https://www.bilibili.com/list/watchlater?oid=113&bvid=BV1xx411c7mD",
@@ -141,7 +156,8 @@
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
-  "digest": "4075c8da3981cae6"
+  "digest": "4075c8da3981cae6",
+  "platform": "bilibili"
  },
  {
   "url": "https://www.bilibili.com/list/ml1234567?oid=1&bvid=BV1xx411c7mD&spm_id_from=x",
@@ -150,7 +166,8 @@
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
-  "digest": "984ec0eddeb4b070"
+  "digest": "984ec0eddeb4b070",
+  "platform": "bilibili"
  },
  {
   "url": "https://www.bilibili.com/medialist/play/ml1234567?bvid=BV1xx411c7mD",
@@ -159,7 +176,8 @@
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
-  "digest": "25bb63370cfb8f8f"
+  "digest": "25bb63370cfb8f8f",
+  "platform": "bilibili"
  },
  {
   "url": "https://www.bilibili.com/zh-Hans/video/BV1xx411c7mD/?trackid=web_pegasus_0",
@@ -168,7 +186,8 @@
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
-  "digest": "bf206bdac00d41fc"
+  "digest": "bf206bdac00d41fc",
+  "platform": "bilibili"
  },
  {
   "url": "https://www.bilibili.com/zh-Hant/list/watchlater?oid=113&bvid=BV1xx411c7mD",
@@ -177,7 +196,8 @@
   "source": "bilibili",
   "source_id": "BV1xx411c7mD",
   "media_kind": "video",
-  "digest": "94da9e48b644ca50"
+  "digest": "94da9e48b644ca50",
+  "platform": "bilibili"
  },
  {
   "url": "https://juejin.cn/post/7123456789",
@@ -186,7 +206,8 @@
   "source": "juejin",
   "source_id": "7123456789",
   "media_kind": "post",
-  "digest": "9b7eb156bc6eb5c3"
+  "digest": "9b7eb156bc6eb5c3",
+  "platform": "juejin"
  },
  {
   "url": "https://blog.csdn.net/user/article/details/123456",
@@ -195,7 +216,8 @@
   "source": "csdn",
   "source_id": "123456",
   "media_kind": "post",
-  "digest": "d3549fbb35efd83b"
+  "digest": "d3549fbb35efd83b",
+  "platform": "csdn"
  },
  {
   "url": "https://www.reddit.com/r/rust/comments/abc123/some_title/",
@@ -204,7 +226,8 @@
   "source": "reddit",
   "source_id": "abc123",
   "media_kind": "post",
-  "digest": "d7278d7a59d2d213"
+  "digest": "d7278d7a59d2d213",
+  "platform": "reddit"
  },
  {
   "url": "https://x.com/someone/status/1234567890",
@@ -213,7 +236,8 @@
   "source": "x",
   "source_id": "1234567890",
   "media_kind": "post",
-  "digest": "6c1e6ccf29e490bb"
+  "digest": "6c1e6ccf29e490bb",
+  "platform": "x"
  },
  {
   "url": "https://stackoverflow.com/questions/4567/how-do-i",
@@ -222,7 +246,8 @@
   "source": "stackoverflow",
   "source_id": "4567",
   "media_kind": "post",
-  "digest": "18621a5d1f58300a"
+  "digest": "18621a5d1f58300a",
+  "platform": "stackoverflow"
  },
  {
   "url": "https://medium.com/@a/some-title-0123456789ab",
@@ -231,7 +256,8 @@
   "source": "medium",
   "source_id": "0123456789ab",
   "media_kind": "post",
-  "digest": "4c0a415014d08a5f"
+  "digest": "4c0a415014d08a5f",
+  "platform": "medium"
  },
  {
   "url": "https://example.com/some/random/page?a=1&utm_medium=x",
@@ -240,7 +266,8 @@
   "source": "web",
   "source_id": "e1d00802e49b0192",
   "media_kind": "post",
-  "digest": "e1d00802e49b0192"
+  "digest": "e1d00802e49b0192",
+  "platform": "web"
  },
  {
   "url": "https://m.weibo.cn/detail/4899887766",
@@ -249,7 +276,8 @@
   "source": "weibo",
   "source_id": "4899887766",
   "media_kind": "post",
-  "digest": "9fa6128a0b576f28"
+  "digest": "9fa6128a0b576f28",
+  "platform": "weibo"
  },
  {
   "url": "https://www.jianshu.com/p/abc123def",
@@ -258,7 +286,8 @@
   "source": "jianshu",
   "source_id": "abc123def",
   "media_kind": "post",
-  "digest": "a8321ecd67444081"
+  "digest": "a8321ecd67444081",
+  "platform": "jianshu"
  },
  {
   "url": "https://www.douyin.com/video/7702414014789242153",
@@ -267,7 +296,8 @@
   "source": "douyin",
   "source_id": "7702414014789242153",
   "media_kind": "video",
-  "digest": "f2799a222efb78fa"
+  "digest": "f2799a222efb78fa",
+  "platform": "douyin"
  },
  {
   "url": "https://www.douyin.com/jingxuan?modal_id=7702414014789242153",
@@ -276,7 +306,8 @@
   "source": "douyin",
   "source_id": "7702414014789242153",
   "media_kind": "video",
-  "digest": "46815c0bf0d8f2d5"
+  "digest": "46815c0bf0d8f2d5",
+  "platform": "douyin"
  },
  {
   "url": "https://www.douyin.com/search/LangChain?modal_id=7702414014789242153&type=video",
@@ -285,7 +316,8 @@
   "source": "douyin",
   "source_id": "7702414014789242153",
   "media_kind": "video",
-  "digest": "76b00f58d2bec9f3"
+  "digest": "76b00f58d2bec9f3",
+  "platform": "douyin"
  },
  {
   "url": "https://www.douyin.com/note/7713887938862602344?previous_page=web_code_link",
@@ -294,7 +326,8 @@
   "source": "douyin",
   "source_id": "7713887938862602344",
   "media_kind": "video",
-  "digest": "794420759da258fe"
+  "digest": "794420759da258fe",
+  "platform": "douyin"
  },
  {
   "url": "https://www.douyin.com/article/7696750977537772260",
@@ -303,7 +336,8 @@
   "source": "douyin",
   "source_id": "7696750977537772260",
   "media_kind": "video",
-  "digest": "18ab37b29f732335"
+  "digest": "18ab37b29f732335",
+  "platform": "douyin"
  },
  {
   "url": "https://www.iesdouyin.com/share/video/7702414014789242153/?region=CN&mid=1",
@@ -312,7 +346,8 @@
   "source": "douyin",
   "source_id": "7702414014789242153",
   "media_kind": "video",
-  "digest": "dee0d2850d4ce841"
+  "digest": "dee0d2850d4ce841",
+  "platform": "douyin"
  },
  {
   "url": "https://www.douyin.com/jingxuan?modal_id=abc",
@@ -321,7 +356,8 @@
   "source": "douyin",
   "source_id": "296201b7768c168b",
   "media_kind": "video",
-  "digest": "296201b7768c168b"
+  "digest": "296201b7768c168b",
+  "platform": "douyin"
  },
  {
   "url": "https://v.douyin.com/iRNBho5m/",
@@ -330,7 +366,8 @@
   "source": "douyin",
   "source_id": "7cfa8f08a5525a61",
   "media_kind": "video",
-  "digest": "7cfa8f08a5525a61"
+  "digest": "7cfa8f08a5525a61",
+  "platform": "douyin"
  },
  {
   "url": "https://www.tiktok.com/@kodekloud/video/7548816985082121477?is_from_webapp=1&sender_device=pc",
@@ -339,7 +376,8 @@
   "source": "tiktok",
   "source_id": "7548816985082121477",
   "media_kind": "video",
-  "digest": "d2cd426b546e7ba2"
+  "digest": "d2cd426b546e7ba2",
+  "platform": "tiktok"
  },
  {
   "url": "https://www.tiktok.com/@some.one/photo/7548816985082121478",
@@ -348,7 +386,8 @@
   "source": "tiktok",
   "source_id": "7548816985082121478",
   "media_kind": "video",
-  "digest": "468a45b944d8acbb"
+  "digest": "468a45b944d8acbb",
+  "platform": "tiktok"
  },
  {
   "url": "https://www.tiktok.com/@kodekloud",
@@ -357,7 +396,8 @@
   "source": "tiktok",
   "source_id": "7c4ea33c774a954e",
   "media_kind": "video",
-  "digest": "7c4ea33c774a954e"
+  "digest": "7c4ea33c774a954e",
+  "platform": "tiktok"
  },
  {
   "url": "https://vm.tiktok.com/ZMabc123/",
@@ -366,7 +406,8 @@
   "source": "tiktok",
   "source_id": "737eceacea0ccea8",
   "media_kind": "video",
-  "digest": "737eceacea0ccea8"
+  "digest": "737eceacea0ccea8",
+  "platform": "tiktok"
  },
  {
   "url": "https://github.com/SimonW/LLM",
@@ -375,7 +416,8 @@
   "source": "github",
   "source_id": "simonw/llm",
   "media_kind": "post",
-  "digest": "fc162b609bd12180"
+  "digest": "fc162b609bd12180",
+  "platform": "github"
  },
  {
   "url": "https://github.com/simonw/llm/",
@@ -384,7 +426,8 @@
   "source": "github",
   "source_id": "simonw/llm",
   "media_kind": "post",
-  "digest": "6c7b15256e0ce6a7"
+  "digest": "6c7b15256e0ce6a7",
+  "platform": "github"
  },
  {
   "url": "https://github.com/simonw/llm/issues/1#issuecomment-1",
@@ -393,7 +436,8 @@
   "source": "github",
   "source_id": "simonw/llm/issues/1",
   "media_kind": "post",
-  "digest": "b32aabbdec233e1b"
+  "digest": "b32aabbdec233e1b",
+  "platform": "github"
  },
  {
   "url": "https://github.com/simonw/llm/pull/1998/files",
@@ -402,7 +446,8 @@
   "source": "github",
   "source_id": "simonw/llm/pull/1998",
   "media_kind": "post",
-  "digest": "fc325221adcbe75b"
+  "digest": "fc325221adcbe75b",
+  "platform": "github"
  },
  {
   "url": "https://github.com/simonw/llm/discussions/7",
@@ -411,7 +456,8 @@
   "source": "github",
   "source_id": "simonw/llm/discussions/7",
   "media_kind": "post",
-  "digest": "7f971752ac68ca9f"
+  "digest": "7f971752ac68ca9f",
+  "platform": "github"
  },
  {
   "url": "https://github.com/simonw/llm/tree/main",
@@ -420,7 +466,8 @@
   "source": "github",
   "source_id": "e06bc0505370705f",
   "media_kind": "post",
-  "digest": "e06bc0505370705f"
+  "digest": "e06bc0505370705f",
+  "platform": "github"
  },
  {
   "url": "https://github.com/simonw/llm/blob/main/README.md",
@@ -429,7 +476,8 @@
   "source": "github",
   "source_id": "d2953939061acadf",
   "media_kind": "post",
-  "digest": "d2953939061acadf"
+  "digest": "d2953939061acadf",
+  "platform": "github"
  },
  {
   "url": "https://github.com/topics/llm",
@@ -438,7 +486,8 @@
   "source": "github",
   "source_id": "dc92f3bd91ea9d06",
   "media_kind": "post",
-  "digest": "dc92f3bd91ea9d06"
+  "digest": "dc92f3bd91ea9d06",
+  "platform": "github"
  },
  {
   "url": "https://github.com/settings/profile",
@@ -447,7 +496,8 @@
   "source": "github",
   "source_id": "122c2615513ca24c",
   "media_kind": "post",
-  "digest": "122c2615513ca24c"
+  "digest": "122c2615513ca24c",
+  "platform": "github"
  },
  {
   "url": "https://github.com/JaspinXu?tab=stars",
@@ -456,7 +506,8 @@
   "source": "github",
   "source_id": "633d171f730df061",
   "media_kind": "post",
-  "digest": "633d171f730df061"
+  "digest": "633d171f730df061",
+  "platform": "github"
  },
  {
   "url": "https://github.com/my.org/web-3_0.js",
@@ -465,7 +516,8 @@
   "source": "github",
   "source_id": "my.org/web-3_0.js",
   "media_kind": "post",
-  "digest": "090b065579d84a9f"
+  "digest": "090b065579d84a9f",
+  "platform": "github"
  },
  {
   "url": "https://news.ycombinator.com/item?id=123",
@@ -474,7 +526,8 @@
   "source": "web",
   "source_id": "355794d502692d5a",
   "media_kind": "post",
-  "digest": "355794d502692d5a"
+  "digest": "355794d502692d5a",
+  "platform": "web"
  },
  {
   "url": "https://notes.example.com/#/note/42",
@@ -483,7 +536,8 @@
   "source": "web",
   "source_id": "df62fe7a07b7b2e5",
   "media_kind": "post",
-  "digest": "df62fe7a07b7b2e5"
+  "digest": "df62fe7a07b7b2e5",
+  "platform": "web"
  },
  {
   "url": "https://notes.example.com/#/笔记/4 2",
@@ -492,7 +546,8 @@
   "source": "web",
   "source_id": "9c9c168d8b795f09",
   "media_kind": "post",
-  "digest": "9c9c168d8b795f09"
+  "digest": "9c9c168d8b795f09",
+  "platform": "web"
  },
  {
   "url": "https://app.example.com/#!/inbox?x=1:~:text=foo",
@@ -501,7 +556,8 @@
   "source": "web",
   "source_id": "8d9dff13d06ac986",
   "media_kind": "post",
-  "digest": "8d9dff13d06ac986"
+  "digest": "8d9dff13d06ac986",
+  "platform": "web"
  },
  {
   "url": "https://example.com/post#comment-42",
@@ -510,7 +566,8 @@
   "source": "web",
   "source_id": "833d03178109cdfc",
   "media_kind": "post",
-  "digest": "833d03178109cdfc"
+  "digest": "833d03178109cdfc",
+  "platform": "web"
  },
  {
   "url": "https://example.com/#/",
@@ -519,6 +576,37 @@
   "source": "web",
   "source_id": "b559c7edd3fb6737",
   "media_kind": "post",
-  "digest": "b559c7edd3fb6737"
+  "digest": "b559c7edd3fb6737",
+  "platform": "web"
+ },
+ {
+  "url": "https://b23.tv/AbC123",
+  "canonical": "https://b23.tv/AbC123",
+  "stored": "https://b23.tv/AbC123",
+  "source": "web",
+  "source_id": "b5730e31a4ccc731",
+  "media_kind": "post",
+  "digest": "b5730e31a4ccc731",
+  "platform": "bilibili"
+ },
+ {
+  "url": "https://WWW.GitHub.com/a/b",
+  "canonical": "https://github.com/a/b",
+  "stored": "https://WWW.GitHub.com/a/b",
+  "source": "github",
+  "source_id": "a/b",
+  "media_kind": "post",
+  "digest": "e58554e155b149cf",
+  "platform": "github"
+ },
+ {
+  "url": "",
+  "canonical": "",
+  "stored": "",
+  "source": "",
+  "source_id": "",
+  "media_kind": "post",
+  "digest": "da39a3ee5e6b4b0d",
+  "platform": "web"
  }
 ]

@@ -27,6 +27,7 @@ from typing import Any, Iterable, Sequence
 import numpy as np
 
 from ..models import MEDIA_VIDEO, STATUS_ACTIVE, STATUSES, Chunk, SavedItem
+from ..sites import platform_of
 from .text import tokenize
 
 log = logging.getLogger(__name__)
@@ -213,8 +214,19 @@ class _LexicalIndex:
         return int(posting[0].shape[0]) if posting else 0
 
     def search(
-        self, tokens: Sequence[str], limit: int, k1: float = 1.4, b: float = 0.72
+        self,
+        tokens: Sequence[str],
+        limit: int,
+        k1: float = 1.4,
+        b: float = 0.72,
+        allow: np.ndarray | None = None,
     ) -> list[tuple[int, float]]:
+        """``(chunk index, score)`` best first.
+
+        ``allow``, a boolean mask over the chunks, limits the ranking to the
+        ones it marks; IDF and length normalisation still count the whole
+        library, so a kept chunk scores exactly what it would unfiltered.
+        """
         if not self.total:
             return []
         scores = np.zeros(self.total, dtype=np.float32)
@@ -236,6 +248,8 @@ class _LexicalIndex:
             touched = True
         if not touched:
             return []
+        if allow is not None:
+            scores[~allow] = 0.0
         limit = min(limit, self.total)
         top = np.argpartition(-scores, limit - 1)[:limit]
         top = top[np.argsort(-scores[top])]
@@ -245,10 +259,18 @@ class _LexicalIndex:
 class _Snapshot:
     """An immutable index build, tagged with the revision it was read at."""
 
-    __slots__ = ("ids", "lexical", "matrix", "revision")
+    __slots__ = ("ids", "lexical", "matrix", "revision", "sources")
 
-    def __init__(self, revision, matrix, ids, lexical) -> None:
+    def __init__(self, revision, matrix, ids, lexical, sources) -> None:
         self.revision, self.matrix, self.ids, self.lexical = revision, matrix, ids, lexical
+        #: The platform of each chunk's save (``sites.platform_of``), aligned with ``ids``.
+        self.sources = sources
+
+    def allowed(self, sources: set[str] | None) -> np.ndarray | None:
+        """A mask of the chunks whose save comes from ``sources``; None for all."""
+        if not sources:
+            return None
+        return np.isin(self.sources, sorted(sources))
 
 
 class Store:
@@ -723,15 +745,23 @@ class Store:
             # cache marked stale rather than wrongly current.
             revision = self.index_revision
             rows = self._conn.execute(
-                "SELECT id, text, tokens, embedding, dim FROM chunks ORDER BY rowid"
+                "SELECT c.id, c.text, c.tokens, c.embedding, c.dim, c.item_id, "
+                "COALESCE(i.source, '') AS source, COALESCE(i.url, '') AS url "
+                "FROM chunks c LEFT JOIN items i ON i.id = c.item_id ORDER BY c.rowid"
             ).fetchall()
 
         ids: list[str] = []
+        sources: list[str] = []
+        platforms: dict[str, str] = {}
         vectors: list[bytes | None] = []
         token_lists: list[Sequence[str]] = []
         dim = 0
         for row in rows:
             ids.append(row["id"])
+            item_id = row["item_id"]
+            if item_id not in platforms:
+                platforms[item_id] = platform_of(row["source"], row["url"])
+            sources.append(platforms[item_id])
             # Stored at write time; only fall back for rows written before the
             # tokens column existed and somehow missed the migration.
             token_lists.append(row["tokens"].split() if row["tokens"] else tokenize(row["text"]))
@@ -749,7 +779,9 @@ class Store:
                 if blob is not None and len(blob) == dim * 4:
                     matrix[index] = np.frombuffer(blob, dtype=np.float32)
         log.debug("rebuilt caches: %d chunks, dim=%d", len(ids), dim)
-        return _Snapshot(revision, matrix, ids, _LexicalIndex(ids, token_lists))
+        return _Snapshot(
+            revision, matrix, ids, _LexicalIndex(ids, token_lists), np.array(sources, dtype=str)
+        )
 
     def _snapshot(self) -> _Snapshot:
         """The current immutable index, rebuilt (off the store lock) if stale."""
@@ -768,23 +800,35 @@ class Store:
         return self.dense_scan(query_vector, limit)[0]
 
     def dense_scan(
-        self, query_vector: np.ndarray, limit: int
+        self, query_vector: np.ndarray, limit: int, sources: set[str] | None = None
     ) -> tuple[list[tuple[str, float]], float]:
-        """Top hits plus the query's mean similarity to the whole library."""
+        """Top hits plus the query's mean similarity to the whole library.
+
+        ``sources`` limits the hits to saves from those platforms *before* the
+        top ``limit`` is taken, so a platform with few saves is not crowded out
+        of the pool by a bigger one. The background stays the whole library's:
+        it measures the encoder, not the platform.
+        """
         snap = self._snapshot()
         matrix, ids = snap.matrix, snap.ids
         if matrix is None or not ids or matrix.shape[1] != query_vector.shape[0]:
             return [], 0.0
         scores = matrix @ np.asarray(query_vector, dtype=np.float32)
         background = float(scores.mean())
-        limit = min(limit, scores.shape[0])
+        allowed = snap.allowed(sources)
+        index = np.arange(scores.shape[0]) if allowed is None else np.flatnonzero(allowed)
+        kept = scores[index]
+        limit = min(limit, kept.shape[0])
         if limit <= 0:
             return [], background
-        top = np.argpartition(-scores, limit - 1)[:limit]
-        top = top[np.argsort(-scores[top])]
-        return [(ids[i], float(scores[i])) for i in top], background
+        top = np.argpartition(-kept, limit - 1)[:limit]
+        top = top[np.argsort(-kept[top])]
+        return [(ids[int(index[i])], float(kept[i])) for i in top], background
 
-    def lexical_search(self, query: str, limit: int) -> list[tuple[str, float]]:
+    def lexical_search(
+        self, query: str, limit: int, sources: set[str] | None = None
+    ) -> list[tuple[str, float]]:
+        """BM25 hits; ``sources`` as in :meth:`dense_scan`."""
         tokens = tokenize(query)
         if not tokens:
             return []
@@ -792,7 +836,7 @@ class Store:
         lexical, ids = snap.lexical, snap.ids
         if not ids:
             return []
-        ranked = lexical.search(tokens, limit)
+        ranked = lexical.search(tokens, limit, allow=snap.allowed(sources))
         return [(ids[index], score) for index, score in ranked]
 
     def idf_weights(self, tokens: Sequence[str]) -> dict[str, float]:

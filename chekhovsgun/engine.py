@@ -256,13 +256,20 @@ class Engine:
             self._pipeline = None
 
     # ------------------------------------------------------------------ cache
-    def _cache_key(self, context: Context, limit: int, explain: bool) -> str:
+    @staticmethod
+    def _page_platform(context: Context) -> set[str] | None:
+        """The page's platform as a filter (see ``sites.platform_of``); None if unknown."""
+        platform = sites.platform_of(context.source, context.url)
+        return {platform} if platform else None
+
+    def _cache_key(self, context: Context, limit: int, explain: bool, same_platform: bool) -> str:
         # The store's revision is the whole invalidation story. ``explain`` is
         # part of the key so a card cached without an explanation is never
         # served to a caller that asked for one (or the other way round).
         return (
             f"{self.store.revision}|{context.source}:{context.source_id}"
-            f"|{limit}|{int(explain)}|{context.title[:60]}|{context.description[:60]}"
+            f"|{limit}|{int(explain)}|{int(same_platform)}"
+            f"|{context.title[:60]}|{context.description[:60]}"
         )
 
     def _cache_get(self, key: str) -> dict[str, Any] | None:
@@ -305,8 +312,14 @@ class Engine:
         limit: int | None = None,
         explain: bool = False,
         use_cache: bool = True,
+        same_platform: bool = False,
     ) -> dict[str, Any]:
         """The endpoint the browser extension calls on every video change.
+
+        ``same_platform`` keeps the answer to saves from the page's own
+        platform (``context.source``), which is what the card shows: a Bilibili
+        video only brings back Bilibili saves. The API and ``relate`` command
+        ask for it; without it the whole library competes.
 
         ``explain`` adds the one-paragraph card text, which may call the
         configured LLM. Off by default: the popup path has to answer well
@@ -335,7 +348,7 @@ class Engine:
                 "library": {"items": held, "needed": needed},
             }
 
-        key = self._cache_key(context, limit, explain)
+        key = self._cache_key(context, limit, explain, same_platform)
         if use_cache:
             cached = self._cache_get(key)
             if cached is not None:
@@ -343,7 +356,10 @@ class Engine:
 
         started = time.perf_counter()
         hits: list[ItemHit] = self.retriever.relate(
-            context, limit=limit, exclude_items=self._silenced_items()
+            context,
+            limit=limit,
+            exclude_items=self._silenced_items(),
+            sources=self._page_platform(context) if same_platform else None,
         )
         explanation: Explanation | None = None
         if hits and explain:

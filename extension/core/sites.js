@@ -282,6 +282,36 @@ function matchHost(host) {
   return null;
 }
 
+// Video sites named by their adapters rather than the table above.
+const VIDEO_HOSTS = new Map([
+  ["youtube.com", "youtube"], ["youtu.be", "youtube"], ["youtube-nocookie.com", "youtube"],
+  ["bilibili.com", "bilibili"], ["b23.tv", "bilibili"],
+]);
+
+/**
+ * The platform a save or a page belongs to, for keeping a card to the page's
+ * own platform. Its source, unless that is the generic `web`: a page saved
+ * before its site had a name (GitHub, Douyin and TikTok until 0.4) is still
+ * filed there, and its address says which platform it really came from.
+ * Mirrors `platform_of` in `sites.py`.
+ */
+export function platformOf(source, url) {
+  if (source && source !== GENERIC_SOURCE) return source;
+  let host = "";
+  try {
+    host = (new URL(url || "").hostname || "").toLowerCase();
+  } catch {
+    return source || "";
+  }
+  const labels = host.split(".");
+  for (let i = 0; i < labels.length - 1; i += 1) {
+    const video = VIDEO_HOSTS.get(labels.slice(i).join("."));
+    if (video) return video;
+  }
+  const site = matchHost(host);
+  return site ? site.name : source || "";
+}
+
 /**
  * `{source, sourceId, mediaKind}` for *any* URL.
  *

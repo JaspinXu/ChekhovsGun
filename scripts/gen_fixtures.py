@@ -51,7 +51,7 @@ from chekhovsgun.rag.retriever import (
     confidence_of,
 )
 from chekhovsgun.rag.text import normalize, script_of, sentences, snippet, tokenize
-from chekhovsgun.sites import canonical_url, url_digest, without_tracking
+from chekhovsgun.sites import canonical_url, platform_of, url_digest, without_tracking
 
 
 def write(name: str, payload) -> None:
@@ -370,6 +370,9 @@ def site_fixtures() -> None:
         "https://app.example.com/#!/inbox?x=1:~:text=foo",
         "https://example.com/post#comment-42",
         "https://example.com/#/",
+        "https://b23.tv/AbC123",
+        "https://WWW.GitHub.com/a/b",
+        "",
     ]
     rows = []
     for url in urls:
@@ -383,6 +386,9 @@ def site_fixtures() -> None:
                 "source_id": source_id,
                 "media_kind": media_kind,
                 "digest": url_digest(url),
+                # A save filed under `web` (before its site had a name) still
+                # belongs to the platform its address names.
+                "platform": platform_of("web", url),
             }
         )
     write("fixtures-sites.json", rows)

@@ -347,9 +347,42 @@ def test_pydantic_2_is_a_declared_dependency():
 
 def test_relate_answers_for_a_site_with_no_adapter(client):
     # The seam a phone client plugs into: POST any url and get a real answer.
+    # A site without an adapter is the generic `web` platform, so its card
+    # draws on what was saved from other such sites.
+    client.post("/api/capture", json={
+        "url": "https://another-blog.example/rag-chunking",
+        "title": "RAG 分块策略与混合检索",
+        "text": POST_BODY,
+    })
     payload = client.post("/api/relate", json={
         "url": "https://some-blog.example/p/1",
         "title": "RAG 分块策略与混合检索重排序",
     }).json()
     assert payload["reason_code"] != "unknown_url"
     assert payload["fired"] is True
+    assert {hit["item"]["source"] for hit in payload["hits"]} == {"web"}
+
+
+def test_relate_keeps_to_the_page_platform(client):
+    # The demo library holds Bilibili and YouTube saves on hybrid retrieval;
+    # add a Zhihu answer on the same subject. Each page's card draws only on
+    # its own platform: the Zhihu answer never reaches a Bilibili video.
+    saved = client.post("/api/capture", json={
+        "url": "https://www.zhihu.com/question/9/answer/9",
+        "title": "混合检索讲清楚：BM25 与向量召回用 RRF 融合",
+        "text": POST_BODY,
+    }).json()["item_id"]
+    page = {
+        "title": "混合检索：BM25 和向量召回为什么要用 RRF 融合",
+        "description": "专有名词靠 BM25，同义改写靠向量，RRF 只看排名不看分数。",
+    }
+    bilibili = client.post("/api/relate", json={
+        **page, "url": "https://www.bilibili.com/video/BV1xx411c7mD",
+        "source": "bilibili", "source_id": "BV1xx411c7mD",
+    }).json()
+    assert {hit["item"]["source"] for hit in bilibili["hits"]} <= {"bilibili"}
+    zhihu = client.post("/api/relate", json={
+        **page, "url": "https://www.zhihu.com/question/10/answer/10",
+        "source": "zhihu", "source_id": "10-10",
+    }).json()
+    assert [hit["item"]["id"] for hit in zhihu["hits"]] == [saved]

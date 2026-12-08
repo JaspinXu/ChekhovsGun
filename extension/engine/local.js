@@ -15,7 +15,7 @@ import { MemoryIndex } from "../core/index-memory.js";
 import { Retriever, contextAsQuery, contextTitleQuery } from "../core/retrieve.js";
 import { strip, tokenize, wellFormed } from "../core/text.js";
 import { makeChunkId, makeItemId, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
-import { identifyUrl, withoutTracking } from "../core/sites.js";
+import { identifyUrl, platformOf, withoutTracking } from "../core/sites.js";
 
 // How long a page's query vectors are shared between calls (see _queryVectors).
 const QUERY_MEMO_MS = 5000;
@@ -162,8 +162,13 @@ export class LocalEngine {
    * leans on IDF, and IDF means nothing over a handful of documents — in a
    * three-item library every word looks rare, so an unrelated page matches on
    * one shared common word. Explicit search is never gated this way.
+   *
+   * `samePlatform` keeps the answer to saves from the page's own platform
+   * (`context.source`): the card asks for it, so a Bilibili video only ever
+   * brings back Bilibili saves. Without it the whole library competes, which
+   * is what the relevance eval measures.
    */
-  async relate(context, { limit = null, excludeItems = null } = {}) {
+  async relate(context, { limit = null, excludeItems = null, samePlatform = false } = {}) {
     const index = await this.index();
     if (index.itemCount < this.config.minLibraryItems) {
       return { hits: [], gated: true, itemCount: index.itemCount };
@@ -172,7 +177,7 @@ export class LocalEngine {
     if (!query.trim()) return { hits: [], gated: false, itemCount: index.itemCount };
     const retriever = await this._retrieverFor(query, contextTitleQuery(context));
     return {
-      hits: retriever.relate(context, { limit, excludeItems }),
+      hits: retriever.relate(context, { limit, excludeItems, sources: pagePlatform(context, samePlatform) }),
       gated: false,
       itemCount: index.itemCount,
     };
@@ -182,13 +187,18 @@ export class LocalEngine {
    * The shortlist for the optional LLM review: saves near the floor, in the same
    * shape as `relate`'s hits. Same library-size gate; never changes `relate`.
    */
-  async relateCandidates(context, { limit = 5, excludeItems = null, slack = null } = {}) {
+  async relateCandidates(
+    context,
+    { limit = 5, excludeItems = null, slack = null, samePlatform = false } = {}
+  ) {
     const index = await this.index();
     if (index.itemCount < this.config.minLibraryItems) return [];
     const query = contextAsQuery(context);
     if (!query.trim()) return [];
     const retriever = await this._retrieverFor(query, contextTitleQuery(context));
-    return retriever.relateCandidates(context, { limit, excludeItems, slack });
+    return retriever.relateCandidates(context, {
+      limit, excludeItems, slack, sources: pagePlatform(context, samePlatform),
+    });
   }
 
   // ----------------------------------------------------------------- ingest
@@ -357,6 +367,13 @@ export class LocalEngine {
     );
     return stale.length;
   }
+}
+
+/** The page's own platform as a filter, when the caller asked for one. */
+function pagePlatform(context, samePlatform) {
+  if (!samePlatform) return null;
+  const platform = platformOf(context.source, context.url);
+  return platform ? new Set([platform]) : null;
 }
 
 /**

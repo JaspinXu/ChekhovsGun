@@ -334,7 +334,7 @@ def cmd_relate(engine: Engine, args: argparse.Namespace) -> int:
     if args.url.startswith("http"):
         result = engine.relate_url(
             args.url, limit=args.limit, explain=True, use_cache=False,
-            fetch_missing=not args.no_fetch,
+            fetch_missing=not args.no_fetch, same_platform=True,
         )
     else:
         result = engine.relate(

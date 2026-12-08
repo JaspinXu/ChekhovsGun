@@ -224,10 +224,10 @@ test("a full capture → relate round trip produces a renderable card", async ()
   const result = await send({
     type: "relate",
     context: {
-      source: "web",
+      source: "zhihu",
       source_id: "some-article",
       title: "BM25 和向量召回怎么融合才好",
-      url: "https://example.com/article",
+      url: "https://www.zhihu.com/p/some-article",
     },
   });
 
@@ -246,15 +246,15 @@ test("a full capture → relate round trip produces a renderable card", async ()
 
 test("the same page a second time is muted rather than firing twice", async () => {
   const context = {
-    source: "web",
+    source: "zhihu",
     source_id: "repeat-article",
     title: "分布式共识 Raft 的 leader 选举",
-    url: "https://example.com/raft",
+    url: "https://www.zhihu.com/p/repeat-article",
   };
   const first = await send({ type: "relate", context });
   assert.equal(first.fired, true);
 
-  await send({ type: "mute", key: "web:repeat-article" });
+  await send({ type: "mute", key: "zhihu:repeat-article" });
   const second = await send({ type: "relate", context });
   assert.equal(second.fired, false);
   assert.match(second.reason, /muted/);
@@ -262,10 +262,10 @@ test("the same page a second time is muted rather than firing twice", async () =
 
 test("marking an item 学完了 stops it coming back", async () => {
   const context = {
-    source: "web",
+    source: "zhihu",
     source_id: "rust-article",
     title: "Rust 借用检查器与可变引用",
-    url: "https://example.com/rust",
+    url: "https://www.zhihu.com/p/rust-article",
   };
   const before = await send({ type: "relate", context });
   assert.equal(before.fired, true);
@@ -307,13 +307,36 @@ test("an unrelated page stays silent", async () => {
   const result = await send({
     type: "relate",
     context: {
-      source: "web",
+      source: "zhihu",
       source_id: "grinder",
       title: "best espresso grinder under 300 dollars",
-      url: "https://example.com/grinder",
+      url: "https://www.zhihu.com/p/grinder",
     },
   });
   assert.equal(result.fired, false, `fired on: ${JSON.stringify(result.hits?.[0]?.item?.title)}`);
+});
+
+test("a card only brings back saves from the page's own platform; search still sees them all", async () => {
+  const bili = await send({ type: "capture", payload: {
+    url: "https://www.bilibili.com/video/BV1Raft00000", source: "bilibili", media_kind: "video",
+    title: "分布式共识 Raft 动画讲解", text: "leader 选举和日志复制是 Raft 的两个核心机制。", origin: "save-click",
+  } });
+  assert.equal(bili.ok, true);
+  const topic = { title: "分布式共识 Raft 的 leader 选举", description: "leader 选举和日志复制" };
+  try {
+    const onZhihu = await send({ type: "relate", context: {
+      ...topic, source: "zhihu", source_id: "raft-q", url: "https://www.zhihu.com/p/raft-q" } });
+    assert.equal(onZhihu.fired, true);
+    assert.ok(onZhihu.hits.every((hit) => hit.item.source === "zhihu"), "no Bilibili save on a Zhihu page");
+    const onBilibili = await send({ type: "relate", context: {
+      ...topic, source: "bilibili", source_id: "BV1Page00000", url: "https://www.bilibili.com/video/BV1Page00000" } });
+    assert.deepEqual(onBilibili.hits.map((hit) => hit.item.id), [bili.item.id], "and no Zhihu save on a Bilibili one");
+    const found = await send({ type: "search", query: "分布式共识 Raft" });
+    const sources = new Set(found.hits.map((hit) => hit.item.source));
+    assert.ok(sources.has("zhihu") && sources.has("bilibili"), "searching on purpose covers every platform");
+  } finally {
+    await send({ type: "remove", itemId: bili.item.id });
+  }
 });
 
 test("explicit search works regardless of the min-library gate", async () => {
@@ -363,9 +386,9 @@ test("the missing encoder never surfaces as a failure", async () => {
 });
 
 test("real page contexts without source_id have independent cooldowns", async () => {
-  const context = { source: "web", source_id: "", title: "Kubernetes 网络模型 pod IP service" };
-  const first = await send({ type: "relate", context: { ...context, url: "https://example.com/page-a" } });
-  const second = await send({ type: "relate", context: { ...context, url: "https://example.com/page-b" } });
+  const context = { source: "zhihu", source_id: "", title: "Kubernetes 网络模型 pod IP service" };
+  const first = await send({ type: "relate", context: { ...context, url: "https://www.zhihu.com/p/1001" } });
+  const second = await send({ type: "relate", context: { ...context, url: "https://www.zhihu.com/p/1002" } });
   assert.equal(first.fired, true);
   assert.equal(second.fired, true, "another page must not inherit the first page's cooldown");
   assert.notEqual(first.contextKey, second.contextKey);
@@ -489,22 +512,22 @@ test("a content script cannot read out or delete the library", async () => {
 });
 
 test("never again for this page survives a browser restart", async () => {
-  const context = { source: "web", source_id: "forever-article", title: "分布式共识 Raft 的 leader 选举" };
+  const context = { source: "zhihu", source_id: "forever-article", title: "分布式共识 Raft 的 leader 选举" };
   assert.equal((await send({ type: "relate", context })).fired, true);
-  await sendFrom(CONTENT_SCRIPT, { type: "mute", key: "web:forever-article" });
+  await sendFrom(CONTENT_SCRIPT, { type: "mute", key: "zhihu:forever-article" });
   storage.session = {}; // what a restart does to session storage
   const again = await send({ type: "relate", context });
   assert.equal(again.fired, false);
   assert.match(again.reason, /muted/);
-  assert.ok(storage.local.mutedPages["web:forever-article"], "kept in local storage");
+  assert.ok(storage.local.mutedPages["zhihu:forever-article"], "kept in local storage");
 });
 
 test("不相关 hides that save on that page only", async () => {
-  const context = { source: "web", source_id: "dismiss-article", title: "Docker 镜像分层与合并指令减小体积" };
+  const context = { source: "zhihu", source_id: "dismiss-article", title: "Docker 镜像分层与合并指令减小体积" };
   const first = await send({ type: "relate", context });
   assert.equal(first.fired, true);
   const itemId = first.hits[0].item.id;
-  await sendFrom(CONTENT_SCRIPT, { type: "dismiss", key: "web:dismiss-article", itemId });
+  await sendFrom(CONTENT_SCRIPT, { type: "dismiss", key: "zhihu:dismiss-article", itemId });
   storage.session = {};
   const again = await send({ type: "relate", context });
   assert.ok(!again.hits?.some((h) => h.item.id === itemId), "the dismissed save stays away here");
@@ -581,7 +604,11 @@ test("what was deleted or finished here does not come back from the local servic
   globalThis.fetch = async (url, options = {}) => {
     calls.push(`${options.method || "GET"} ${url}`);
     return { ok: true, json: async () => url.endsWith("/healthz") ? { ok: true } : {
-      hits: [remoteHit(deleted.item.id), remoteHit(finished.item.id), remoteHit("zhihu:only-remote")],
+      hits: [remoteHit(deleted.item.id), remoteHit(finished.item.id), remoteHit("zhihu:only-remote"),
+        { item: { id: "youtube:elsewhere1", source: "youtube", source_id: "elsewhere1", title: "另一个平台的",
+          url: "https://www.youtube.com/watch?v=elsewhere1" }, chunks: [], confidence: 0.9 },
+        { item: { id: "web:0123456789abcdef", source: "web", source_id: "0123456789abcdef", title: "0.4 之前收的知乎",
+          url: "https://www.zhihu.com/p/legacy-1" }, chunks: [], confidence: 0.9 }],
     } };
   };
   try {
@@ -590,10 +617,12 @@ test("what was deleted or finished here does not come back from the local servic
     await send({ type: "mark", itemId: finished.item.id, status: "digested" });
     const result = await send({
       type: "relate",
-      context: { url: "https://example.com/remote-check", title: "随便一个页面" },
+      context: { url: "https://www.zhihu.com/p/remote-check", source: "zhihu", title: "随便一个页面" },
     });
     const ids = result.hits.map((hit) => hit.item.id);
     assert.ok(ids.includes("zhihu:only-remote"), "the backend's own saves still show");
+    assert.ok(!ids.includes("youtube:elsewhere1"), "but only from this page's platform");
+    assert.ok(ids.includes("web:0123456789abcdef"), "a save filed under web counts by its address");
     assert.ok(!ids.includes(deleted.item.id), "deleted here stays deleted");
     assert.ok(!ids.includes(finished.item.id), "学完了 here stays quiet");
     assert.ok(calls.some((call) => call.startsWith("DELETE ") && call.includes(encodeURIComponent(deleted.item.id))),
@@ -745,7 +774,7 @@ test("export and import move through bounded pages, not one huge message", async
 
 // ---- card cooldown: spent when a card is actually shown, with a rate limit
 
-const cardContext = (id, title) => ({ source: "web", source_id: id, title, url: `https://example.com/${id}` });
+const cardContext = (id, title) => ({ source: "zhihu", source_id: id, title, url: `https://www.zhihu.com/p/${id}` });
 
 test("relate alone does not spend the cooldown; the content script's 'shown' does", async () => {
   storage.session = {};
@@ -1046,7 +1075,7 @@ test("AI explanation: the page written last is never the one evicted", async () 
     await chrome.storage.session.set({ explanations: full });
     await explanationOf(result.contextKey, { retry: true });
     await send({ type: "relate", context: cardContext("ex-k2", ON_TOPIC) });
-    await explanationOf("web:ex-k2");
+    await explanationOf("zhihu:ex-k2");
     const after = (await chrome.storage.session.get(["explanations"])).explanations;
     assert.ok(after[result.contextKey], "the page just written stays");
     assert.equal(after["web:filler-0"], undefined, "the oldest untouched page goes");
@@ -1100,7 +1129,7 @@ test("AI explanation: a title-only Bilibili save is filled in from Bilibili once
     }
     return json({ body: [{ from: 95, to: 99, content: "注意力权重由查询和键的点积算出来" }] });
   };
-  const context = { source: "zhihu", source_id: "ex-bili", title: "Transformer 注意力机制到底在算什么", url: "https://www.zhihu.com/question/ex-bili" };
+  const context = { source: "bilibili", source_id: "BV1Ab411c7Za", title: "Transformer 注意力机制到底在算什么", url: "https://www.bilibili.com/video/BV1Ab411c7Za" };
   await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
     const result = await send({ type: "relate", context });
     assert.equal(result.fired, true);
@@ -1118,7 +1147,7 @@ test("AI explanation: a title-only Bilibili save is filled in from Bilibili once
   }, { site });
   bilibili.length = 0;
   await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
-    await send({ type: "relate", context: { ...context, source_id: "ex-bili-2", url: "https://www.zhihu.com/question/ex-bili-2" } });
+    await send({ type: "relate", context: { ...context, source_id: "BV1Ab411c7Zb", url: "https://www.bilibili.com/video/BV1Ab411c7Zb" } });
     assert.deepEqual(bilibili, [], "filled in once, never asked again");
     assert.match(calls[0].user, /作者：UP/, "and the kept author is used again");
   }, { site });

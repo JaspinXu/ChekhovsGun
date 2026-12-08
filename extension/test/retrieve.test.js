@@ -367,3 +367,78 @@ test("a neural encoder is held to its own, higher confidence floor", () => {
   assert.equal(neural.confidenceFloor(), neural.config.minConfidenceNeural);
   assert.ok(neural.config.minConfidenceNeural > hashed.config.minConfidence);
 });
+
+// ---------------------------------------------------------------- platforms
+
+const PLATFORM_URL = {
+  bilibili: (id) => `https://www.bilibili.com/video/${id}`,
+  zhihu: (id) => `https://www.zhihu.com/p/${id}`,
+  github: (id) => `https://github.com/someone/${id}`,
+};
+
+function saveOn(source, id, title, body, url = null) {
+  return {
+    item: {
+      id: `${source}:${id}`, source, sourceId: id, title, author: "",
+      url: url || PLATFORM_URL[source](id), tags: [], status: "active",
+    },
+    segments: body.map((text, i) => ({ text, start: i * 30, end: i * 30 + 30 })),
+  };
+}
+
+const FILLER = [
+  "红烧肉的家常做法", "Kubernetes 网络模型", "Rust 的所有权", "PostgreSQL 索引选择",
+  "HTTP 缓存策略", "Python 的 GIL", "React 渲染优化", "Docker 镜像分层",
+  "TLS 握手过程", "CSS 层叠上下文", "编译器的寄存器分配", "消息队列的语义",
+];
+
+const RAFT = ["Raft 用 leader 选举和日志复制实现分布式共识，心跳超时触发新一轮选举。"];
+const RAFT_PAGE = {
+  source: "bilibili", sourceId: "BVpage", url: "https://www.bilibili.com/video/BVpage",
+  title: "Raft 共识算法：leader 选举与日志复制", description: "心跳超时之后 follower 发起选举。",
+};
+
+test("relate keeps to the platforms it is given", () => {
+  const index = buildLibrary([
+    saveOn("zhihu", "raft", "Raft 共识算法详解", RAFT),
+    saveOn("github", "raft-rs", "raft-rs: Raft 共识算法的 Rust 实现", RAFT),
+    saveOn("bilibili", "BVraft", "Raft 算法动画讲解", RAFT),
+    ...FILLER.map((title, i) => saveOn("zhihu", `f${i}`, title, [title])),
+  ]);
+  const retriever = new Retriever(index, embedder);
+  const everywhere = retriever.relate(RAFT_PAGE).map((hit) => hit.item.id);
+  assert.ok(everywhere.length > 1, "without a filter the other platforms' Raft saves compete");
+  const here = retriever.relate(RAFT_PAGE, { sources: new Set(["bilibili"]) });
+  assert.deepEqual(here.map((hit) => hit.item.id), ["bilibili:BVraft"]);
+  const shortlist = retriever.relateCandidates(RAFT_PAGE, { sources: new Set(["bilibili"]), slack: 1 });
+  assert.ok(shortlist.every((hit) => hit.item.source === "bilibili"), "the AI shortlist too");
+});
+
+test("a platform with few saves is not crowded out of the pool by a big one", () => {
+  // 120 Zhihu answers (240 passages, past the 160-passage candidate pool)
+  // echo the page word for word; the one Bilibili video is a good match but
+  // ranks below every one of them. Filtering after the pool was cut left
+  // nothing for the Bilibili page.
+  const index = buildLibrary([
+    ...Array.from({ length: 120 }, (_, i) =>
+      saveOn("zhihu", `raft${i}`, `${RAFT_PAGE.title} 第${i}讲`, [`${RAFT_PAGE.description} ${RAFT[0]}`])),
+    saveOn("bilibili", "BVraft", "Raft 算法动画讲解", RAFT),
+    ...Array.from({ length: 300 }, (_, i) =>
+      saveOn("zhihu", `fill${i}`, `${FILLER[i % FILLER.length]} ${i}`, [`${FILLER[i % FILLER.length]} 第 ${i} 篇`])),
+  ]);
+  const retriever = new Retriever(index, embedder);
+  const hits = retriever.relate(RAFT_PAGE, { sources: new Set(["bilibili"]) });
+  assert.deepEqual(hits.map((hit) => hit.item.id), ["bilibili:BVraft"]);
+});
+
+test("a save filed under web before its site had a name counts for that platform", () => {
+  const index = buildLibrary([
+    saveOn("web", "0123456789abcdef", "raft-rs: Raft 共识算法的 Rust 实现", RAFT,
+      "https://github.com/tikv/raft-rs"),
+    ...FILLER.map((title, i) => saveOn("zhihu", `f${i}`, title, [title])),
+  ]);
+  const retriever = new Retriever(index, embedder);
+  const page = { ...RAFT_PAGE, source: "github", sourceId: "etcd-io/raft", url: "https://github.com/etcd-io/raft" };
+  const hits = retriever.relate(page, { sources: new Set(["github"]) });
+  assert.deepEqual(hits.map((hit) => hit.item.id), ["web:0123456789abcdef"]);
+});

@@ -363,7 +363,7 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
         if request.url and not (request.title or request.description):
             return engine.relate_url(
                 request.url, limit=request.limit, explain=request.explain,
-                fetch_missing=request.fetch,
+                fetch_missing=request.fetch, same_platform=True,
             )
         context = request.to_context()
         if request.url and (not context.source or not context.source_id):
@@ -374,13 +374,18 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
             source, source_id, _ = identify_url(request.url)
             context.source = context.source or source
             context.source_id = context.source_id or source_id
-        return engine.relate(context, limit=request.limit, explain=request.explain)
+        # A card only shows saves from the page's own platform.
+        return engine.relate(
+            context, limit=request.limit, explain=request.explain, same_platform=True
+        )
 
     @app.get("/api/relate")
     def relate_by_url(url: str, limit: int | None = None) -> dict[str, Any]:
         # Read-only by construction: matches on what is already stored, never
         # fetches the page and never calls the LLM.
-        return engine.relate_url(url, limit=limit, explain=False, fetch_missing=False)
+        return engine.relate_url(
+            url, limit=limit, explain=False, fetch_missing=False, same_platform=True
+        )
 
     @app.get("/api/search")
     def search(

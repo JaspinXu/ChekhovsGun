@@ -486,3 +486,23 @@ test("a quick restore keeps the encoder out of the import loop", async () => {
   const stale = await store.chunksNeedingEmbedding("slow-model", 10);
   assert.equal(stale.length, 1, "left for the re-embed alarm to upgrade");
 });
+
+test("samePlatform keeps relate and its shortlist to the page's own platform", async () => {
+  const engine = freshEngine({ minLibraryItems: 3 });
+  await engine.capture(capture(1, "向量数据库的工作原理", "混合检索把 BM25 和向量召回融合起来解决术语匹配。"));
+  await engine.capture(capture(2, "红烧肉的家常做法", "五花肉先焯水，再炒糖色，小火慢炖。"));
+  await engine.capture({
+    source: "bilibili", sourceId: "BV1hybrid00", title: "混合检索：BM25 和向量召回",
+    url: "https://www.bilibili.com/video/BV1hybrid00", body: "混合检索把 BM25 和向量召回融合起来。", mediaKind: "video",
+  });
+  const page = {
+    title: "BM25 和向量召回怎么融合", description: "混合检索", source: "bilibili", sourceId: "BVpage",
+    url: "https://www.bilibili.com/video/BVpage",
+  };
+  const everywhere = (await engine.relate(page)).hits.map((hit) => hit.item.id);
+  assert.ok(everywhere.includes("zhihu:1"), "the whole library competes by default (the eval's view)");
+  const here = await engine.relate(page, { samePlatform: true });
+  assert.deepEqual(here.hits.map((hit) => hit.item.id), ["bilibili:BV1hybrid00"]);
+  const shortlist = await engine.relateCandidates(page, { samePlatform: true, slack: 1 });
+  assert.ok(shortlist.length && shortlist.every((hit) => hit.item.source === "bilibili"));
+});

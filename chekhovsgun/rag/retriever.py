@@ -30,6 +30,7 @@ from collections import defaultdict
 
 from ..config import RetrievalConfig
 from ..models import Context, Hit, ItemHit
+from ..sites import platform_of
 from .embeddings import Embedder
 from .store import Store
 from .text import script_of, tokenize
@@ -145,9 +146,12 @@ class Retriever:
         if not query:
             return []
 
+        # ``sources`` narrows both scans before the pool is cut: filtering only
+        # afterwards let a big platform fill all 64 places and starve a small one.
         pool = max(limit * 4, 64)
-        dense, background = self.store.dense_scan(self.embedder.embed_one(query), pool)
-        lexical = self.store.lexical_search(query, pool)
+        sources = sources or None
+        dense, background = self.store.dense_scan(self.embedder.embed_one(query), pool, sources)
+        lexical = self.store.lexical_search(query, pool, sources)
         if not dense and not lexical:
             return []
 
@@ -196,7 +200,7 @@ class Retriever:
                 continue
             if exclude_items and item.id in exclude_items:
                 continue
-            if sources and item.source not in sources:
+            if sources and platform_of(item.source, item.url) not in sources:
                 continue
             filtered.append(cid)
             relevance[cid] = fused[cid] * _KIND_WEIGHT.get(chunk.kind, 1.0)
@@ -342,13 +346,18 @@ class Retriever:
         *,
         limit: int | None = None,
         exclude_items: set[str] | None = None,
+        sources: set[str] | None = None,
     ) -> list[ItemHit]:
-        """The core "your bookmark is about to fire" query."""
+        """The core "your bookmark is about to fire" query.
+
+        ``sources`` keeps it to saves from those platforms; the card passes
+        the page's own.
+        """
         exclude: set[str] = set(exclude_items or ())
         if self.config.exclude_same_video and context.source and context.source_id:
             exclude.add(f"{context.source}:{context.source_id}")
         query = context.as_query()
-        hits = self.search_items(query, limit=limit, exclude_items=exclude)
+        hits = self.search_items(query, limit=limit, exclude_items=exclude, sources=sources)
         # A save scanned from a favourites folder is a title alone. Against a
         # video page's uploader, dozen tags and plug for likes, a twenty-character
         # title cannot cover enough of the query, so even the save the page
@@ -361,7 +370,9 @@ class Retriever:
         title = context.title_query()
         if not title or title == query:
             return hits
-        lead = self.search_items(query, limit=1, exclude_items=exclude, min_score=0.0)
+        lead = self.search_items(
+            query, limit=1, exclude_items=exclude, sources=sources, min_score=0.0
+        )
         if not lead or not self.store.title_only_items([lead[0].item.id]):
             return hits
         lead_id = lead[0].item.id
@@ -369,7 +380,8 @@ class Retriever:
             return hits
         floor = self.confidence_floor() + self.config.title_match_margin
         echo = next(
-            (hit for hit in self.search_items(title, limit=limit, exclude_items=exclude)
+            (hit for hit in self.search_items(
+                title, limit=limit, exclude_items=exclude, sources=sources)
              if hit.item.id == lead_id and hit.confidence >= floor),
             None,
         )

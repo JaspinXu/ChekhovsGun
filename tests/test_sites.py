@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from chekhovsgun.sites import canonical_url, identify, label_for, url_digest
+from chekhovsgun.sites import canonical_url, identify, label_for, platform_of, url_digest
 
 
 class TestCanonicalUrl:
@@ -131,3 +131,23 @@ def test_bilibili_overseas_locale_prefix_is_the_same_video(url):
     from chekhovsgun.adapters import identify_url
 
     assert identify_url(url) == ("bilibili", "BV1xx411c7mD", "video")
+
+
+class TestPlatformOf:
+    def test_keeps_a_named_source(self):
+        assert platform_of("zhihu", "https://example.com/x") == "zhihu"
+
+    @pytest.mark.parametrize(("url", "platform"), [
+        ("https://github.com/simonw/llm", "github"),
+        ("https://www.douyin.com/video/7702414014789242153", "douyin"),
+        ("https://www.bilibili.com/opus/123", "bilibili"),
+        ("https://b23.tv/AbC123", "bilibili"),
+        ("https://youtu.be/Xpzbywj7HbQ", "youtube"),
+        ("https://some-blog.example/p/1", "web"),
+        ("not a url", "web"),
+    ])
+    def test_reads_a_web_saves_platform_off_its_address(self, url, platform):
+        assert platform_of("web", url) == platform
+
+    def test_nothing_known_means_no_platform(self):
+        assert platform_of("", "") == ""

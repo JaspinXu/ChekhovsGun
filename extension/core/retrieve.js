@@ -184,9 +184,14 @@ export class Retriever {
     query = strip(query || "");
     if (!query) return [];
 
+    // `sources` narrows both scans before the pool is cut: filtering only
+    // afterwards let a big platform fill all 64 places and starve a small one.
     const pool = Math.max(limit * 4, 64);
-    const { hits: dense, background } = this.index.denseScan(this.embedder.embedOne(query), pool);
-    const lexical = this.index.lexicalSearch(query, pool);
+    sources = sources && sources.size ? sources : null;
+    const { hits: dense, background } = this.index.denseScan(
+      this.embedder.embedOne(query), pool, sources
+    );
+    const lexical = this.index.lexicalSearch(query, pool, sources);
     if (!dense.length && !lexical.length) return [];
 
     // Neural encoders are anisotropic: multilingual-e5 puts *every* pair of
@@ -228,7 +233,7 @@ export class Retriever {
       const item = this.index.items.get(chunk.itemId);
       if (!item) continue;
       if (excludeItems && excludeItems.has(item.id)) continue;
-      if (sources && !sources.has(item.source)) continue;
+      if (sources && !sources.has(this.index.platformOfItem(item.id))) continue;
       filtered.push(cid);
       relevance.set(cid, fused.get(cid) * (KIND_WEIGHT[chunk.kind] ?? 1.0));
     }
@@ -378,16 +383,16 @@ export class Retriever {
    * shortlist for the optional LLM review, not a decision: `relate` itself is
    * untouched, so without a key nothing changes.
    */
-  relateCandidates(context, { limit = 5, excludeItems = null, slack = null } = {}) {
+  relateCandidates(context, { limit = 5, excludeItems = null, slack = null, sources = null } = {}) {
     const cfg = this.config;
     const exclude = this.relateExclusions(context, excludeItems);
     const margin = slack === null ? cfg.llmReviewSlack : slack;
     const floor = Math.max(0, this.confidenceFloor() - margin);
     const query = contextAsQuery(context);
-    const hits = this.searchItems(query, { limit, excludeItems: exclude, minScore: floor });
+    const hits = this.searchItems(query, { limit, excludeItems: exclude, sources, minScore: floor });
     const title = contextTitleQuery(context);
     if (!title || title === query) return hits;
-    const echoes = this.searchItems(title, { limit, excludeItems: exclude, minScore: floor })
+    const echoes = this.searchItems(title, { limit, excludeItems: exclude, sources, minScore: floor })
       .filter((hit) => this.index.isTitleOnly(hit.item.id));
     return echoes.length ? mergeRelated(hits, echoes, limit) : hits;
   }
@@ -409,12 +414,15 @@ export class Retriever {
     return exclude;
   }
 
-  /** The core "your bookmark is about to fire" query. */
-  relate(context, { limit = null, excludeItems = null } = {}) {
+  /**
+   * The core "your bookmark is about to fire" query. `sources` (a Set) keeps
+   * it to saves from those platforms; the card passes the page's own.
+   */
+  relate(context, { limit = null, excludeItems = null, sources = null } = {}) {
     const cfg = this.config;
     const exclude = this.relateExclusions(context, excludeItems);
     const query = contextAsQuery(context);
-    const hits = this.searchItems(query, { limit, excludeItems: exclude });
+    const hits = this.searchItems(query, { limit, excludeItems: exclude, sources });
     // A save scanned from a favourites folder is a title alone. Against a
     // video page's uploader, dozen tags and plug for likes, a twenty-character
     // title cannot cover enough of the query, so even the save the page ranks
@@ -426,11 +434,11 @@ export class Retriever {
     // trap from the real subject.
     const title = contextTitleQuery(context);
     if (!title || title === query) return hits;
-    const [lead] = this.searchItems(query, { limit: 1, excludeItems: exclude, minScore: 0 });
+    const [lead] = this.searchItems(query, { limit: 1, excludeItems: exclude, sources, minScore: 0 });
     if (!lead || !this.index.isTitleOnly(lead.item.id)) return hits;
     if (hits.some((hit) => hit.item.id === lead.item.id)) return hits;
     const floor = this.confidenceFloor() + cfg.titleMatchMargin;
-    const echo = this.searchItems(title, { limit, excludeItems: exclude })
+    const echo = this.searchItems(title, { limit, excludeItems: exclude, sources })
       .find((hit) => hit.item.id === lead.item.id && hit.confidence >= floor);
     if (!echo) return hits;
     return mergeRelated(hits, [echo], limit || cfg.topKItems);
