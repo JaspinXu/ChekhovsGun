@@ -38,3 +38,53 @@ test("options unticks a synced useBackend without host permission, without persi
   assert.equal(stored.useBackend, true, "must not write the reset to synced storage");
   assert.match(els.get("backendState").textContent, /授权|权限/);
 });
+
+test("AI review gives a provider's host back once it no longer talks to it", async () => {
+  const els = new Map();
+  const el = (id) => {
+    if (!els.has(id)) els.set(id, {
+      id, value: "", checked: false, hidden: false, textContent: "", dataset: {}, listeners: {},
+      classList: { add() {}, remove() {} }, append() {},
+      addEventListener(type, fn) { this.listeners[type] = fn; },
+    });
+    return els.get(id);
+  };
+  const local = {
+    llmReview: { enabled: true, provider: "openai", baseUrl: "https://api.deepseek.com", model: "deepseek-chat", apiKey: "k" },
+  };
+  const requested = [];
+  const removed = [];
+  const sandbox = {
+    document: {
+      getElementById: el, hidden: false, addEventListener() {},
+      createElement: () => ({ dataset: {}, append() {} }), querySelectorAll: () => [],
+    },
+    chrome: {
+      storage: {
+        sync: { async get(d) { return { ...d }; }, async set() {} },
+        local: { async get() { return { ...local }; }, async set(v) { Object.assign(local, v); } },
+      },
+      permissions: {
+        async contains() { return false; },
+        async request({ origins }) { requested.push(...origins); return true; },
+        async remove({ origins }) { removed.push(...origins); return true; },
+      },
+      runtime: { sendMessage: (m, cb) => cb({ ok: true, status: {} }) },
+    },
+    setTimeout: () => 0, clearTimeout() {}, Number, Math, Object, Promise, URL,
+  };
+  vm.runInNewContext(source, sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  el("llmBaseUrl").value = "https://api.example.com/v1";
+  await el("llmBaseUrl").listeners.change();
+  assert.deepEqual(requested, ["https://api.example.com/*"]);
+  assert.deepEqual(removed, ["https://api.deepseek.com/*"], "the old address is let go");
+
+  el("llmEnabled").checked = false;
+  await el("llmEnabled").listeners.change();
+  assert.deepEqual(removed, ["https://api.deepseek.com/*", "https://api.example.com/*"],
+    "switched off: no host is kept for a feature that is off");
+  assert.equal(local.llmReview.enabled, false);
+});

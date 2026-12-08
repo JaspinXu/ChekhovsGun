@@ -172,7 +172,17 @@ async function bootstrapModel() {
 const REEMBED_BUDGET_MS = 20_000;
 const REEMBED_MAX_FAILURES = 5;
 const RETRY = -1; // what LocalEngine.reembedBatch returns when the encoder moved
-let reembedFailures = 0;
+
+/**
+ * Failures in a row, kept in session storage: the alarm fires once a minute and
+ * an idle worker is stopped after about thirty seconds, so a variable would be
+ * back at zero on nearly every alarm and the cap would never be reached.
+ */
+async function countReembedFailure() {
+  const { reembedFailures = 0 } = await chrome.storage.session.get(["reembedFailures"]);
+  await chrome.storage.session.set({ reembedFailures: reembedFailures + 1 });
+  return reembedFailures + 1;
+}
 
 /**
  * Re-embed in batches, as many as fit in one alarm's time budget.
@@ -205,13 +215,15 @@ async function reembedStep() {
     let converted;
     try {
       converted = await local.reembedBatch(64);
-      reembedFailures = 0;
+      await chrome.storage.session.remove("reembedFailures");
     } catch (error) {
       // A transient IndexedDB error must not strand the rest of the library
       // in the old space; the alarm tries again next minute, within reason.
-      reembedFailures += 1;
       console.warn("[chekhovsgun] re-embed paused:", error);
-      if (reembedFailures >= REEMBED_MAX_FAILURES) chrome.alarms.clear(REEMBED_ALARM);
+      if ((await countReembedFailure()) >= REEMBED_MAX_FAILURES) {
+        chrome.alarms.clear(REEMBED_ALARM);
+        await chrome.storage.session.remove("reembedFailures");
+      }
       return;
     }
     // The encoder changed under this batch (the model was switched off, or

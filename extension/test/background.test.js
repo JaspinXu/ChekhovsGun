@@ -638,6 +638,32 @@ test("one re-embed alarm keeps converting past a single batch", async () => {
     "every stale chunk is converted by the one alarm");
 });
 
+test("re-embed failures are counted across worker restarts", async () => {
+  // The alarm fires once a minute and an idle worker is stopped after about
+  // thirty seconds, so a count kept in a variable is back at zero on nearly
+  // every alarm and a library whose store keeps failing is retried forever.
+  const { LocalEngine } = await import("../engine/local.js");
+  const original = LocalEngine.prototype.reembedBatch;
+  const originalClear = chrome.alarms.clear;
+  const cleared = [];
+  LocalEngine.prototype.reembedBatch = async () => {
+    throw new Error("store unavailable");
+  };
+  chrome.alarms.clear = (name) => cleared.push(name);
+  const useModel = storage.sync.useModel;
+  storage.sync.useModel = false; // a hashing library: the model branch would stop the alarm on its own
+  try {
+    storage.session.reembedFailures = 4; // four alarms, each in a worker since stopped
+    await fireAlarm("chekhovsgun-reembed");
+    assert.deepEqual(cleared, ["chekhovsgun-reembed"], "the fifth failure in a row stops the alarm");
+  } finally {
+    LocalEngine.prototype.reembedBatch = original;
+    chrome.alarms.clear = originalClear;
+    storage.sync.useModel = useModel;
+    delete storage.session.reembedFailures;
+  }
+});
+
 test("automatic save still works when only the reminder card is switched off", async () => {
   const before = await send({ type: "settings" });
   await chrome.storage.sync.set({ enabled: false, captureOnSave: true });

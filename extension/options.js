@@ -184,6 +184,22 @@
     return granted;
   }
 
+  /**
+   * A host is only held while AI review uses it. Loopback is left alone: the
+   * local backend shares that permission. A required site host cannot be
+   * dropped and stays.
+   */
+  const dropOrigin = (origin) =>
+    origin.startsWith("https://")
+      ? chrome.permissions.remove({ origins: [origin] }).catch(() => false)
+      : false;
+
+  /** The address changed: hold the new host (if still on), let go of the one before. */
+  async function moveProvider(before) {
+    if (llm.enabled && !(await allowProvider())) llm.enabled = false;
+    if (before !== (llm.enabled ? llmOrigin() : "")) await dropOrigin(before);
+  }
+
   function readLlmFields() {
     llm.provider = $("llmProvider").value;
     llm.baseUrl = $("llmBaseUrl").value.trim().replace(/\/+$/, "");
@@ -193,6 +209,7 @@
 
   $("llmEnabled").addEventListener("change", async () => {
     readLlmFields();
+    if (!$("llmEnabled").checked) await dropOrigin(llmOrigin());
     if ($("llmEnabled").checked) {
       if (!llm.apiKey || (llm.provider !== "anthropic" && !llm.baseUrl)) {
         $("llmEnabled").checked = false;
@@ -209,18 +226,20 @@
     await saveLlm();
   });
   $("llmProvider").addEventListener("change", async () => {
+    const before = llmOrigin();
     readLlmFields();
     $("llmModel").placeholder = MODEL_HINT[llm.provider] || "";
     $("llmBaseRow").hidden = llm.provider === "anthropic";
     // A different provider means a different host: ask again if it is on.
-    if (llm.enabled && !(await allowProvider())) llm.enabled = false;
+    await moveProvider(before);
     paintLlm();
     await saveLlm();
   });
   for (const id of ["llmBaseUrl", "llmModel", "llmKey"]) {
     $(id).addEventListener("change", async () => {
+      const before = llmOrigin();
       readLlmFields();
-      if (llm.enabled && id === "llmBaseUrl" && !(await allowProvider())) llm.enabled = false;
+      if (id === "llmBaseUrl") await moveProvider(before);
       paintLlm();
       await saveLlm();
     });
@@ -235,6 +254,8 @@
     $("llmState").textContent = "测试中…";
     $("llmTest").disabled = true;
     const result = await send({ type: "llmTest", llm: { ...llm } });
+    // Granted only for the test: not kept for a feature that is still off.
+    if (!llm.enabled) await dropOrigin(llmOrigin());
     $("llmTest").disabled = false;
     $("llmState").textContent = result.message || "没有收到回应。";
   });
