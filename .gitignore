@@ -27,3 +27,6 @@ output/playwright/
 # Local agent state: worktrees, and per-machine permission settings
 .claude/worktrees/
 .claude/settings.local.json
+
+# uv run creates one; the project installs with pip from pyproject.toml
+uv.lock
