@@ -147,6 +147,8 @@
     ...LLM_DEFAULTS,
     ...((localArea ? await localArea.get(["llmReview"]) : {}).llmReview || {}),
   };
+  // The same host as providerOrigin() in engine/review.js; this page is a
+  // classic script and cannot import it.
   const llmOrigin = () => {
     try {
       return `${new URL(llm.provider === "anthropic" ? "https://api.anthropic.com" : llm.baseUrl).origin}/*`;
@@ -209,8 +211,9 @@
 
   $("llmEnabled").addEventListener("change", async () => {
     readLlmFields();
-    if (!$("llmEnabled").checked) await dropOrigin(llmOrigin());
-    if ($("llmEnabled").checked) {
+    if (!$("llmEnabled").checked) {
+      await dropOrigin(llmOrigin());
+    } else {
       if (!llm.apiKey || (llm.provider !== "anthropic" && !llm.baseUrl)) {
         $("llmEnabled").checked = false;
         $("llmState").textContent = "先填好接口地址和密钥，再打开。";

@@ -45,12 +45,27 @@
 (() => {
   "use strict";
 
+  // `root` may be null (an item not on the page yet): that reads as "".
   const text = (selector, root = document) => {
-    const node = root.querySelector(selector);
+    const node = root?.querySelector(selector);
     return node ? (node.textContent || "").trim() : "";
   };
-  const attr = (selector, name) =>
-    document.querySelector(selector)?.getAttribute(name)?.trim() || "";
+  const attr = (selector, name, root = document) =>
+    root?.querySelector(selector)?.getAttribute(name)?.trim() || "";
+  // Every match's text once, in page order: a tag list. `hash` drops a leading #.
+  const texts = (selector, { limit = 20, hash = false } = {}) => [...new Set(
+    Array.from(document.querySelectorAll(selector), (node) => {
+      const value = (node.textContent || "").trim();
+      return hash ? value.replace(/^#/, "") : value;
+    }).filter(Boolean)
+  )].slice(0, limit);
+  // A save button that turns .active once saved; null while it is not on the page.
+  const activeState = (selector) => {
+    const button = document.querySelector(selector);
+    return button ? button.classList.contains("active") : null;
+  };
+  // A save that opens a folder picker: long enough for a person to choose and confirm.
+  const PICKER_WAIT_MS = 120000;
   const meta = (name) =>
     attr(`meta[property="${name}"]`, "content") || attr(`meta[name="${name}"]`, "content");
   // Cut on a code-point boundary: a UTF-16 cut can leave half an emoji at the
@@ -212,8 +227,10 @@
   // [data-e2e="feed-active-video"], which names it in data-e2e-vid.
   const douyinActive = () => document.querySelector("[data-e2e='feed-active-video']");
   const douyinOwnPage = () => /^\/(video|note|article)\/\d+/.test(location.pathname);
-  const douyinActiveId = () =>
-    douyinOwnPage() ? "" : (douyinActive()?.getAttribute("data-e2e-vid") || "").match(/^\d+$/)?.[0] || "";
+  const douyinActiveId = () => {
+    const id = douyinActive()?.getAttribute("data-e2e-vid") || "";
+    return !douyinOwnPage() && /^\d+$/.test(id) ? id : "";
+  };
   // An article (/article/<id>) is laid out like a video's page, with the text
   // where the player would be: its heading, date and reading time, then the body.
   const douyinArticle = () => (/^\/article\//.test(location.pathname)
@@ -249,6 +266,7 @@
     const id = tiktokId();
     return items.find((item) => id && tiktokItemId(item) === id) || (items.length === 1 ? items[0] : null);
   };
+  const tiktokCaption = () => splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']"));
   // The bookmark only changes colour: its icon turns #FACE15 when saved.
   const tiktokSaved = (button) => {
     const icon = button?.querySelector("svg");
@@ -261,7 +279,7 @@
   // the interface language: "<name> 使用 <sound> 创作的 <caption>" or
   // "<caption> created by <name> with <sound>".
   const tiktokCardTitle = (node) => {
-    const alt = (node.querySelector("img[alt]")?.getAttribute("alt") || "").trim();
+    const alt = attr("img[alt]", "alt", node);
     const caption =
       alt.match(/^.+? 使用 .+? 创作的 ([\s\S]+)$/)?.[1] ||
       alt.match(/^([\s\S]+?) created by .+ with .+$/)?.[1] ||
@@ -291,7 +309,7 @@
   // "Title by someone · Pull Request #2 · owner/repo".
   const githubDocTitle = () => document.title.replace(/^GitHub - /, "").replace(/ · GitHub$/, "").trim();
   const githubThreadTitle = () => {
-    const shown = (document.querySelector("[data-testid='issue-title'], bdi.js-issue-title")?.textContent || "").trim();
+    const shown = text("[data-testid='issue-title'], bdi.js-issue-title");
     if (shown) return shown;
     const head = githubDocTitle().split(" · ")[0];
     return /\/pull\//.test(location.pathname) ? head.replace(/ by [^ ]+$/, "") : head;
@@ -350,8 +368,7 @@
       tags: () => {
         const listed = !ytHeadIsCurrent() ? [] :
           Array.from(document.querySelectorAll('meta[property="og:video:tag"]'), (node) => node.content);
-        const shown = Array.from(document.querySelectorAll(ytScoped("#super-title a").join(",")),
-          (node) => (node.textContent || "").trim().replace(/^#/, ""));
+        const shown = texts(ytScoped("#super-title a").join(","), { hash: true });
         return [...new Set([...listed, ...shown].filter(Boolean))].slice(0, 20);
       },
       thumbnail: () => {
@@ -414,11 +431,7 @@
         meta("description"),
       tags: () =>
         // Both tag containers can be present at once; keep each tag once.
-        [...new Set(
-          Array.from(document.querySelectorAll(".tag-panel .tag-link, .video-tag-container .tag"))
-            .map((node) => (node.textContent || "").trim())
-            .filter(Boolean)
-        )].slice(0, 20),
+        texts(".tag-panel .tag-link, .video-tag-container .tag"),
       // 收藏 opens a folder picker, and the button only gains "on" once 确定
       // is pressed; a cancelled picker leaves it as it was (checked 2026-12).
       // So a click starts a watch, and only "on" captures. 三连 (holding 点赞)
@@ -470,12 +483,11 @@
         douyinOwnPage()
           ? Array.from(document.querySelectorAll("[data-e2e='user-info'] a[href*='/user/']"))
             .map((node) => (node.textContent || "").trim()).find(Boolean) || ""
-          : (douyinActive()?.querySelector("[data-e2e='feed-video-nickname']")?.textContent || "")
-            .trim().replace(/^@/, ""),
+          : text("[data-e2e='feed-video-nickname']", douyinActive()).replace(/^@/, ""),
       body: () => douyinCaption().text,
       tags: () => douyinCaption().tags,
       thumbnail: () => (douyinOwnPage() ? meta("lark:url:video_cover_image_url") : "") ||
-        douyinActive()?.querySelector("video")?.getAttribute("poster") || "",
+        attr("video", "poster", douyinActive()),
       // 收藏 saves at once, no folder picker (checked 2026-12). Under the title
       // the four counters carry no names, so all of them start a watch; only
       // the collect state turning on captures.
@@ -507,14 +519,14 @@
       hosts: ["tiktok.com"],
       noGeneric: true,
       isDetail: () => Boolean(tiktokId()),
-      title: () =>
-        splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']")).title ||
-        document.title.replace(/\s*\|\s*TikTok$/, ""),
+      title: () => tiktokCaption().title || document.title.replace(/\s*\|\s*TikTok$/, ""),
       author: () => location.pathname.match(/^\/@([^/]+)/)?.[1] || "",
-      body: () => splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']")).text,
-      tags: () => splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']")).tags,
-      thumbnail: () => tiktokActive()?.querySelector("video")?.getAttribute("poster") ||
-        tiktokActive()?.querySelector("picture img, img")?.getAttribute("src") || "",
+      body: () => tiktokCaption().text,
+      tags: () => tiktokCaption().tags,
+      thumbnail: () => {
+        const item = tiktokActive();
+        return attr("video", "poster", item) || attr("picture img, img", "src", item);
+      },
       // Favourites saves at once; the button only changes colour (checked 2026-12).
       saveButtons: ["[data-e2e='favorite-icon']"],
       saved: (button) => tiktokSaved(button),
@@ -546,15 +558,13 @@
       },
       title: () => (githubThread() ? githubThreadTitle() : githubDocTitle()),
       author: () => (githubThread()
-        ? (document.querySelector("[data-testid='issue-body-header-author'], a.author")?.textContent || "").trim()
+        ? text("[data-testid='issue-body-header-author'], a.author")
         : githubRepo()?.owner || ""),
       body: () => (githubThread()
         ? document.querySelector("[data-testid='issue-body'] .markdown-body, .comment-body")
         : document.querySelector("article.markdown-body"))?.innerText || "",
       // The sidebar is rendered twice, for wide and narrow screens.
-      tags: () => (githubThread() ? [] : [...new Set(Array.from(
-        document.querySelectorAll("a[href^='/topics/']"), (node) => (node.textContent || "").trim()
-      ).filter(Boolean))].slice(0, 20)),
+      tags: () => (githubThread() ? [] : texts("a[href^='/topics/']")),
       // The new pages carry no og:image, and the first avatar on a repository
       // page is the latest committer's; the owner's stands in.
       thumbnail: () => meta("og:image") ||
@@ -575,7 +585,7 @@
         // The same "owner/repo: description" the repository's page is titled.
         title: (row, link) => {
           const name = (link.textContent || "").replace(/\s+/g, "");
-          const about = (row.querySelector("p[itemprop='description']")?.textContent || "").replace(/\s+/g, " ").trim();
+          const about = text("p[itemprop='description']", row).replace(/\s+/g, " ");
           return about ? `${name}: ${about}` : name;
         },
         folder: () => "GitHub Stars",
@@ -666,8 +676,7 @@
         meta("og:title").replace(/\s*-\s*(小红书|rednote)$/i, ""),
       author: () => firstText(".author-wrapper .username", ".author .name"),
       // Topics are links inside the description (a#hash-tag, checked 2026-12).
-      tags: () => [...new Set(Array.from(document.querySelectorAll("#detail-desc a.tag, .note-content .desc a.tag"),
-        (node) => (node.textContent || "").trim().replace(/^#/, "")).filter(Boolean))].slice(0, 20),
+      tags: () => texts("#detail-desc a.tag, .note-content .desc a.tag", { hash: true }),
       body: () => firstText("#detail-desc", ".note-content .desc") || readGeneric(),
       // The star swaps its sprite: <use href="…#collect"> until saved, then
       // "…#collected" (checked 2026-12); savedState reads that both ways.
@@ -724,11 +733,8 @@
       // It opens 选择收藏集; the button turns .active only once a collection is
       // ticked and 确定 pressed, which takes a person well over the default
       // three seconds (checked 2026-12, when such saves were being missed).
-      saved: () => {
-        const button = document.querySelector(".article-suspended-panel .panel-btn:has(.icon-collect)");
-        return button ? button.classList.contains("active") : null;
-      },
-      saveWaitMs: 120000,
+      saved: () => activeState(".article-suspended-panel .panel-btn:has(.icon-collect)"),
+      saveWaitMs: PICKER_WAIT_MS,
     },
     {
       name: "csdn",
@@ -749,11 +755,8 @@
       // reading that, the state looked unknown and the picker opening alone
       // captured the page, even when it was then closed.
       saveButtons: ["#sidebar-collect"],
-      saved: () => {
-        const button = document.querySelector("#sidebar-collect");
-        return button ? button.classList.contains("active") : null;
-      },
-      saveWaitMs: 120000,
+      saved: () => activeState("#sidebar-collect"),
+      saveWaitMs: PICKER_WAIT_MS,
     },
     {
       name: "jianshu",
@@ -820,8 +823,7 @@
       title: () => firstText("h1 a.question-hyperlink", "#question-header h1"),
       // The asker; an edit adds a second signature before it (checked 2026-12).
       author: () => firstText("#question .post-signature.owner .user-details a"),
-      tags: () => [...new Set(Array.from(document.querySelectorAll("#question .post-tag"),
-        (node) => (node.textContent || "").trim()).filter(Boolean))].slice(0, 10),
+      tags: () => texts("#question .post-tag", { limit: 10 }),
       body: () => {
         const blocks = Array.from(document.querySelectorAll(".js-post-body"))
           .slice(0, 3)
@@ -842,10 +844,8 @@
       // The display name, else the handle in the address (checked 2026-12).
       author: () => firstText("article[tabindex='-1'] [data-testid='User-Name'] a") ||
         location.pathname.split("/")[1] || "",
-      tags: () => [...new Set(Array.from(
-        document.querySelectorAll("article[tabindex='-1'] [data-testid=tweetText] a[href^='/hashtag/']"),
-        (node) => (node.textContent || "").trim().replace(/^#/, "")
-      ).filter(Boolean))].slice(0, 10),
+      tags: () => texts("article[tabindex='-1'] [data-testid=tweetText] a[href^='/hashtag/']",
+        { limit: 10, hash: true }),
       body: () => xPostText(5),
       // Once bookmarked the control becomes data-testid=removeBookmark, so
       // un-bookmarking never matches (checked 2026-12). Any bookmark is matched
@@ -867,8 +867,7 @@
       title: () => firstText("h1") || meta("og:title"),
       author: () => meta("author") || firstText("[data-testid='authorName']"),
       // Topics are listed above and below the story.
-      tags: () => [...new Set(Array.from(document.querySelectorAll("article a[href*='/tag/']"),
-        (node) => (node.textContent || "").trim()).filter(Boolean))].slice(0, 10),
+      tags: () => texts("article a[href*='/tag/']", { limit: 10 }),
       // The story's own paragraphs carry data-selectable-paragraph; the rest
       // of <article> is highlights, claps, the member banner and the byline
       // (checked 2026-12).

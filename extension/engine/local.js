@@ -120,6 +120,8 @@ export class LocalEngine {
     if (encoder.embedWithSignature) return encoder.embedWithSignature(texts, { query });
     const signature = encoder.signature;
     const vectors = [];
+    // Queries one at a time: a padded q8 batch shifts e5's outputs, so a query
+    // embedded alongside another would score differently from on its own.
     if (query) for (const text of texts) vectors.push(await encoder.embedOne(text));
     else vectors.push(...(await encoder.embed(texts)));
     return { vectors, signature };

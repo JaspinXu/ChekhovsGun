@@ -416,8 +416,6 @@
     toast(title, body, { ms: 5200 });
   }
 
-  // Which item the page shows: the path, plus YouTube's ?v= (every video
-  // there lives at /watch). Tracking parameters come and go on their own.
   // The playing video's own address, when the recipe can name it: Douyin's
   // 推荐 feed swaps videos without touching the address bar.
   const recipeUrl = () => {
@@ -428,6 +426,8 @@
     }
   };
 
+  // Which item the page shows: the path, plus YouTube's ?v= (every video
+  // there lives at /watch). Tracking parameters come and go on their own.
   const pageKey = () => {
     const query = new URLSearchParams(location.search);
     // wd / q: a search page is one item per query. A video playing over a
@@ -829,8 +829,9 @@
       dismiss();
       return;
     }
-    if (where() !== lastHref) {
-      lastHref = where();
+    const now = where();
+    if (now !== lastHref) {
+      lastHref = now;
       schedule();
     }
   }, 1200);

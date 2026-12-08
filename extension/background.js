@@ -15,7 +15,7 @@
 import { IdbStore } from "./platform/idb.js";
 import { HashingEmbedder } from "./core/embed-hash.js";
 import { deepLink } from "./core/deeplink.js";
-import { STATUS_ACTIVE, STATUS_DIGESTED } from "./core/ids.js";
+import { STATUS_ACTIVE, STATUS_DIGESTED, makeItemId } from "./core/ids.js";
 import { identifyUrl, urlDigest } from "./core/sites.js";
 import { LocalEngine } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
@@ -427,7 +427,7 @@ async function handleRelate(context, settings) {
   // site had a name. It is still this page and must not be raised on it.
   if (context.url) {
     const digest = await urlDigest(context.url);
-    if (digest !== context.source_id) excludeItems.push(`${context.source}:${digest}`, `web:${digest}`);
+    if (digest !== context.source_id) excludeItems.push(makeItemId(context.source, digest), makeItemId("web", digest));
   }
 
   const llm = await loadLlm();

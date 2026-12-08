@@ -284,15 +284,12 @@ async function reviewAll(rows, shortlists) {
         }
         if (!accepted) failed += 1;
       }
-      if (!candidates.length) {
-        out[i] = rows[i]; // nothing near the floor: nothing to review
-      } else if (!accepted) {
-        out[i] = rows[i];
-      } else {
-        const hits = pick(candidates, accepted, CARD_ITEMS);
-        const r = rows[i];
-        out[i] = rowOf({ id: r.id, category: r.category }, { fire: r.shouldFire, ids: new Set(r.gold) }, hits);
-      }
+      // Nothing near the floor, or no usable answer: the plain result stands.
+      const r = rows[i];
+      out[i] = accepted
+        ? rowOf({ id: r.id, category: r.category }, { fire: r.shouldFire, ids: new Set(r.gold) },
+          pick(candidates, accepted, CARD_ITEMS))
+        : r;
     }
   };
   await Promise.all(Array.from({ length: LLM_CONCURRENCY }, worker));

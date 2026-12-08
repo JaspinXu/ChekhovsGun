@@ -13,6 +13,8 @@
  * The key travels in a request header only.
  */
 
+import { cpSlice } from "../core/text.js";
+
 export const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 export const DEFAULT_MODELS = { openai: "gpt-4o-mini", anthropic: "claude-haiku-5-5" };
 const TIMEOUT_MS = 10_000;
@@ -31,7 +33,7 @@ Reply with JSON only, no prose, in exactly this shape:
 {"matches":[{"id":1,"reason":"一句话说明它们讲的是同一件事"}]}
 "id" is the number of a matching item; "reason" is one short sentence in Chinese. If nothing matches reply {"matches":[]}.`;
 
-const clip = (text, size) => [...String(text || "").replace(/\s+/g, " ").trim()].slice(0, size).join("");
+const clip = (text, size) => cpSlice(String(text || "").replace(/\s+/g, " ").trim(), 0, size);
 // Page text must not be able to close the fence early.
 const defuse = (text) => String(text).replace(/<\/?\s*(page|saved)\b[^>]*>/gi, " ");
 
@@ -52,10 +54,11 @@ export function buildUserMessage(context, candidates) {
   ].filter(Boolean).join("\n");
   const saved = candidates.map((hit, i) => {
     const item = hit.item || {};
+    const passage = snippetOf(hit);
     return [
       `[${i + 1}] Title: ${clip(item.title, 300)}`,
       item.author ? `Author: ${clip(item.author, 100)}` : "",
-      snippetOf(hit) ? `Passage: ${snippetOf(hit)}` : "",
+      passage ? `Passage: ${passage}` : "",
     ].filter(Boolean).join("\n");
   }).join("\n\n");
   return `<page>\n${defuse(page)}\n</page>\n\n<saved>\n${defuse(saved)}\n</saved>`;
@@ -202,9 +205,7 @@ export async function reviewCandidates(llm, context, candidates, {
   fetchImpl = globalThis.fetch.bind(globalThis), timeoutMs = TIMEOUT_MS,
 } = {}) {
   if (!candidates.length) return [];
-  const text = await call(llm, buildUserMessage(context, candidates), {
-    fetchImpl, timeoutMs, maxTokens: MAX_TOKENS,
-  });
+  const text = await call(llm, buildUserMessage(context, candidates), { fetchImpl, timeoutMs });
   const parsed = parseReview(text, candidates.length);
   if (!parsed) throw new Error("unparseable review reply");
   return parsed;
@@ -225,8 +226,8 @@ export async function testConnection(llm, {
       ? { ok: true, message: "连通了，可以用。" }
       : { ok: false, message: "连上了，但模型没有回答，换个模型试试。" };
   } catch (error) {
-    const msg = String((error && error.message) || error);
     if (error && error.name === "AbortError") return { ok: false, message: "等了 10 秒没有回应，检查地址或网络。" };
+    const msg = String((error && error.message) || error);
     if (/HTTP 40[13]/.test(msg)) return { ok: false, message: "密钥被拒绝了，检查密钥是否填对、有没有这个模型的权限。" };
     if (/HTTP 404/.test(msg)) return { ok: false, message: "找不到这个地址或模型，检查地址和模型名。" };
     if (/HTTP 429/.test(msg)) return { ok: false, message: "请求太频繁，或者额度用完了。" };
