@@ -16,16 +16,19 @@
 
 ## 当前状态（2026-12-08）
 
-- 已发布 **0.3.3**（发布前打磨：55 条问题、浅色界面改版，见 `docs/history.md`）。Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
-- 站点规则 2026-12 在真实页面上核对过一遍（Reddit 除外），结果见 `docs/history.md` 的 v0.3.1；
-  点收藏的判断 2026-12 在 B 站、知乎、小红书、YouTube 上真实点过（v0.3.2）。
-  收藏按钮自动收：B 站、知乎、小红书 / rednote、掘金、CSDN、YouTube（勾选播放列表）、X（书签）；
-  收藏夹扫描：B 站、知乎、小红书「收藏」、YouTube 播放列表。其余站点只有正文规则，走工具栏按钮。
+- 已发布 **0.4.0**（抖音、TikTok、GitHub，逐站真实核对，可选 AI 复核，见 `docs/history.md`）。
+  Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
+- 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
+  收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok、GitHub（Star）、掘金、CSDN（这两个先弹选择框，
+  等两分钟）、YouTube（勾选播放列表）、X（书签）；收藏夹扫描：B 站、知乎、小红书「收藏」、抖音收藏、
+  TikTok Favorites、GitHub Stars、YouTube 播放列表。其余站点只有正文规则，走工具栏按钮。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
+  `--titles`（每条收藏只剩标题，像扫描收来的）有自己的基线；真实收藏库（401 条，19 相关 / 21 无关页）
+  的数字在 `eval/README.md`，只在本机跑（收藏库是用户的私人数据，不进仓库）。
 - 可选 **AI 复核**（设置页填自己的密钥才生效，默认关）：`engine/review.js` 审 `Retriever.relateCandidates`
-  的候选；失败退回原结果；数字和取舍见 `eval/README.md`、`docs/history.md` 的「下一版」。
+  的候选；失败退回原结果；只在用的时候持有服务商域名权限。数字和取舍见 `eval/README.md`、`docs/history.md` 的 v0.4.0。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
-- 测试：`npm test` 275 项全过；`pytest` 447 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 296 项全过；`pytest` 453 项通过、3 项 strict xfail（跨语言用例）。
 
 ## 仓库结构
 
@@ -151,6 +154,10 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   要把设置里的冷却设为 0：跨页面 5 分钟一张的间隔也跟着放开。在 Playwright 里调
   `chrome.runtime.reload()` 不稳定（扩展页会崩），验升级注入靠单元测试。
 - 知乎对无头浏览器的匿名访问返回 JSON 反爬页；B 站对海外访问会把视频地址改成 `/zh-Hans/video/…`。
+- 在用户自己的浏览器里换扩展代码：CDP 连上扩展的 service worker，先 `self.__cgDbg='old'` 再
+  `chrome.runtime.reload()`，确认新 worker 没有这个标记才算换好；重载会关掉扩展自己的页面。
+- 抖音、TikTok 的标签页在后台不渲染；Edge 的「睡眠标签页」会冻结后台标签页，`executeScript` 卡住，
+  重载扩展时的注入也落空。先激活标签页、刷新页面，再读。
 
 ### 提交
 
@@ -173,7 +180,10 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 收藏夹扫描拿不到网站自己不再返回的条目（已删除、私密）；独立模式不在后台抓正文。
 - 知乎有 `/answer/<id>` 短链，身份是 `<id>`，和 `/question/X/answer/<id>` 的 `X-<id>` 不同；
   收藏夹和回答页用的都是长链，暂不迁移已有数据。
-- Medium 自有域名的专栏、Reddit 没有核对过；公众号、微博、简书、Reddit、Stack Overflow、Medium 没挂收藏按钮。
+- Medium 自有域名的专栏、公众号没有核对过；公众号、微博、简书、Reddit、Stack Overflow、Medium 没挂收藏按钮。
+- 站点有可读 id 之前收的页面（GitHub、抖音、TikTok 在 0.4 之前）还存在哈希地址或 `web` 下：relate 在这一页上
+  把它排除，但没有迁移，同一页再收一次会多一条。要根治得在升级时按 `identifyUrl` 重新编号。
+- GitHub Stars 扫描会比页面计数多出本人的私有仓库；抖音 / TikTok 扫描要标签页可见。
 - 扩展 ID 跟着解压目录走（manifest 没有 `key`），见上面发布规则第 6 条。
 - B 站 SESSDATA 约一个月过期，YouTube OAuth token 一小时过期，需要用户自己续。
 - 评测是合成数据，60 个正例，一页约 1.7 个百分点；只适合比较前后，不是线上指标。

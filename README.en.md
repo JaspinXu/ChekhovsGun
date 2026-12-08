@@ -93,7 +93,7 @@ runs locally by default; optional backend integrations are described below.
 <tr>
 <td width="33%" valign="top"><b>The life of a save</b><br>"学完了" on the card retires a save; "不相关" silences it on that page only. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
 <td width="33%" valign="top"><b>Local by default</b><br>Saves and retrieval stay on-device. Optional platform sync and remote AI providers use network requests; no telemetry.</td>
-<td width="33%" valign="top"><b>Extensible site recipes</b><br>Zhihu, Xiaohongshu, WeChat articles, Weibo, Juejin, CSDN, Jianshu, Reddit, X, Stack Overflow, Medium, YouTube and Bilibili ship built in; a new site starts as one entry in <code>extension/recipes.js</code>.</td>
+<td width="33%" valign="top"><b>Extensible site recipes</b><br>Zhihu, Xiaohongshu, WeChat articles, Weibo, Juejin, CSDN, Jianshu, Reddit, X, Stack Overflow, Medium, YouTube, Bilibili, Douyin, TikTok and GitHub ship built in; a new site starts as one entry in <code>extension/recipes.js</code>.</td>
 </tr>
 </table>
 
@@ -169,7 +169,7 @@ Downloads: cleaning up Downloads would delete the extension.
    - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
      choose Replace.
    - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
-     `chekhovsgun-0.3.3-lite`, or one ending in "2") and never overwrites the old one. Open it
+     `chekhovsgun-0.4.0-lite`, or one ending in "2") and never overwrites the old one. Open it
      in Finder, select all the files inside, drag them into the old folder and choose Replace.
 4. Back on `chrome://extensions`, press the extension's reload button; without it Chrome may
    keep running the old background code. Pages that were already open switch to the new
@@ -181,15 +181,16 @@ semantic vectors in the background.
 ### Then just use the web normally
 
 - **Click a site's own 收藏 / save / bookmark button** and the page comes in: the save
-  button on Bilibili, Zhihu, Xiaohongshu (including rednote.com outside China), Juejin and
-  CSDN; ticking a playlist under YouTube's *Save*; bookmarking on X. On Bilibili it counts
-  once you press 确定 in the folder picker, not when you close it; on a Zhihu question page,
+  button on Bilibili, Zhihu, Xiaohongshu (including rednote.com outside China), Douyin, Juejin and
+  CSDN; Favorites on TikTok; starring a GitHub repository; ticking a playlist under YouTube's
+  *Save*; bookmarking on X. On Bilibili, Juejin and CSDN it counts once you press 确定 in the
+  folder picker, not when you close it; on a Zhihu question page,
   saving one answer brings in that answer; un-saving never brings anything in. WeChat articles, Weibo,
   Jianshu, Reddit, Stack Overflow and Medium have reading recipes but no save-button hook
   (WeChat's favourites live in the app), so save those from the extension icon.
 - **On a favourites page**, a button appears: *把这个收藏夹收进 ChekhovsGun*. It works on
-  Bilibili folders, Zhihu collections, the 收藏 tab of a Xiaohongshu profile and YouTube
-  playlists, scrolling and turning pages until it has every link — this is how you bring in
+  Bilibili folders, Zhihu collections, the 收藏 tab of a Xiaohongshu profile, Douyin's
+  我的 > 收藏, TikTok Favorites, GitHub Stars and YouTube playlists, scrolling and turning pages until it has every link — this is how you bring in
   the backlog you already have.
 - **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`:
   on sites outside the built-in recipes, access is granted for that one click only. On the
@@ -198,6 +199,11 @@ semantic vectors in the background.
 - **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
   there, searchable by title, author or folder and filterable by state and source. While the
   library is still empty, the page opens with a three-step getting-started guide.
+- **For sharper cards** (optional, off by default), put your own OpenAI-compatible or Anthropic
+  key under 「AI 复核」 in the settings. Saves that fall just short of the bar get a second look
+  from the model, which decides whether they are about the same thing; only titles, authors and
+  a short excerpt of the page and the candidates are sent, never addresses, and any error keeps
+  the plain result. On the synthetic eval hits go from 55% to 77% and false pops from 2.4% to 0.
 
 > [!IMPORTANT]
 > The card stays quiet until your library holds 15 saves. That is deliberate, not a bug —
