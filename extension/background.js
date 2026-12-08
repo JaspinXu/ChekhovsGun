@@ -34,7 +34,7 @@ const DEFAULTS = {
   sites: {
     youtube: true, bilibili: true, zhihu: true, xiaohongshu: true, wechat: true,
     weibo: true, juejin: true, csdn: true, jianshu: true, reddit: true,
-    x: true, stackoverflow: true, medium: true,
+    x: true, stackoverflow: true, medium: true, douyin: true, tiktok: true,
   },
   // Capture automatically when you click a site's own 收藏 button. This is the
   // whole "只需要收藏" promise; turning it off leaves the toolbar button.

@@ -37,6 +37,8 @@ const JUNK_PARAMS = new Set([
   // that disagrees with the backend's shows the same save twice. Fix it in both
   // places at once or not at all.
   "xhsshare", "appuid", "apptime", "shareRedId", "utm_content",
+  // TikTok's web player and Douyin's search add these to every link.
+  "is_from_webapp", "sender_device", "is_copy_url", "enter_from", "previous_page",
 ]);
 const JUNK_PREFIXES = ["utm_", "spm_", "share_", "from_", "hm_", "wx", "_hsenc", "_hsmi"];
 
@@ -219,6 +221,14 @@ const SITES = [
     hosts: ["stackoverflow.com", "stackexchange.com"], id: reId("/questions/(\\d+)") },
   { name: "github", label: "GitHub", hosts: ["github.com"], id: null },
   { name: "substack", label: "Substack", hosts: ["substack.com"], id: null },
+  // Short-video sites without an adapter: the id is the aweme / item id in the
+  // path (checked 2026-12); share short links (v.douyin.com, vm.tiktok.com)
+  // cannot be resolved offline and fall back to a hash. Douyin plays a video
+  // over a feed at /jingxuan?modal_id=<id>.
+  { name: "douyin", label: "抖音", hosts: ["douyin.com", "iesdouyin.com"], mediaKind: MEDIA_VIDEO,
+    id: reId("/(?:share/)?(?:video|note|article)/(\\d+)"), queryKey: "modal_id" },
+  { name: "tiktok", label: "TikTok", hosts: ["tiktok.com"], mediaKind: MEDIA_VIDEO,
+    id: reId("/@[^/]+/(?:video|photo)/(\\d+)") },
 ];
 
 export const GENERIC_SOURCE = "web";
@@ -229,6 +239,15 @@ const BY_NAME = new Map();
 for (const site of SITES) {
   BY_NAME.set(site.name, site);
   for (const host of site.hosts) BY_HOST.set(host, site);
+}
+
+/**
+ * Python's `dict(parse_qsl(query)).get(key, "")`: the last non-empty value
+ * the key was given, decoded; pairs with an empty value do not count.
+ */
+function queryValue(search, key) {
+  const values = new URLSearchParams(search).getAll(key).filter((value) => value !== "");
+  return values.length ? values[values.length - 1] : "";
 }
 
 /** Exact host, then parent domains, so `m.zhihu.com` finds `zhihu.com`. */
@@ -273,14 +292,22 @@ export async function identifyUrl(url) {
       mediaKind: MEDIA_POST,
     };
   }
-  let path = "";
+  let parsed = null;
   try {
-    path = new URL(canonical).pathname;
+    parsed = new URL(canonical);
   } catch {
-    path = "";
+    parsed = null;
   }
-  const sourceId = (site.id ? site.id(path) : "") || (await urlDigest(canonical));
-  return { source: site.name, sourceId, mediaKind: MEDIA_POST };
+  let sourceId = site.id && parsed ? site.id(parsed.pathname) : "";
+  if (!sourceId && site.queryKey && parsed) {
+    const named = queryValue(parsed.search, site.queryKey);
+    sourceId = /^\d+$/.test(named) ? named : "";
+  }
+  return {
+    source: site.name,
+    sourceId: sourceId || (await urlDigest(canonical)),
+    mediaKind: site.mediaKind || MEDIA_POST,
+  };
 }
 
 export function labelFor(source) {

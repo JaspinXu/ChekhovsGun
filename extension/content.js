@@ -90,7 +90,7 @@
   };
 
   const SOURCE_LABEL = {
-    youtube: "YouTube", bilibili: "B站", zhihu: "知乎", xiaohongshu: "小红书",
+    youtube: "YouTube", bilibili: "B站", douyin: "抖音", tiktok: "TikTok", zhihu: "知乎", xiaohongshu: "小红书",
     wechat: "公众号", weibo: "微博", juejin: "掘金", csdn: "CSDN",
     jianshu: "简书", reddit: "Reddit", x: "X", stackoverflow: "Stack Overflow",
     medium: "Medium", douban: "豆瓣", web: "网页", local: "本地",
@@ -418,10 +418,23 @@
 
   // Which item the page shows: the path, plus YouTube's ?v= (every video
   // there lives at /watch). Tracking parameters come and go on their own.
+  // The playing video's own address, when the recipe can name it: Douyin's
+  // 推荐 feed swaps videos without touching the address bar.
+  const recipeUrl = () => {
+    try {
+      return (recipe.url && recipe.url()) || "";
+    } catch (error) {
+      return "";
+    }
+  };
+
   const pageKey = () => {
     const query = new URLSearchParams(location.search);
-    // wd / q: a search page is one item per query.
-    return location.pathname + (query.get("v") || query.get("bvid") || query.get("wd") || query.get("q") || "");
+    // wd / q: a search page is one item per query. A video playing over a
+    // feed (Douyin's 推荐) is named by the recipe, not by the address.
+    return location.pathname +
+      (query.get("v") || query.get("bvid") || query.get("modal_id") || query.get("wd") || query.get("q") || "") +
+      recipeUrl();
   };
 
   if (recipe.saveButtons && recipe.saveButtons.length) {
@@ -807,7 +820,8 @@
   window.addEventListener("hashchange", schedule);
 
   // 3. a slow href poll as the backstop for everything the above misses
-  let lastHref = location.href;
+  const where = () => location.href + recipeUrl();
+  let lastHref = where();
   const poll = setInterval(() => {
     if (orphaned()) {
       clearInterval(poll);
@@ -815,8 +829,8 @@
       dismiss();
       return;
     }
-    if (location.href !== lastHref) {
-      lastHref = location.href;
+    if (where() !== lastHref) {
+      lastHref = where();
       schedule();
     }
   }, 1200);

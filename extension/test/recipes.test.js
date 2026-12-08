@@ -33,6 +33,7 @@ function load({ path = "/", host = "example.com", search = "", find = () => null
     NodeFilter: { SHOW_TEXT: 4 },
     setTimeout,
     URLSearchParams,
+    getComputedStyle: (node) => node.style || {},
     window: { scrollY: 0, innerHeight: 800, scrollBy() {}, scrollTo() {} },
   };
   vm.runInNewContext(SOURCE, sandbox);
@@ -373,4 +374,155 @@ test("YouTube watch page: before the h1 renders, the comments heading is not the
     }),
   });
   assert.equal(readPage(recipeFor("www.youtube.com")).title, "Sourdough bread");
+});
+
+// Douyin and TikTok, as seen on the live sites (checked 2026-12).
+const captionNode = (text, hashtags) => ({
+  innerText: text,
+  querySelectorAll: (selector) => (selector === "a" ? hashtags.map((tag) => ({ textContent: tag })) : []),
+});
+
+test("Douyin: the video playing over the 推荐 feed is read as its own page", () => {
+  const collect = (state) => ({ getAttribute: (name) => (name === "data-e2e-state" ? state : null) });
+  let state = "video-player-no-collect";
+  const active = {
+    getAttribute: (name) => (name === "data-e2e-vid" ? "7702414014789242153" : null),
+    querySelector: (selector) => ({
+      "[data-e2e='video-player-collect']": collect(state),
+      "[data-e2e='video-desc']": captionNode("LangChain 与 LangGraph 实战 #知识库 #Agent开发\n展开", ["#知识库", "#Agent开发"]),
+      "[data-e2e='feed-video-nickname']": { textContent: "@赋范AI说" },
+    })[selector] || null,
+  };
+  const { recipeFor } = load({
+    host: "www.douyin.com", path: "/", search: "?recommend=1",
+    find: (selector) => (selector === "[data-e2e='feed-active-video']" ? active : null),
+  });
+  const douyin = recipeFor("www.douyin.com");
+  assert.equal(douyin.isDetail(), true);
+  assert.equal(douyin.url(), "https://www.douyin.com/video/7702414014789242153");
+  assert.equal(douyin.title(), "LangChain 与 LangGraph 实战");
+  assert.deepEqual(Array.from(douyin.tags()), ["知识库", "Agent开发"]);
+  assert.equal(douyin.author(), "赋范AI说");
+  assert.equal(douyin.saved(), false);
+  state = "video-player-is-collected";
+  assert.equal(douyin.saved(), true);
+  // The next video's controls are rendered below the playing one.
+  const nextItem = {};
+  assert.equal(douyin.savesPage({ closest: () => nextItem }), false);
+  assert.equal(douyin.savesPage({ closest: () => active }), true);
+});
+
+test("Douyin: a video's own page keeps its address and reads the caption under the title", () => {
+  // A creator who is live has a 直播中 link to live.douyin.com before the name.
+  const links = {
+    "[data-e2e='user-info'] a": [{ textContent: " 直播中" }, { textContent: "水球泡" }],
+    "[data-e2e='user-info'] a[href*='/user/']": [{ textContent: "水球泡" }],
+  };
+  const { recipeFor } = load({
+    host: "www.douyin.com", path: "/video/7702414014789242153",
+    find: (selector) => (selector === "[data-e2e='detail-video-info'] h1"
+      ? captionNode("Agent开发到底要学多少东西？#vibe知识大赏", ["#vibe知识大赏"]) : null),
+    findAll: (selector) => links[selector] || [],
+  });
+  const douyin = recipeFor("www.douyin.com");
+  assert.equal(douyin.isDetail(), true);
+  assert.equal(douyin.url(), "");
+  assert.equal(douyin.title(), "Agent开发到底要学多少东西？");
+  assert.equal(douyin.author(), "水球泡");
+});
+
+test("Douyin: a feed with nothing playing full-screen is not a page to read", () => {
+  const { recipeFor } = load({ host: "www.douyin.com", path: "/jingxuan" });
+  assert.equal(recipeFor("www.douyin.com").isDetail(), false);
+});
+
+test("Douyin: an article reads its heading and text from where the player would be", () => {
+  const article = { innerText: "字节Agent三轮面经\n2026-10-15\n阅读需要1分钟\n\n三面后横向等了半个月" };
+  const { recipeFor } = load({
+    host: "www.douyin.com", path: "/article/7696750977537772260",
+    find: (selector) => (selector === "[data-e2e='video-detail'] [class*='leftContainer']" ? article : null),
+  });
+  const douyin = recipeFor("www.douyin.com");
+  assert.equal(douyin.isDetail(), true);
+  assert.equal(douyin.title(), "字节Agent三轮面经");
+  assert.match(douyin.body(), /三面后横向/);
+});
+
+test("Douyin: 收藏 grows inside a panel, not the window, and the scan walks the panel", async () => {
+  // Thirty saves, ten rendered at first; one is an article. Captions carry
+  // hashtags and line breaks.
+  const rows = Array.from({ length: 30 }, (_, i) => {
+    const kind = i === 7 ? "article" : "video";
+    const anchor = { href: `https://www.douyin.com/${kind}/77000000000000000${String(i).padStart(2, "0")}` };
+    const caption = { textContent: `第 ${i} 条\n讲 RAG #话题${i}#连写` };
+    return { querySelector: (s) => (s === "a p" ? caption : s.startsWith("a[href") ? anchor : null) };
+  });
+  let top = 0;
+  let loaded = 10;
+  const panel = {
+    style: { overflowY: "auto" },
+    clientHeight: 800,
+    get scrollHeight() { return loaded * 100; },
+    get scrollTop() { return top; },
+    set scrollTop(value) {
+      top = Math.max(0, Math.min(value, loaded * 100 - 800));
+      // Reaching the end loads the next ten.
+      if (top + 800 >= loaded * 100 - 4 && loaded < rows.length) loaded += 10;
+    },
+  };
+  const list = {
+    style: {},
+    parentElement: panel,
+    querySelector: (s) => (s === "li" ? rows[0] : null),
+    querySelectorAll: (s) => (s === "li" ? rows.slice(0, loaded) : []),
+  };
+  const { recipeFor, scanFolder } = load({
+    host: "www.douyin.com", path: "/user/self", search: "?showTab=favorite_collection",
+    find: (selector) => (selector === "[data-e2e='user-favorite-list']" ? list : null),
+  });
+  const spec = recipeFor("www.douyin.com").favorites;
+  assert.equal(spec.isPage(), true);
+  const { items } = await scanFolder(spec, { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 });
+  assert.equal(items.length, 30);
+  assert.equal(items[0].title, "第 0 条 讲 RAG");
+  assert.match(items[7].url, /\/article\//);
+  assert.equal(items[0].folder, "抖音收藏");
+});
+
+test("TikTok: Favourites is saved when its icon turns yellow, and only for the video in view", () => {
+  const button = (colour) => ({ querySelector: (s) => (s === "svg" ? { getAttribute: (n) => (n === "color" ? colour : null) } : null) });
+  const item = (id) => ({ querySelector: (s) => (s === "[id^='xgwrapper-']" ? { id: `xgwrapper-0-${id}` } : null) });
+  const here = item("7548816985082121477");
+  const next = item("7715488618227272967");
+  const { recipeFor } = load({
+    host: "www.tiktok.com", path: "/@kodekloud/video/7548816985082121477",
+    findAll: (selector) => (selector === "[data-e2e='recommend-list-item-container']" ? [here, next] : []),
+  });
+  const tiktok = recipeFor("www.tiktok.com");
+  assert.equal(tiktok.isDetail(), true);
+  assert.equal(tiktok.author(), "kodekloud");
+  assert.equal(tiktok.saved(button("rgba(22, 24, 35, 1)")), false);
+  assert.equal(tiktok.saved(button("#FACE15")), true);
+  assert.equal(tiktok.savesPage({ closest: () => here }), true);
+  assert.equal(tiktok.savesPage({ closest: () => next }), false);
+});
+
+test("TikTok: a Favourites card's caption comes out of its cover's alt text", async () => {
+  const card = (id, alt) => {
+    const anchor = { href: `https://www.tiktok.com/@kodekloud/video/${id}` };
+    return { querySelector: (s) => (s.startsWith("img") ? { getAttribute: () => alt } : anchor) };
+  };
+  const nodes = [
+    card("1", "KodeKloud 使用 KodeKloud 的 original sound - KodeKloud 创作的 From chains to graphs #LangGraph"),
+    card("2", "Why RAG beats fine-tuning #ai created by Jam with AI with original sound - Jam"),
+    card("3", "no template here"),
+  ];
+  const { recipeFor, scanFolder } = load({
+    host: "www.tiktok.com", path: "/@me",
+    findAll: (selector) => (selector === "[data-e2e='favorites-item']" ? nodes : []),
+  });
+  const spec = recipeFor("www.tiktok.com").favorites;
+  const { items } = await scanFolder(spec, { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 });
+  assert.deepEqual(Array.from(items, (row) => row.title),
+    ["From chains to graphs", "Why RAG beats fine-tuning", "no template here"]);
 });

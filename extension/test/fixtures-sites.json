@@ -261,6 +261,114 @@
   "digest": "a8321ecd67444081"
  },
  {
+  "url": "https://www.douyin.com/video/7702414014789242153",
+  "canonical": "https://douyin.com/video/7702414014789242153",
+  "stored": "https://www.douyin.com/video/7702414014789242153",
+  "source": "douyin",
+  "source_id": "7702414014789242153",
+  "media_kind": "video",
+  "digest": "f2799a222efb78fa"
+ },
+ {
+  "url": "https://www.douyin.com/jingxuan?modal_id=7702414014789242153",
+  "canonical": "https://douyin.com/jingxuan?modal_id=7702414014789242153",
+  "stored": "https://www.douyin.com/jingxuan?modal_id=7702414014789242153",
+  "source": "douyin",
+  "source_id": "7702414014789242153",
+  "media_kind": "video",
+  "digest": "46815c0bf0d8f2d5"
+ },
+ {
+  "url": "https://www.douyin.com/search/LangChain?modal_id=7702414014789242153&type=video",
+  "canonical": "https://douyin.com/search/LangChain?modal_id=7702414014789242153&type=video",
+  "stored": "https://www.douyin.com/search/LangChain?modal_id=7702414014789242153&type=video",
+  "source": "douyin",
+  "source_id": "7702414014789242153",
+  "media_kind": "video",
+  "digest": "76b00f58d2bec9f3"
+ },
+ {
+  "url": "https://www.douyin.com/note/7713887938862602344?previous_page=web_code_link",
+  "canonical": "https://douyin.com/note/7713887938862602344",
+  "stored": "https://www.douyin.com/note/7713887938862602344",
+  "source": "douyin",
+  "source_id": "7713887938862602344",
+  "media_kind": "video",
+  "digest": "794420759da258fe"
+ },
+ {
+  "url": "https://www.douyin.com/article/7696750977537772260",
+  "canonical": "https://douyin.com/article/7696750977537772260",
+  "stored": "https://www.douyin.com/article/7696750977537772260",
+  "source": "douyin",
+  "source_id": "7696750977537772260",
+  "media_kind": "video",
+  "digest": "18ab37b29f732335"
+ },
+ {
+  "url": "https://www.iesdouyin.com/share/video/7702414014789242153/?region=CN&mid=1",
+  "canonical": "https://iesdouyin.com/share/video/7702414014789242153?region=CN&mid=1",
+  "stored": "https://www.iesdouyin.com/share/video/7702414014789242153/?region=CN&mid=1",
+  "source": "douyin",
+  "source_id": "7702414014789242153",
+  "media_kind": "video",
+  "digest": "dee0d2850d4ce841"
+ },
+ {
+  "url": "https://www.douyin.com/jingxuan?modal_id=abc",
+  "canonical": "https://douyin.com/jingxuan?modal_id=abc",
+  "stored": "https://www.douyin.com/jingxuan?modal_id=abc",
+  "source": "douyin",
+  "source_id": "296201b7768c168b",
+  "media_kind": "video",
+  "digest": "296201b7768c168b"
+ },
+ {
+  "url": "https://v.douyin.com/iRNBho5m/",
+  "canonical": "https://v.douyin.com/iRNBho5m",
+  "stored": "https://v.douyin.com/iRNBho5m/",
+  "source": "douyin",
+  "source_id": "7cfa8f08a5525a61",
+  "media_kind": "video",
+  "digest": "7cfa8f08a5525a61"
+ },
+ {
+  "url": "https://www.tiktok.com/@kodekloud/video/7548816985082121477?is_from_webapp=1&sender_device=pc",
+  "canonical": "https://tiktok.com/@kodekloud/video/7548816985082121477",
+  "stored": "https://www.tiktok.com/@kodekloud/video/7548816985082121477",
+  "source": "tiktok",
+  "source_id": "7548816985082121477",
+  "media_kind": "video",
+  "digest": "d2cd426b546e7ba2"
+ },
+ {
+  "url": "https://www.tiktok.com/@some.one/photo/7548816985082121478",
+  "canonical": "https://tiktok.com/@some.one/photo/7548816985082121478",
+  "stored": "https://www.tiktok.com/@some.one/photo/7548816985082121478",
+  "source": "tiktok",
+  "source_id": "7548816985082121478",
+  "media_kind": "video",
+  "digest": "468a45b944d8acbb"
+ },
+ {
+  "url": "https://www.tiktok.com/@kodekloud",
+  "canonical": "https://tiktok.com/@kodekloud",
+  "stored": "https://www.tiktok.com/@kodekloud",
+  "source": "tiktok",
+  "source_id": "7c4ea33c774a954e",
+  "media_kind": "video",
+  "digest": "7c4ea33c774a954e"
+ },
+ {
+  "url": "https://vm.tiktok.com/ZMabc123/",
+  "canonical": "https://vm.tiktok.com/ZMabc123",
+  "stored": "https://vm.tiktok.com/ZMabc123/",
+  "source": "tiktok",
+  "source_id": "737eceacea0ccea8",
+  "media_kind": "video",
+  "digest": "737eceacea0ccea8"
+ },
+ {
   "url": "https://news.ycombinator.com/item?id=123",
   "canonical": "https://news.ycombinator.com/item?id=123",
   "stored": "https://news.ycombinator.com/item?id=123",

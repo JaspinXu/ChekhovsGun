@@ -42,6 +42,8 @@ _JUNK_PARAMS = frozenset(
         "sharer_sharetime", "scene", "click_id", "gclid", "fbclid", "msclkid",
         "igshid", "si", "feature", "app", "utm", "channel", "track_id",
         "xhsshare", "appuid", "apptime", "shareRedId", "utm_content",
+        # TikTok's web player and Douyin's search add these to every link.
+        "is_from_webapp", "sender_device", "is_copy_url", "enter_from", "previous_page",
     }
 )
 _JUNK_PREFIXES = ("utm_", "spm_", "share_", "from_", "hm_", "wx", "_hsenc", "_hsmi")
@@ -147,6 +149,9 @@ class Site:
     media_kind: str
     #: Returns a stable id from the canonical URL, or '' to fall back to a hash.
     identifier: Callable[[str], str] | None = None
+    #: A query parameter that names the item when the path does not: Douyin
+    #: plays a video over a feed at /jingxuan?modal_id=<id>.
+    query_key: str = ""
 
 
 def _re_id(pattern: str) -> Callable[[str], str]:
@@ -186,6 +191,13 @@ SITES: tuple[Site, ...] = (
          MEDIA_POST, _re_id(r"/questions/(\d+)")),
     Site("github", "GitHub", ("github.com",), MEDIA_POST, None),
     Site("substack", "Substack", ("substack.com",), MEDIA_POST, None),
+    # Short-video sites without an adapter: the id is the aweme / item id in
+    # the path (checked 2026-12); share short links (v.douyin.com, vm.tiktok.com)
+    # cannot be resolved offline and fall back to a hash.
+    Site("douyin", "抖音", ("douyin.com", "iesdouyin.com"), MEDIA_VIDEO,
+         _re_id(r"/(?:share/)?(?:video|note|article)/(\d+)"), "modal_id"),
+    Site("tiktok", "TikTok", ("tiktok.com",), MEDIA_VIDEO,
+         _re_id(r"/@[^/]+/(?:video|photo)/(\d+)")),
 )
 
 #: The source every unrecognised page lands under.
@@ -225,6 +237,9 @@ def identify(url: str) -> tuple[str, str, str]:
     source_id = ""
     if site.identifier is not None:
         source_id = site.identifier(parts.path)
+    if not source_id and site.query_key:
+        named = dict(parse_qsl(parts.query)).get(site.query_key, "")
+        source_id = named if named.isascii() and named.isdigit() else ""
     return site.name, source_id or url_digest(canonical), site.media_kind
 
 

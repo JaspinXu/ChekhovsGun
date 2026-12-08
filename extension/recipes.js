@@ -19,6 +19,8 @@
  *   kind        "video" | "post"
  *   hosts       hostname suffixes this recipe claims
  *   isDetail    (url) => is this one item's own page? Feeds are never captured.
+ *   url         () => the item's own address when the page's is not (a video
+ *               playing over a feed); "" to use location.href
  *   title/author/body/tags/thumbnail   () => string, override the generic read
  *   saveButtons selectors for the site's own bookmark control; clicking one
  *               is what "只需要收藏" hangs on
@@ -32,11 +34,13 @@
  *   savesPage   (button, opener) => false when the save is for another item:
  *               `opener` is the last click outside `popupLayer`, the control
  *               that opened the picker `button` sits in
- *   favorites   { isPage, scope, item, link, title, folder, next } for the
+ *   favorites   { isPage, scope, item, link, title, folder, next, settleMs } for the
  *               folder scan; `scope` returns the element holding the list when
- *               the page keeps other lists around it, `next` the enabled
+ *               the page keeps other lists around it, `title` is a selector or
+ *               (row, link) => string, `next` the enabled
  *               next-page control of a paginated list (nothing on an infinite
- *               feed or the last page)
+ *               feed or the last page), `settleMs` how long a slow feed gets
+ *               to load its next batch
  */
 (() => {
   "use strict";
@@ -180,6 +184,91 @@
     const url = meta("og:url");
     return Boolean(id && url && url.includes(id));
   };
+  // A caption minus its hashtags, on one line; all hashtags keeps them.
+  const captionTitle = (text) => {
+    const raw = (text || "").replace(/\s+/g, " ").trim();
+    return raw.replace(/#\S+/g, " ").replace(/\s+/g, " ").trim() || raw;
+  };
+  // A short-video caption is the title, the description and the hashtags in
+  // one run of text: keep the hashtags as tags and the rest as the title.
+  const splitCaption = (root) => {
+    if (!root) return { title: "", text: "", tags: [] };
+    const tags = [...new Set(
+      Array.from(root.querySelectorAll("a"))
+        .map((node) => (node.textContent || "").trim())
+        .filter((value) => /^#\S/.test(value))
+        .map((value) => value.slice(1))
+    )].slice(0, 20);
+    const full = (root.innerText || root.textContent || "")
+      .replace(/\s*(展开|收起|more|less)\s*$/i, "")
+      .trim();
+    return { title: captionTitle(full), text: full, tags };
+  };
+
+  // Douyin (checked 2026-12). A video's own page is /video/<id> (/note/<id>
+  // for picture posts); a video opened over a feed or search keeps the feed's
+  // address with ?modal_id=<id>, and the full-screen 推荐 feed does not change
+  // the address at all. Both of the latter hold the playing video in
+  // [data-e2e="feed-active-video"], which names it in data-e2e-vid.
+  const douyinActive = () => document.querySelector("[data-e2e='feed-active-video']");
+  const douyinOwnPage = () => /^\/(video|note|article)\/\d+/.test(location.pathname);
+  const douyinActiveId = () =>
+    douyinOwnPage() ? "" : (douyinActive()?.getAttribute("data-e2e-vid") || "").match(/^\d+$/)?.[0] || "";
+  // An article (/article/<id>) is laid out like a video's page, with the text
+  // where the player would be: its heading, date and reading time, then the body.
+  const douyinArticle = () => (/^\/article\//.test(location.pathname)
+    ? document.querySelector("[data-e2e='video-detail'] [class*='leftContainer']") : null);
+  const douyinCaption = () => {
+    const article = douyinArticle();
+    if (article) {
+      const text = (article.innerText || article.textContent || "").trim();
+      return { title: text.split("\n").map((line) => line.trim()).find(Boolean) || "", text, tags: [] };
+    }
+    return splitCaption(douyinOwnPage()
+      ? document.querySelector("[data-e2e='detail-video-info'] h1")
+      : douyinActive()?.querySelector("[data-e2e='video-desc']"));
+  };
+  // The player keeps a collect control per video, hidden on the video's own
+  // page, whose data-e2e-state is video-player-no-collect or
+  // video-player-is-collected; the 收藏 under the title toggles it too.
+  const douyinSaved = () => {
+    const root = douyinOwnPage() ? document : douyinActive();
+    const state = root?.querySelector("[data-e2e='video-player-collect']")?.getAttribute("data-e2e-state") || "";
+    if (/is-collect/.test(state)) return true;
+    if (/no-collect/.test(state)) return false;
+    return null;
+  };
+
+  // TikTok (checked 2026-12). A video's page is itself a vertical feed: the
+  // next videos sit below it and the address follows the one in view. Each
+  // item's player is #xgwrapper-<n>-<video id>.
+  const tiktokId = () => location.pathname.match(/^\/@[^/]+\/(?:video|photo)\/(\d+)/)?.[1] || "";
+  const tiktokItemId = (item) => item?.querySelector("[id^='xgwrapper-']")?.id.split("-").pop() || "";
+  const tiktokActive = () => {
+    const items = Array.from(document.querySelectorAll("[data-e2e='recommend-list-item-container']"));
+    const id = tiktokId();
+    return items.find((item) => id && tiktokItemId(item) === id) || (items.length === 1 ? items[0] : null);
+  };
+  // The bookmark only changes colour: its icon turns #FACE15 when saved.
+  const tiktokSaved = (button) => {
+    const icon = button?.querySelector("svg");
+    if (!icon) return null;
+    const colour = (icon.getAttribute("color") || getComputedStyle(icon).color || "").toLowerCase().replace(/\s/g, "");
+    if (!colour) return null;
+    return colour === "#face15" || colour.startsWith("rgb(250,206,21") || colour.startsWith("rgba(250,206,21");
+  };
+  // A favourites card only carries its caption in the cover's alt text, in
+  // the interface language: "<name> 使用 <sound> 创作的 <caption>" or
+  // "<caption> created by <name> with <sound>".
+  const tiktokCardTitle = (node) => {
+    const alt = (node.querySelector("img[alt]")?.getAttribute("alt") || "").trim();
+    const caption =
+      alt.match(/^.+? 使用 .+? 创作的 ([\s\S]+)$/)?.[1] ||
+      alt.match(/^([\s\S]+?) created by .+ with .+$/)?.[1] ||
+      alt;
+    return captionTitle(caption);
+  };
+
   const ytScoped = (...selectors) => {
     const root = location.pathname.startsWith("/shorts/")
       ? "ytd-reel-video-renderer[is-active]"
@@ -313,6 +402,89 @@
           Array.from(document.querySelectorAll(".vui_pagenation--btn-side, .be-pager-next"))
             .find((node) => /下一页/.test(node.textContent || "") && !node.disabled &&
               !/disabled/.test(node.className)) || null,
+      },
+    },
+    {
+      name: "douyin",
+      label: "抖音",
+      kind: "video",
+      hosts: ["douyin.com"],
+      // The rest of the page is comments and the 推荐 column.
+      noGeneric: true,
+      // One video fills the screen in the 推荐 feed and over a modal, so the
+      // playing one is read like its own page.
+      isDetail: () => douyinOwnPage() || Boolean(douyinActiveId()),
+      url: () => {
+        const id = douyinActiveId();
+        return id ? `https://www.douyin.com/video/${id}` : "";
+      },
+      title: () => douyinCaption().title || document.title.replace(/\s*-\s*抖音$/, ""),
+      // A creator who is live gets a 直播中 badge linked to live.douyin.com
+      // before the name; the name is the link to the profile.
+      author: () =>
+        douyinOwnPage()
+          ? Array.from(document.querySelectorAll("[data-e2e='user-info'] a[href*='/user/']"))
+            .map((node) => (node.textContent || "").trim()).find(Boolean) || ""
+          : (douyinActive()?.querySelector("[data-e2e='feed-video-nickname']")?.textContent || "")
+            .trim().replace(/^@/, ""),
+      body: () => douyinCaption().text,
+      tags: () => douyinCaption().tags,
+      thumbnail: () => (douyinOwnPage() ? meta("lark:url:video_cover_image_url") : "") ||
+        douyinActive()?.querySelector("video")?.getAttribute("poster") || "",
+      // 收藏 saves at once, no folder picker (checked 2026-12). Under the title
+      // the four counters carry no names, so all of them start a watch; only
+      // the collect state turning on captures.
+      saveButtons: ["[data-e2e='video-player-collect']", "[data-e2e='detail-video-info'] [data-popupid]"],
+      saved: () => douyinSaved(),
+      // The 推荐 feed keeps the next video's controls rendered below this one.
+      savesPage: (button) => {
+        const item = button.closest("[data-e2e='feed-item'], [data-e2e='feed-active-video']");
+        return !item || item === douyinActive();
+      },
+      favorites: {
+        // 我的 → 收藏 (checked 2026-12): /user/self?showTab=favorite_collection.
+        isPage: () => /^\/user\//.test(location.pathname) &&
+          Boolean(document.querySelector("[data-e2e='user-favorite-list']")),
+        // The list grows inside a panel; the window itself never scrolls. The
+        // next batch takes over a second to arrive (checked 2026-12).
+        scope: () => document.querySelector("[data-e2e='user-favorite-list']"),
+        settleMs: 2000,
+        item: "li",
+        link: "a[href*='/video/'], a[href*='/note/'], a[href*='/article/']",
+        title: (row) => captionTitle(row.querySelector("a p")?.textContent),
+        folder: () => "抖音收藏",
+      },
+    },
+    {
+      name: "tiktok",
+      label: "TikTok",
+      kind: "video",
+      hosts: ["tiktok.com"],
+      noGeneric: true,
+      isDetail: () => Boolean(tiktokId()),
+      title: () =>
+        splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']")).title ||
+        document.title.replace(/\s*\|\s*TikTok$/, ""),
+      author: () => location.pathname.match(/^\/@([^/]+)/)?.[1] || "",
+      body: () => splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']")).text,
+      tags: () => splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']")).tags,
+      thumbnail: () => tiktokActive()?.querySelector("video")?.getAttribute("poster") ||
+        tiktokActive()?.querySelector("picture img, img")?.getAttribute("src") || "",
+      // Favourites saves at once; the button only changes colour (checked 2026-12).
+      saveButtons: ["[data-e2e='favorite-icon']"],
+      saved: (button) => tiktokSaved(button),
+      savesPage: (button) => {
+        const item = button.closest("[data-e2e='recommend-list-item-container']");
+        return !item || item === tiktokActive();
+      },
+      favorites: {
+        // Profile → Favorites (checked 2026-12); the tab does not change the address.
+        isPage: () => Boolean(document.querySelector("[data-e2e='favorites-tab'][aria-selected='true']")),
+        scope: () => document.querySelector("[data-e2e='favorites-item-list']"),
+        item: "[data-e2e='favorites-item']",
+        link: "a[href*='/video/'], a[href*='/photo/']",
+        title: tiktokCardTitle,
+        folder: () => "TikTok 收藏",
       },
     },
     {
@@ -738,14 +910,16 @@
    * page straight away; a feed gets a moment to load more and two nudges in
    * case it only loads on a fresh scroll. After a page turn the scan waits
    * for the list to change; a page that does not turn ends the scan rather
-   * than looping on it.
+   * than looping on it. Some apps (Douyin) never scroll the window at all and
+   * grow a panel inside it instead; the scan then walks that panel.
    */
   async function scanFolder(spec, options = {}) {
     const {
       onProgress = () => {},
       maxRounds = 3000,
       stepMs = 250,
-      settleMs = 700,
+      // A list that loads slowly names its own wait (Douyin takes over a second).
+      settleMs = spec.settleMs ?? 700,
       pageTimeoutMs = 8000,
     } = options;
     const folder = typeof spec.folder === "function" ? spec.folder() : spec.folder || "";
@@ -758,14 +932,44 @@
         const anchor = node.querySelector(spec.link);
         const href = anchor?.href;
         if (!href || seen.has(href)) continue;
-        const title =
-          ((spec.title ? node.querySelector(spec.title)?.textContent : anchor.textContent) || "").trim();
+        const title = (
+          (typeof spec.title === "function" ? spec.title(node, anchor)
+            : spec.title ? node.querySelector(spec.title)?.textContent
+              : anchor.textContent) || ""
+        ).trim();
         if (spec.skip && spec.skip(title)) continue;
         seen.set(href, { url: href, title: title.slice(0, 300), folder });
       }
     };
-    const height = () => document.documentElement.scrollHeight;
-    const atBottom = () => window.scrollY + window.innerHeight >= height() - 4;
+    // The window, or the nearest panel around the list that scrolls on its own
+    // when the window has nothing to scroll.
+    const panel = () => {
+      if (document.documentElement.scrollHeight > window.innerHeight + 4) return null;
+      let node = root() === document ? root().querySelector(spec.item) : root();
+      for (; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+        const overflow = typeof getComputedStyle === "function" ? getComputedStyle(node).overflowY : "";
+        if (/auto|scroll/.test(overflow || "") && node.scrollHeight > node.clientHeight + 4) return node;
+      }
+      return null;
+    };
+    const height = () => panel()?.scrollHeight ?? document.documentElement.scrollHeight;
+    const atBottom = () => {
+      const box = panel();
+      return box
+        ? box.scrollTop + box.clientHeight >= box.scrollHeight - 4
+        : window.scrollY + window.innerHeight >= height() - 4;
+    };
+    const scrollBy = (dy) => {
+      const box = panel();
+      if (box) box.scrollTop += dy;
+      else window.scrollBy(0, dy);
+    };
+    const scrollToEnd = () => {
+      const box = panel();
+      if (box) box.scrollTop = box.scrollHeight;
+      else window.scrollTo(0, height());
+    };
+    const viewport = () => panel()?.clientHeight || window.innerHeight;
 
     let idle = 0;
     let pages = 1;
@@ -773,7 +977,7 @@
       collect();
       onProgress(seen.size, pages);
       if (!atBottom()) {
-        window.scrollBy(0, Math.max(200, Math.round(window.innerHeight * 0.8)));
+        scrollBy(Math.max(200, Math.round(viewport() * 0.8)));
         await sleep(stepMs);
         continue;
       }
@@ -789,9 +993,9 @@
       if (!next && idle < 3) {
         // Back off half a screen and return: a loader watching for a scroll
         // event, or for its sentinel to come into view, sees a fresh one.
-        window.scrollBy(0, -Math.round(window.innerHeight / 2));
+        scrollBy(-Math.round(viewport() / 2));
         await sleep(stepMs);
-        window.scrollTo(0, height());
+        scrollToEnd();
         continue;
       }
       if (!next) break;
