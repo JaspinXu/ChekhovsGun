@@ -173,7 +173,7 @@ Downloads: cleaning up Downloads would delete the extension.
    - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
      choose Replace.
    - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
-     `chekhovsgun-0.5.0-lite`, or one ending in "2") and never overwrites the old one. Open it
+     `chekhovsgun-0.5.1-lite`, or one ending in "2") and never overwrites the old one. Open it
      in Finder, select all the files inside, drag them into the old folder and choose Replace.
 4. Back on `chrome://extensions`, press the extension's reload button; without it Chrome may
    keep running the old background code. Pages that were already open switch to the new

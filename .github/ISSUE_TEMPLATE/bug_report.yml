@@ -2,7 +2,7 @@ name: Bug report / 问题反馈
 description: Something did not work / 哪里不对
 body:
   - type: input
-    attributes: {label: Extension version / 扩展版本, placeholder: "0.5.0 (chrome://extensions)"}
+    attributes: {label: Extension version / 扩展版本, placeholder: "0.5.1 (chrome://extensions)"}
     validations: {required: true}
   - type: input
     attributes: {label: Browser and OS / 浏览器与系统, placeholder: "Chrome 130, Windows 11"}
