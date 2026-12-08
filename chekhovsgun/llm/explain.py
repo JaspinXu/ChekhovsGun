@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from ..config import LLMConfig
 from ..models import Context, ItemHit
@@ -102,6 +103,36 @@ def _best_quote(hit: ItemHit, query: str, limit: int = 140) -> str:
         if chunk.kind != "title" and len(chunk.text) > 16:
             return snippet(chunk.text, query, limit)
     return hit.item.title
+
+
+#: Models that think before answering. They reject a non-default temperature,
+#: and their thinking is paid out of the same token limit as the answer.
+_REASONING_MODEL = re.compile(r"^(?:o\d|gpt-5|deepseek-reasoner)")
+_REASONING_BUDGET = 4000
+
+
+def request_body(config: LLMConfig, base_url: str, messages: list[dict]) -> dict:
+    """The JSON sent to ``/chat/completions``; the rules match the extension's
+    ``engine/llm.js``.
+
+    OpenAI deprecated ``max_tokens`` for ``max_completion_tokens`` and its
+    reasoning models (o-series, GPT-5) answer ``max_tokens`` with a 400, while
+    other services in the same format (DeepSeek, Qwen, Ollama...) may only know
+    ``max_tokens``. So the new name goes to OpenAI's own hosts and those models.
+    """
+    model = config.model
+    host = urlsplit(base_url).hostname or ""
+    openai = host == "api.openai.com" or host.endswith(".openai.azure.com")
+    reasoning = bool(_REASONING_MODEL.match(model))
+    field_name = "max_completion_tokens" if openai or re.match(r"^(?:o\d|gpt-5)", model) else "max_tokens"
+    body: dict = {
+        "model": model,
+        "messages": messages,
+        field_name: max(config.max_tokens, _REASONING_BUDGET) if reasoning else config.max_tokens,
+    }
+    if not reasoning:
+        body["temperature"] = config.temperature
+    return body
 
 
 def _format_timestamp(seconds: float) -> str:
@@ -200,15 +231,10 @@ class Explainer:
 
         base = (self.config.base_url or "https://api.openai.com/v1").rstrip("/")
         language_name = "Chinese (简体中文)" if language == "zh" else "English"
-        payload = {
-            "model": self.config.model,
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT.format(language=language_name)},
-                {"role": "user", "content": self._build_prompt(context, hits)},
-            ],
-            "temperature": self.config.temperature,
-            "max_tokens": self.config.max_tokens,
-        }
+        payload = request_body(self.config, base, [
+            {"role": "system", "content": SYSTEM_PROMPT.format(language=language_name)},
+            {"role": "user", "content": self._build_prompt(context, hits)},
+        ])
         # A timeout raises into explain(), which falls back to the extractive
         # card — the caller gets an answer either way.
         with httpx.Client(timeout=max(1.0, float(self.config.timeout))) as client:

@@ -275,3 +275,28 @@ def test_only_windows_calls_a_permission_error_reserved():
     # Linux/macOS: EACCES is a privileged port (< 1024), not a Windows reservation.
     assert tray._is_reserved(PermissionError(13, "Permission denied"), windows=False) is False
     assert tray._is_reserved(OSError(10013, "forbidden"), windows=True) is True
+
+
+# ------------------------------------------------------------- LLM request
+@pytest.mark.parametrize(
+    ("base_url", "model", "field", "temperature"),
+    [
+        ("https://api.deepseek.com/v1", "deepseek-chat", "max_tokens", True),
+        ("https://api.deepseek.com/v1", "deepseek-reasoner", "max_tokens", False),
+        ("https://api.openai.com/v1", "gpt-4o-mini", "max_completion_tokens", True),
+        ("https://x.openai.azure.com/openai", "gpt-4o", "max_completion_tokens", True),
+        ("https://openrouter.ai/api/v1", "gpt-5-mini", "max_completion_tokens", False),
+        ("https://api.openai.com/v1", "o4-mini", "max_completion_tokens", False),
+        ("http://127.0.0.1:11434/v1", "qwen2.5", "max_tokens", True),
+    ],
+)
+def test_llm_request_fits_the_service_and_model(base_url, model, field, temperature):
+    from chekhovsgun.config import LLMConfig
+    from chekhovsgun.llm.explain import request_body
+
+    body = request_body(LLMConfig(model=model, api_key="k"), base_url, [])
+    other = "max_tokens" if field == "max_completion_tokens" else "max_completion_tokens"
+    assert field in body and other not in body
+    assert ("temperature" in body) is temperature
+    # A thinking model pays for its thinking out of the same limit.
+    assert body[field] == (400 if temperature else 4000)
