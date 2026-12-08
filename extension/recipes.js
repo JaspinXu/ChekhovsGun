@@ -337,16 +337,23 @@
       author: () =>
         firstText(...ytScoped("#owner #channel-name a", "ytd-channel-name#channel-name a", "#channel-name")) ||
         (ytHeadIsCurrent() ? attr('link[itemprop="name"]', "content") : ""),
+      // The description as opened, else its collapsed snippet. The expander
+      // around them also holds 更多 / ...more, the chapters and the "how this
+      // content was made" panel, which are not the video's words (checked 2026-12).
       body: () =>
-        firstText(...ytScoped("#description-inline-expander ytd-text-inline-expander",
-                              "#description-inline-expander")) ||
+        firstText(...ytScoped("#description-inline-expander #expanded",
+                              "#description-inline-expander #snippet-text"))
+          .replace(/\s*(…|\.\.\.)$/u, "") ||
         (ytHeadIsCurrent() ? meta("description") : ""),
-      tags: () =>
-        !ytHeadIsCurrent() ? [] :
-        Array.from(document.querySelectorAll('meta[property="og:video:tag"]'))
-          .map((node) => node.content)
-          .filter(Boolean)
-          .slice(0, 20),
+      // og:video:tag is gone from watch pages (checked 2026-12); the hashtags
+      // shown above the title are what is left.
+      tags: () => {
+        const listed = !ytHeadIsCurrent() ? [] :
+          Array.from(document.querySelectorAll('meta[property="og:video:tag"]'), (node) => node.content);
+        const shown = Array.from(document.querySelectorAll(ytScoped("#super-title a").join(",")),
+          (node) => (node.textContent || "").trim().replace(/^#/, ""));
+        return [...new Set([...listed, ...shown].filter(Boolean))].slice(0, 20);
+      },
       thumbnail: () => {
         const id = ytVideoId();
         return (ytHeadIsCurrent() && meta("og:image")) ||
@@ -399,7 +406,9 @@
         attr("h1[title]", "title") ||
         document.title.replace(/_哔哩哔哩.*$/, ""),
       // The name is followed by a "·" before the charge badge (checked 2026-12).
-      author: () => firstText(".up-info--right .up-name", ".up-name", ".username").replace(/[\s·・•]+$/u, ""),
+      // A joint video lists its team instead; the uploader comes first.
+      author: () => firstText(".up-info--right .up-name", ".up-name", ".membersinfo-upcard .staff-name", ".username")
+        .replace(/[\s·・•]+$/u, ""),
       body: () =>
         firstText(".basic-desc-info", ".desc-info-text", "#v_desc .desc-info") ||
         meta("description"),
@@ -656,6 +665,9 @@
         firstText("#detail-title", ".note-content .title") ||
         meta("og:title").replace(/\s*-\s*(小红书|rednote)$/i, ""),
       author: () => firstText(".author-wrapper .username", ".author .name"),
+      // Topics are links inside the description (a#hash-tag, checked 2026-12).
+      tags: () => [...new Set(Array.from(document.querySelectorAll("#detail-desc a.tag, .note-content .desc a.tag"),
+        (node) => (node.textContent || "").trim().replace(/^#/, "")).filter(Boolean))].slice(0, 20),
       body: () => firstText("#detail-desc", ".note-content .desc") || readGeneric(),
       // The star swaps its sprite: <use href="…#collect"> until saved, then
       // "…#collected" (checked 2026-12); savedState reads that both ways.
@@ -709,6 +721,14 @@
       // also matched the collection picker it opens, so every click in the
       // picker re-captured the page.
       saveButtons: [".article-suspended-panel .panel-btn:has(.icon-collect)"],
+      // It opens 选择收藏集; the button turns .active only once a collection is
+      // ticked and 确定 pressed, which takes a person well over the default
+      // three seconds (checked 2026-12, when such saves were being missed).
+      saved: () => {
+        const button = document.querySelector(".article-suspended-panel .panel-btn:has(.icon-collect)");
+        return button ? button.classList.contains("active") : null;
+      },
+      saveWaitMs: 120000,
     },
     {
       name: "csdn",
@@ -724,8 +744,16 @@
         const node = document.querySelector("#content_views, #article_content");
         return node ? blockText(node) : readGeneric();
       },
-      // The right-hand rail's 收藏 (checked 2026-12).
+      // The right-hand rail's 收藏 (checked 2026-12). It opens 添加收藏夹; the
+      // rail button turns .active only once a folder's 收藏 is pressed. Without
+      // reading that, the state looked unknown and the picker opening alone
+      // captured the page, even when it was then closed.
       saveButtons: ["#sidebar-collect"],
+      saved: () => {
+        const button = document.querySelector("#sidebar-collect");
+        return button ? button.classList.contains("active") : null;
+      },
+      saveWaitMs: 120000,
     },
     {
       name: "jianshu",
@@ -735,6 +763,16 @@
       isDetail: () => /^\/p\//.test(location.pathname),
       // The page's class names are hashed and change between builds.
       title: () => meta("og:title") || firstText("article h1", "h1"),
+      // The author is the first named profile link after the title; the nav
+      // bar's own avatar link comes before it and has no text (checked 2026-12).
+      author: () => {
+        const heading = document.querySelector("h1");
+        const links = Array.from(document.querySelectorAll("a[href^='/u/']"))
+          .filter((node) => (node.textContent || "").trim());
+        // 4 is Node.DOCUMENT_POSITION_FOLLOWING.
+        const after = heading ? links.find((node) => heading.compareDocumentPosition(node) & 4) : null;
+        return ((after || links[0])?.textContent || "").trim();
+      },
       body: () => readGeneric(),
     },
     {
@@ -760,9 +798,17 @@
       isDetail: () => /\/comments\//.test(location.pathname),
       title: () => firstText("h1[slot=title]", "h1") || meta("og:title"),
       author: () => attr("shreddit-post", "author"),
+      tags: () => [attr("shreddit-post", "subreddit-name")].filter(Boolean),
+      // An image or link post has no text body; the rest of <shreddit-post>
+      // is "转到 r/…", the age and the author (checked 2026-12). So such a
+      // post is its title, and only old.reddit.com falls back to the page.
+      noGeneric: true,
       body: () => {
-        const node = document.querySelector("div[slot=text-body], shreddit-post");
-        return node ? blockText(node) : readGeneric();
+        const node = document.querySelector("div[slot=text-body]");
+        if (node) return blockText(node);
+        if (document.querySelector("shreddit-post")) return "";
+        const old = document.querySelector(".thing.link .usertext-body");
+        return (old && blockText(old)) || readGeneric();
       },
     },
     {
@@ -772,6 +818,10 @@
       hosts: ["stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com"],
       isDetail: () => /^\/questions\/\d+/.test(location.pathname),
       title: () => firstText("h1 a.question-hyperlink", "#question-header h1"),
+      // The asker; an edit adds a second signature before it (checked 2026-12).
+      author: () => firstText("#question .post-signature.owner .user-details a"),
+      tags: () => [...new Set(Array.from(document.querySelectorAll("#question .post-tag"),
+        (node) => (node.textContent || "").trim()).filter(Boolean))].slice(0, 10),
       body: () => {
         const blocks = Array.from(document.querySelectorAll(".js-post-body"))
           .slice(0, 3)
@@ -789,6 +839,13 @@
       // A post's page also shows the thread above it and replies below, so
       // read the focused post (article[tabindex=-1]) only.
       title: () => (xPostText(1) || document.title).slice(0, 120),
+      // The display name, else the handle in the address (checked 2026-12).
+      author: () => firstText("article[tabindex='-1'] [data-testid='User-Name'] a") ||
+        location.pathname.split("/")[1] || "",
+      tags: () => [...new Set(Array.from(
+        document.querySelectorAll("article[tabindex='-1'] [data-testid=tweetText] a[href^='/hashtag/']"),
+        (node) => (node.textContent || "").trim().replace(/^#/, "")
+      ).filter(Boolean))].slice(0, 10),
       body: () => xPostText(5),
       // Once bookmarked the control becomes data-testid=removeBookmark, so
       // un-bookmarking never matches (checked 2026-12). Any bookmark is matched
@@ -808,7 +865,18 @@
       hosts: ["medium.com"],
       isDetail: () => /\/[^/]+-[0-9a-f]{8,}$/.test(location.pathname),
       title: () => firstText("h1") || meta("og:title"),
+      author: () => meta("author") || firstText("[data-testid='authorName']"),
+      // Topics are listed above and below the story.
+      tags: () => [...new Set(Array.from(document.querySelectorAll("article a[href*='/tag/']"),
+        (node) => (node.textContent || "").trim()).filter(Boolean))].slice(0, 10),
+      // The story's own paragraphs carry data-selectable-paragraph; the rest
+      // of <article> is highlights, claps, the member banner and the byline
+      // (checked 2026-12).
       body: () => {
+        const paragraphs = Array.from(document.querySelectorAll("article [data-selectable-paragraph]"))
+          .map((node) => (node.textContent || "").trim())
+          .filter(Boolean);
+        if (paragraphs.length) return paragraphs.join("\n");
         const node = document.querySelector("article");
         return node ? blockText(node) : readGeneric();
       },

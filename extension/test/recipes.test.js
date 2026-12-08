@@ -615,3 +615,112 @@ test("GitHub: the Stars tab turns its pages and keeps each description", async (
   ]);
   assert.equal(items[0].folder, "GitHub Stars");
 });
+
+test("Jianshu: the author is the first named profile link after the title", () => {
+  const heading = { compareDocumentPosition: (node) => node.position };
+  const links = [
+    { textContent: "", position: 2 }, // the nav bar's avatar, before the title
+    { textContent: "我自己", position: 2 }, // a named link before the title
+    { textContent: " 简书会员小管家 ", position: 4 },
+    { textContent: "金夕子", position: 4 }, // a recommended author further down
+  ];
+  const { recipeFor } = load({
+    host: "www.jianshu.com", path: "/p/3fbf0ee501a7",
+    find: (selector) => (selector === "h1" ? heading : null),
+    findAll: (selector) => (selector === "a[href^='/u/']" ? links : []),
+  });
+  assert.equal(recipeFor("www.jianshu.com").author(), "简书会员小管家");
+});
+
+test("Reddit: an image post is its title, not the chrome around it", () => {
+  const post = { getAttribute: (name) => ({ author: "chillinewman", "subreddit-name": "LocalLLaMA" })[name] ?? null };
+  const { recipeFor, readPage } = load({
+    host: "www.reddit.com", path: "/r/LocalLLaMA/comments/1yf4as0/minimax/",
+    find: (selector) => ({
+      "shreddit-post": post,
+      "h1[slot=title]": { textContent: "MiniMax casually drops a way to replace expensive GPU memory" },
+    })[selector] || null,
+  });
+  const reddit = recipeFor("www.reddit.com");
+  const page = readPage(reddit);
+  assert.equal(page.title, "MiniMax casually drops a way to replace expensive GPU memory");
+  assert.equal(page.author, "chillinewman");
+  assert.deepEqual(Array.from(page.tags), ["LocalLLaMA"]);
+  assert.equal(page.text, "");
+});
+
+test("Medium: the story is its own paragraphs, without the banner and byline", () => {
+  const paragraphs = [{ textContent: "Why Everyone is Doing Agents Wrong." }, { textContent: " Agents aren’t magic. " }];
+  const tags = [{ textContent: "AI Agent" }, { textContent: "Technology" }, { textContent: "AI Agent" }];
+  const { recipeFor } = load({
+    host: "medium.com", path: "/@someone/why-everyone-is-doing-agents-wrong-f7e8703f83b5",
+    find: (selector) => (selector === 'meta[name="author"]' ? { getAttribute: () => "Ignacio de Gregorio" } : null),
+    findAll: (selector) => ({
+      "article [data-selectable-paragraph]": paragraphs,
+      "article a[href*='/tag/']": tags,
+    })[selector] || [],
+  });
+  const medium = recipeFor("medium.com");
+  assert.equal(medium.author(), "Ignacio de Gregorio");
+  assert.deepEqual(Array.from(medium.tags()), ["AI Agent", "Technology"]);
+  assert.equal(medium.body(), "Why Everyone is Doing Agents Wrong.\nAgents aren’t magic.");
+});
+
+test("YouTube: the description is the snippet, not the 更多 button or the chapters", () => {
+  const scope = "ytd-watch-flexy:not([hidden]) #description-inline-expander";
+  const { recipeFor } = load({
+    host: "www.youtube.com", path: "/watch", search: "?v=aircAruvnKk",
+    find: (selector) => (selector === `${scope} #snippet-text`
+      ? { textContent: "What are the neurons, why are there layers?\nSeries: https://www.3blue1brown.com/topics/ne... …" }
+      : null),
+  });
+  assert.equal(recipeFor("www.youtube.com").body(),
+    "What are the neurons, why are there layers?\nSeries: https://www.3blue1brown.com/topics/ne...");
+});
+
+test("X: the focused post names its author and hashtags", () => {
+  const { recipeFor } = load({
+    host: "x.com", path: "/msl1945435/status/2129895263557099923",
+    find: (selector) => (selector === "article[tabindex='-1'] [data-testid='User-Name'] a" ? { textContent: "مشاعل" } : null),
+    findAll: (selector) => (selector.endsWith("a[href^='/hashtag/']") ? [{ textContent: "#Dubai" }, { textContent: "#Dubai" }] : []),
+  });
+  const x = recipeFor("x.com");
+  assert.equal(x.author(), "مشاعل");
+  assert.deepEqual(Array.from(x.tags()), ["Dubai"]);
+  assert.equal(load({ host: "x.com", path: "/msl1945435/status/1" }).recipeFor("x.com").author(), "msl1945435");
+});
+
+test("Xiaohongshu: topics come from the description's hashtag links", () => {
+  const { recipeFor } = load({
+    host: "www.xiaohongshu.com", path: "/explore/6b176d370000000013008a72",
+    findAll: (selector) => (selector.startsWith("#detail-desc a.tag")
+      ? [{ textContent: "#热点" }, { textContent: " #新加坡生活 " }] : []),
+  });
+  assert.deepEqual(Array.from(recipeFor("www.xiaohongshu.com").tags()), ["热点", "新加坡生活"]);
+});
+
+test("Bilibili: a joint video's uploader comes first in its team", () => {
+  const { recipeFor } = load({
+    host: "www.bilibili.com", path: "/video/BV144CwzyEJC/",
+    find: (selector) => (selector === ".membersinfo-upcard .staff-name" ? { textContent: "方山厨子Rex" } : null),
+  });
+  assert.equal(recipeFor("www.bilibili.com").author(), "方山厨子Rex");
+});
+
+test("Juejin and CSDN: a 收藏 that opens a folder picker waits for the folder", () => {
+  // Both buttons only turn .active once a folder is chosen and confirmed; the
+  // picker opening is not a save, and choosing takes a person a while.
+  for (const [host, path, selector] of [
+    ["juejin.cn", "/post/7716008835849732122", ".article-suspended-panel .panel-btn:has(.icon-collect)"],
+    ["blog.csdn.net", "/blogdevteam/article/details/126135357", "#sidebar-collect"],
+  ]) {
+    let active = false;
+    const button = { classList: { contains: (name) => name === "active" && active } };
+    const { recipeFor } = load({ host, path, find: (s) => (s === selector ? button : null) });
+    const recipe = recipeFor(host);
+    assert.equal(recipe.saved(), false, host);
+    active = true;
+    assert.equal(recipe.saved(), true, host);
+    assert.ok(recipe.saveWaitMs >= 60000, host);
+  }
+});
