@@ -154,6 +154,19 @@ export class LocalEngine {
     };
   }
 
+  /**
+   * The shortlist for the optional LLM review: saves near the floor, in the same
+   * shape as `relate`'s hits. Same library-size gate; never changes `relate`.
+   */
+  async relateCandidates(context, { limit = 5, excludeItems = null, slack = null } = {}) {
+    const index = await this.index();
+    if (index.itemCount < this.config.minLibraryItems) return [];
+    const query = contextAsQuery(context);
+    if (!query.trim()) return [];
+    const retriever = await this._retrieverFor(query, contextTitleQuery(context));
+    return retriever.relateCandidates(context, { limit, excludeItems, slack });
+  }
+
   // ----------------------------------------------------------------- ingest
 
   /**

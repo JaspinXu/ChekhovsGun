@@ -370,8 +370,30 @@ export class Retriever {
     return hashed ? this.config.minConfidence : this.config.minConfidenceNeural;
   }
 
-  /** The core "your bookmark is about to fire" query. */
-  relate(context, { limit = null, excludeItems = null } = {}) {
+  /**
+   * Saves that came close to the floor, for a second opinion.
+   *
+   * Same readings as `relate` (the full page, plus the page's title against a
+   * title-only save), but the bar is `slack` below the floor. The result is a
+   * shortlist for the optional LLM review, not a decision: `relate` itself is
+   * untouched, so without a key nothing changes.
+   */
+  relateCandidates(context, { limit = 5, excludeItems = null, slack = null } = {}) {
+    const cfg = this.config;
+    const exclude = this.relateExclusions(context, excludeItems);
+    const margin = slack === null ? cfg.llmReviewSlack : slack;
+    const floor = Math.max(0, this.confidenceFloor() - margin);
+    const query = contextAsQuery(context);
+    const hits = this.searchItems(query, { limit, excludeItems: exclude, minScore: floor });
+    const title = contextTitleQuery(context);
+    if (!title || title === query) return hits;
+    const echoes = this.searchItems(title, { limit, excludeItems: exclude, minScore: floor })
+      .filter((hit) => this.index.isTitleOnly(hit.item.id));
+    return echoes.length ? mergeRelated(hits, echoes, limit) : hits;
+  }
+
+  /** What a page's own card may never list: itself, and (by config) finished saves. */
+  relateExclusions(context, excludeItems) {
     const cfg = this.config;
     const exclude = new Set(excludeItems || []);
     if (cfg.excludeSameVideo && context.source && context.sourceId) {
@@ -384,6 +406,13 @@ export class Retriever {
         if (item.status && item.status !== STATUS_ACTIVE) exclude.add(item.id);
       }
     }
+    return exclude;
+  }
+
+  /** The core "your bookmark is about to fire" query. */
+  relate(context, { limit = null, excludeItems = null } = {}) {
+    const cfg = this.config;
+    const exclude = this.relateExclusions(context, excludeItems);
     const query = contextAsQuery(context);
     const hits = this.searchItems(query, { limit, excludeItems: exclude });
     // A save scanned from a favourites folder is a title alone. Against a

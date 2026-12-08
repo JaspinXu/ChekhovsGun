@@ -11,6 +11,7 @@
  "min_confidence_neural": 0.4,
  "min_score_ratio": 0.45,
  "title_match_margin": 0.08,
+ "llm_review_slack": 0.12,
  "max_chunks_per_item": 4,
  "exclude_digested": true,
  "exclude_same_video": true,

@@ -230,6 +230,10 @@ class RetrievalConfig:
     #: The like-with-like reading is easy to satisfy with template words, so it
     #: has to be clearly confident, and the whole page must point to that save.
     title_match_margin: float = 0.08
+    #: How far below the floor a save may sit and still be shown to the optional
+    #: LLM review in the extension. The Python side does not run the review; the
+    #: value is here so both configs have the same shape.
+    llm_review_slack: float = 0.12
     #: How many passages one saved item may contribute to the candidate list.
     max_chunks_per_item: int = 4
     #: Items you marked 已学完 stop firing. They stay fully searchable — the

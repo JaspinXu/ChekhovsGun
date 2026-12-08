@@ -20,6 +20,12 @@
  *   node scripts/eval-relevance.mjs --json out.json
  *   node scripts/eval-relevance.mjs --gate     # exit 1 if worse than eval/baseline.json (CI runs this)
  *   node scripts/eval-relevance.mjs --titles   # every save is a bare title, as a favourites-folder scan stores it
+ *   node scripts/eval-relevance.mjs --llm      # also run the optional AI review (needs a key, never gated)
+ *
+ * --llm reads CHEKHOVSGUN_LLM_PROVIDER (openai|anthropic), CHEKHOVSGUN_LLM_BASE_URL,
+ * CHEKHOVSGUN_LLM_MODEL and CHEKHOVSGUN_LLM_API_KEY from the environment and
+ * prints the plain result and the reviewed result side by side. It uses the
+ * extension's own engine/review.js, so it measures the shipped code.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -29,6 +35,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { IdbStore } from "../extension/platform/idb.js";
 import { HashingEmbedder } from "../extension/core/embed-hash.js";
 import { LocalEngine } from "../extension/engine/local.js";
+import { pick, reviewCandidates } from "../extension/engine/review.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -36,6 +43,10 @@ const useModel = args.includes("--model");
 const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
 const gate = args.includes("--gate");
 const titlesOnly = args.includes("--titles");
+const useLlm = args.includes("--llm");
+const LLM_CONCURRENCY = 6;
+const CARD_ITEMS = 3; // the extension's default card size
+const idOf = new Map();
 
 const POSITIVE = ["related", "cross_lang", "paraphrase"];
 const NEGATIVE = ["hard_negative", "lexical_trap", "unrelated"];
@@ -141,7 +152,6 @@ async function main() {
   const store = new IdbStore(new IDBFactory(), "eval");
   const engine = new LocalEngine(store, embedder);
 
-  const idOf = new Map();
   const t0 = performance.now();
   for (const item of library) {
     const { item: stored } = await engine.capture(toCapture(item));
@@ -150,6 +160,7 @@ async function main() {
   const indexMs = performance.now() - t0;
 
   const rows = [];
+  const shortlists = [];
   let scored = 0;
   let skipped = 0;
   const latencies = [];
@@ -161,34 +172,23 @@ async function main() {
     }
     scored += 1;
     const started = performance.now();
-    const { hits } = await engine.relate({
+    const context = {
       source: ctx.source,
       sourceId: "",
       title: ctx.title,
       author: ctx.author,
       description: ctx.description,
       tags: [],
-    });
+    };
+    const { hits } = await engine.relate(context);
     latencies.push(performance.now() - started);
-    const ids = hits.map((h) => idOf.get(h.item.id));
-    const fired = ids.length > 0;
-    rows.push({
-      id: ctx.id,
-      category: ctx.category,
-      shouldFire: gold.fire,
-      gold: [...gold.ids],
-      fired,
-      top: ids[0] || null,
-      hits: ids,
-      topCorrect: fired && gold.ids.has(ids[0]),
-      anyCorrect: ids.some((id) => gold.ids.has(id)),
-      confidence: hits[0] ? Number(hits[0].confidence.toFixed(3)) : 0,
-    });
+    rows.push(rowOf(ctx, gold, hits));
+    if (useLlm) shortlists.push({ context, candidates: await engine.relateCandidates(context) });
   }
 
-  const pos = rows.filter((r) => r.shouldFire);
-  const neg = rows.filter((r) => !r.shouldFire);
-  const fired = rows.filter((r) => r.fired);
+  const llmRows = useLlm ? await reviewAll(rows, shortlists) : null;
+
+  const { pos, neg, fired } = split(rows);
   const summary = {
     embedder: embedder.signature,
     library: library.length,
@@ -221,8 +221,104 @@ async function main() {
     const good = c.hit ?? c.quiet;
     console.log(`  ${cat.padEnd(14)} ${String(good).padStart(3)}/${String(c.n).padEnd(3)} ${POSITIVE.includes(cat) ? "fired on the right save" : "stayed quiet"}`);
   }
-  if (jsonOut) await writeFile(jsonOut, JSON.stringify({ summary, rows }, null, 1));
-  if (gate) await checkGate(pos, neg);
+  if (llmRows) {
+    const label = `with AI review · ${process.env.CHEKHOVSGUN_LLM_PROVIDER || "openai"} · ${process.env.CHEKHOVSGUN_LLM_MODEL || "default model"}`;
+    summary.llm = report(label, llmRows);
+  }
+  if (jsonOut) await writeFile(jsonOut, JSON.stringify({ summary, rows, llmRows }, null, 1));
+  if (gate && !useLlm) await checkGate(pos, neg);
+}
+
+function rowOf(ctx, gold, hits) {
+  const ids = hits.map((h) => idOf.get(h.item.id));
+  const fired = ids.length > 0;
+  return {
+    id: ctx.id,
+    category: ctx.category,
+    shouldFire: gold.fire,
+    gold: [...gold.ids],
+    fired,
+    top: ids[0] || null,
+    hits: ids,
+    topCorrect: fired && gold.ids.has(ids[0]),
+    anyCorrect: ids.some((id) => gold.ids.has(id)),
+    confidence: hits[0] ? Number(hits[0].confidence.toFixed(3)) : 0,
+  };
+}
+
+function split(rows) {
+  return {
+    pos: rows.filter((r) => r.shouldFire),
+    neg: rows.filter((r) => !r.shouldFire),
+    fired: rows.filter((r) => r.fired),
+  };
+}
+
+/** Ask the LLM about every page's shortlist, a few at a time. A failed call keeps the plain result. */
+async function reviewAll(rows, shortlists) {
+  const llm = {
+    enabled: true,
+    provider: process.env.CHEKHOVSGUN_LLM_PROVIDER || "openai",
+    baseUrl: process.env.CHEKHOVSGUN_LLM_BASE_URL || "",
+    model: process.env.CHEKHOVSGUN_LLM_MODEL || "",
+    apiKey: process.env.CHEKHOVSGUN_LLM_API_KEY || "",
+  };
+  if (!llm.apiKey) throw new Error("--llm needs CHEKHOVSGUN_LLM_API_KEY");
+  const out = new Array(rows.length);
+  let next = 0;
+  let failed = 0;
+  let calls = 0;
+  const worker = async () => {
+    while (next < rows.length) {
+      const i = next++;
+      const { context, candidates } = shortlists[i];
+      let accepted = null;
+      if (candidates.length) {
+        calls += 1;
+        for (let attempt = 0; attempt < 2 && !accepted; attempt += 1) {
+          try {
+            accepted = await reviewCandidates(llm, context, candidates, { timeoutMs: 60_000 });
+          } catch {
+            // retry once, then keep the plain result
+          }
+        }
+        if (!accepted) failed += 1;
+      }
+      if (!candidates.length) {
+        out[i] = rows[i]; // nothing near the floor: nothing to review
+      } else if (!accepted) {
+        out[i] = rows[i];
+      } else {
+        const hits = pick(candidates, accepted, CARD_ITEMS);
+        const r = rows[i];
+        out[i] = rowOf({ id: r.id, category: r.category }, { fire: r.shouldFire, ids: new Set(r.gold) }, hits);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: LLM_CONCURRENCY }, worker));
+  console.log(`\nAI review: ${calls} calls, ${failed} failed (kept the plain result)`);
+  return out;
+}
+
+/** Print the headline numbers for a set of rows and return them. */
+function report(label, rows) {
+  const { pos, neg, fired } = split(rows);
+  console.log(`\n== ${label}`);
+  console.log(`hit rate      ${pct(pos.filter((r) => r.topCorrect).length, pos.length)}`);
+  console.log(`any-hit rate  ${pct(pos.filter((r) => r.anyCorrect).length, pos.length)}`);
+  console.log(`false pops    ${pct(neg.filter((r) => r.fired).length, neg.length)}`);
+  console.log(`precision     ${pct(fired.filter((r) => r.shouldFire && r.topCorrect).length, fired.length)}`);
+  for (const cat of [...POSITIVE, ...NEGATIVE]) {
+    const group = rows.filter((r) => r.category === cat);
+    const good = POSITIVE.includes(cat) ? group.filter((r) => r.topCorrect).length : group.filter((r) => !r.fired).length;
+    console.log(`  ${cat.padEnd(14)} ${String(good).padStart(3)}/${group.length}`);
+  }
+  return {
+    hitRate: pos.filter((r) => r.topCorrect).length / (pos.length || 1),
+    anyHitRate: pos.filter((r) => r.anyCorrect).length / (pos.length || 1),
+    falsePopRate: neg.filter((r) => r.fired).length / (neg.length || 1),
+    precision: fired.filter((r) => r.shouldFire && r.topCorrect).length / (fired.length || 1),
+  };
 }
 
 /** Fail when this run is worse than the recorded baseline for its embedder. */

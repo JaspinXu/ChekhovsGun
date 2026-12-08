@@ -104,12 +104,12 @@ button.block, .button.block { display: flex; width: 100%; }
 /* fields */
 label { cursor: pointer; }
 .field { display: block; margin: var(--s-3) 0 var(--s-1); font-size: var(--fs-sm); font-weight: 560; cursor: default; }
-input[type=text], input[type=search], input[type=number], input[type=url], select, textarea {
+input[type=text], input[type=password], input[type=search], input[type=number], input[type=url], select, textarea {
   min-height: var(--hit); padding: 6px 11px; border-radius: var(--r-sm);
   font: inherit; font-size: var(--fs-sm); color: var(--ink); background: var(--surface);
   border: 1px solid var(--line-strong); box-shadow: var(--shadow-1);
 }
-input[type=text], input[type=search], textarea { width: 100%; }
+input[type=text], input[type=password], input[type=search], textarea { width: 100%; }
 input[type=number] { width: 7.5em; }
 input::placeholder { color: var(--ink-3); opacity: 1; }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--check); cursor: pointer; }
