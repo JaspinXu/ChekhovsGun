@@ -20,6 +20,7 @@
 <h3>
 <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest">Download</a> ·
 <a href="#install-it-in-30-seconds">Install in 30 s</a> ·
+<a href="#supported-platforms">Supported platforms</a> ·
 <a href="#let-ai-walk-you-through-it-optional">AI explanations</a> ·
 <a href="#how-it-works">How it works</a> ·
 <a href="#how-retrieval-works-and-why">Retrieval</a> ·
@@ -57,6 +58,7 @@ runs locally by default; optional backend integrations are described below.
 <details>
 <summary><b>Contents</b></summary>
 
+- [Supported platforms](#supported-platforms)
 - [Highlights](#highlights)
 - [How it works](#how-it-works)
 - [Install it in 30 seconds](#install-it-in-30-seconds)
@@ -81,12 +83,41 @@ runs locally by default; optional backend integrations are described below.
 
 ---
 
+## Supported platforms
+
+**Reminders stay on their platform.** A card only draws on what you saved on the platform
+you are on: Bilibili brings back Bilibili saves, GitHub brings back the repositories you
+starred, and a save from another platform never comes over to interrupt you. To look across
+platforms, search from the extension icon (*搜索你的收藏*): that searches everything.
+
+| Platform | Support | Its own save button saves here | One-click folder scan | Card while you browse, and where it opens | Original text fetched for the AI |
+| --- | --- | --- | --- | --- | --- |
+| **Bilibili** | 🟢 Full | ✅ 收藏 (counts once you press 确定 in the picker) | ✅ Favourite folders | ✅ The second that covers it, when there are subtitles | ✅ Description and subtitles |
+| **Xiaohongshu / rednote** | 🟢 Full | ✅ 收藏 | ✅ The profile's 收藏 tab | ✅ Opens the note | ✅ The note's text |
+| **Douyin** | 🟢 Full | ✅ 收藏, with the video's 章节要点 | ✅ 我的 > 收藏 (tab in front) | ✅ Opens the video | — |
+| **YouTube** | 🔵 Main features | ✅ Ticking a playlist under *Save* | ✅ Playlists | ✅ The second that covers it, when there are subtitles | — |
+| **Zhihu** | 🔵 Main features | ✅ 收藏 (on a question page, saves that answer) | ✅ Collections | ✅ Scrolls to and highlights the passage | — |
+| **GitHub** | 🔵 Main features | ✅ Star | ✅ Stars page | ✅ Highlights the passage in the README | — |
+| **TikTok** | 🔵 Main features | ✅ Favorites | ✅ Favorites (tab in front) | ✅ Opens the video | — |
+| **Juejin, CSDN** | 🔵 Main features | ✅ 收藏 (pick a folder in the picker) | — | ✅ Scrolls to and highlights the passage | — |
+| **X** | 🔵 Main features | ✅ Bookmark (on the post's page; not from the timeline) | — | ✅ Scrolls to and highlights the passage | — |
+| **WeChat articles, Weibo, Jianshu, Reddit, Stack Overflow, Medium** | ⚪ Basic | Save from the extension icon | — | ✅ Scrolls to and highlights the passage | — |
+| **Any other site** | ⚪ Basic | Save from the extension icon (access for that one click) | — | No card; searchable | — |
+
+- 🟢 **Full**: every feature used again and again on real accounts, including AI explanations and platform separation.
+- 🔵 **Main features**: the save button and the scan clicked for real in a logged-in browser in 2026-12, checked and undone.
+- ⚪ **Basic**: a reading recipe, no save-button hook (WeChat's favourites live in the app, for one). WeChat articles and Medium publications on their own domains are not checked yet.
+- **AI explanations** work wherever a card pops. Fetching the original text only matters for saves scanned in as a bare title: Bilibili and Xiaohongshu fetch it first; elsewhere the AI works from the title.
+- Site redesigns break recipes; if one stops working, please [open an issue](https://github.com/JaspinXu/ChekhovsGun/issues).
+
+---
+
 ## Highlights
 
 <table>
 <tr>
 <td width="33%" valign="top"><b>Bookmarking is the only step</b><br>Click the site's own save button and that page is in. Nothing to export, nothing to file, no reading list to revisit.</td>
-<td width="33%" valign="top"><b>It finds you while you scroll</b><br>The extension recognizes the page you're on and pops a card on a hit — a video seeks to the second that covers it, a post scrolls to and highlights the passage that does.</td>
+<td width="33%" valign="top"><b>It finds you while you scroll</b><br>The extension recognizes the page you're on, looks through what you saved on <b>this platform</b>, and pops a card on a hit — a video seeks to the second that covers it, a post scrolls to and highlights the passage that does.</td>
 <td width="33%" valign="top"><b>Take in the backlog at once</b><br>A one-click scan scrolls and pages through a whole favourites folder and collects every link. Standalone mode initially stores titles and links.</td>
 </tr>
 <tr>
@@ -97,7 +128,7 @@ runs locally by default; optional backend integrations are described below.
 <tr>
 <td width="33%" valign="top"><b>The life of a save</b><br>"学完了" on the card retires a save; "不相关" silences it on that page only. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
 <td width="33%" valign="top"><b>Local by default</b><br>Saves and retrieval stay on-device. Optional platform sync and remote AI providers use network requests; no telemetry.</td>
-<td width="33%" valign="top"><b>Extensible site recipes</b><br>Zhihu, Xiaohongshu, WeChat articles, Weibo, Juejin, CSDN, Jianshu, Reddit, X, Stack Overflow, Medium, YouTube, Bilibili, Douyin, TikTok and GitHub ship built in; a new site starts as one entry in <code>extension/recipes.js</code>.</td>
+<td width="33%" valign="top"><b>16 platforms built in</b><br>Bilibili, Douyin and Xiaohongshu are the most complete, YouTube, Zhihu, GitHub and others next; see <a href="#supported-platforms">Supported platforms</a>. A new site starts as one entry in <code>extension/recipes.js</code>.</td>
 </tr>
 </table>
 
@@ -173,7 +204,7 @@ Downloads: cleaning up Downloads would delete the extension.
    - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
      choose Replace.
    - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
-     `chekhovsgun-0.5.1-lite`, or one ending in "2") and never overwrites the old one. Open it
+     `chekhovsgun-0.6.0-lite`, or one ending in "2") and never overwrites the old one. Open it
      in Finder, select all the files inside, drag them into the old folder and choose Replace.
 4. Back on `chrome://extensions`, press the extension's reload button; without it Chrome may
    keep running the old background code. Pages that were already open switch to the new
@@ -184,22 +215,19 @@ semantic vectors in the background.
 
 ### Then just use the web normally
 
-- **Click a site's own 收藏 / save / bookmark button** and the page comes in: the save
-  button on Bilibili, Zhihu, Xiaohongshu (including rednote.com outside China), Douyin, Juejin and
-  CSDN; Favorites on TikTok; starring a GitHub repository; ticking a playlist under YouTube's
-  *Save*; bookmarking on X. On Bilibili, Juejin and CSDN it counts once you press 确定 in the
-  folder picker, not when you close it; on a Zhihu question page,
-  saving one answer brings in that answer; un-saving never brings anything in. WeChat articles, Weibo,
-  Jianshu, Reddit, Stack Overflow and Medium have reading recipes but no save-button hook
-  (WeChat's favourites live in the app), so save those from the extension icon.
-- **On a favourites page**, a button appears: *把这个收藏夹收进 ChekhovsGun*. It works on
-  Bilibili folders, Zhihu collections, the 收藏 tab of a Xiaohongshu profile, Douyin's
-  我的 > 收藏, TikTok Favorites, GitHub Stars and YouTube playlists, scrolling and turning pages until it has every link — this is how you bring in
-  the backlog you already have.
+- **Click a site's own 收藏 / save / bookmark button** and the page comes in; which button
+  counts on which platform is in the [platform table](#supported-platforms). Where saving opens
+  a folder picker (Bilibili, Juejin, CSDN) it counts once you press 确定, not when you close it;
+  un-saving never brings anything in.
+- **On a favourites page**, a button appears: *把这个收藏夹收进 ChekhovsGun*. It scrolls and
+  turns pages until it has every link — this is how you bring in the backlog you already have.
+  Which folders it reads is in the [platform table](#supported-platforms) too.
 - **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`:
   on sites outside the built-in recipes, access is granted for that one click only. On the
   recipe sites the extension reads the item pages you open, locally, to decide whether to
   pop up.
+- **When you land on something related**, a card pops up in the corner listing what you saved
+  on this platform; to look across platforms, use *搜索你的收藏* under the extension icon.
 - **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
   there, searchable by title, author or folder and filterable by state and source. While the
   library is still empty, the page opens with a three-step getting-started guide.
@@ -606,6 +634,15 @@ matter:
   library as the background and only counts what rises above it. Under 15 saves that mean
   is unreliable, so nothing is subtracted.
 
+**Filter by platform before the pool is cut.** A card only searches the page's own
+platform. Each recall path keeps its top 160 passages before fusion; cutting first and
+filtering after let a platform with many saves (a few hundred GitHub stars, say) fill all
+160 places, so the one Bilibili save that mattered never became a candidate. The filter now
+sits after scoring and before the cut. IDF and the background stay those of the whole
+library, so a save scores exactly the same confidence as before; it just has fewer rivals.
+GitHub, Douyin and TikTok saves filed under "web" before 0.4 count for their platform by
+their address.
+
 **At most 4 passages per save.** A 40-minute lecture cuts into dozens of near-identical
 chunks. The textbook answer is MMR, and it's wrong here: results are aggregated **by
 save** in the end, and multiple passages from one save are corroborating evidence — MMR
@@ -644,6 +681,18 @@ after, and a change that makes the numbers worse doesn't merge:
 The floors lean conservative: a wrong popup costs more than a missed one. Raising the hashed
 floor from 0.30 to 0.33 gave up 10 points of hit rate and in exchange kept every
 "same word, different topic" trap page quiet.
+
+The table scores the engine searching the whole library, which keeps versions comparable.
+The card only searches the page's own platform, and on the same pages that costs nothing:
+
+| Card kept to the page's platform | 25 pages whose relevant save is on that platform: top result right | 84 should-stay-quiet pages: false popups |
+| --- | --- | --- |
+| Hashed encoder | 15, same as the whole library | 0 (whole library 2) |
+| On-device model | 21, same as the whole library | 2 (whole library 4) |
+
+The other 35 pages have their relevant saves only on other platforms, and now stay quiet,
+which is what keeping to the platform is for. On the real library (401 saves, almost all
+Bilibili), every card on 40 Bilibili pages is the same before and after.
 
 ### Performance
 
@@ -839,6 +888,10 @@ by hand once its notes are written.
 
 ## Known limitations
 
+- **A card only uses the page's own platform.** That is deliberate: a Bilibili video will not
+  remind you of a Zhihu answer on the same subject; looking across platforms is what search is
+  for. Sites outside the built-in recipes count as one platform, "web", and the extension
+  neither reads nor pops a card on them, so what you save there is found by search only.
 - Standalone video capture stores titles and descriptions; subtitles, top comments and Whisper transcripts come from optional backend sync.
 - **AI explanations can get details wrong** (see [above](#let-ai-walk-you-through-it-optional)), and
   now and then explain a trailer or a top-ten list that should only pop up. Douyin and YouTube saves
