@@ -21,23 +21,30 @@
  *   isDetail    (url) => is this one item's own page? Feeds are never captured.
  *   url         () => the item's own address when the page's is not (a video
  *               playing over a feed); "" to use location.href
+ *   drawn       () => false while the item is not on the page yet: nothing is
+ *               read (no title, so the content script waits and reads again)
  *   title/author/body/tags/thumbnail   () => string, override the generic read
  *   saveButtons selectors for the site's own bookmark control; clicking one
  *               is what "只需要收藏" hangs on
+ *   isSave      (button) => false for a control the saveButtons selector
+ *               matches but that saves nothing (another item in the same menu)
  *   saved       (button) => true | false | null, the site's own word on
  *               whether the item that button belongs to is saved; without it
  *               the button's ARIA state, icon or class is read
  *   saveWaitMs  how long a click may take to become a save: a folder picker
  *               only saves on 确定 (default 3 s)
- *   savedItem   (button) => { url, author, body } when the button saves one
- *               item among several on the page (an answer on a question page)
+ *   savedItem   (button, opener) => { url, title?, author, body, tags? } when
+ *               the button saves one item among several on the page (an answer
+ *               on a question page, a post in a timeline); such a save counts
+ *               even off a detail page
  *   savesPage   (button, opener) => false when the save is for another item:
  *               `opener` is the last click outside `popupLayer`, the control
  *               that opened the picker `button` sits in
- *   favorites   { isPage, scope, item, link, title, folder, next, settleMs } for the
- *               folder scan; `scope` returns the element holding the list when
- *               the page keeps other lists around it, `title` is a selector or
- *               (row, link) => string, `next` the enabled
+ *   favorites   { isPage, scope, item, link, title, row, folder, next, settleMs }
+ *               for the folder scan; `scope` returns the element holding the
+ *               list when the page keeps other lists around it, `title` is a
+ *               selector or (row, link) => string, `row` (row, link) => more
+ *               fields to keep ({ author, text }), `next` the enabled
  *               next-page control of a paginated list (nothing on an infinite
  *               feed or the last page), `settleMs` how long a slow feed gets
  *               to load its next batch
@@ -76,13 +83,14 @@
     const piece = s.slice(0, limit);
     return /[\uD800-\uDBFF]$/.test(piece) ? piece.slice(0, -1) : piece;
   };
-  const firstText = (...selectors) => {
+  const firstText = (...selectors) => firstTextIn(document, ...selectors);
+  function firstTextIn(root, ...selectors) {
     for (const selector of selectors) {
-      const value = text(selector);
+      const value = text(selector, root);
       if (value) return value;
     }
     return "";
-  };
+  }
 
   // ------------------------------------------------------ generic extraction
   const SKIP = new Set([
@@ -190,6 +198,43 @@
       : [document.querySelector("[data-testid=tweetText]")].filter(Boolean);
     return nodes.slice(0, limit).map((n) => (n.textContent || "").trim()).filter(Boolean).join("\n");
   };
+  // One post as X lists it, in a timeline, the bookmarks or under a post
+  // (checked 2026-12): article[data-testid=tweet]. Its address is the link
+  // around its <time>; an ad has none, and a quoted post's <time> is not a
+  // link. A quoted post sits in a [role=link] box with its own tweetText.
+  const X_POST = "article[data-testid='tweet']";
+  const xPost = (article) => {
+    const href = article?.querySelector("a[href*='/status/'] time")?.closest("a")?.getAttribute("href") || "";
+    const path = href.match(/^\/(\w{1,15})\/status\/(\d+)/);
+    if (!path) return null;
+    const own = [];
+    const quoted = [];
+    for (const node of article.querySelectorAll("[data-testid=tweetText]")) {
+      const box = node.closest("[role='link']");
+      (box && article.contains(box) ? quoted : own).push((node.textContent || "").trim());
+    }
+    // A long-form Article shows its title and opening beside a cover image:
+    // the cover's box, less the cover's own "Article" badge.
+    const cover = article.querySelector("[data-testid='article-cover-image']");
+    const longform = String(cover?.parentElement?.innerText || "")
+      .replace(String(cover?.innerText || ""), "")
+      .split("\n").map((line) => line.trim()).filter(Boolean);
+    const author = text("[data-testid='User-Name'] a", article) || path[1];
+    const said = own.filter(Boolean).join("\n");
+    return {
+      url: `https://x.com/${path[1]}/status/${path[2]}`,
+      // A post that is only a picture or a video is named by who posted it.
+      title: (said.replace(/\s+/g, " ").trim() || longform[0] || `${author} 的帖子`).slice(0, 120),
+      author,
+      body: [said, ...longform, ...quoted].filter(Boolean).join("\n"),
+      thumbnail: article.querySelector("[data-testid='tweetPhoto'] img")?.src || "",
+      tags: [...new Set(Array.from(article.querySelectorAll("[data-testid=tweetText] a[href^='/hashtag/']"),
+        (node) => (node.textContent || "").trim().replace(/^#/, "")).filter(Boolean))].slice(0, 10),
+    };
+  };
+  // The post a bookmark click was on, kept from the click: the state is read
+  // again over the next seconds, while X re-renders the button.
+  let xClicked = null;
   const ytVideoId = () =>
     location.pathname.startsWith("/shorts/")
       ? location.pathname.split("/")[2] || ""
@@ -296,14 +341,47 @@
     const id = tiktokId();
     return items.find((item) => id && tiktokItemId(item) === id) || (items.length === 1 ? items[0] : null);
   };
-  const tiktokCaption = () => splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']"));
-  // The bookmark only changes colour: its icon turns #FACE15 when saved.
+  // A video opened from a profile's grid plays in a layer over the profile
+  // (checked 2026-12): the address is the video's, the tab title stays the
+  // profile's, and the caption and actions carry browse-* names.
+  const TIKTOK_BROWSE_DESC = "[data-e2e='browse-video-desc']";
+  const tiktokBrowsing = () => Boolean(tiktokId() && document.querySelector(TIKTOK_BROWSE_DESC));
+  const tiktokCaption = () => splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']") ||
+    (tiktokId() ? document.querySelector(TIKTOK_BROWSE_DESC) : null));
+  // The bookmark only changes colour: its icon turns #FACE15 when saved, on
+  // the icon in the feed, on the icon's path in the browse layer.
   const tiktokSaved = (button) => {
     const icon = button?.querySelector("svg");
     if (!icon) return null;
+    const yellow = (value) => /^(#face15|rgba?\(250,206,21)/.test(value);
+    if (yellow((icon.querySelector?.("path")?.getAttribute("fill") || "").toLowerCase())) return true;
     const colour = (icon.getAttribute("color") || getComputedStyle(icon).color || "").toLowerCase().replace(/\s/g, "");
     if (!colour) return null;
-    return colour === "#face15" || colour.startsWith("rgb(250,206,21") || colour.startsWith("rgba(250,206,21");
+    return yellow(colour);
+  };
+  // The feed (checked 2026-12) stays at /foryou and draws one overlay over
+  // whichever video is in view: the actions, the author, the caption, and a
+  // 更多 button carrying the video's id. A 收藏 there saves that video. The
+  // older layout put the actions inside each video's card and changed the
+  // address as the feed scrolled, which the page itself covers.
+  const TIKTOK_OVERLAY = "[data-e2e='anchoring-chrome-host']";
+  const tiktokShown = (button) => {
+    const overlay = button?.closest?.(TIKTOK_OVERLAY);
+    if (!overlay) return null;
+    const id = attr("[data-more-menu-item-id]", "data-more-menu-item-id", overlay);
+    const user = attr("a[data-e2e='video-author-avatar']", "href", overlay).match(/^\/@([^/?#]+)/)?.[1] || "";
+    if (!/^\d+$/.test(id) || !user) return null;
+    const caption = splitCaption(overlay.querySelector("[data-e2e='video-desc']"));
+    const card = Array.from(document.querySelectorAll("[data-e2e='recommend-list-item-container']"))
+      .find((node) => tiktokItemId(node) === id);
+    return {
+      url: `https://www.tiktok.com/@${user}/video/${id}`,
+      title: caption.title || `${user} 的视频`,
+      author: user,
+      body: caption.text,
+      tags: caption.tags,
+      thumbnail: card ? attr("video", "poster", card) || attr("picture img, img", "src", card) : "",
+    };
   };
   // A favourites card only carries its caption in the cover's alt text, in
   // the interface language: "<name> 使用 <sound> 创作的 <caption>" or
@@ -351,6 +429,80 @@
     if (/^Unstar\b/i.test(label)) return true;
     if (/^Star\b/i.test(label)) return false;
     return null;
+  };
+  // A repository starred from a list (checked 2026-12). Trending, topics and a
+  // profile's Stars tab star through a pair of forms in .starring-container,
+  // which gains "on" once starred; search results through a React button whose
+  // star icon fills in. The row holds the name and the description.
+  const GITHUB_LIST_STAR = [
+    ".starring-container form[action$='/star'] button",
+    "[class*='starButtonWrapper'] button",
+  ];
+  const GITHUB_OWN_STAR = "[data-testid='star-button']";
+  const githubListed = (button) => {
+    if (button.matches(GITHUB_OWN_STAR) || !button.closest(".starring-container, [class*='starButtonWrapper']")) return null;
+    const row = button.closest("article, li, div.col-12, [data-testid='results-list'] > div");
+    const action = button.closest("form[action]")?.getAttribute("action") || "";
+    const href = action ? action.replace(/\/(?:un)?star$/, "") : row?.querySelector("h3 a[href]")?.getAttribute("href") || "";
+    const repo = href.match(/^\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+    if (!repo) return null;
+    const name = `${repo[1]}/${repo[2]}`;
+    const about = Array.from(row?.querySelectorAll("p[itemprop='description'], p.col-9, p, .search-match") || [])
+      .find((node) => !node.closest("h1, h2, h3, .blankslate, details, form") && (node.textContent || "").trim());
+    const said = (about?.textContent || "").replace(/\s+/g, " ").trim();
+    return {
+      url: `https://github.com/${name}`,
+      // The same "owner/repo: description" a Stars scan keeps.
+      title: said ? `${name}: ${said}` : name,
+      author: repo[1],
+      body: "",
+      tags: [],
+      thumbnail: `https://github.com/${repo[1]}.png?size=200`,
+    };
+  };
+  const githubListStarred = (button) => {
+    if (!button?.closest || button.matches(GITHUB_OWN_STAR)) return null;
+    const box = button.closest(".starring-container");
+    if (box) return box.classList.contains("on");
+    const icon = button.closest("[class*='starButtonWrapper']")?.querySelector("svg");
+    if (icon) return icon.classList.contains("octicon-star-fill");
+    return null;
+  };
+
+  // A video starred from a card (checked 2026-12): the home feed, search, a
+  // channel and the watch page's sidebar list videos as yt-lockup-view-model
+  // (older layouts: ytd-*-renderer); its 其他操作 opens the same sheet.
+  const YT_CARD = "yt-lockup-view-model, ytd-rich-item-renderer, ytd-video-renderer, " +
+    "ytd-compact-video-renderer, ytd-grid-video-renderer, ytd-playlist-video-renderer, ytd-reel-item-renderer";
+  // A card's menu also offers 保存到“稍后观看”, which saves at once and reads
+  // the same whether or not the video is there already (checked 2026-12). It
+  // is known by the Watch later list's name, which the guide shows in the
+  // user's language; on that list's own page the same words remove instead.
+  const YT_MENU_ITEM = "yt-list-view-model[role=menu] button[role=menuitem]";
+  const ytWatchLater = (button) => {
+    if (new URLSearchParams(location.search).get("list") === "WL") return false;
+    const names = Array.from(document.querySelectorAll("a[href='/playlist?list=WL']"), (a) => (a.textContent || "").trim());
+    const label = (button.textContent || "").trim();
+    return [...names, "稍后观看", "稍後觀看", "Watch later", "後で見る"].some((name) => name && label.includes(name));
+  };
+  const ytCard = (opener) => {
+    const card = opener?.closest?.(YT_CARD);
+    if (!card || opener.closest("ytd-watch-metadata, #movie_player") ||
+        card.closest("ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer")) return null;
+    const href = card.querySelector("a[href*='/watch?v='], a[href*='/shorts/']")?.getAttribute("href") || "";
+    const id = (href.match(/[?&]v=([A-Za-z0-9_-]{11})/) || href.match(/\/shorts\/([A-Za-z0-9_-]{11})/) || [])[1];
+    if (!id) return null;
+    const oneLine = (value) => value.replace(/\s+/g, " ").trim();
+    const title = oneLine(firstTextIn(card, "a.ytLockupMetadataViewModelTitle", "#video-title", "h3"));
+    if (!title) return null;
+    return {
+      url: `https://www.youtube.com/watch?v=${id}`,
+      title,
+      author: oneLine(firstTextIn(card, "a[href^='/@']", "#channel-name a", "#channel-name")),
+      body: "",
+      tags: [],
+      thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    };
   };
 
   const ytScoped = (...selectors) => {
@@ -415,21 +567,28 @@
       saveButtons: [
         "yt-sheet-view-model toggleable-list-item-view-model button",
         "ytd-add-to-playlist-renderer tp-yt-paper-checkbox",
+        YT_MENU_ITEM,
       ],
+      isSave: (button) => !button.matches(YT_MENU_ITEM) || ytWatchLater(button),
       // The same sheet opens from every video's menu, the sidebar's included,
       // so only a sheet opened from this video's own controls saves this page
       // (checked 2026-12: the action row and its 其他操作 menu sit in
       // ytd-watch-metadata, the player's 更多 in #movie_player; a Short's
       // menu is inside its ytd-reel-video-renderer).
       popupLayer: "ytd-popup-container, tp-yt-iron-dropdown, yt-sheet-view-model, tp-yt-paper-dialog",
+      // A sheet opened from a card elsewhere (the feed, search, the sidebar)
+      // saves that card's video, title first; its description is fetched
+      // when an explanation needs it.
+      savedItem: (button, opener) => ytCard(opener),
       savesPage: (button, opener) =>
         Boolean(opener && opener.closest("ytd-watch-metadata, #movie_player, ytd-reel-video-renderer")),
       favorites: {
         isPage: () => location.pathname === "/playlist",
         // Checked 2026-12: playlist rows are now yt-lockup-view-model cards and
         // the header title no longer has an <h1>. The older layout stays as a
-        // fallback for accounts still on it.
-        item: 'ytd-browse[page-subtype="playlist"] yt-lockup-view-model, ytd-playlist-video-renderer',
+        // fallback for accounts still on it. A short playlist is followed by a
+        // shelf of the channel's other playlists, made of the same cards.
+        item: 'ytd-browse[page-subtype="playlist"] yt-lockup-view-model:not(horizontal-shelf-view-model yt-lockup-view-model), ytd-playlist-video-renderer',
         link: "a.ytLockupMetadataViewModelTitle, a#video-title",
         title: "a.ytLockupMetadataViewModelTitle, a#video-title",
         folder: () =>
@@ -549,17 +708,23 @@
       hosts: ["tiktok.com"],
       noGeneric: true,
       isDetail: () => Boolean(tiktokId()),
-      title: () => tiktokCaption().title || document.title.replace(/\s*\|\s*TikTok$/, ""),
+      title: () => tiktokCaption().title || (tiktokBrowsing()
+        ? `${location.pathname.match(/^\/@([^/]+)/)?.[1]} 的视频`
+        : document.title.replace(/\s*\|\s*TikTok$/, "")),
       author: () => location.pathname.match(/^\/@([^/]+)/)?.[1] || "",
       body: () => tiktokCaption().text,
       tags: () => tiktokCaption().tags,
       thumbnail: () => {
         const item = tiktokActive();
-        return attr("video", "poster", item) || attr("picture img, img", "src", item);
+        if (item) return attr("video", "poster", item) || attr("picture img, img", "src", item);
+        // The browse layer has no poster; the grid behind it has the cover.
+        // Otherwise the page's og:image, which there is the profile's avatar.
+        return tiktokBrowsing() ? attr(`a[href*='/${tiktokId()}'] img`, "src") : "";
       },
       // Favourites saves at once; the button only changes colour (checked 2026-12).
-      saveButtons: ["[data-e2e='favorite-icon']"],
+      saveButtons: ["[data-e2e='favorite-icon']", "button:has([data-e2e='browse-favorite-icon'])"],
       saved: (button) => tiktokSaved(button),
+      savedItem: (button) => (tiktokId() ? null : tiktokShown(button)),
       savesPage: (button) => {
         const item = button.closest("[data-e2e='recommend-list-item-container']");
         return !item || item === tiktokActive();
@@ -571,6 +736,8 @@
         item: "[data-e2e='favorites-item']",
         link: "a[href*='/video/'], a[href*='/photo/']",
         title: tiktokCardTitle,
+        // The card's address names its author: /@<name>/video/<id>.
+        row: (row, link) => ({ author: String(link?.href || "").match(/tiktok\.com\/@([^/?#]+)/)?.[1] || "" }),
         folder: () => "TikTok 收藏",
       },
     },
@@ -601,8 +768,11 @@
         (githubRepo() ? `https://github.com/${githubRepo().owner}.png?size=200` : ""),
       // Star saves at once; the list menu beside it is another button
       // (checked 2026-12). Only a repository's own page has the README to keep.
-      saveButtons: ["[data-testid='star-button']"],
-      saved: () => githubStarred(),
+      saveButtons: [GITHUB_OWN_STAR, ...GITHUB_LIST_STAR],
+      saved: (button) => githubListStarred(button) ?? githubStarred(),
+      // A star in a list (Trending, search, topics, Stars) saves that row's
+      // repository; its README is fetched when an explanation needs it.
+      savedItem: (button) => githubListed(button),
       savesPage: () => Boolean(githubRepo()),
       favorites: {
         // A profile's Stars tab (checked 2026-12): /<user>?tab=stars, thirty
@@ -868,25 +1038,61 @@
       kind: "post",
       hosts: ["twitter.com", "x.com"],
       isDetail: () => /\/status\/\d+/.test(location.pathname),
+      // The rest of the page is the keyboard-shortcut notice, replies and trends.
+      noGeneric: true,
       // A post's page also shows the thread above it and replies below, so
-      // read the focused post (article[tabindex=-1]) only.
-      title: () => (xPostText(1) || document.title).slice(0, 120),
+      // read the focused post (article[tabindex=-1]) only. A long-form Article
+      // shows its whole text there, under its own title (checked 2026-12).
+      // The tab is titled before the post is drawn: a post's page is read once
+      // the post is there, not filed under the tab title alone.
+      drawn: () => !/\/status\/\d+/.test(location.pathname) || Boolean(document.querySelector("article[tabindex='-1']")),
+      title: () => (xPostText(1) ||
+        firstText("article[tabindex='-1'] [data-testid='twitter-article-title']") ||
+        document.title.replace(/\s*\/\s*X$/, "").replace(/^.+? on X: "([\s\S]*)"$/, "$1")).slice(0, 120),
       // The display name, else the handle in the address (checked 2026-12).
       author: () => firstText("article[tabindex='-1'] [data-testid='User-Name'] a") ||
         location.pathname.split("/")[1] || "",
       tags: () => texts("article[tabindex='-1'] [data-testid=tweetText] a[href^='/hashtag/']",
         { limit: 10, hash: true }),
-      body: () => xPostText(5),
+      body: () => {
+        const longform = document.querySelector("article[tabindex='-1'] [data-testid='twitterArticleRichTextView']");
+        return [xPostText(5), longform ? blockText(longform) : ""].filter(Boolean).join("\n");
+      },
       // Once bookmarked the control becomes data-testid=removeBookmark, so
-      // un-bookmarking never matches (checked 2026-12). Any bookmark is matched
-      // so a timeline one gets the hint; savesPage lets only the focused post's
-      // through. State is read from the live focused post, not the clicked node.
+      // un-bookmarking never matches (checked 2026-12). A bookmark anywhere,
+      // a timeline or a reply under a post, saves the post it sits in.
       saveButtons: ["[data-testid='bookmark']"],
-      savesPage: (button) => Boolean(button && button.closest("article[tabindex='-1']")),
-      saved: () =>
-        document.querySelector("article[tabindex='-1'] [data-testid='removeBookmark']") ? true
-        : document.querySelector("article[tabindex='-1'] [data-testid='bookmark']") ? false
-        : null,
+      // The post a page is about is read as the page: a long-form Article's
+      // whole text is only there.
+      savedItem: (button) => {
+        const post = button.closest(X_POST);
+        return post && !post.matches("article[tabindex='-1']") ? xPost(post) : null;
+      },
+      // Read from the post the click was on, while it is still on the page.
+      saved: (button) => {
+        if (button?.isConnected) xClicked = button.closest(X_POST);
+        const post = xClicked?.isConnected ? xClicked : document.querySelector("article[tabindex='-1']");
+        return post?.querySelector("[data-testid='removeBookmark']") ? true
+          : post?.querySelector("[data-testid='bookmark']") ? false
+            : null;
+      },
+      favorites: {
+        // Bookmarks are the first tab of 历史 / History at /i/history now, beside
+        // Likes at /i/history/likes; /i/bookmarks redirects there, and a Premium
+        // account's folders keep /i/bookmarks/<id> (checked 2026-12). The list
+        // is virtual: a post leaves the page once scrolled past.
+        isPage: () => /^\/i\/(?:history\/?$|bookmarks(?:\/|$))/.test(location.pathname),
+        scope: () => document.querySelector("[data-testid='primaryColumn']"),
+        item: X_POST,
+        link: "a[href*='/status/']:has(time)",
+        title: (row) => xPost(row)?.title || "",
+        // The post's text comes along, so a scanned bookmark is not just a title.
+        row: (row) => {
+          const post = xPost(row);
+          return post ? { url: post.url, author: post.author, text: post.body, tags: post.tags } : {};
+        },
+        folder: () => "X 书签",
+      },
     },
     {
       name: "medium",
@@ -960,12 +1166,14 @@
         return fallback;
       }
     };
-    const body = pick(recipe.body, "") || (recipe.noGeneric ? "" : readGeneric());
+    // Not drawn yet: no title, and the tab title must not stand in for one.
+    const waiting = Boolean(recipe.drawn) && !pick(recipe.drawn, false);
+    const body = waiting ? "" : pick(recipe.body, "") || (recipe.noGeneric ? "" : readGeneric());
     return {
       url: pick(recipe.url) || location.href,
       source: recipe.name || "",
       media_kind: recipe.kind || "post",
-      title: cut(pick(recipe.title, document.title) || fileTitle(), 300),
+      title: waiting ? "" : cut(pick(recipe.title, document.title) || fileTitle(), 300),
       author: cut(pick(recipe.author), 120),
       text: recipe.kind === "video" ? "" : cut(body, 60000),
       // For a video the description is metadata, not content; for a post the
@@ -986,11 +1194,11 @@
    * The page as captured by a click on `button`: the page itself, unless the
    * recipe says the button saves one item among several on it.
    */
-  function readSaved(recipe, button) {
+  function readSaved(recipe, button, opener = null, pinned = undefined) {
     const page = readPage(recipe);
-    let own = null;
+    let own = pinned ?? null;
     try {
-      own = recipe.savedItem && button ? recipe.savedItem(button) : null;
+      if (pinned === undefined) own = recipe.savedItem && button ? recipe.savedItem(button, opener) : null;
     } catch (error) {
       own = null;
     }
@@ -999,10 +1207,15 @@
     return {
       ...page,
       url: own.url || page.url,
+      // A post in a timeline is not the page it sits on: its own title, tags
+      // and picture, never the page's.
+      title: cut(own.title || page.title, 300),
       author: cut(own.author || page.author, 120),
       // An answer that is all pictures has no text; never borrow the page's.
       text: page.media_kind === "video" ? "" : cut(body, 60000),
       excerpt: cut(body, 600),
+      tags: own.tags || page.tags,
+      thumbnail: own.thumbnail ?? page.thumbnail,
     };
   }
 
@@ -1122,7 +1335,13 @@
               : anchor.textContent) || ""
         ).trim();
         if (spec.skip && spec.skip(title)) continue;
-        seen.set(href, { url: href, title: title.slice(0, 300), folder });
+        let more = {};
+        try {
+          more = (spec.row && spec.row(node, anchor)) || {};
+        } catch (error) {
+          more = {};
+        }
+        seen.set(href, { url: href, ...more, title: title.slice(0, 300), folder });
       }
     };
     // The window, or the nearest panel around the list that scrolls on its own

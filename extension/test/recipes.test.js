@@ -262,27 +262,137 @@ test("YouTube Short with no description never falls back to page-wide text", () 
   assert.equal(page.excerpt, "");
 });
 
-test("X: bookmark state is read from the live focused post", () => {
-  const { recipeFor } = load({ host: "x.com", path: "/bob/status/444" });
-  const x = recipeFor("x.com");
-  assert.equal(typeof x.saved, "function");
-  const on = load({ host: "x.com", path: "/bob/status/444",
-    find: fromMap({ "article[tabindex='-1'] [data-testid='removeBookmark']": {} }) });
-  assert.equal(on.recipeFor("x.com").saved(), true);
-  const off = load({ host: "x.com", path: "/bob/status/444",
-    find: fromMap({ "article[tabindex='-1'] [data-testid='bookmark']": {} }) });
-  assert.equal(off.recipeFor("x.com").saved(), false);
-  assert.equal(x.saved(), null);
-});
+/** A post as X lists it: its <time> link, its text, a quoted post, its author. */
+function xArticle({ href = "/alice/status/123", said = ["RAG 的召回怎么做"], quoted = [], author = "Alice", tags = [], photo = "", longform = null, focused = false } = {}) {
+  const box = { role: "link" };
+  const article = {
+    isConnected: true,
+    matches: (s) => focused && s === "article[tabindex='-1']",
+    contains: (node) => node === box,
+    querySelector: (s) => {
+      if (s === "a[href*='/status/'] time") return href ? { closest: () => ({ getAttribute: () => href }) } : null;
+      if (s === "[data-testid='User-Name'] a") return author ? { textContent: author } : null;
+      if (s === "[data-testid='tweetPhoto'] img") return photo ? { src: photo } : null;
+      if (s === "[data-testid='article-cover-image']" && longform) {
+        return { innerText: " Article", parentElement: { innerText: ` Article\n${longform.join("\n")}` } };
+      }
+      return article.state ? article.state(s) : null;
+    },
+    querySelectorAll: (s) => {
+      if (s === "[data-testid=tweetText]") {
+        return [
+          ...said.map((t) => ({ textContent: t, closest: () => null })),
+          ...quoted.map((t) => ({ textContent: t, closest: () => box })),
+        ];
+      }
+      if (s === "[data-testid=tweetText] a[href^='/hashtag/']") return tags.map((t) => ({ textContent: `#${t}` }));
+      return [];
+    },
+  };
+  return article;
+}
+const X_POST = "article[data-testid='tweet']";
+const inPost = (article, extra = {}) => ({ isConnected: true, closest: (s) => (s === X_POST ? article : null), ...extra });
 
-test("X: a timeline bookmark is matched so the user gets the hint, and never saves a page", () => {
+test("X: bookmark state is read from the post the click was on, even once X re-renders the button", () => {
   const { recipeFor } = load({ host: "x.com", path: "/home" });
   const x = recipeFor("x.com");
-  assert.ok(x.saveButtons.some((s) => /data-testid='bookmark'/.test(s) && !s.startsWith("article[")));
+  let marked = false;
+  const article = xArticle();
+  article.state = (s) => (s === "[data-testid='removeBookmark']" ? (marked ? {} : null)
+    : s === "[data-testid='bookmark']" ? (marked ? null : {}) : null);
+  const button = inPost(article);
+  assert.equal(x.saved(button), false, "read as the click lands");
+  marked = true;
+  button.isConnected = false;
+  assert.equal(x.saved(button), true, "the swapped-out button still leads to its post");
+
+  const focused = (testid) => load({ host: "x.com", path: "/bob/status/444",
+    find: fromMap({ "article[tabindex='-1']": { querySelector: (s) => (s === `[data-testid='${testid}']` ? {} : null) } }) });
+  assert.equal(focused("removeBookmark").recipeFor("x.com").saved(), true, "no click to go on: the focused post");
+  assert.equal(focused("bookmark").recipeFor("x.com").saved(), false);
+  assert.equal(load({ host: "x.com", path: "/bob/status/444" }).recipeFor("x.com").saved(), null);
+});
+
+test("X: a bookmark in a timeline saves that post, not the timeline; an ad saves nothing", () => {
+  const { recipeFor, readSaved } = load({ host: "x.com", path: "/home", title: "Home / X" });
+  const x = recipeFor("x.com");
   assert.equal(x.isDetail(), false);
-  const reply = { closest: () => null };
-  assert.equal(x.savesPage(reply), false, "a bookmark outside the focused post saves nothing here");
-  assert.equal(x.savesPage({ closest: (s) => (s === "article[tabindex='-1']" ? {} : null) }), true);
+  const article = xArticle({ said: ["RAG 的召回\n怎么做"], quoted: ["引用的那条"], tags: ["rag"], photo: "https://pbs.twimg.com/media/a.jpg" });
+  const page = readSaved(x, inPost(article));
+  assert.equal(page.url, "https://x.com/alice/status/123");
+  assert.equal(page.title, "RAG 的召回 怎么做");
+  assert.equal(page.author, "Alice");
+  assert.equal(page.text, "RAG 的召回\n怎么做\n引用的那条", "the quoted post comes along after the post's own words");
+  assert.deepEqual(Array.from(page.tags), ["rag"]);
+  assert.equal(page.thumbnail, "https://pbs.twimg.com/media/a.jpg");
+  assert.equal(x.savedItem(inPost(xArticle({ href: "" }))), null, "an ad has no address of its own");
+  assert.equal(x.savedItem(inPost(xArticle({ href: "/alice/status/123/analytics" })))?.url, "https://x.com/alice/status/123");
+  assert.equal(x.savedItem(inPost(xArticle({ said: [] }))).title, "Alice 的帖子", "a picture-only post is named by who posted it");
+  const longform = x.savedItem(inPost(xArticle({ said: [], longform: ["写在大Bench时代", "随着agent的强大，coding经历了巨大的变动"] })));
+  assert.equal(longform.title, "写在大Bench时代", "a long-form Article is named by its own title");
+  assert.equal(longform.body, "写在大Bench时代\n随着agent的强大，coding经历了巨大的变动");
+  assert.equal(x.savedItem({ closest: () => null }), null);
+  assert.equal(x.savedItem(inPost(xArticle({ focused: true }))), null, "the post a page is about is read as the page");
+});
+
+test("X: a long-form Article's page is read from the Article, never from the page around it", () => {
+  const focused = {
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  const { recipeFor, readPage } = load({
+    host: "x.com", path: "/LiEvancool/status/2129454753491058813",
+    title: 'Eric on X: "Obsidian 手搓 AI 长期记忆" / X',
+    find: fromMap({
+      "article[tabindex='-1']": focused,
+      "article[tabindex='-1'] [data-testid='twitter-article-title']": node("Obsidian 手搓 AI 长期记忆"),
+      "article[tabindex='-1'] [data-testid='twitterArticleRichTextView']": { childNodes: [{ nodeType: 1, tagName: "H2", childNodes: [{ nodeType: 3, nodeValue: "一、跨工具入口的四个暗坑" }] }] },
+    }),
+  });
+  const page = readPage(recipeFor("x.com"));
+  assert.equal(page.title, "Obsidian 手搓 AI 长期记忆");
+  assert.match(page.text, /跨工具入口的四个暗坑/);
+  const root = { tagName: "BODY", parentElement: null, closest: () => null, querySelectorAll: () => [notice] };
+  const notice = { tagName: "DIV", className: "", id: "", parentElement: root, closest: () => null, childNodes: [] };
+  const words = { nodeType: 3, nodeValue: "To view keyboard shortcuts, press question mark. View keyboard shortcuts. ".repeat(3), parentElement: notice };
+  notice.childNodes.push(words);
+  const drawn = { querySelector: () => null, querySelectorAll: () => [] };
+  const bare = load({ host: "x.com", path: "/bob/status/1", title: 'Bob on X: "a picture" / X', body: root, walk: [words],
+    find: fromMap({ "article[tabindex='-1']": drawn }) });
+  const read = bare.readPage(bare.recipeFor("x.com"));
+  assert.equal(read.title, "a picture", "the tab title without its X dressing");
+  assert.equal(read.text, "", "never the keyboard-shortcut notice");
+  const early = load({ host: "x.com", path: "/bob/status/1", title: 'Bob on X: "a picture" / X' });
+  const before = early.readPage(early.recipeFor("x.com"));
+  assert.equal(before.title, "", "the post is not drawn yet: wait for it rather than read the tab title");
+  assert.equal(before.text, "");
+  const home = load({ host: "x.com", path: "/home", title: "Home / X" });
+  assert.equal(home.readPage(home.recipeFor("x.com")).title, "Home", "only a post's page waits for its post");
+});
+
+test("X: the bookmarks scan keeps each post's text and author, not just a title", async () => {
+  const posts = [xArticle({ href: "/alice/status/1", said: ["第一条"] }), xArticle({ href: "/bob/status/2", said: [], author: "Bob" })];
+  posts.forEach((post, i) => {
+    post.state = (s) => (s === "a[href*='/status/']:has(time)" ? { href: `https://x.com${i ? "/bob/status/2" : "/alice/status/1"}` } : null);
+  });
+  const column = { querySelectorAll: (s) => (s === X_POST ? posts : []) };
+  const { recipeFor, scanFolder } = load({
+    host: "x.com", path: "/i/history",
+    find: fromMap({ "[data-testid='primaryColumn']": column }),
+  });
+  const spec = recipeFor("x.com").favorites;
+  assert.equal(spec.isPage(), true);
+  const { items } = await scanFolder(spec, { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 });
+  assert.deepEqual(Array.from(items, (item) => [item.url, item.title, item.author, item.text, item.folder]), [
+    ["https://x.com/alice/status/1", "第一条", "Alice", "第一条", "X 书签"],
+    ["https://x.com/bob/status/2", "Bob 的帖子", "Bob", "", "X 书签"],
+  ]);
+  const isPage = (path) => load({ host: "x.com", path }).recipeFor("x.com").favorites.isPage();
+  assert.equal(isPage("/i/bookmarks"), true, "the old address");
+  assert.equal(isPage("/i/bookmarks/1790"), true, "a bookmark folder");
+  assert.equal(isPage("/i/history/likes"), false, "likes are not bookmarks");
+  assert.equal(isPage("/home"), false);
 });
 
 test("X: a reply's title and text come from the focused post, not the thread around it", () => {
@@ -552,6 +662,7 @@ test("TikTok: a Favourites card's caption comes out of its cover's alt text", as
   const { items } = await scanFolder(spec, { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 });
   assert.deepEqual(Array.from(items, (row) => row.title),
     ["From chains to graphs", "Why RAG beats fine-tuning", "no template here"]);
+  assert.deepEqual(Array.from(items, (row) => row.author), ["kodekloud", "kodekloud", "kodekloud"], "from the card's address");
 });
 
 // GitHub, as seen on the live site (checked 2026-12).
@@ -750,4 +861,153 @@ test("Juejin and CSDN: a 收藏 that opens a folder picker waits for the folder"
     assert.equal(recipe.saved(), true, host);
     assert.ok(recipe.saveWaitMs >= 60000, host);
   }
+});
+
+/** A fake element tree for the list readers: closest / matches / querySelector(All) by selector. */
+function tree({ matches = [], closest = {}, find = {}, findAll = {}, classes = [] } = {}) {
+  return {
+    matches: (s) => matches.includes(s),
+    closest: (s) => {
+      for (const [key, value] of Object.entries(closest)) if (s.split(/,\s*/).includes(key) || s === key) return value;
+      return null;
+    },
+    querySelector: (s) => find[s] || null,
+    querySelectorAll: (s) => findAll[s] || [],
+    classList: { contains: (c) => classes.includes(c) },
+    getAttribute: () => null,
+  };
+}
+
+test("GitHub: a star in Trending or search saves that row's repository; the repository page's own star reads the page", () => {
+  const { recipeFor, readSaved } = load({ host: "github.com", path: "/trending", title: "Trending repositories on GitHub today" });
+  const github = recipeFor("github.com");
+  const about = { textContent: "  Production-grade platform\n for agents ", closest: () => null };
+  const row = tree({ findAll: { "p[itemprop='description'], p.col-9, p, .search-match": [{ textContent: "", closest: () => null }, about] } });
+  const box = tree({ classes: [] });
+  const form = { getAttribute: (n) => (n === "action" ? "/langbot-app/LangBot/star" : null) };
+  const star = tree({ closest: { ".starring-container": box, "article": row, "form[action]": form } });
+  const page = readSaved(github, star);
+  assert.equal(page.url, "https://github.com/langbot-app/LangBot");
+  assert.equal(page.title, "langbot-app/LangBot: Production-grade platform for agents");
+  assert.equal(page.author, "langbot-app");
+  assert.equal(page.text, "", "title only: the README comes when an explanation needs it");
+  assert.equal(github.saved(star), false);
+  box.classList.contains = (c) => c === "on";
+  assert.equal(github.saved(star), true, "the container gains 'on' once starred");
+
+  const icon = tree({ classes: ["octicon-star"] });
+  const searchRow = tree({ find: { "h3 a[href]": { getAttribute: () => "/HKUDS/LightRAG" } } });
+  const reactStar = tree({ closest: { "[class*='starButtonWrapper']": tree({ find: { svg: icon } }), "[data-testid='results-list'] > div": searchRow } });
+  assert.equal(github.savedItem(reactStar).url, "https://github.com/HKUDS/LightRAG");
+  assert.equal(github.saved(reactStar), false);
+  icon.classList.contains = (c) => c === "octicon-star-fill";
+  assert.equal(github.saved(reactStar), true);
+
+  const own = tree({ matches: ["[data-testid='star-button']"], closest: { ".starring-container": box } });
+  assert.equal(github.savedItem(own), null, "a repository's own page keeps its README");
+});
+
+test("YouTube: ticking a playlist from a feed card's menu saves that card's video", () => {
+  const { recipeFor, readSaved } = load({ host: "www.youtube.com", path: "/", title: "YouTube" });
+  const youtube = recipeFor("www.youtube.com");
+  const card = tree({ find: {
+    "a[href*='/watch?v='], a[href*='/shorts/']": { getAttribute: () => "/watch?v=xfSkRs4xvGw&pp=abc" },
+    "a.ytLockupMetadataViewModelTitle": { textContent: " 第一次来到\n朝鲜首都 " },
+    "a[href^='/@']": { textContent: "猛男阿凯" },
+  } });
+  const menu = tree({ closest: { "yt-lockup-view-model": card } });
+  const row = el({ attrs: { "aria-pressed": "false" } });
+  const page = readSaved(youtube, row, menu);
+  assert.equal(page.url, "https://www.youtube.com/watch?v=xfSkRs4xvGw");
+  assert.equal(page.title, "第一次来到 朝鲜首都");
+  assert.equal(page.author, "猛男阿凯");
+  assert.equal(page.thumbnail, "https://i.ytimg.com/vi/xfSkRs4xvGw/hqdefault.jpg");
+  assert.equal(youtube.savedItem(row, tree({ closest: { "yt-lockup-view-model": card, "ytd-watch-metadata": {} } })), null,
+    "this video's own controls read the page");
+  const ad = { ...card, closest: (s) => (s.includes("ytd-ad-slot-renderer") ? {} : null) };
+  assert.equal(youtube.savedItem(row, tree({ closest: { "ytd-rich-item-renderer": ad } })), null, "an ad");
+  assert.equal(youtube.savedItem(row, null), null);
+});
+
+test("YouTube: of a card's menu, only 保存到“稍后观看” is a save, and never on the Watch later list itself", () => {
+  const item = (label) => ({ textContent: label, matches: (s) => s === "yt-list-view-model[role=menu] button[role=menuitem]" });
+  const guide = [{ textContent: " 稍后观看 " }];
+  const home = load({ host: "www.youtube.com", path: "/", findAll: (s) => (s === "a[href='/playlist?list=WL']" ? guide : []) });
+  const youtube = home.recipeFor("www.youtube.com");
+  assert.ok(youtube.saveButtons.includes("yt-list-view-model[role=menu] button[role=menuitem]"));
+  assert.equal(youtube.isSave(item("保存到“稍后观看”")), true);
+  assert.equal(youtube.isSave(item("Save to Watch later")), true, "an English page");
+  assert.equal(youtube.isSave(item("分享")), false, "the rest of the menu is ignored, hint and all");
+  assert.equal(youtube.isSave(item("保存到播放列表")), false, "that one only opens the sheet");
+  assert.equal(youtube.isSave({ matches: () => false }), true, "a sheet's toggle is judged as before");
+  const list = load({ host: "www.youtube.com", path: "/playlist", search: "?list=WL" });
+  assert.equal(list.recipeFor("www.youtube.com").isSave(item("从“稍后观看”中移除")), false, "on the list itself it removes");
+});
+
+test("TikTok: a 收藏 in the For You feed saves the video the overlay is showing", () => {
+  const caption = {
+    innerText: "Why RAG beats fine-tuning #ai #rag",
+    textContent: "Why RAG beats fine-tuning #ai #rag",
+    querySelectorAll: (s) => (s === "a" ? [{ textContent: "#ai" }, { textContent: "#rag" }] : []),
+  };
+  const overlay = (id, href) => tree({
+    find: {
+      "[data-more-menu-item-id]": { getAttribute: (n) => (n === "data-more-menu-item-id" ? id : null) },
+      "a[data-e2e='video-author-avatar']": { getAttribute: (n) => (n === "href" ? href : null) },
+      "[data-e2e='video-desc']": caption,
+    },
+  });
+  const star = (shown) => tree({ closest: { "[data-e2e='anchoring-chrome-host']": shown } });
+  const card = { querySelector: (s) => (s === "[id^='xgwrapper-']" ? { id: "xgwrapper-0-7716503428528180501" }
+    : s === "video" ? { getAttribute: (n) => (n === "poster" ? "https://p16.example/cover.jpeg" : null) } : null) };
+  const feed = load({
+    host: "www.tiktok.com", path: "/foryou",
+    findAll: (s) => (s === "[data-e2e='recommend-list-item-container']" ? [card] : []),
+  });
+  const tiktok = feed.recipeFor("www.tiktok.com");
+  assert.equal(tiktok.isDetail(), false, "the feed itself is not one video");
+  const page = feed.readSaved(tiktok, star(overlay("7716503428528180501", "/@lidaidai520")));
+  assert.equal(page.url, "https://www.tiktok.com/@lidaidai520/video/7716503428528180501");
+  assert.equal(page.author, "lidaidai520");
+  assert.equal(page.title, "Why RAG beats fine-tuning");
+  assert.deepEqual(Array.from(page.tags), ["ai", "rag"]);
+  assert.equal(page.excerpt, "Why RAG beats fine-tuning #ai #rag");
+  assert.equal(page.thumbnail, "https://p16.example/cover.jpeg");
+  assert.equal(tiktok.savedItem(star(overlay("", "/@lidaidai520"))), null, "no id, nothing to file it under");
+  assert.equal(tiktok.savedItem(star(null)), null, "the older layout: the card's own button, read as before");
+  const detail = load({ host: "www.tiktok.com", path: "/@lidaidai520/video/7716503428528180501" });
+  assert.equal(detail.recipeFor("www.tiktok.com").savedItem(star(overlay("1", "/@x"))), null, "a video's own page is read as the page");
+});
+
+test("TikTok: a video opened from a profile's grid is read from its layer, not the profile behind it", () => {
+  const desc = {
+    innerText: "overlay made by me #overlays",
+    textContent: "overlay made by me #overlays",
+    querySelectorAll: (s) => (s === "a" ? [{ textContent: "#overlays" }] : []),
+  };
+  let shown = desc;
+  const { recipeFor, readPage } = load({
+    host: "www.tiktok.com", path: "/@kvyx72clips/video/7712460948086279430", title: "Jaspin (@jaspin234) | TikTok",
+    find: (s) => (s === "[data-e2e='browse-video-desc']" ? shown
+      : s === "a[href*='/7712460948086279430'] img" ? { getAttribute: (n) => (n === "src" ? "https://p16.example/cover.jpeg" : null) }
+      : s === "meta[property='og:image']" ? { getAttribute: () => "https://p16.example/avatar.jpeg" } : null),
+  });
+  const tiktok = recipeFor("www.tiktok.com");
+  const page = readPage(tiktok);
+  assert.equal(page.title, "overlay made by me");
+  assert.equal(page.thumbnail, "https://p16.example/cover.jpeg", "the grid's cover, not the profile's avatar");
+  assert.equal(page.author, "kvyx72clips");
+  assert.deepEqual(Array.from(page.tags), ["overlays"]);
+  shown = { innerText: "", textContent: "", querySelectorAll: () => [] };
+  assert.equal(tiktok.title(), "kvyx72clips 的视频", "no caption: never the profile's name");
+  assert.ok(tiktok.saveButtons.includes("button:has([data-e2e='browse-favorite-icon'])"));
+  // The layer's icon keeps its colour on the path (checked 2026-12).
+  const icon = (fill, style) => ({
+    querySelector: (s) => (s === "svg" ? {
+      getAttribute: () => null, style: { color: style },
+      querySelector: (p) => (p === "path" ? { getAttribute: (n) => (n === "fill" ? fill : null) } : null),
+    } : null),
+  });
+  assert.equal(tiktok.saved(icon("#FACE15", "rgb(0, 0, 0)")), true);
+  assert.equal(tiktok.saved(icon("currentColor", "rgba(255, 255, 255, 0.9)")), false);
 });

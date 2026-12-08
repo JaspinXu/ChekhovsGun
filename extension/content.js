@@ -385,8 +385,8 @@
     }, 2500);
   }
 
-  async function captureThisPage(origin, button = null) {
-    const page = readSaved(recipe, button);
+  async function captureThisPage(origin, button = null, opener = null, own = undefined) {
+    const page = readSaved(recipe, button, opener, own);
     if (!page.title) return { ok: false };
     if (origin === "save-click") {
       // Ask before saying anything: a switched-off site must stay silent.
@@ -480,12 +480,25 @@
       (event) => {
         const target = event.target?.closest?.(selector);
         if (!target || !isControl(target)) return;
+        try {
+          if (recipe.isSave && !recipe.isSave(target)) return;
+        } catch (error) {
+          return;
+        }
+        // A save the recipe can pin to one item on the page (a post in a
+        // timeline) stores that item, wherever the page is.
+        let own = null;
+        try {
+          own = recipe.savedItem ? recipe.savedItem(target, opener) : null;
+        } catch (error) {
+          own = null;
+        }
         // A 收藏 inside a feed, or for another video than the one playing,
         // saves something this page is not; reading the page would store the
         // wrong thing. Say so once, with the way that does work.
-        const elsewhere =
+        const elsewhere = !own && (
           (recipe.isDetail && !recipe.isDetail(location.href)) ||
-          (recipe.savesPage && !recipe.savesPage(target, opener));
+          (recipe.savesPage && !recipe.savesPage(target, opener)));
         if (elsewhere) {
           hintOnce("这条没有收进 ChekhovsGun", "打开那条内容，点浏览器右上角的 ChekhovsGun 图标就能收进来");
           return;
@@ -503,14 +516,28 @@
         };
         const click = ++latestClick;
         const key = pageKey();
+        const from = opener;
+        // The item is the one clicked, pinned now: a control shared by a feed
+        // (TikTok's overlay) shows the next video once the user scrolls on,
+        // and a save that cannot be pinned to its item is not stored at all.
+        const sameItem = () => {
+          if (!own) return true;
+          let now = null;
+          try {
+            now = recipe.savedItem(target, from);
+          } catch (error) {
+            now = null;
+          }
+          return !now || now.url === own.url;
+        };
         clickSaved({
           read,
           before: read(),
           toggle: ariaState(target),
           waitMs: recipe.saveWaitMs || 3000,
-          stillHere: () => click === latestClick && pageKey() === key,
+          stillHere: () => click === latestClick && pageKey() === key && sameItem(),
         }).then((saved) => {
-          if (saved) captureThisPage("save-click", target);
+          if (saved) captureThisPage("save-click", target, from, own || undefined);
         });
       },
       true
@@ -938,9 +965,19 @@
   window.addEventListener("popstate", schedule);
   window.addEventListener("hashchange", schedule);
 
-  // 3. a slow href poll as the backstop for everything the above misses
+  // 3. a slow href poll as the backstop for everything the above misses.
+  //    Some favourites are a tab that leaves the address alone (TikTok's
+  //    profile), so the poll also notices the page turning into one.
   const where = () => location.href + recipeUrl();
+  const onFavourites = () => {
+    try {
+      return Boolean(recipe.favorites?.isPage?.());
+    } catch (error) {
+      return false;
+    }
+  };
   let lastHref = where();
+  let lastFavourites = onFavourites();
   const poll = setInterval(() => {
     if (orphaned()) {
       clearInterval(poll);
@@ -949,10 +986,14 @@
       return;
     }
     const now = where();
+    const favourites = onFavourites();
     if (now !== lastHref) {
       lastHref = now;
       schedule();
+    } else if (favourites !== lastFavourites) {
+      mountScanButton();
     }
+    lastFavourites = favourites;
   }, 1200);
 
   schedule();

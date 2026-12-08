@@ -321,3 +321,48 @@ test("a card without an explanation has no explanation block, and closing a card
   page.log.listeners["#close:click"][0]();
   assert.equal(page.log.ports[0].disconnected, true);
 });
+
+test("a favourites tab that leaves the address alone still gets its scan button", async () => {
+  // TikTok's profile switches to 收藏 in place (checked 2026-12).
+  const page = boot({ host: "www.tiktok.com", path: "/@me" });
+  let selected = false;
+  page.document.querySelector = (s) => (selected && s === "[data-e2e='favorites-tab'][aria-selected='true']" ? {} : null);
+  const scans = () => page.log.toasts.filter((html) => html.includes('class="scan"')).length;
+  await sleep(WAIT);
+  assert.equal(scans(), 0, "the videos tab is not a folder");
+  selected = true;
+  await sleep((2 * 1200) / SPEED + 120);
+  assert.equal(scans(), 1, "the tab turned into Favourites without a navigation");
+});
+
+test("a 收藏 on a feed's shared overlay stores the video clicked, never the one scrolled to", async () => {
+  // TikTok's For You feed (checked 2026-12): one overlay for whichever video is in view.
+  const run = async (scrollOn) => {
+    const captured = [];
+    const page = boot({ host: "www.tiktok.com", path: "/foryou", handlers: { capture: (m) => { captured.push(m.payload); return { ok: true, state: "added" }; } } });
+    let shown = "7716503428528180501";
+    let yellow = false;
+    const overlay = {
+      querySelector: (s) => (s === "[data-more-menu-item-id]" ? { getAttribute: () => shown }
+        : s === "a[data-e2e='video-author-avatar']" ? { getAttribute: (n) => (n === "href" ? "/@lidaidai520" : null) }
+        : null),
+    };
+    const star = {
+      closest: (s) => (s === "[data-e2e='anchoring-chrome-host']" ? overlay
+        : s.includes("favorite-icon") || s.startsWith("button") ? star : null),
+      getAttribute: () => null,
+      getBoundingClientRect: () => ({ width: 40, height: 40 }),
+      querySelector: (s) => (s === "svg" ? { getAttribute: (n) => (n === "color" ? (yellow ? "#FACE15" : "rgba(255, 255, 255, .9)") : null) } : null),
+    };
+    await sleep(WAIT);
+    for (const fn of page.docListeners.click || []) fn({ target: star });
+    if (scrollOn) shown = "7714404361400487198";
+    yellow = true;
+    await sleep(300);
+    return captured;
+  };
+  const stayed = await run(false);
+  assert.equal(stayed.length, 1);
+  assert.equal(stayed[0].url, "https://www.tiktok.com/@lidaidai520/video/7716503428528180501");
+  assert.equal((await run(true)).length, 0, "the overlay moved on before the save showed: not stored rather than stored wrong");
+});
