@@ -14,21 +14,24 @@
   链接正文抓取、CLI 和仪表盘。两边各自检索，只在结果层 RRF 融合，不共享向量空间。
 - 可选本地语义模型：multilingual-e5-small（q8，384 维），由 transformers.js 在 offscreen 文档里跑。
 
-## 当前状态（2026-12-08）
+## 当前状态（2026-12-09）
 
-- 已发布 **0.6.0**（0.6 起卡片只用当前平台的收藏；0.5.1 修后端对推理模型的请求；0.5 加了可选 AI 讲解，在 B 站、抖音、小红书上真机用过；0.4 加了抖音、TikTok、GitHub），见 `docs/history.md`。
+- 已发布 **0.6.1**（0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；
+  0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
-  收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok、GitHub（Star）、掘金、CSDN（这两个先弹选择框，
-  等两分钟）、YouTube（勾选播放列表）、X（书签）；收藏夹扫描：B 站、知乎、小红书「收藏」、抖音收藏、
-  TikTok Favorites、GitHub Stars、YouTube 播放列表。其余站点只有正文规则，走工具栏按钮。
+  收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok（视频页、推荐流、主页点开的弹层）、GitHub（仓库页和
+  列表里的 Star）、掘金、CSDN（这两个先弹选择框，等两分钟）、YouTube（勾选播放列表、「保存到稍后观看」，视频卡片上也行）、
+  X（书签，推文页和时间线）；收藏夹扫描：B 站、知乎、小红书「收藏」、抖音收藏、TikTok Favorites、GitHub Stars、
+  YouTube 播放列表、X 书签（`/i/history`）。列表里的一条由 recipe 的 `savedItem` 认出。其余站点只有正文规则，走工具栏按钮。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
   `--titles`（每条收藏只剩标题，像扫描收来的）有自己的基线；真实收藏库（401 条，19 相关 / 21 无关页）
   的数字在 `eval/README.md`，只在本机跑（收藏库是用户的私人数据，不进仓库）。
 - 可选 **AI 讲解**（0.5，设置页填自己的密钥、打开开关才生效，默认关；取代 0.4 的 AI 复核）：一次流式调用，
   第一行 `相关：…；可讲：…` 决定卡片弹哪几条（候选来自 `Retriever.relateCandidates`），之后是讲解，经
   `chrome.runtime.connect` 的 "explain" 端口推给卡片，约 300 字封顶（`engine/explain.js`）。只存了标题的
-  B 站 / 小红书收藏讲之前现场取原文（`engine/enrich.js`），存在 `filled:<id>`，**不进索引**（进了会稀释覆盖率）。
+  B 站 / 小红书收藏讲之前现场取原文，YouTube 取简介，GitHub 取 README（`engine/enrich.js`），存在 `filled:<id>`，
+  **不进索引**（进了会稀释覆盖率）。
   按模型的请求参数（deepseek-chat 温度 0.3、Claude effort medium）在 `engine/llm.js`，都是量出来的。补全时站点给的
   作者一起存下（扫描来的收藏没有作者）。失败退回原结果；只在开着时持有服务商域名权限。数字和取舍见 `eval/README.md`、
   `docs/history.md` 的 v0.5.0。
@@ -36,7 +39,7 @@
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
-- 测试：`npm test` 346 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 362 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
 - 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
   o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 
@@ -98,7 +101,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 扩展的 AI 讲解只在用户于设置页开启并授权服务商域名后才联网；密钥只放 `chrome.storage.local`（不进 `sync`）。
   只发：页面的平台 / 标题 / 作者 / 标签 / 简介 600 字；最多 5 条候选的标题 / 作者和最多 3 段匹配段落（每段 500 字，
   视频带时间点）。不发网址（段落里写的链接也去掉）、收藏夹、别的收藏（`explain.test.js` 盯着）。
-  补全只存了标题的收藏时，用用户自己的 B 站 / 小红书登录态请求站点自己的接口和页面，取来的内容只存在本机。
+  补全只存了标题的收藏时，用用户自己的 B 站 / 小红书 / YouTube 登录态请求站点自己的接口和页面，GitHub 走公开 API、
+  不带 cookie；取来的内容只存在本机。
 - LLM 只读 `CHEKHOVSGUN_LLM_*`，**不要**回退到 `OPENAI_API_KEY`（那会在用户没同意时把页面内容发给第三方）。
   解释默认关闭：`POST /api/relate` 的 `explain` 默认 false，`GET` 从不调用 LLM。
 - 后端抓 URL 必须经过 `http.assert_public_url`：每一跳都拒绝回环 / 私网 / 保留地址，
@@ -149,6 +153,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 验证方法：把推到 GitHub 的某个提交的 `recipes.js` 从 `raw.githubusercontent.com` 拉下来，
   在页面里 `(0, eval)(src)`，再调 `readPage` / `scanFolder`。YouTube（Trusted Types）和
   Stack Overflow（CSP）不能这样做，就直接跑选择器；不要想办法绕过站点的安全策略。
+- SPA 的标签页标题常比内容先出现：内容没画出来之前用 recipe 的 `drawn()` 让 `readPage` 返回空标题，content.js 会等着
+  重读，别让标签页标题顶替（X 推文页）。地址不变的标签切换（TikTok 的「收藏」）靠轮询 `favorites.isPage()` 发现。
 - 默认只读 DOM。真点收藏 / 书签 / 勾选播放列表要用户当次授权：挑没收藏过的内容，点完核对、立刻撤销。
   打开选择框看结构可以，看完关掉。点击判断（`savedState` / `clickSaved`）有 `recipes.test.js` 盯着，
   新站点的收藏按钮要先在真实页面上看清「点之前 / 点之后 / 取消」三种状态各长什么样。
@@ -174,6 +180,7 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   测卡片时从扩展的 service worker 用 `chrome.tabs.update` 打开页面，看 `chrome.storage.session` 的 `shots` / `explanations`。
 - 在真实浏览器里测 AI 讲解：密钥只放在本机只听 127.0.0.1 的转发进程里，浏览器设置填占位符；测完删 `llmReview`、
   `filled:*`，交还 127.0.0.1 权限。
+- TikTok 用 CDP 直接打开视频地址会被拦成 403；从主页网格点开（弹层模式）或在推荐流里测。X 的书签页在 `/i/history`。
 - 抖音、TikTok 的标签页在后台不渲染；Edge 的「睡眠标签页」会冻结后台标签页，`executeScript` 卡住，
   重载扩展时的注入也落空。先激活标签页、刷新页面，再读。
 
@@ -186,7 +193,7 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 
 - 0.3.3 打磨留下的（产品或架构决定）：service worker 冷启动后的第一次查询要全量载入索引
   （要持久化索引或放进 offscreen）；后端写入后下一次搜索全量重建索引（6k 条约数秒）；
-  X 时间线上点的书签收不到；公众号 `/s/<短链>` 与 `/s?__biz=` 长链还是两条；跨页面弹出频率没有
+  公众号 `/s/<短链>` 与 `/s?__biz=` 长链还是两条；跨页面弹出频率没有
   「分数明显更高可以插队」；Release 二进制没有签名；Linux GNOME 看不到托盘图标（用 `serve`）；
   其他扩展能调用本机 API（要固定扩展 ID 或共享口令）；仪表盘的视频缩略图从视频网站加载。
 - 2026-12 全面审查留下的：JS 与 Python 的 URL 身份在 IDN、非 ASCII 路径、`.`/`..` 路径段、IPv6 主机上
@@ -194,7 +201,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   模型版评测闸门不在 CI 里跑；macOS 后端只有 arm64。
 - AI 讲解：用 Opus 逐句核对，deepseek-chat 约一半讲解有一处细节走样（换词、跨段拼接、把关系说过头），Claude 好一些；
   「可讲」偶尔把预告、盘点也讲了；Claude 判断要 2–3 秒、首字约 7 秒。没配密钥的用户没有「是不是知识」的过滤。
-  抖音、YouTube 只存了标题的收藏不补全（抖音要签名请求；点收藏时会带上视频下的「章节要点」，扫描收来的没有）。
+  抖音只存了标题的收藏不补全（要签名请求；点收藏时会带上视频下的「章节要点」，扫描收来的没有）；YouTube 只补得到
+  简介，字幕要播放器生成的 PO token，不去冒充客户端调内部接口。
   改提示词要重跑真实库和合成评测，见 `eval/README.md`。
 - 跨语言提醒基本不工作（1/12）。可能方向：更大的多语言模型，或查询翻译；都要先过评测。
 - 评审遗留（低优先级、有争议）：帖子只带评论、正文为空的重复采集会被当作「内容更少」，

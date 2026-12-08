@@ -95,19 +95,19 @@ platforms, search from the extension icon (*搜索你的收藏*): that searches 
 | **Bilibili** | 🟢 Full | ✅ 收藏 (counts once you press 确定 in the picker) | ✅ Favourite folders | ✅ The second that covers it, when there are subtitles | ✅ Description and subtitles |
 | **Xiaohongshu / rednote** | 🟢 Full | ✅ 收藏 | ✅ The profile's 收藏 tab | ✅ Opens the note | ✅ The note's text |
 | **Douyin** | 🟢 Full | ✅ 收藏, with the video's 章节要点 | ✅ 我的 > 收藏 (tab in front) | ✅ Opens the video | — |
-| **YouTube** | 🔵 Main features | ✅ Ticking a playlist under *Save* | ✅ Playlists | ✅ The second that covers it, when there are subtitles | — |
+| **YouTube** | 🟢 Full | ✅ Ticking a playlist under *Save*, or *Save to Watch later*; also from video cards on Home, search and the sidebar | ✅ Playlists | ✅ The second that covers it, when there are subtitles | ✅ Description |
+| **X** | 🟢 Full | ✅ Bookmark (on the post's page or in a timeline, Articles too) | ✅ Bookmarks | ✅ Scrolls to and highlights the passage | Not needed: the scan keeps each post's text |
+| **GitHub** | 🟢 Full | ✅ Star (a repository's page, and the lists on Trending, search and Stars) | ✅ Stars page | ✅ Highlights the passage in the README | ✅ README |
+| **TikTok** | 🟢 Full | ✅ Favorites (a video's page, the For You feed, a video opened from a profile) | ✅ Favorites (tab in front) | ✅ Opens the video | Not needed: the caption is the whole text |
 | **Zhihu** | 🔵 Main features | ✅ 收藏 (on a question page, saves that answer) | ✅ Collections | ✅ Scrolls to and highlights the passage | — |
-| **GitHub** | 🔵 Main features | ✅ Star | ✅ Stars page | ✅ Highlights the passage in the README | — |
-| **TikTok** | 🔵 Main features | ✅ Favorites | ✅ Favorites (tab in front) | ✅ Opens the video | — |
 | **Juejin, CSDN** | 🔵 Main features | ✅ 收藏 (pick a folder in the picker) | — | ✅ Scrolls to and highlights the passage | — |
-| **X** | 🔵 Main features | ✅ Bookmark (on the post's page; not from the timeline) | — | ✅ Scrolls to and highlights the passage | — |
 | **WeChat articles, Weibo, Jianshu, Reddit, Stack Overflow, Medium** | ⚪ Basic | Save from the extension icon | — | ✅ Scrolls to and highlights the passage | — |
 | **Any other site** | ⚪ Basic | Save from the extension icon (access for that one click) | — | No card; searchable | — |
 
 - 🟢 **Full**: every feature used again and again on real accounts, including AI explanations and platform separation.
 - 🔵 **Main features**: the save button and the scan clicked for real in a logged-in browser in 2026-12, checked and undone.
 - ⚪ **Basic**: a reading recipe, no save-button hook (WeChat's favourites live in the app, for one). WeChat articles and Medium publications on their own domains are not checked yet.
-- **AI explanations** work wherever a card pops. Fetching the original text only matters for saves scanned in as a bare title: Bilibili and Xiaohongshu fetch it first; elsewhere the AI works from the title.
+- **AI explanations** work wherever a card pops. Fetching the original text only matters for saves scanned in as a bare title: Bilibili and Xiaohongshu fetch it first, YouTube its description, GitHub the README; X and TikTok scans already carry each post's text or caption; on Douyin the AI works from the title.
 - Site redesigns break recipes; if one stops working, please [open an issue](https://github.com/JaspinXu/ChekhovsGun/issues).
 
 ---
@@ -128,7 +128,7 @@ platforms, search from the extension icon (*搜索你的收藏*): that searches 
 <tr>
 <td width="33%" valign="top"><b>The life of a save</b><br>"学完了" on the card retires a save; "不相关" silences it on that page only. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
 <td width="33%" valign="top"><b>Local by default</b><br>Saves and retrieval stay on-device. Optional platform sync and remote AI providers use network requests; no telemetry.</td>
-<td width="33%" valign="top"><b>16 platforms built in</b><br>Bilibili, Douyin and Xiaohongshu are the most complete, YouTube, Zhihu, GitHub and others next; see <a href="#supported-platforms">Supported platforms</a>. A new site starts as one entry in <code>extension/recipes.js</code>.</td>
+<td width="33%" valign="top"><b>16 platforms built in</b><br>Bilibili, Douyin, Xiaohongshu, YouTube, X, GitHub and TikTok are the most complete, Zhihu, Juejin and CSDN next; see <a href="#supported-platforms">Supported platforms</a>. A new site starts as one entry in <code>extension/recipes.js</code>.</td>
 </tr>
 </table>
 
@@ -894,8 +894,9 @@ by hand once its notes are written.
   neither reads nor pops a card on them, so what you save there is found by search only.
 - Standalone video capture stores titles and descriptions; subtitles, top comments and Whisper transcripts come from optional backend sync.
 - **AI explanations can get details wrong** (see [above](#let-ai-walk-you-through-it-optional)), and
-  now and then explain a trailer or a top-ten list that should only pop up. Douyin and YouTube saves
-  that hold only a title are not filled in before explaining; Douyin saves from a folder scan carry no
+  now and then explain a trailer or a top-ten list that should only pop up. Douyin saves
+  that hold only a title are not filled in before explaining, and YouTube ones only with their description
+  (subtitles want a YouTube proof-of-origin token the extension cannot get); Douyin saves from a folder scan carry no
   「章节要点」. Without a key nothing filters out what is not worth learning: a sketch pops up just
   like a tutorial.
 - Folder scanning turns pages and handles virtualized lists, but cannot see entries the site
