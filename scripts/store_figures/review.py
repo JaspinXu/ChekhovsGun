@@ -50,6 +50,13 @@ async def send(page, message):
     return await page.evaluate("m => chrome.runtime.sendMessage(m)", message)
 
 
+def _without_clock(library: dict) -> dict:
+    """The library minus its timestamps, so a rerun does not rewrite an unchanged file."""
+    stamps = ("savedAt", "indexedAt")
+    return {**library, "exportedAt": 0,
+            "items": [{**item, **dict.fromkeys(stamps, 0)} for item in library["items"]]}
+
+
 async def build_library(playwright) -> None:
     profile = tempfile.mkdtemp(prefix="cg-review-build-")
     ctx, page = await open_extension(playwright, ROOT / "extension", profile)
@@ -68,9 +75,13 @@ async def build_library(playwright) -> None:
             if not result or not result.get("ok"):
                 raise RuntimeError(f"capture failed for {entry['repo']}: {result}")
         exported = await send(page, {"type": "export"})
+        data = exported["data"]
+        if LIBRARY.exists() and _without_clock(json.loads(LIBRARY.read_text(encoding="utf-8"))) == _without_clock(data):
+            print(f"{LIBRARY.relative_to(ROOT)}: unchanged, {len(data['items'])} saves")
+            return
         LIBRARY.parent.mkdir(parents=True, exist_ok=True)
-        LIBRARY.write_text(json.dumps(exported["data"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        print(f"{LIBRARY.relative_to(ROOT)}: {len(exported['data']['items'])} saves")
+        LIBRARY.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"{LIBRARY.relative_to(ROOT)}: {len(data['items'])} saves")
     finally:
         await ctx.close()
         shutil.rmtree(profile, ignore_errors=True)
