@@ -4,6 +4,22 @@
 const FPS = 30;
 const stage = document.getElementById("stage");
 
+// ---------------------------------------------------------------- the cut
+// Two cuts from one timeline: the English one across (1920×1080: the READMEs, the site) and index.html?cut=zh, the
+// Chinese one upright (1080×1920, Chinese narration and burned-in subtitles), one file posted as it is to Douyin,
+// Xiaohongshu and Bilibili. L(en, zh) picks the cut's text, F(across, upright) its layout value.
+// ?cover=1080x1440 (with the cut) paints only the film's "cover" scene, at that size: the platforms' covers.
+const Q = new URLSearchParams(location.search);
+const ZH = Q.get("cut") === "zh", V = ZH;
+const COVER = (Q.get("cover") || "").match(/^(\d+)x(\d+)$/);
+const SW = COVER ? +COVER[1] : V ? 1080 : 1920, SH = COVER ? +COVER[2] : V ? 1920 : 1080;
+const L = (en, zh) => (ZH ? zh : en);
+const F = (h, v) => (V ? v : h);
+stage.classList.add(ZH ? "zh" : "en", V ? "v" : "h");
+stage.style.width = SW + "px";
+stage.style.height = SH + "px";
+document.documentElement.lang = ZH ? "zh-CN" : "en";
+
 // ---------------------------------------------------------------- motion
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -37,7 +53,7 @@ function img(parent, src, cls = "abs") {
 }
 
 // ---------------------------------------------------------------- type
-// Words rising out of a mask.
+// Words rising out of a mask. Chinese has no spaces: "|" marks where its pieces split ("一半时间在|*等。*").
 function words(parent, text, { size = 120, left = null, top = 0, center = false, color = null, cls = "display" } = {}) {
   const line = el("div", `abs line ${cls}`, null, parent);
   css(line, { fontSize: size + "px", top: top + "px" });
@@ -46,13 +62,14 @@ function words(parent, text, { size = 120, left = null, top = 0, center = false,
   // *word, or *several words* for an accent that spans words
   const ws = [];
   let acc = false;
-  text.split(" ").forEach((w, i, all) => {
+  const bar = text.includes("|");
+  text.split(bar ? "|" : " ").forEach((w, i, all) => {
     const o = el("span", "w", null, line);
     if (w.startsWith("*")) { acc = true; w = w.slice(1); }
     const isA = acc;
     if (w.endsWith("*")) { acc = false; w = w.slice(0, -1); }
     ws.push(el("span", isA ? "accent" : null, w, o));
-    if (i < all.length - 1) line.appendChild(document.createTextNode(" "));
+    if (!bar && i < all.length - 1) line.appendChild(document.createTextNode(" "));
   });
   return { line, ws };
 }
@@ -113,7 +130,7 @@ function cursor(root) {
 function aurora(root, ground, set) {
   css(el("div", "fill", null, root), { background: ground });
   const bs = set.map(([c, s, x, y, o]) => css(el("div", "blob", null, root), { width: s + "px", height: s + "px", left: x + "px", top: y + "px", background: c, opacity: o, filter: "blur(150px)" }));
-  css(el("div", "fill", null, root), { background: "radial-gradient(980px 600px at 50% 47%, rgba(255,255,255,.85), rgba(255,255,255,0) 72%)" });
+  css(el("div", "fill", null, root), { background: `radial-gradient(${COVER ? `${SW * .5}px ${SH * .55}px at 50% 46%` : F("980px 600px at 50% 47%", "820px 1100px at 50% 44%")}, rgba(255,255,255,.85), rgba(255,255,255,0) 72%)` });
   return t => bs.forEach((n, i) => { n.style.transform = `translate(${Math.sin(t * .22 + i * 1.7) * 90}px, ${Math.cos(t * .19 + i) * 60}px) scale(${1 + .06 * Math.sin(t * .3 + i)})`; });
 }
 // Scenes' ground: a light paper with a faint dot grid and two slow colour washes.
@@ -128,9 +145,86 @@ function paper(root, ground, dot, washes) {
 const SCENES = [];
 const scene = (id, start, end, build, render) => SCENES.push({ id, start, end, build, render });
 
-// Visible text outside the safe area [80, 60, 1840, 1020] at the current frame. A container marked data-noaudit
-// (a window that runs off the frame on purpose) is skipped.
-const SAFE = [80, 60, 1840, 1020];
+// ---------------------------------------------------------------- narration and subtitles
+// The narration's timing (voice/zh/timing.json, from voice/zh.py): per line its text, length and words [text, from, to].
+let TIMING = {};
+// Seconds into line `key` where character `i` of its text is said (a character between words takes the last word's end).
+function charTimes(key) {
+  const { text, words: ws } = TIMING[key];
+  const out = new Array(text.length).fill(null), ends = [];
+  let pos = 0;
+  for (const [w, a, b] of ws) {
+    const j = text.indexOf(w, pos);
+    if (j < 0) continue;
+    for (let k = 0; k < w.length; k++) out[j + k] = a + ((b - a) * k) / w.length;
+    pos = j + w.length;
+    ends[pos] = b;
+  }
+  let last = ws.length ? ws[0][1] : 0;
+  for (let i = 0; i < out.length; i++) last = out[i] = out[i] ?? ends[i] ?? last;
+  return out;
+}
+// Film time of `phrase` in line `key` placed at `at` (narr: [[key, at], …]).
+function sayAt(narr, key, phrase) {
+  const at = narr.find(([k]) => k === key)[1], i = TIMING[key].text.indexOf(phrase);
+  if (i < 0) throw new Error(`"${phrase}" is not in ${key}`);
+  return at + charTimes(key)[i];
+}
+// Subtitle cues from the narration: each line is cut at its punctuation into pieces of at most `max` characters (a run
+// of Latin letters counts as about half its length), shown from the piece's first word until the next piece, without
+// the punctuation at its end; a line's last piece stays up to `hold` seconds after the voice.
+function cuesFrom(narr, max, hold = 0.5) {
+  const cues = [];
+  narr.forEach(([key, at], n) => {
+    const { text, words: ws } = TIMING[key];
+    const ct = charTimes(key);
+    const parts = [];
+    let cur = "", start = 0;
+    const size = s => s.replace(/[A-Za-z0-9 ]+/g, m => "x".repeat(Math.ceil(m.length / 2))).length;
+    // where words start (a clause too long for one line breaks at the word nearest its middle)
+    const starts = new Set();
+    let pos = 0;
+    for (const [w] of ws) { const j = text.indexOf(w, pos); if (j >= 0) { starts.add(j); pos = j + w.length; } }
+    const fit = (a, s) => {
+      if (size(s) <= max) return [[a, s]];
+      const cuts = [...starts].filter(j => j > a && j < a + s.length).map(j => j - a);
+      if (!cuts.length) return [[a, s]];
+      const k = cuts.reduce((b, j) => (Math.abs(size(s.slice(0, j)) - size(s.slice(j))) < Math.abs(size(s.slice(0, b)) - size(s.slice(b))) ? j : b));
+      return [...fit(a, s.slice(0, k)), ...fit(a + k, s.slice(k))];
+    };
+    const clauses = [];
+    for (const m of text.matchAll(/[^，。、：；！？,.:;!?]+[，。、：；！？,.:;!?]*/g)) clauses.push(...fit(m.index, m[0]));
+    for (const [, piece] of clauses) {
+      if (cur && size(cur + piece) > max) { parts.push([start, cur]); start += cur.length; cur = ""; }
+      cur += piece;
+    }
+    if (cur) parts.push([start, cur]);
+    const end = at + ws[ws.length - 1][2] + hold, next = narr[n + 1] ? narr[n + 1][1] : Infinity;
+    parts.forEach(([i, s], p) => {
+      const a = at + ct[i];
+      const b = p + 1 < parts.length ? at + ct[parts[p + 1][0]] : Math.min(end, next);
+      cues.push([+a.toFixed(3), +b.toFixed(3), s.replace(/[，。、：；,.:;]+$/, "").replace(/[，、；]/g, "  ")]);
+    });
+  });
+  return cues;
+}
+// Burned-in subtitles, over every scene.
+function subtitles(cues) {
+  const box = el("div", "subs", null, stage);
+  const span = el("span", null, null, box);
+  return t => {
+    const c = cues.find(([a, b]) => t >= a && t < b);
+    const s = c ? c[2] : "";
+    if (span.textContent !== s) span.textContent = s;
+    box.style.visibility = s ? "visible" : "hidden";
+  };
+}
+
+// Visible text outside the safe area at the current frame: [80, 60, 1840, 1020] across; upright, the part of the screen
+// Douyin, Xiaohongshu and Bilibili's upright player all leave clear (tabs above, title and caption below, the buttons
+// down the right). A container marked data-noaudit (a window that runs off the frame on purpose) is skipped.
+const SAFE = COVER ? [40, 40, SW - 40, SH - 40] : V ? [60, 220, 1020, 1460] : [80, 60, 1840, 1020];
+const KEEPOUT = V && !COVER ? [[950, 840, 1080, 1460]] : [];
 window.__audit = () => {
   const out = [];
   const walker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
@@ -149,7 +243,8 @@ window.__audit = () => {
     r.selectNodeContents(n);
     for (const b of r.getClientRects()) {
       if (b.width < 1 || b.height < 1) continue;
-      if (b.left < SAFE[0] || b.top < SAFE[1] || b.right > SAFE[2] || b.bottom > SAFE[3]) { out.push({ text: n.textContent.trim().slice(0, 60), rect: [b.left, b.top, b.right, b.bottom].map(Math.round) }); break; }
+      const kept = KEEPOUT.some(([x0, y0, x1, y1]) => b.right > x0 && b.left < x1 && b.bottom > y0 && b.top < y1);
+      if (kept || b.left < SAFE[0] || b.top < SAFE[1] || b.right > SAFE[2] || b.bottom > SAFE[3]) { out.push({ text: n.textContent.trim().slice(0, 60), rect: [b.left, b.top, b.right, b.bottom].map(Math.round) }); break; }
     }
   }
   return out;
@@ -157,19 +252,27 @@ window.__audit = () => {
 
 // Builds every scene, then exposes window.__render(t) and window.__ready (resolves to the timeline render.mjs and
 // mix.py read). `timeline()` adds the film's own fields (music, voices, sound effects, ending). Scenes in `fadeIds`
-// cross-fade in over 0.3 s.
-function runFilm({ end, fadeIds = new Set(), load = async () => {}, timeline = () => ({}) }) {
+// cross-fade in over 0.3 s. `subs()` (called after `load`) gives subtitle cues to burn in; they go in the timeline too.
+function runFilm({ end, fadeIds = new Set(), load = async () => {}, timeline = () => ({}), subs = null }) {
+  let sub = null;
+  // a cover is the "cover" scene alone; the film is every other scene
+  SCENES.splice(0, SCENES.length, ...SCENES.filter(s => (s.id === "cover") === !!COVER));
   async function init() {
     await load();
+    // the page's own fonts before any layout: scenes measure text as they build
+    await Promise.all([...document.fonts].map(f => f.load().catch(() => {})));
     for (const s of SCENES) {
       s.rootEl = el("div", "scene", null, stage);
       s.rootEl.style.display = "block";
       await s.build.call(s, s.rootEl);
       s.rootEl.style.display = "none";
     }
+    const cues = subs && !COVER ? subs() : [];
+    if (cues.length) sub = subtitles(cues);
     await Promise.all(pending.splice(0));
     await document.fonts.ready;
-    window.__timeline = { fps: FPS, duration: end, scenes: SCENES.map(s => ({ id: s.id, start: +s.start.toFixed(3), end: +s.end.toFixed(3) })), ...timeline() };
+    window.__timeline = { fps: FPS, duration: end, width: SW, height: SH, lang: ZH ? "zh" : "en", fmt: V ? "v" : "h",
+      scenes: SCENES.map(s => ({ id: s.id, start: +s.start.toFixed(3), end: +s.end.toFixed(3) })), cues, ...timeline() };
   }
   window.__render = async t => {
     for (const s of SCENES) {
@@ -178,6 +281,7 @@ function runFilm({ end, fadeIds = new Set(), load = async () => {}, timeline = (
       if (on) await s.render.call(s, t);
       if (on && fadeIds.has(s.id)) s.rootEl.style.opacity = clamp((t - s.start) / 0.3);
     }
+    if (sub) sub(t);
     await Promise.all(pending.splice(0));
   };
   window.__ready = init().then(() => window.__timeline);

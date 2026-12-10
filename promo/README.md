@@ -1,6 +1,6 @@
 # 宣传片
 
-75 秒，1920×1080，30 fps，英文旁白。成片在 `docs/assets/film/`：`chekhovsgun-en.mp4`、烧了中文字幕的
+75 秒，1920×1080，30 fps，英文旁白（另有中文配音的竖屏版，见最后一节）。成片在 `docs/assets/film/`：`chekhovsgun-en.mp4`、烧了中文字幕的
 `chekhovsgun-zh.mp4`，以及 README 用的两张封面。字幕文件在 `subtitles/`（中英各一份 SRT）。
 
 结构跟着产品名里的「契诃夫之枪」走：开场是收藏了就再没打开过的收藏夹；舞台上挂在墙上的书签「响了」，接片名；
@@ -42,3 +42,35 @@ ffmpeg -i <母版.mp4> -vf "subtitles=<单行中文.srt>:force_style='FontName=M
 ```
 
 改了功能或文案，旁白、`film.js` 里的画面和 `subtitles/` 要一起改；README 里的说法变了，片子里对应的那句也要核对。
+
+## 中文竖屏版（抖音、小红书、B 站）
+
+同一条时间线还能渲出中文配音的竖屏版：1080×1920，一个文件原样发抖音、小红书和 B 站（前两个竖屏是原生的，
+B 站手机端点开是竖屏全屏）。成片、各平台的封面和发布文案放在仓库外：发布用的东西不进仓库。
+
+- **一条时间线，两个版本。** `render.mjs --cut zh` 给网页加 `?cut=zh`；`lib.js` 的 `L(英, 中)` 选文字，`F(横, 竖)` 选布局里的数值。
+  英文的数值原样保留，英文片一帧不变：改了 `lib.js` 或 `film.js` 之后用 `--at` 抽几帧，和 `docs/assets/film/chekhovsgun-en.mp4` 的同一帧比 PSNR
+  （40 dB 以上就只是压缩的差别）。
+- **旁白**：edge-tts 的 zh-CN-XiaoxiaoNeural（微软在线服务，只发台词文本）。`python promo/voice/zh.py [key…]` 生成
+  `voice/zh/<key>.mp3` 和 `voice/zh/timing.json`（每个词的起止时间）。画面用 `sayAt(台词, 词)` 对到说出某个词的那一刻，
+  字幕由 `cuesFrom` 按标点、再按离中间最近的词边界切成每条最多 14 个字（拉丁字母算半个）。改台词只要重跑 `zh.py`，
+  画面跟着词走，不用手调时间。听写核对用 faster-whisper；它把同音字和英文词听错是识别的问题，拿不准时用 MFCC + DTW
+  把这句和几种读法的合成音比一比。产品名念「契诃夫之枪」，屏幕上写 ChekhovsGun。片子里不出现抖音、小红书、B 站的名字：三个平台都发，别家平台的名字会被当成站外引流；举例只用 YouTube、知乎、GitHub、掘金、CSDN，“也支持本平台”写进各平台自己的文案。
+- **字体**：思源黑体和思源宋体（Noto Sans SC、Noto Serif SC）（SIL OFL 1.1，`film/fonts/OFL.txt`），由 `python promo/fonts.py` 从 `C:/Windows/Fonts` 子集化成 woff2，
+  只留片子用到的字；改了中文文案要重跑。`@font-face` 只覆盖中日韩区段（`unicode-range`），英文片里的 ⎿ ✻ 这类符号仍走原来的字体。
+  不用微软雅黑（方正的字，商用要授权）。
+- **安全区**：竖屏里的文字只放在 x 60–1020、y 220–1460，并避开右边 x ≥ 950、y 840–1460：上面是顶部标签栏，下面是标题和文案，
+  右边是抖音、小红书点赞那一列按钮。字幕在 y 1350 附近。`--audit` 逐帧查出界的文字。
+- **封面**：`--cover WxH` 只渲 `cover` 那一场。1080×1920 给抖音（主页网格只显示中间 3:4，所以内容放在正中）、1080×1440 给小红书、
+  1920×1080 和 1280×960 给 B 站。
+- **AI 标识**：成片的 mp4 `comment` 元数据写明旁白是合成语音、舞台插画是 AI 画的；上传时还要在平台上勾选 AI 声明
+  （《人工智能生成合成内容标识办法》）。
+
+```bash
+pip install edge-tts fonttools brotli
+python promo/voice/zh.py                                           # 中文旁白 + 词的时间
+python promo/fonts.py                                              # 中文字体子集
+node promo/render.mjs --cut zh --out <帧目录> --every 15 --audit
+node promo/render.mjs --cut zh --out <帧目录> --mp4 <成片.mp4> --crf 17
+node promo/render.mjs --cut zh --cover 1080x1440 --png <封面.png> --out <临时目录>
+```

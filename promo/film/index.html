@@ -16,6 +16,12 @@
   @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url(/scripts/readme_figures/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
   @font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url(/scripts/readme_figures/fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2"); }
 
+  /* the Chinese cut: Noto Serif SC for the display, Noto Sans SC for the text (SIL OFL, fonts/OFL.txt), cut down to the
+     film's characters by promo/fonts.py; only Han characters and full-width punctuation */
+  @font-face { font-family: "Noto Sans SC Film"; src: url("fonts/noto-sans-sc.woff2") format("woff2"); font-weight: 100 900;
+    unicode-range: U+2E80-2FDF, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+  @font-face { font-family: "Noto Serif SC Film"; src: url("fonts/noto-serif-sc.woff2") format("woff2"); font-weight: 200 900;
+    unicode-range: U+2E80-2FDF, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
   :root {
     /* the README hero's palette; the card keeps its own (extension/content.js) */
     --bg: #F6F3EC; --surface: #fffdf8; --ink: #231f18; --ink-2: #554e41; --ink-3: #6a6252; --line: #ddd6c7; --sunken: #ece7db;
@@ -34,6 +40,19 @@
 
   .display { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.06; color: var(--ink); }
   .accent { color: var(--rust); font-style: italic; }
+  #stage.zh { --display: "Fraunces", "Noto Serif SC Film", Georgia, serif; --text: "IBM Plex Sans", "Segoe UI", "Noto Sans SC Film", sans-serif;
+    --mono: "JetBrains Mono", Consolas, "Noto Sans SC Film", monospace; }
+  /* Han characters have no italic, and want air between them */
+  .zh .accent { font-style: normal; }
+  .zh .display { letter-spacing: 0.02em; line-height: 1.16; }
+
+  /* burned-in subtitles (the Chinese cut): one line on a light plate, clear of the platforms' captions and buttons */
+  .subs { position: absolute; left: 0; right: 0; z-index: 90; text-align: center; pointer-events: none; }
+  .h .subs { bottom: 46px; }
+  .v .subs { top: 1350px; }
+  .subs span { display: inline-block; padding: 10px 30px 12px; border-radius: 18px; background: rgba(255,253,248,.96); color: var(--ink);
+    font: 600 52px/1.3 var(--text); letter-spacing: 0.03em; white-space: nowrap; box-shadow: 0 8px 26px rgba(60,45,20,.14), 0 0 0 1px rgba(60,45,20,.07); }
+  .h .subs span { font-size: 42px; }
   .line { display: block; white-space: nowrap; }
   .w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.06em 0.16em; margin-bottom: -0.16em; }
   .w > span { display: inline-block; }
@@ -150,6 +169,20 @@
   .plate { position: absolute; padding: 22px 46px 26px; border-radius: 24px; background: rgba(255,253,248,.95);
     box-shadow: 0 20px 50px rgba(40,20,5,.28); white-space: nowrap; }
   .spark { position: absolute; left: 0; top: 0; overflow: visible; }
+
+  /* upright */
+  .v .prow { width: 880px; height: 128px; }
+  .v .wordmark { font-size: 118px; }
+  .v .meta { font-size: 40px; }
+  .v .meta.mono { font-size: 34px; }
+
+  /* the covers (?cover=WxH) */
+  .coverbrand { display: flex; align-items: center; gap: .3em; white-space: nowrap; color: var(--ink); }
+  .coverbrand .mark { width: 1.3em; height: 1.3em; display: block; }
+  .coverbrand b { font: 600 1.25em var(--display); letter-spacing: -0.03em; }
+  .covertitle { white-space: nowrap; line-height: 1.18; }
+  .covertag { font: 600 1em var(--text); color: #fff; background: var(--rust); padding: .45em 1.1em; border-radius: .7em; white-space: nowrap;
+    box-shadow: 0 10px 26px rgba(200,69,42,.3); }
 </style>
 </head>
 <body>
