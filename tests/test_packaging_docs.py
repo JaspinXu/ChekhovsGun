@@ -27,7 +27,7 @@ def test_linux_build_pins_an_old_runner_and_states_glibc():
 def test_upgrade_steps_work_with_default_unzip_tools():
     assert "导出" in ZH and "Export" in EN
     assert "Finder" in ZH and "Finder" in EN
-    assert "加载来源" in ZH and "Source" in EN
+    assert "加载来源" in ZH and "Loaded from" in EN
 
 
 def test_from_source_installs_tray_extra():
