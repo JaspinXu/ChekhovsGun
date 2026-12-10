@@ -47,7 +47,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 
 ## Store listings
 
-两种语言：中文（简体）、English。Short description 取自 manifest 的 `description`（中文）。图片：logo `logo.png`；小宣传图 `tile-<语言>.png`；截图按顺序 `card`、`search`、`library`、`privacy`（各语言用自己的那一套）。
+两种语言：中文（简体）、English。Partner Center 只给包里 `_locales` 有的语言开页面（`extension/_locales/zh_CN`、`en`），简短描述取自各自 `messages.json` 的 `extensionDescription`。图片：logo `logo.png`；小宣传图 `tile-<语言>.png`；截图按顺序 `card`、`search`、`library`、`privacy`（各语言用自己的那一套）。
 
 ### 中文（简体）
 
@@ -119,5 +119,5 @@ ChekhovsGun reminds users of pages they saved earlier. The interface is in Simpl
 3. Search: click the toolbar icon and type in "搜索你的收藏" (search your saves), e.g. "onnx".
 4. AI explanations are optional, off by default, and need the user's own API key (Settings, "AI 讲解（可选）"). They are not needed to test the extension.
 
-Bundled third-party files, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm are the distribution files of the npm package @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT), taken from the Hugging Face repository Xenova/multilingual-e5-small at revision 761b726dd34fb83930e26aab4e9ac3899aa1fa78. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
+Bundled third-party files, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm are the distribution files of the npm package @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT), taken from the Hugging Face repository Xenova/multilingual-e5-small at revision 761b726dd34fb83930e26aab4e9ac3899aa1fa78. Their license texts are next to them (vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt). No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```

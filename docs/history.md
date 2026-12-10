@@ -3,6 +3,29 @@
 AGENTS.md 只放稳定规则和当前状态；每一版做了什么、为什么这么定，记在这里。
 最新的在最上面。
 
+## v0.6.2 与 Edge 加载项商店（2026-12-10）
+
+用户要上架 Edge 加载项商店（Chrome 网上应用店要 5 美元注册费，先不做）。上架资料在 `docs/store/README.md`，
+图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。
+
+- **给审核员一份收藏库。** 卡片要库满 15 条才弹，审核员装上是空库，什么也看不到。`docs/store/review-library.json`
+  是 17 个公开 GitHub 仓库的收藏，审核说明里写了导入、等一分钟、打开哪个页面；`scripts/store_figures/review.py`
+  对着要上传的包把这条路径走一遍（加载、导入、等重建索引、看卡片弹没弹）。
+- **截图用真界面。** `scripts/store_figures/render.py` 加载未打包的扩展和演示收藏库，截卡片、搜索、收藏库、设置页，
+  不用任何人的真实收藏。商店文案不能提别的浏览器（开发者政策 1.1.2）。
+- **manifest 加 `_locales`（0.6.2）。** Partner Center 只按包里 `_locales/*/messages.json` 的 name、description
+  开商店语言页；没有 `_locales` 时只有一个 English (United States)，中文用户看到英文商店页，中文搜索词也没处填。
+  现在 `default_locale` 是 `zh_CN`，另有 `en`；名字都是 ChekhovsGun，描述不超过 132 个字符（`package.test.js` 盯着）。
+  界面文案仍然只有中文，没有走 `chrome.i18n`。
+- **许可证随包（0.6.2）。** with-model 包分发 transformers.js（Apache-2.0）、ONNX Runtime Web（MIT）和
+  multilingual-e5-small（MIT），之前包里没有许可证文本。`fetch-model.mjs` 现在把它们放到 `vendor/LICENSE-*.txt`
+  和 `models/multilingual-e5-small/LICENSE.txt`。onnxruntime-web 的 npm 包和两个模型仓库都没有许可证文件，原文存在
+  `scripts/licenses/`：ONNX Runtime 的取自 npm 包 `__commit.txt` 对应的提交，e5 只有模型卡里的 `license: mit`。
+- **注册开发者账号的坑。** 学校账号走的是公司注册流程，报「无法识别你尝试注册的计划」。换个人 Microsoft 账号后，
+  「接受并继续」连续 400 BadRequest，页面只给一个相关 ID；抓到的提交体是 Individual 账号、各字段都过了前端校验，
+  改了几次地址字段后第五次返回 200，账号建好，概览页的「账号未验证」提示几分钟后自己消失。没找到确切原因。
+  再遇到时别大改表单，隔一会儿重新提交，还不行就带相关 ID 找支持。
+
 ## 宣传片（2026-12-10）
 
 用户要一支宣传片，借鉴之前给 AI Tutor / GenAI 课程做宣传片的经验和风格。成片 75 秒，在 `docs/assets/film/`，源在 `promo/`。

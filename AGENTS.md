@@ -16,12 +16,13 @@
 
 ## 当前状态（2026-12-10）
 
-- 已发布 **0.6.1**（0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；
-  0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
+- 已发布 **0.6.2**（0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
+  0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
 - **Edge 加载项商店（2026-12-10 起）**：上架资料（每页填什么、审核说明）在 `docs/store/README.md`，图片在
   `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
   开发者账号要用户本人用个人 Microsoft 账号或 GitHub 注册（学校 / 工作账号不行）。商店上线前 README 不放商店链接。
+  商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok（视频页、推荐流、主页点开的弹层）、GitHub（仓库页和
   列表里的 Star）、掘金、CSDN（这两个先弹选择框，等两分钟）、YouTube（勾选播放列表、「保存到稍后观看」，视频卡片上也行）、
@@ -42,7 +43,7 @@
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
-- 测试：`npm test` 362 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 363 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
 - 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
   o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 
@@ -61,7 +62,7 @@
 | `tests/` | pytest；`test_relevance*.py` 是检索黄金集 |
 | `extension/test/` | node:test；`fixtures-*.json` 由 Python 生成 |
 | `eval/` | 相关性评测数据、`baseline.json`、生成脚本和说明 |
-| `scripts/` | `gen_fixtures.py`、`fetch-model.mjs`、`build-extension.mjs`、`eval-relevance.mjs`、`benchmark.py`、`readme_figures/`、`store_figures/`（商店图片和审核用收藏库） |
+| `scripts/` | `gen_fixtures.py`、`fetch-model.mjs`、`build-extension.mjs`、`eval-relevance.mjs`、`benchmark.py`、`readme_figures/`、`store_figures/`（商店图片和审核用收藏库）、`licenses/`（随包的第三方许可证原文） |
 | `docs/` | 架构、平台接入笔记、设计记录、版本历史、README 与商店配图、`store/`（商店上架资料）、`assets/film/`（宣传片成片和封面） |
 | `promo/` | 宣传片的源：HTML 逐帧渲染、旁白、混音，见 `promo/README.md`（音乐不进仓库） |
 
@@ -149,7 +150,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
    它先跑一遍 `ci.yml` 的全部检查、核对 tag 与 5 处版本号，再打包；Windows 包还要过一次模拟双击的冒烟测试。
 3. 写好中文发布说明（下载哪个文件、安装步骤、主要变化）后手动发布。
 4. 发布后从 GitHub 下载资产核对 SHA-256。工作流失败时先查原因，不要盲目重跑生成第二个草稿。
-5. 模型 revision 钉在 `scripts/fetch-model.mjs`；升级模型要重跑模型版评测。
+5. 模型 revision 钉在 `scripts/fetch-model.mjs`；升级模型要重跑模型版评测，换了运行时或模型也要换
+   `scripts/licenses/` 里对应的许可证。
 6. 发布说明和 README 里的升级步骤只能写「解压覆盖到原目录 + 在扩展页点刷新」。**绝不能写「移除旧的」**：
    移除会删掉 IndexedDB 收藏库；manifest 没有 `key`，扩展 ID 由目录路径决定，换目录就是一个空的新扩展。
    将来要加 `key` 或上架商店，ID 会变，必须先让用户在收藏库页导出、再导入。
@@ -229,5 +231,3 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 扩展 ID 跟着解压目录走（manifest 没有 `key`），见上面发布规则第 6 条。
 - B 站 SESSDATA 约一个月过期，YouTube OAuth token 一小时过期，需要用户自己续。
 - 评测是合成数据，60 个正例，一页约 1.7 个百分点；只适合比较前后，不是线上指标。
-- 扩展包里没带第三方许可证文本（transformers.js Apache-2.0、ONNX Runtime Web MIT、e5 模型 MIT），
-  下个版本在 `fetch-model.mjs` 里一起拷进去。manifest 没有 `_locales`，商店英文页的简短描述也是中文。
