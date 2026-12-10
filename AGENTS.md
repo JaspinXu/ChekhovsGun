@@ -19,7 +19,8 @@
 - 已发布 **0.6.2**（0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
-- **Edge 加载项商店（2026-12-10 起）**：上架资料（每页填什么、审核说明）在 `docs/store/README.md`，图片在
+- **Edge 加载项商店**：2026-12-10 提交 0.6.2，审核中（最长 7 个工作日；商店版扩展 ID 和后台的坑见
+  `docs/store/README.md`）。上架资料（每页填什么、审核说明）在 `docs/store/README.md`，图片在
   `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
   开发者账号要用户本人用个人 Microsoft 账号或 GitHub 注册（学校 / 工作账号不行）。商店上线前 README 不放商店链接。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。

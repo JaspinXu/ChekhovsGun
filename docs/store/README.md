@@ -11,6 +11,23 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
   uv run --no-project --with playwright python scripts/store_figures/review.py <解压后的 with-model 包目录>
   ```
 
+## 商店里的这个扩展
+
+| 项 | 值 |
+| --- | --- |
+| Store ID | 0RDCKBHJ352R |
+| CRX ID（商店版的扩展 ID） | ooppfjehdnakmggegiljfjnpeohedkgg |
+| 首次提交 | 0.6.2，2026-12-10，审核中 |
+
+商店地址要等审核通过后在 Extension overview 里出现。
+
+## 后台的几个坑
+
+- 图片一选好就上传并保存，文字要点「Save draft」才保存。传完图片后页面偶尔会自己跳到 Properties：回到 Store listings 再点进去，已经传好的图片还在，没保存的文字会丢。
+- 换成语言不同的包（比如加了 `_locales`），商店页按新包的语言重建，旧语言页的文字和图片都没了，要重填。
+- 每次提交都要重新填 Notes for certification（不到 2000 字符），下面那段是 1963 个字符，加内容要先删别的。
+- 搜索词输入框第一次点击偶尔没拿到焦点，填完核对一遍是不是 7 个。
+
 ## Properties
 
 | 字段 | 填写 |
@@ -119,5 +136,5 @@ ChekhovsGun reminds users of pages they saved earlier. The interface is in Simpl
 3. Search: click the toolbar icon and type in "搜索你的收藏" (search your saves), e.g. "onnx".
 4. AI explanations are optional, off by default, and need the user's own API key (Settings, "AI 讲解（可选）"). They are not needed to test the extension.
 
-Bundled third-party files, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm are the distribution files of the npm package @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT), taken from the Hugging Face repository Xenova/multilingual-e5-small at revision 761b726dd34fb83930e26aab4e9ac3899aa1fa78. Their license texts are next to them (vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt). No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
+Bundled third-party files, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm are the distribution files of the npm package @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT), taken from the Hugging Face repository Xenova/multilingual-e5-small at revision 761b726dd34fb83930e26aab4e9ac3899aa1fa78. License texts: vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
