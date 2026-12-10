@@ -9,7 +9,7 @@
 <img src="docs/assets/v2/hero-zh.png" alt="ChekhovsGun：你只需要收藏。刷到相关内容时，收藏过的那一条会自己跳出来" width="100%">
 
 <p>
-<img src="https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome Extension">
+<img src="https://img.shields.io/badge/Chrome%20%2F%20Edge-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome / Edge 扩展">
 <img src="https://img.shields.io/badge/%E6%A3%80%E7%B4%A2%E5%86%85%E6%A0%B8-JavaScript-F7DF1E?logo=javascript&logoColor=black" alt="JavaScript">
 <img src="https://img.shields.io/badge/%E6%9C%AC%E5%9C%B0%E5%AD%98%E5%82%A8-IndexedDB-5A29E4" alt="IndexedDB">
 <img src="https://img.shields.io/badge/%E5%8F%AF%E9%80%89%E5%90%8E%E7%AB%AF-Python%203.10+-3776AB?logo=python&logoColor=white" alt="Python">
@@ -148,11 +148,13 @@
 
 除了扩展本身，什么都不用装。不需要 Python，不需要服务端，不需要任何 API key。
 
+**支持的浏览器：** 电脑上的 Chrome 和 Edge，116 及以上版本（2023 年 8 月之后更新过就满足）。Brave、Opera、Vivaldi、Arc 这些 Chromium 内核的浏览器用的是同一套扩展接口，应该也能用，但没有测过；360、QQ 这类国产浏览器的内核常常落后几个版本，先在「关于」页看一眼，低于 116 装不上。Firefox、Safari 和手机上的浏览器都用不了，原因见[已知限制](#已知限制)。
+
 1. 从 [Releases](https://github.com/JaspinXu/ChekhovsGun/releases) 下载最新的扩展包解压：
    `with-model`（约 86MB）自带本地语义模型，找得更全，推荐；`lite`（约 100KB）只用关键词检索。也可以直接 clone 本仓库用它的 `extension/` 目录
-2. Chrome / Edge 打开 `chrome://extensions`
-3. 打开右上角「开发者模式」
-4. 点「加载已解压的扩展程序」，选择那个目录
+2. 打开扩展管理页：Chrome 是 `chrome://extensions`，Edge 是 `edge://extensions`
+3. 打开「开发者模式」：Chrome 在右上角；Edge 叫「开发人员模式」，在左侧栏
+4. 点「加载未打包的扩展程序」（Edge 叫「加载解压缩的扩展」，旧版 Chrome 叫「加载已解压的扩展程序」），选择那个目录
 
 到这里就装完了。采集、建索引、检索全部在浏览器里完成，数据存在本地 IndexedDB，不会离开你的机器。装好后已经开着的网页会自动接上；个别没反应的页面刷新一下就行。
 
@@ -164,11 +166,11 @@
 **升级步骤**（发布包的文件直接在压缩包根目录，没有外层文件夹）：
 
 1. 先在扩展的「收藏库」点「导出」，留一份备份。
-2. 在 `chrome://extensions` 找到这个扩展，卡片上的「加载来源」就是它所在的文件夹。
+2. 在扩展管理页找到这个扩展，「加载来源」（Edge 叫「加载位置」）后面就是它所在的文件夹；卡片上没有就点进这个扩展的详情页看。
 3. 把新包的内容放进**那个文件夹**，覆盖旧文件：
    - **Windows：** 右键新包 → 全部解压缩，目标路径填成上面那个文件夹，选「替换」。
    - **macOS：** 双击新包会解压成一个新文件夹（如 `chekhovsgun-0.6.0-lite`，或后面带「2」），不会覆盖旧的。在 Finder 里打开它，全选里面的文件，拖进旧文件夹，选「替换」。
-4. 回到 `chrome://extensions`，点这个扩展的刷新按钮；不点，Chrome 可能还在跑旧版的后台代码。已经开着的网页会自动换上新版；如果某个页面点收藏没反应，刷新一下那个页面。
+4. 回到扩展管理页，点这个扩展的刷新按钮（Edge 是「重新加载」）；不点，浏览器可能还在跑旧版的后台代码。已经开着的网页会自动换上新版；如果某个页面点收藏没反应，刷新一下那个页面。
 
 从 lite 换到 with-model 也是同样的做法，换完后已有收藏会在后台转成语义向量。
 
@@ -678,6 +680,7 @@ Windows 版没有自己的控制台窗口：在终端里运行时输出照样打
 - **信息流页面上故意不弹。** 卡片只出现在单条内容自己的页面上。知乎、小红书首页同屏十几条，猜「你正在看哪一条」猜不准，弹出来就是骚扰。
 - 站点规则本质上是一堆选择器，选择器会失效。某个站点的规则坏掉时会退回通用抽取器而不是直接报错，但专用规则一定比通用的准，所以要修的文件是 `extension/recipes.js`。
 - 收进来的是你的浏览器当时看得到的东西。付费墙后面的、或者完全靠 JS 渲染的页面，可能只收到一个标题。
+- **只能装在电脑上的 Chromium 内核浏览器里。** 扩展的后台跑在 Chrome 式的 service worker 里，本地语义模型跑在只有 Chromium 才有的 offscreen 文档里。Firefox 的 Manifest V3 后台用的还是 event page，也没有 offscreen；Safari 的扩展要另外用 Xcode 打包成 Mac 应用。手机上的 Chrome 不支持扩展。
 - 桌面浏览器不是大多数人刷信息流的地方——手机端才是，那是另一个工程。
   `POST /api/relate` 现在接受任意 URL 加文本并给出结果，这就是留给手机端的接口；但手机端本身还不存在。
 

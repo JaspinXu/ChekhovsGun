@@ -9,7 +9,7 @@
 <img src="docs/assets/v2/hero-en.png" alt="ChekhovsGun: just save it. The thing you saved speaks up when you scroll onto something related" width="100%">
 
 <p>
-<img src="https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome Extension">
+<img src="https://img.shields.io/badge/Chrome%20%2F%20Edge-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome / Edge extension">
 <img src="https://img.shields.io/badge/Retrieval%20core-JavaScript-F7DF1E?logo=javascript&logoColor=black" alt="JavaScript">
 <img src="https://img.shields.io/badge/Local%20storage-IndexedDB-5A29E4" alt="IndexedDB">
 <img src="https://img.shields.io/badge/Optional%20backend-Python%203.10+-3776AB?logo=python&logoColor=white" alt="Python">
@@ -176,12 +176,19 @@ The division of labour:
 
 Nothing to install but the extension itself. No Python, no server, no API keys.
 
+**Supported browsers:** desktop Chrome and Edge, version 116 or later (anything updated since
+August 2023). Brave, Opera, Vivaldi, Arc and other Chromium-based browsers share the same
+extension APIs and should work, but have not been tested; browsers that ship an older Chromium,
+such as 360 or QQ Browser, should be checked on their About page first — below 116 the extension
+will not install. Firefox, Safari and phone browsers are not supported; see
+[Known limitations](#known-limitations).
+
 1. Download the latest extension zip from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases)
    and unzip it: `with-model` (~86MB) carries the on-device semantic model and finds more,
    so start there; `lite` (~100KB) runs on keyword retrieval only. Or clone this repo and
    use its `extension/` directory
-2. Open `chrome://extensions` in Chrome / Edge
-3. Turn on "Developer mode" in the top right
+2. Open the extensions page: `chrome://extensions` in Chrome, `edge://extensions` in Edge
+3. Turn on "Developer mode" (top right in Chrome, in the left sidebar in Edge)
 4. Click "Load unpacked" and pick that directory
 
 That is the whole setup. Capture, indexing and retrieval all run inside the browser,
@@ -199,14 +206,15 @@ Downloads: cleaning up Downloads would delete the extension.
 **Upgrade steps** (the release zips have their files at the archive root, no outer folder):
 
 1. In the extension's library page, press "Export" (导出) to keep a backup.
-2. On `chrome://extensions`, the "Source" (加载来源) line on the card is the folder it runs from.
+2. On the extensions page, the "Loaded from" line (加载来源 in Chinese Chrome, 加载位置 in Edge)
+   is the folder it runs from; if the card does not show it, open the extension's details page.
 3. Put the new package's contents into **that folder**, replacing the old files:
    - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
      choose Replace.
    - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
      `chekhovsgun-0.6.0-lite`, or one ending in "2") and never overwrites the old one. Open it
      in Finder, select all the files inside, drag them into the old folder and choose Replace.
-4. Back on `chrome://extensions`, press the extension's reload button; without it Chrome may
+4. Back on the extensions page, press the extension's reload button; without it the browser may
    keep running the old background code. Pages that were already open switch to the new
    version by themselves; if one ignores your save click, refresh that page.
 
@@ -927,6 +935,11 @@ by hand once its notes are written.
   `extension/recipes.js` is the file to fix.
 - Captured pages are whatever your browser could see. A page behind a paywall or rendered
   entirely by JavaScript after load may come in with its title and nothing else.
+- **Desktop Chromium browsers only.** The extension's background runs as a Chrome-style service
+  worker, and the on-device model runs in an offscreen document, which only Chromium has.
+  Firefox's Manifest V3 background is still an event page and has no offscreen API; a Safari
+  extension has to be packaged as a Mac app through Xcode. Chrome on phones does not run
+  extensions.
 - The desktop browser isn't where most people scroll — phones are, and that's a different
   engineering problem. `POST /api/relate` takes any URL plus text and answers, which is
   the seam a phone client would plug into; nothing on the phone side exists yet.
