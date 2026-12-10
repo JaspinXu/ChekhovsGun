@@ -62,7 +62,8 @@
 | `extension/test/` | node:test；`fixtures-*.json` 由 Python 生成 |
 | `eval/` | 相关性评测数据、`baseline.json`、生成脚本和说明 |
 | `scripts/` | `gen_fixtures.py`、`fetch-model.mjs`、`build-extension.mjs`、`eval-relevance.mjs`、`benchmark.py`、`readme_figures/`、`store_figures/`（商店图片和审核用收藏库） |
-| `docs/` | 架构、平台接入笔记、设计记录、版本历史、README 与商店配图、`store/`（商店上架资料） |
+| `docs/` | 架构、平台接入笔记、设计记录、版本历史、README 与商店配图、`store/`（商店上架资料）、`assets/film/`（宣传片成片和封面） |
+| `promo/` | 宣传片的源：HTML 逐帧渲染、旁白、混音，见 `promo/README.md`（音乐不进仓库） |
 
 ## 常用命令
 
@@ -136,6 +137,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   安装步骤里 Chrome 和 Edge 的按钮名不同，改之前从本机浏览器的 `Locales/zh-CN.pak` 里 grep 核对原文。
 - 配图由 `scripts/readme_figures/` 从 HTML 渲染：只做浅色、不加角落小标注、能合并就合并。
   现在只有 hero / pipeline / retrieval 三张，每张中英各一，放在 `docs/assets/v2/`。
+- 宣传片（75 秒，英文旁白）由 `promo/` 渲染，卡片样式直接读 `extension/content.js`；卡片、功能或 README 的说法变了，
+  要核对台词并重渲。README 的封面链到 jsDelivr 上的 mp4（GitHub 文件页不能播放视频），中文版链烧了中文字幕的那个。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
 
 ### 发布

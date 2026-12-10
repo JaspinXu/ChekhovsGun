@@ -19,6 +19,7 @@
 
 <h3>
 <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest">Download</a> ·
+<a href="https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-en.mp4">▶ The film</a> ·
 <a href="#install-it-in-30-seconds">Install in 30 s</a> ·
 <a href="#supported-platforms">Supported platforms</a> ·
 <a href="#let-ai-walk-you-through-it-optional">AI explanations</a> ·
@@ -26,6 +27,8 @@
 <a href="#how-retrieval-works-and-why">Retrieval</a> ·
 <a href="#known-limitations">Limitations</a>
 </h3>
+
+<a href="https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-en.mp4"><img src="docs/assets/film/poster-en.jpg" alt="Watch the 75-second ChekhovsGun film" width="640"></a>
 
 </div>
 

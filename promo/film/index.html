@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>ChekhovsGun: the film</title>
+<style>
+  /* the README figures' fonts (scripts/readme_figures/fonts) */
+  @font-face { font-family: "Fraunces"; font-weight: 400; font-style: normal; src: url(/scripts/readme_figures/fonts/fraunces-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Fraunces"; font-weight: 400; font-style: italic; src: url(/scripts/readme_figures/fonts/fraunces-latin-400-italic.woff2) format("woff2"); }
+  @font-face { font-family: "Fraunces"; font-weight: 600; font-style: normal; src: url(/scripts/readme_figures/fonts/fraunces-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Fraunces"; font-weight: 700; font-style: normal; src: url(/scripts/readme_figures/fonts/fraunces-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url(/scripts/readme_figures/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url(/scripts/readme_figures/fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url(/scripts/readme_figures/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url(/scripts/readme_figures/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url(/scripts/readme_figures/fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2"); }
+
+  :root {
+    /* the README hero's palette; the card keeps its own (extension/content.js) */
+    --bg: #F6F3EC; --surface: #fffdf8; --ink: #231f18; --ink-2: #554e41; --ink-3: #6a6252; --line: #ddd6c7; --sunken: #ece7db;
+    --rust: #C8452A; --amber: #e0a458; --amber-ink: #7d4a0a; --amber-tint: #fbefd8; --hl: #f5dca8;
+    --display: "Fraunces", Georgia, serif;
+    --text: "IBM Plex Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+  }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); font-family: var(--text); color: var(--ink); }
+  .scene { position: absolute; inset: 0; overflow: hidden; display: none; isolation: isolate; }
+  .abs { position: absolute; }
+  .fill { position: absolute; inset: 0; }
+  .dots { position: absolute; inset: -40px; opacity: .5; background-size: 36px 36px; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(90px); }
+
+  .display { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.06; color: var(--ink); }
+  .accent { color: var(--rust); font-style: italic; }
+  .line { display: block; white-space: nowrap; }
+  .w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.06em 0.16em; margin-bottom: -0.16em; }
+  .w > span { display: inline-block; }
+
+  .cursor { position: absolute; left: 0; top: 0; width: 26px; height: 38px; transform-origin: 0 0; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); z-index: 80; }
+  .ripple { position: absolute; border-radius: 50%; border: 4px solid var(--rust); z-index: 79; }
+
+  /* a browser window: a bar with the address, then the page at its own CSS size, scaled */
+  .win { position: absolute; overflow: hidden; border-radius: 20px; background: #fff;
+    box-shadow: 0 2px 4px rgba(60,45,20,.06), 0 30px 80px rgba(60,45,20,.18), 0 0 0 1px rgba(60,45,20,.08); }
+  .win .bar { position: absolute; left: 0; right: 0; top: 0; height: 56px; z-index: 3; background: #efe9dc; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px; padding: 0 22px; box-sizing: border-box; }
+  .win .dot { width: 14px; height: 14px; border-radius: 50%; background: #d6ccb9; flex: none; }
+  .win .url { margin-left: 16px; flex: 1; height: 34px; border-radius: 10px; background: #fbf8f1; font: 400 18px/34px var(--mono); color: var(--ink-3);
+    padding: 0 16px; white-space: nowrap; overflow: hidden; }
+  .win .vp { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; overflow: hidden; background: #fff; }
+  .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+  .page { position: absolute; left: 0; top: 0; right: 0; font-family: var(--text); color: #1f1f1f; }
+  .ui { position: absolute; inset: 0; }
+
+  /* a video site, drawn plainly (no site's own look): player, title, the buttons under it, a sidebar */
+  .player { position: absolute; border-radius: 14px; overflow: hidden; background: #1f1c18; }
+  .slide { position: absolute; inset: 0; padding: 7% 8%; box-sizing: border-box; color: #f3ede2; }
+  .slide .k { font: 500 0.36em/1 var(--mono); letter-spacing: .14em; color: #e0a458; text-transform: uppercase; }
+  .slide .h { margin-top: .5em; font: 600 1em/1.15 var(--text); }
+  .slide .s { margin-top: .35em; font: 400 .62em/1.3 var(--text); color: #cfc6b6; }
+  .slide .rows { position: absolute; left: 8%; right: 8%; bottom: 24%; display: flex; gap: 4%; }
+  .slide .rows i { display: block; flex: 1; height: .5em; border-radius: .25em; background: rgba(243,237,226,.16); }
+  .cap { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); padding: .2em .55em; border-radius: .2em; background: rgba(0,0,0,.72);
+    color: #fff; font: 500 .5em/1.3 var(--text); white-space: nowrap; }
+  .ctrl { position: absolute; left: 3%; right: 3%; bottom: 4%; height: 2.4em; font-size: 12px; }
+  .ctrl .track { position: absolute; left: 0; right: 0; top: 0; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); }
+  .ctrl .fillp { position: absolute; left: 0; top: 0; height: 5px; border-radius: 3px; background: #e5484d; }
+  .ctrl .knob { position: absolute; top: -5px; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; background: #e5484d; }
+  .ctrl .time { position: absolute; left: 0; top: 16px; font: 500 17px var(--text); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .vtitle { position: absolute; font: 600 26px/1.25 var(--text); color: #1f1f1f; white-space: nowrap; }
+  .chan { position: absolute; display: flex; align-items: center; gap: 14px; font: 500 19px var(--text); color: #1f1f1f; white-space: nowrap; }
+  .chan .av { width: 44px; height: 44px; border-radius: 50%; background: #c9bda8; }
+  .chan .sub { font: 400 15px var(--text); color: #6b6b6b; }
+  .pills { position: absolute; display: flex; gap: 10px; }
+  .pill { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 20px; background: #f0f0f0; font: 500 17px var(--text); color: #1f1f1f; white-space: nowrap; }
+  .pill svg { width: 20px; height: 20px; }
+  .menu { position: absolute; width: 300px; border-radius: 14px; background: #fff; box-shadow: 0 10px 34px rgba(0,0,0,.22); padding: 12px 0; font: 400 18px var(--text); color: #1f1f1f; transform-origin: 0 0; }
+  .menu .mh { padding: 4px 20px 10px; font-weight: 500; }
+  .menu .mi { display: flex; align-items: center; gap: 14px; padding: 9px 20px; }
+  .menu .box { width: 20px; height: 20px; border-radius: 4px; border: 2px solid #606060; box-sizing: border-box; display: grid; place-items: center; color: #fff; font-size: 15px; }
+  .menu .box.on { background: #1f1f1f; border-color: #1f1f1f; }
+  .side { position: absolute; }
+  .side .it { display: flex; gap: 12px; margin-bottom: 14px; }
+  .side .th { flex: none; width: 168px; height: 94px; border-radius: 10px; background: #e7e1d6; }
+  .side .ln { height: 13px; border-radius: 7px; background: #e9e5dd; margin: 6px 0 9px; }
+  .plist .row { position: absolute; left: 24px; right: 24px; height: 104px; display: flex; gap: 18px; align-items: center; }
+  .plist .th { flex: none; width: 160px; height: 90px; border-radius: 10px; background: #2a2621; overflow: hidden; position: relative; }
+  .plist .th b { position: absolute; left: 10px; right: 10px; top: 12px; font: 600 12px/1.2 var(--text); color: #efe6d6; }
+  .plist .tt { font: 600 21px/1.3 var(--text); color: #1f1f1f; white-space: nowrap; }
+  .plist .mt { font: 400 16px var(--text); color: #6b6b6b; margin-top: 4px; }
+  .plist .row.mine { left: 12px; right: 12px; padding: 0 12px; border-radius: 14px; background: var(--amber-tint); box-shadow: 0 0 0 2px #e6c58c; }
+
+  /* an article (a long post) */
+  .art { position: absolute; left: 50%; width: 760px; margin-left: -380px; font: 400 22px/1.7 var(--text); color: #1f1f1f; }
+  .art .by { display: flex; align-items: center; gap: 14px; font: 600 19px var(--text); }
+  .art .by .av { width: 46px; height: 46px; border-radius: 50%; background: #c9bda8; }
+  .art .by span { font-weight: 400; color: #6b6b6b; }
+  .art h1 { margin: 22px 0 14px; font: 700 40px/1.2 var(--text); letter-spacing: -0.01em; }
+  .art h2 { margin: 30px 0 8px; font: 700 27px/1.3 var(--text); }
+  .art p { margin: 0 0 18px; }
+  .art .tf { background-image: linear-gradient(#fbe7a1, #fbe7a1); background-repeat: no-repeat; background-size: 0% 100%; border-radius: 3px; }
+
+  /* Act I: one save button per site */
+  .prow { position: absolute; left: 0; width: 980px; height: 146px; border-radius: 20px; background: var(--surface); box-sizing: border-box; padding: 0 30px;
+    display: flex; align-items: center; gap: 24px; box-shadow: 0 2px 4px rgba(60,45,20,.06), 0 18px 44px rgba(60,45,20,.12), 0 0 0 1px rgba(60,45,20,.06); }
+  .prow .site { flex: none; width: 150px; font: 600 26px var(--text); color: var(--ink); white-space: nowrap; }
+  .prow .what { flex: 1; min-width: 0; }
+  .prow .what b { display: block; font: 500 25px/1.3 var(--text); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prow .what span { display: block; margin-top: 6px; font: 400 18px var(--mono); color: var(--ink-3); white-space: nowrap; }
+  .prow .save { flex: none; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 24px; border-radius: 14px; font: 600 23px var(--text);
+    white-space: nowrap; border: 2px solid #8c8472; color: var(--ink); background: #fff; }
+  .prow .save.on { background: var(--amber); border-color: #b97d26; color: #2a1c06; }
+  .prow .save svg { width: 24px; height: 24px; }
+
+  /* Act II: in your browser */
+  .zone { position: absolute; border-radius: 28px; border: 3px dashed #c9bfa9; }
+  .zlabel { position: absolute; font: 600 28px var(--text); color: var(--ink-2); white-space: nowrap; background: var(--bg); padding: 0 14px; }
+  .box2 { position: absolute; border-radius: 18px; background: var(--surface); box-sizing: border-box; padding: 18px 24px;
+    box-shadow: 0 2px 4px rgba(60,45,20,.06), 0 14px 36px rgba(60,45,20,.12), 0 0 0 1px rgba(60,45,20,.06); }
+  .box2 b { display: block; font: 600 28px/1.3 var(--text); color: var(--ink); white-space: nowrap; }
+  .box2 span { display: block; margin-top: 6px; font: 400 21px var(--text); color: var(--ink-3); white-space: nowrap; }
+  .sub2 { position: absolute; font: 400 23px/1.5 var(--mono); color: var(--ink-2); white-space: nowrap; }
+  .sub2 em { font-style: normal; color: var(--amber-ink); margin-right: 16px; }
+  .chunk { position: absolute; border-radius: 14px; border: 2.5px solid var(--amber); background: rgba(224,164,88,.10); }
+  .ctag { position: absolute; padding: 4px 12px; border-radius: 10px; background: var(--amber); color: #2a1c06; font: 600 18px var(--text); white-space: nowrap; }
+  .idx { display: flex; gap: 16px; margin-top: 14px; }
+  .idx i { font-style: normal; padding: 8px 16px; border-radius: 10px; background: var(--amber-tint); border: 1.5px solid #e6c58c; font: 500 22px var(--text); color: var(--amber-ink); white-space: nowrap; }
+  .arrow { position: absolute; width: 4px; background: #c9bfa9; border-radius: 2px; }
+  .arrow::after { content: ""; position: absolute; left: -9px; bottom: -4px; border: 11px solid transparent; border-top: 14px solid #c9bfa9; border-bottom: 0; }
+  .nochip { position: absolute; display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 26px 0 18px; border-radius: 32px; background: var(--surface);
+    font: 600 28px var(--text); color: var(--ink); white-space: nowrap; box-shadow: 0 10px 26px rgba(60,45,20,.12), 0 0 0 1px rgba(60,45,20,.08); }
+  .nochip .x { width: 36px; height: 36px; border-radius: 50%; background: var(--rust); color: #fff; display: grid; place-items: center; font-size: 22px; }
+
+  /* Act III, quiet: the library by site, and the bar a match must clear */
+  .site3 { position: absolute; width: 140px; text-align: center; font: 600 26px var(--text); color: var(--ink); white-space: nowrap; }
+  .stack { position: absolute; width: 140px; height: 120px; }
+  .stack i { position: absolute; left: 8px; right: 8px; height: 40px; border-radius: 9px; background: var(--surface); box-shadow: 0 0 0 1.5px #d8cfbd, 0 6px 14px rgba(60,45,20,.10); }
+  .meter { position: absolute; height: 40px; border-radius: 20px; background: var(--sunken); }
+  .meter .v { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 20px; background: #b9ae98; }
+  .meter .tick { position: absolute; top: -18px; bottom: -18px; width: 5px; margin-left: -2px; border-radius: 3px; background: var(--rust); }
+  .mlab { position: absolute; font: 600 30px var(--text); color: var(--ink-2); white-space: nowrap; }
+
+  /* title and end card */
+  .mark svg { width: 100%; height: 100%; display: block; }
+  .wordmark { position: absolute; font: 600 150px var(--display); letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
+  .meta { position: absolute; left: 0; right: 0; text-align: center; font: 500 34px var(--text); color: var(--ink-2); white-space: nowrap; }
+  .meta.mono { font: 400 30px var(--mono); color: var(--ink-3); }
+  .plate { position: absolute; padding: 22px 46px 26px; border-radius: 24px; background: rgba(255,253,248,.95);
+    box-shadow: 0 20px 50px rgba(40,20,5,.28); white-space: nowrap; }
+  .spark { position: absolute; left: 0; top: 0; overflow: visible; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="lib.js"></script>
+<script src="film.js"></script>
+</body>
+</html>

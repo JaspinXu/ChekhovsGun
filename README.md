@@ -19,6 +19,7 @@
 
 <h3>
 <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest">下载扩展</a> ·
+<a href="https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-zh.mp4">▶ 宣传片</a> ·
 <a href="#30-秒装好">30 秒装好</a> ·
 <a href="#支持哪些平台">支持的平台</a> ·
 <a href="#让-ai-现场讲一遍可选">AI 讲解</a> ·
@@ -26,6 +27,8 @@
 <a href="#检索是怎么做的以及为什么这么做">检索原理</a> ·
 <a href="#已知限制">已知限制</a>
 </h3>
+
+<a href="https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-zh.mp4"><img src="docs/assets/film/poster-zh.jpg" alt="观看 75 秒的 ChekhovsGun 宣传片（英文旁白，中文字幕）" width="640"></a>
 
 </div>
 

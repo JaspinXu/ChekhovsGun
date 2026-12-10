@@ -1,0 +1,65 @@
+1
+00:00:00,600 --> 00:00:03,110
+You find a great video, and hit save.
+
+2
+00:00:03,500 --> 00:00:06,500
+Then it sits in a folder you never open again.
+
+3
+00:00:07,250 --> 00:00:11,300
+In a good play, a gun on the wall in Act I goes
+off in Act III.
+
+4
+00:00:12,100 --> 00:00:15,190
+ChekhovsGun does that for everything you save.
+
+5
+00:00:16,500 --> 00:00:23,650
+Act I. Save things the way you already do, with the save
+button on YouTube, Bilibili, GitHub, X, or Rednote.
+
+6
+00:00:23,700 --> 00:00:25,310
+That's the only step.
+
+7
+00:00:25,800 --> 00:00:31,010
+Act II. It reads what you saved and indexes
+every passage, right in your browser.
+
+8
+00:00:31,100 --> 00:00:34,460
+No server, no account. Nothing leaves your
+machine.
+
+9
+00:00:35,000 --> 00:00:38,530
+Act III. Weeks later, you're watching something
+related.
+
+10
+00:00:38,600 --> 00:00:44,780
+A card speaks up: you already saved this. One click, and
+you land on the exact second that covers it.
+
+11
+00:00:46,500 --> 00:00:49,650
+On a post, it scrolls to the passage and lights
+it up.
+
+12
+00:00:50,000 --> 00:00:54,590
+Add your own AI key, and it explains how your
+save fits what you're watching.
+
+13
+00:00:55,800 --> 00:01:02,810
+And when nothing fits, it stays quiet. It only uses saves
+from the same site, and only when they truly match.
+
+14
+00:01:05,400 --> 00:01:09,860
+ChekhovsGun. Just save it. Free and open source,
+for Chrome and Edge.
