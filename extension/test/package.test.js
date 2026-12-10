@@ -83,6 +83,23 @@ test("the offscreen document and its script are both present", async () => {
   assert.match(html, /type="module"/, "offscreen.js uses a dynamic import");
 });
 
+test("every locale defines the name and description the manifest asks for", async () => {
+  // The Edge Add-ons store opens a listing language only for a _locales folder
+  // that defines both; Chrome refuses to load a placeholder that does not resolve.
+  const keys = [manifest.name, manifest.description].map((value) => value.match(/^__MSG_(\w+)__$/)?.[1]);
+  assert.ok(keys.every(Boolean), "name and description must be __MSG_…__ placeholders");
+  const locales = (await readdir(join(EXT, "_locales"), { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  assert.ok(locales.includes(manifest.default_locale), `default_locale ${manifest.default_locale} has no folder`);
+  assert.deepEqual(locales.sort(), ["en", "zh_CN"]);
+  for (const locale of locales) {
+    const messages = JSON.parse(await readFile(join(EXT, "_locales", locale, "messages.json"), "utf-8"));
+    for (const key of keys) assert.ok(messages[key]?.message, `${locale} is missing ${key}`);
+    assert.equal(messages[keys[0]].message, "ChekhovsGun", `${locale}: the name stays the same everywhere`);
+    assert.ok(messages[keys[1]].message.length <= 132, `${locale}: description over the 132-character limit`);
+  }
+});
+
 test("every relative import resolves to a real file", async () => {
   const problems = [];
   for await (const file of walk(EXT)) {

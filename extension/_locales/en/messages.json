@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "ChekhovsGun"
+  },
+  "extensionDescription": {
+    "message": "Reminds you of what you saved when you scroll onto something related, and jumps to the exact second or passage. Just save it."
+  }
+}
