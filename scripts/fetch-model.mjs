@@ -47,6 +47,17 @@ const VENDOR_FILES = [
   ["dist/ort-wasm-simd-threaded.jsep.wasm", "ort-wasm-simd-threaded.jsep.wasm"],
 ];
 
+/**
+ * License texts that travel with the files above. transformers.js ships its
+ * Apache-2.0 text; the onnxruntime-web package and the model repositories have
+ * none, so those two are kept in scripts/licenses/.
+ */
+const LICENSES = [
+  [join(ROOT, "node_modules", "@huggingface", "transformers", "LICENSE"), join(VENDOR, "LICENSE-transformers.txt")],
+  [join(ROOT, "scripts", "licenses", "onnxruntime-web.txt"), join(VENDOR, "LICENSE-onnxruntime-web.txt")],
+  [join(ROOT, "scripts", "licenses", "multilingual-e5-small.txt"), join(MODEL_DIR, "LICENSE.txt")],
+];
+
 function human(bytes) {
   if (bytes > 1 << 20) return `${(bytes / (1 << 20)).toFixed(1)} MB`;
   return `${(bytes / 1024).toFixed(0)} KB`;
@@ -108,6 +119,13 @@ async function main() {
 
   console.log(`\nFetching ${REPO} into extension/models/ (about 120 MB, once)`);
   for (const file of MODEL_FILES) await download(file);
+
+  for (const [from, to] of LICENSES) {
+    if (!(await exists(from))) throw new Error(`missing license text ${from}`);
+    await mkdir(dirname(to), { recursive: true });
+    await copyFile(from, to);
+  }
+  console.log(`\nCopied ${LICENSES.length} license texts next to the files they cover`);
 
   console.log(
     "\nDone. Reload the extension at chrome://extensions and it will pick the\n" +
