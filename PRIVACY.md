@@ -1,0 +1,95 @@
+# ChekhovsGun 隐私政策 / Privacy Policy
+
+更新日期 / Last updated: 2026-12-10
+
+[中文](#中文) · [English](#english)
+
+## 中文
+
+ChekhovsGun 是一个浏览器扩展（Microsoft Edge 等）。它把你在网站上收藏过的内容存在你自己的电脑上，在你之后看到相关内容时提醒你。开发者不运营任何服务器，**收不到你的任何数据**。
+
+### 存在你电脑上的内容
+
+- **你的收藏库**：你收藏的页面的网址、标题、作者、简介或正文段落、标签、收藏夹名、收藏时间和状态（待看 / 学完了），以及用来检索的索引和向量。存在浏览器的 IndexedDB 里。
+- **扩展的状态**：哪些页面设成了不再提醒、哪些卡片弹过、冷却时间等，存在浏览器的扩展存储里。
+- **设置**：开关、冷却时间等偏好放在浏览器的同步存储里；如果你开了浏览器的账号同步，这些偏好会随你的浏览器账号同步。收藏库和 AI 服务的密钥**不同步**，只在这台电脑上。
+
+### 扩展读取哪些页面
+
+- 在内置支持的网站上（B 站、YouTube、知乎、小红书、抖音、TikTok、GitHub、X、微博、公众号文章、掘金、CSDN、简书、Reddit、Stack Overflow、Medium 等），扩展在本机读取你打开的内容页（标题、作者、简介或正文），用来在你点网站自己的「收藏」时收进来，以及判断要不要弹出提醒。在收藏夹页面，它只在你点「把这个收藏夹收进 ChekhovsGun」时读取列表。
+- 在其他网站上，只有你点工具栏的「收进 ChekhovsGun」时，才读取当前这一页。
+- 这些读取和检索都在你的浏览器里完成，不会发给开发者或任何第三方。
+
+### 什么时候会联网
+
+默认情况下扩展不向任何服务器发送你的数据。只有下面两种情况，并且都要你自己打开：
+
+1. **AI 讲解（可选，默认关）**。你在设置页填上自己的 AI 服务商（OpenAI 兼容接口或 Anthropic）的地址、模型和密钥，并打开开关之后，卡片弹出时扩展会把下面这些发给**你选的服务商**：
+   - 当前页面的平台、标题、作者、标签和最多 600 字的简介；
+   - 最多 5 条候选收藏的标题和作者，以及最多 3 段匹配到的段落（每段最多 500 字，视频带时间点）。
+
+   不发送网址（段落里出现的链接会去掉）、收藏夹名或你的其他收藏。服务商按它自己的隐私政策处理这些内容。打开 AI 讲解时，浏览器会请你授权访问该服务商的网址；关掉时扩展会交还这个权限。密钥只存在这台电脑上。
+
+   为了讲解只存了标题的收藏，扩展会在讲解前用你自己在这些网站上的登录状态，向 B 站、小红书、YouTube 的页面或接口取这一条的简介或正文，GitHub 走公开接口取 README。取回的内容只存在这台电脑上。
+
+2. **本机后端（可选）**。如果你自己在电脑上运行了 ChekhovsGun 的配套程序，并在设置里打开「同时使用本机的 ChekhovsGun 服务」，扩展会把收藏发给 `127.0.0.1` 上的这个程序。数据仍然不离开这台电脑。
+
+### 不做的事
+
+- 没有遥测、统计、崩溃上报和广告。
+- 不出售、不出租、不转让任何数据；开发者收不到你的数据。
+- 不用你的数据做与这个扩展的功能无关的任何事。
+
+### 删除你的数据
+
+- 在扩展的「收藏库」页可以删除单条收藏，也可以先「导出」一份备份。
+- 卸载扩展会删除它存在这台电脑上的全部数据。
+
+### 联系
+
+有问题请到 [GitHub Issues](https://github.com/JaspinXu/ChekhovsGun/issues) 反馈。这份政策改动时会更新本页的日期。
+
+## English
+
+ChekhovsGun is a browser extension (for Microsoft Edge and others). It keeps what you save on websites on your own computer and reminds you of it when you later come across something related. The developer runs no servers and **receives none of your data**.
+
+### What is stored on your computer
+
+- **Your library**: the address, title, author, description or text passages, tags, folder name, save time and status (to watch / done) of the pages you save, plus the index and vectors used to search them. Kept in the browser's IndexedDB.
+- **Extension state**: pages you muted, cards already shown, cooldowns and similar, kept in the browser's extension storage.
+- **Settings**: switches and preferences are kept in the browser's sync storage; if you turned on browser sync they follow your browser account. Your library and your AI provider key are **not** synced and stay on this computer.
+
+### Which pages the extension reads
+
+- On the sites it supports out of the box (Bilibili, YouTube, Zhihu, Xiaohongshu, Douyin, TikTok, GitHub, X, Weibo, WeChat articles, Juejin, CSDN, Jianshu, Reddit, Stack Overflow, Medium and others), the extension reads the item page you open (title, author, description or body) on your computer, to save it when you press the site's own save button and to decide whether to show a reminder. On a favourites page it reads the list only when you press "把这个收藏夹收进 ChekhovsGun" (save this folder).
+- On any other site it reads the current page only when you press "收进 ChekhovsGun" (save) in the toolbar.
+- Reading and searching happen inside your browser and nothing is sent to the developer or to any third party.
+
+### When the extension goes online
+
+By default the extension sends your data to no server. Only the two cases below do, and you have to turn each on yourself:
+
+1. **AI explanations (optional, off by default).** After you enter your own AI provider's address, model and key (an OpenAI-compatible API or Anthropic) in the settings and switch the feature on, each card sends **to the provider you chose**:
+   - the current page's platform, title, author, tags and up to 600 characters of its description;
+   - the titles and authors of up to 5 candidate saves, and up to 3 matched passages (up to 500 characters each, with timestamps for videos).
+
+   No addresses (links inside passages are removed), folder names or other saves are sent. The provider handles this content under its own privacy policy. Switching the feature on asks you to grant access to that provider's address; switching it off gives the permission back. Your key stays on this computer.
+
+   To explain a save that holds only a title, the extension first fetches that item's description or text from Bilibili, Xiaohongshu or YouTube using your own signed-in session on those sites, and a repository's README from GitHub's public API. What it fetches stays on this computer.
+
+2. **Local backend (optional).** If you run ChekhovsGun's companion program on your own computer and turn on "同时使用本机的 ChekhovsGun 服务" (also use the local service) in the settings, the extension sends your saves to that program at `127.0.0.1`. The data still does not leave your computer.
+
+### What it does not do
+
+- No telemetry, analytics, crash reporting or ads.
+- No data is sold, rented or transferred; the developer receives none.
+- Your data is not used for anything unrelated to the extension's features.
+
+### Deleting your data
+
+- The extension's library page deletes single saves, and "导出" (export) makes a backup first.
+- Uninstalling the extension deletes everything it stored on this computer.
+
+### Contact
+
+Please report questions on [GitHub Issues](https://github.com/JaspinXu/ChekhovsGun/issues). When this policy changes, the date at the top changes with it.

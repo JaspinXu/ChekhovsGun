@@ -1,0 +1,173 @@
+{
+  "page": {
+    "url": "https://www.bilibili.com/video/BV1Qa4y1v7Kd",
+    "title": "一口气看懂 Transformer：注意力机制到底在算什么",
+    "author": "深夜读模型",
+    "description": "从一个翻译的例子出发，讲清楚自注意力里 Query、Key、Value 各是什么，点积打分为什么要除以根号 d、softmax 之后怎么对 Value 加权求和，最后看多头注意力和位置编码。适合刚入门深度学习、看论文卡在公式上的同学。",
+    "tags": ["人工智能", "Transformer", "注意力机制", "深度学习"]
+  },
+  "query": "注意力 softmax",
+  "digested": ["BV1Rt4y1k7Wm", "BV1Fv4y1u6Ze"],
+  "items": [
+    {
+      "url": "https://www.bilibili.com/video/BV1Kx4y1d7Qe",
+      "title": "注意力机制图解：Q、K、V 是怎么算出来的",
+      "author": "茶歇算法课",
+      "daysAgo": 97,
+      "duration": 1520,
+      "tags": ["深度学习", "注意力机制"],
+      "segments": [
+        [0, 95, "这一期不推公式，先用查字典的比喻把注意力讲明白。"],
+        [95, 300, "查字典的时候，你手里的问题就是 Query，每个词条的索引是 Key，词条内容是 Value。"],
+        [740, 830, "注意力分数就是 Query 和每个 Key 做点积。维度越高点积越大，所以要除以根号 d 缩放，不然 softmax 会变得特别尖，梯度几乎为零。"],
+        [830, 940, "softmax 之后得到的权重，拿去对所有 Value 加权求和，结果就是这个位置新的表示。这一步就是自注意力的全部。"],
+        [1200, 1380, "多头注意力就是把这件事并行做好几遍，每一头学一种关注方式，最后拼起来再投影回去。"]
+      ]
+    },
+    {
+      "url": "https://www.bilibili.com/video/BV1Wm4y1c7Lp",
+      "title": "从零手写 GPT（三）：掩码自注意力",
+      "author": "周末读论文",
+      "daysAgo": 41,
+      "duration": 1810,
+      "tags": ["GPT", "PyTorch"],
+      "segments": [
+        [0, 120, "上一期写好了分词和词嵌入，这一期写模型最核心的部分。"],
+        [300, 420, "每个位置的 Query 和所有位置的 Key 做点积、除以根号 d，就是注意力分数。解码器不能偷看后面的词，所以再加一个上三角掩码，把未来的位置设成负无穷，softmax 之后这些位置的权重就是零。"],
+        [420, 560, "Query、Key、Value 都是同一个输入乘上三个不同的矩阵得到的，这就是自注意力里「自」的意思。"]
+      ]
+    },
+    {
+      "url": "https://www.bilibili.com/video/BV1Np4y1g7Hs",
+      "title": "位置编码为什么用正弦和余弦",
+      "author": "茶歇算法课",
+      "daysAgo": 160,
+      "duration": 760,
+      "tags": ["Transformer"],
+      "segments": [
+        [0, 180, "注意力本身不知道词的顺序，把输入打乱，结果完全一样，所以要把位置信息加进去。"],
+        [180, 400, "正弦位置编码的好处是相对位置可以用线性变换表示，模型更容易学到「隔了几个词」。"]
+      ]
+    },
+    {
+      "url": "https://www.bilibili.com/video/BV1Gz4y1h7Tb",
+      "title": "番茄炒蛋到底先放蛋还是先放番茄？做了 6 次对比",
+      "author": "厨房实验室阿周",
+      "daysAgo": 210,
+      "duration": 640,
+      "text": "先炒蛋再炒番茄，蛋更嫩；番茄先下锅出汁，汤汁更多。\n加一小勺糖能压住番茄的酸味，最后再放盐。"
+    },
+    {
+      "url": "https://www.bilibili.com/video/BV1Rt4y1k7Wm",
+      "title": "考研英语长难句拆解｜第 12 讲 定语从句套娃",
+      "author": "每天一句长难句",
+      "daysAgo": 33,
+      "duration": 980,
+      "text": "先找主干，再把每个从句括起来，看它修饰前面哪个名词。\n关系代词前面有逗号的是非限制性定语从句，翻译时可以单独成句。"
+    },
+    {
+      "url": "https://www.bilibili.com/video/BV1Hc4y1j7Xn",
+      "title": "第一辆公路车怎么选：车架、套件和尺码",
+      "author": "通勤骑行笔记",
+      "daysAgo": 120,
+      "duration": 1100,
+      "text": "预算有限先保证车架尺码合适，套件以后可以升级。\n试骑时注意伸手距离，腰背不应该明显发酸。"
+    },
+    {
+      "url": "https://www.bilibili.com/video/BV1Fv4y1u6Ze",
+      "title": "Excel 数据透视表 10 分钟上手",
+      "author": "表格小课堂",
+      "daysAgo": 15,
+      "duration": 610,
+      "text": "数据先整理成一行一条记录，不要有合并单元格。\n把字段拖到行、列和值三个区域，就能按任意维度汇总。"
+    },
+    {
+      "url": "https://www.bilibili.com/video/BV1Jd4y1m7Ua",
+      "title": "手机摄影构图：三分法之外的 5 种思路",
+      "author": "随手拍研究所",
+      "daysAgo": 300,
+      "duration": 720,
+      "text": "引导线把视线带到主体上，框架构图用门窗把主体框起来。\n留白不是空，是给主体呼吸的空间。"
+    },
+    {
+      "url": "https://www.bilibili.com/video/BV1Tb4y1n7Ws",
+      "title": "为什么熬夜之后补觉补不回来",
+      "author": "科普下午茶",
+      "daysAgo": 75,
+      "duration": 840,
+      "text": "深睡主要集中在前半夜，作息推迟之后深睡比例下降。\n周末长时间补觉会打乱生物钟，周一反而更困。"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Tq7dPZ3mXwA",
+      "title": "The dot product, intuitively",
+      "author": "Tea Break Math",
+      "daysAgo": 60,
+      "duration": 900,
+      "tags": ["linear algebra"],
+      "segments": [
+        [0, 120, "Think of the dot product as asking how much one vector points along another."],
+        [120, 360, "When two vectors point the same way the dot product is large; at right angles it is zero."]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Lm3kR8vYp2Q",
+      "title": "How I take notes when reading papers",
+      "author": "Grad School Diaries",
+      "daysAgo": 25,
+      "duration": 780,
+      "segments": [
+        [0, 200, "Read the abstract and the figures first, then decide whether the paper deserves a full read."],
+        [200, 480, "Write one sentence per section in your own words, and keep a list of questions you could not answer."]
+      ]
+    },
+    {
+      "url": "https://www.zhihu.com/question/318245617/answer/2847301956",
+      "title": "怎样系统地自学机器学习？",
+      "author": "林间小算",
+      "daysAgo": 130,
+      "text": "先把线性代数和概率的基础补上，不用一开始就啃完教材。\n然后跟一门有作业的公开课，每个算法都自己写一遍。\n最后找一个真实的小项目，从数据清洗做到模型上线。"
+    },
+    {
+      "url": "https://www.zhihu.com/question/402871536/answer/3016628413",
+      "title": "租房时有哪些容易被忽略的坑？",
+      "author": "城市漂流者",
+      "daysAgo": 50,
+      "text": "看房一定白天晚上各去一次，晚上才知道隔音和周边有多吵。\n合同里写清楚押金退还条件和维修责任。"
+    },
+    {
+      "url": "https://www.xiaohongshu.com/explore/6741c2a8000000001d03f8e2",
+      "title": "一周备餐清单｜打工人也能好好吃饭",
+      "author": "米粒的厨房",
+      "daysAgo": 12,
+      "text": "周日花两个小时备好三种主菜和两种配菜，分装冷藏。\n每天早上只需要加热和煮一份主食。"
+    },
+    {
+      "url": "https://www.xiaohongshu.com/explore/66b3e91f000000002503a7c4",
+      "title": "大理 4 天 3 晚慢旅行路线",
+      "author": "背包里的猫",
+      "daysAgo": 88,
+      "text": "第一天古城住下，第二天骑车环洱海西线，第三天去喜洲和周城。\n最后一天留给苍山索道。"
+    },
+    {
+      "url": "https://github.com/teabreak-lab/attention-notes",
+      "title": "teabreak-lab/attention-notes",
+      "author": "teabreak-lab",
+      "daysAgo": 22,
+      "text": "Annotated, runnable notes on attention: scaled dot-product, multi-head attention and causal masking, each in under 50 lines."
+    },
+    {
+      "url": "https://juejin.cn/post/7301562783194628145",
+      "title": "前端性能优化清单：从首屏到交互",
+      "author": "前端小铺",
+      "daysAgo": 140,
+      "text": "首屏先看最大内容绘制，图片给出尺寸、关键资源预加载。\n交互卡顿多半是长任务，拆开或者挪到空闲时间执行。"
+    },
+    {
+      "url": "https://blog.csdn.net/laozhang_code/article/details/135620448",
+      "title": "Python 装饰器详解：从闭包讲起",
+      "author": "码农老张",
+      "daysAgo": 200,
+      "text": "装饰器就是接收一个函数、返回一个新函数的函数，背后靠的是闭包。\n带参数的装饰器要再包一层。"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "testUrl": "https://github.com/huggingface/transformers.js",
+  "items": [
+    {"repo": "huggingface/transformers", "daysAgo": 140, "text": "Transformers is the model-definition framework for state-of-the-art machine learning models in text, vision, audio and multimodal tasks, for inference and training. Thousands of pretrained models from the Hugging Face Hub work with PyTorch, TensorFlow and JAX."},
+    {"repo": "microsoft/onnxruntime", "daysAgo": 96, "text": "ONNX Runtime is a cross-platform, high performance machine learning inferencing and training accelerator. It runs ONNX models on CPUs and GPUs, and in the browser through WebAssembly and WebGPU."},
+    {"repo": "huggingface/optimum", "daysAgo": 88, "text": "Optimum accelerates inference and training of Transformers models. Export PyTorch models to ONNX and quantize them to run with ONNX Runtime."},
+    {"repo": "mlc-ai/web-llm", "daysAgo": 61, "text": "WebLLM is a high-performance in-browser LLM inference engine. It runs language models directly in the web browser with WebGPU acceleration, with no server needed."},
+    {"repo": "tensorflow/tfjs", "daysAgo": 210, "text": "TensorFlow.js is a WebGL accelerated JavaScript library for training and deploying machine learning models in the browser and in Node.js."},
+    {"repo": "karpathy/nanoGPT", "daysAgo": 45, "text": "The simplest, fastest repository for training and finetuning medium-sized GPTs."},
+    {"repo": "ggml-org/llama.cpp", "daysAgo": 30, "text": "LLM inference in C and C++ with minimal setup and state-of-the-art performance on a wide range of hardware."},
+    {"repo": "pytorch/pytorch", "daysAgo": 300, "text": "Tensors and dynamic neural networks in Python with strong GPU acceleration."},
+    {"repo": "facebook/react", "daysAgo": 400, "text": "React is the library for web and native user interfaces."},
+    {"repo": "vercel/next.js", "daysAgo": 260, "text": "Next.js is the React framework for building full-stack web applications."},
+    {"repo": "tailwindlabs/tailwindcss", "daysAgo": 180, "text": "Tailwind CSS is a utility-first CSS framework for rapidly building custom user interfaces."},
+    {"repo": "microsoft/vscode", "daysAgo": 500, "text": "Visual Studio Code is a code editor redefined and optimized for building and debugging modern web and cloud applications."},
+    {"repo": "denoland/deno", "daysAgo": 150, "text": "Deno is a modern runtime for JavaScript and TypeScript, secure by default."},
+    {"repo": "sindresorhus/awesome", "daysAgo": 620, "text": "Curated lists of awesome things on all kinds of interesting topics."},
+    {"repo": "public-apis/public-apis", "daysAgo": 330, "text": "A collective list of free APIs for use in software and web development."},
+    {"repo": "torvalds/linux", "daysAgo": 700, "text": "Linux kernel source tree."},
+    {"repo": "git/git", "daysAgo": 450, "text": "Git source code mirror. Git is a fast, scalable, distributed revision control system."}
+  ]
+}

@@ -1,0 +1,636 @@
+{
+ "format": "chekhovsgun-library",
+ "version": 1,
+ "exportedAt": 1796885291.008,
+ "items": [
+  {
+   "id": "github:denoland/deno",
+   "source": "github",
+   "sourceId": "denoland/deno",
+   "title": "denoland/deno",
+   "url": "https://github.com/denoland/deno",
+   "author": "denoland",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1783925290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.986,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "denoland/deno · denoland",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Deno is a modern runtime for JavaScript and TypeScript, secure by default.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:facebook/react",
+   "source": "github",
+   "sourceId": "facebook/react",
+   "title": "facebook/react",
+   "url": "https://github.com/facebook/react",
+   "author": "facebook",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1762325290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.971,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "facebook/react · facebook",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "React is the library for web and native user interfaces.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:ggml-org/llama.cpp",
+   "source": "github",
+   "sourceId": "ggml-org/llama.cpp",
+   "title": "ggml-org/llama.cpp",
+   "url": "https://github.com/ggml-org/llama.cpp",
+   "author": "ggml-org",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1794293290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.962,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "ggml-org/llama.cpp · ggml-org",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "LLM inference in C and C++ with minimal setup and state-of-the-art performance on a wide range of hardware.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:git/git",
+   "source": "github",
+   "sourceId": "git/git",
+   "title": "git/git",
+   "url": "https://github.com/git/git",
+   "author": "git",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1758005290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885291.002,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "git/git · git",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Git source code mirror. Git is a fast, scalable, distributed revision control system.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:huggingface/optimum",
+   "source": "github",
+   "sourceId": "huggingface/optimum",
+   "title": "huggingface/optimum",
+   "url": "https://github.com/huggingface/optimum",
+   "author": "huggingface",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1789282090.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.944,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "huggingface/optimum · huggingface",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Optimum accelerates inference and training of Transformers models. Export PyTorch models to ONNX and quantize them to run with ONNX Runtime.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:huggingface/transformers",
+   "source": "github",
+   "sourceId": "huggingface/transformers",
+   "title": "huggingface/transformers",
+   "url": "https://github.com/huggingface/transformers",
+   "author": "huggingface",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1784789290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.742,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "huggingface/transformers · huggingface",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Transformers is the model-definition framework for state-of-the-art machine learning models in text, vision, audio and multimodal tasks, for inference and training. Thousands of pretrained models from the Hugging Face Hub work with PyTorch, TensorFlow and JAX.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:karpathy/nanogpt",
+   "source": "github",
+   "sourceId": "karpathy/nanogpt",
+   "title": "karpathy/nanoGPT",
+   "url": "https://github.com/karpathy/nanoGPT",
+   "author": "karpathy",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1792997290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.958,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "karpathy/nanoGPT · karpathy",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "The simplest, fastest repository for training and finetuning medium-sized GPTs.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:microsoft/onnxruntime",
+   "source": "github",
+   "sourceId": "microsoft/onnxruntime",
+   "title": "microsoft/onnxruntime",
+   "url": "https://github.com/microsoft/onnxruntime",
+   "author": "microsoft",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1788590890.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.94,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "microsoft/onnxruntime · microsoft",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "ONNX Runtime is a cross-platform, high performance machine learning inferencing and training accelerator. It runs ONNX models on CPUs and GPUs, and in the browser through WebAssembly and WebGPU.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:microsoft/vscode",
+   "source": "github",
+   "sourceId": "microsoft/vscode",
+   "title": "microsoft/vscode",
+   "url": "https://github.com/microsoft/vscode",
+   "author": "microsoft",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1753685290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.983,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "microsoft/vscode · microsoft",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Visual Studio Code is a code editor redefined and optimized for building and debugging modern web and cloud applications.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:mlc-ai/web-llm",
+   "source": "github",
+   "sourceId": "mlc-ai/web-llm",
+   "title": "mlc-ai/web-llm",
+   "url": "https://github.com/mlc-ai/web-llm",
+   "author": "mlc-ai",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1791614890.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.949,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "mlc-ai/web-llm · mlc-ai",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "WebLLM is a high-performance in-browser LLM inference engine. It runs language models directly in the web browser with WebGPU acceleration, with no server needed.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:public-apis/public-apis",
+   "source": "github",
+   "sourceId": "public-apis/public-apis",
+   "title": "public-apis/public-apis",
+   "url": "https://github.com/public-apis/public-apis",
+   "author": "public-apis",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1768373290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.994,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "public-apis/public-apis · public-apis",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "A collective list of free APIs for use in software and web development.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:pytorch/pytorch",
+   "source": "github",
+   "sourceId": "pytorch/pytorch",
+   "title": "pytorch/pytorch",
+   "url": "https://github.com/pytorch/pytorch",
+   "author": "pytorch",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1770965290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.966,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "pytorch/pytorch · pytorch",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Tensors and dynamic neural networks in Python with strong GPU acceleration.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:sindresorhus/awesome",
+   "source": "github",
+   "sourceId": "sindresorhus/awesome",
+   "title": "sindresorhus/awesome",
+   "url": "https://github.com/sindresorhus/awesome",
+   "author": "sindresorhus",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1743317290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.989,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "sindresorhus/awesome · sindresorhus",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Curated lists of awesome things on all kinds of interesting topics.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:tailwindlabs/tailwindcss",
+   "source": "github",
+   "sourceId": "tailwindlabs/tailwindcss",
+   "title": "tailwindlabs/tailwindcss",
+   "url": "https://github.com/tailwindlabs/tailwindcss",
+   "author": "tailwindlabs",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1781333290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.979,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "tailwindlabs/tailwindcss · tailwindlabs",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Tailwind CSS is a utility-first CSS framework for rapidly building custom user interfaces.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:tensorflow/tfjs",
+   "source": "github",
+   "sourceId": "tensorflow/tfjs",
+   "title": "tensorflow/tfjs",
+   "url": "https://github.com/tensorflow/tfjs",
+   "author": "tensorflow",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1778741290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.954,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "tensorflow/tfjs · tensorflow",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "TensorFlow.js is a WebGL accelerated JavaScript library for training and deploying machine learning models in the browser and in Node.js.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:torvalds/linux",
+   "source": "github",
+   "sourceId": "torvalds/linux",
+   "title": "torvalds/linux",
+   "url": "https://github.com/torvalds/linux",
+   "author": "torvalds",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1736405290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.998,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "torvalds/linux · torvalds",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Linux kernel source tree.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  },
+  {
+   "id": "github:vercel/next.js",
+   "source": "github",
+   "sourceId": "vercel/next.js",
+   "title": "vercel/next.js",
+   "url": "https://github.com/vercel/next.js",
+   "author": "vercel",
+   "description": "",
+   "thumbnail": "",
+   "duration": 0,
+   "publishedAt": 0,
+   "savedAt": 1774421290.7017813,
+   "folder": "",
+   "lang": "",
+   "tags": [],
+   "mediaKind": "post",
+   "status": "active",
+   "digestedAt": 0,
+   "hasTranscript": 1,
+   "indexedAt": 1796885290.975,
+   "chunks": [
+    {
+     "kind": "title",
+     "text": "vercel/next.js · vercel",
+     "start": 0,
+     "end": 0,
+     "ordinal": 0
+    },
+    {
+     "kind": "body",
+     "text": "Next.js is the React framework for building full-stack web applications.",
+     "start": 0,
+     "end": 0,
+     "ordinal": 1
+    }
+   ]
+  }
+ ]
+}
