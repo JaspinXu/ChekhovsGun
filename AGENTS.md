@@ -19,6 +19,7 @@
 - 已发布 **0.6.2**（0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
+- **本地**：2026-12-10 项目暂告一段落，本地 clone 和残留都清理了；再开发时从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
 - **Edge 加载项商店**：2026-12-10 提交 0.6.2，审核中（最长 7 个工作日；商店版扩展 ID 和后台的坑见
   `docs/store/README.md`）。上架资料（每页填什么、审核说明）在 `docs/store/README.md`，图片在
   `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
@@ -141,7 +142,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   现在只有 hero / pipeline / retrieval 三张，每张中英各一，放在 `docs/assets/v2/`。
 - 宣传片（75 秒，英文旁白）由 `promo/` 渲染，卡片样式直接读 `extension/content.js`；卡片、功能或 README 的说法变了，
   要核对台词并重渲。README 的封面链到 jsDelivr 上的 mp4（GitHub 文件页不能播放视频），中文版链烧了中文字幕的那个。
-  另有中文配音的竖屏版（`render.mjs --cut zh`，台词在 `promo/voice/zh/`），同一个文件发抖音、小红书、B 站，成片和封面不进仓库；
+  另有给抖音、小红书、B 站的中文配音竖屏版（`render.mjs --cut zh`，台词在 `promo/voice/zh/`），用户看过觉得一般、暂不发
+  （问题见 `docs/history.md`）；成片和封面不进仓库；
   片子里不出现这三个平台的名字（防站外引流）。改了 `lib.js`/`film.js` 要抽帧核对英文片没变。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
 
