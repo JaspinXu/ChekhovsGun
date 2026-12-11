@@ -16,6 +16,10 @@
   标记和 `render()` 一致。卡片样式改了，重渲一遍片子就跟着变。网站页面是示意画的，不模仿任何网站的外观。
 - 剪辑点都落在音乐的小节线上（104 BPM，一小节 2.30768 秒）；片尾从音乐第 52 小节接到最后一个和弦自然衰减完。
 - 旁白：Kokoro-82M 的 af_heart 音色，`voice/tts.py voice/lines.json voice/` 生成，并用 faster-whisper 听写核对。
+  Kokoro 不装在常用的 Python 环境里，单独建一个（2026-12-11 在 Python 3.13 上实测过）：
+  `uv venv --python 3.13 <目录>`，再 `uv pip install --python <目录>/Scripts/python.exe kokoro soundfile faster-whisper "av<19" pip`，
+  然后 `<目录>/Scripts/python promo/voice/tts.py promo/voice/lines.json promo/voice [句子编号…]`。`av<19` 是因为 faster-whisper 1.2.1
+  还在用 PyAV 19 删掉的参数（`metadata_errors`），听写会直接报错；`pip` 是给 misaki 第一次运行时装 spaCy 的英文模型用的。
   台词按发音拼写（"Billy Billy"、"act one"），字幕用正常写法。混音时人声统一到 -11.5 dB RMS，
   说话时音乐压低 8 dB，整片响度 -14 LUFS。
 - 舞台插画 `film/stage.jpg` 由 Codex（gpt-image）生成。

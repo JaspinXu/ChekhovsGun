@@ -3,6 +3,25 @@
 AGENTS.md 只放稳定规则和当前状态；每一版做了什么、为什么这么定，记在这里。
 最新的在最上面。
 
+## Python 环境迁移（2026-12-11）
+
+用户把本机的 Python 从 Anaconda 2023.09（Python 3.11）换成了 Miniforge（Python 3.13，包都升到最新：numpy 2.5、fastapi 0.167、
+starlette 1.10、pydantic 2.14、sentence-transformers 6.3、transformers 5.27……），要求检查写死的旧路径、`.venv`、依赖上限，
+跑测试和主流程。结果：
+
+- **没有要改的代码。** 仓库里没有 anaconda、Python311 的路径；依赖只有下限没有上限；Python 3.13 删掉的模块（`cgi`、`imghdr`、
+  `pipes`、`audioop`……）和 numpy 2 删掉的别名都没用到；YouTube 字幕那段本来就同时支持 youtube-transcript-api 的新旧两套接口。
+- **`.venv` 用 uv 建**（`uv venv --python 3.13 --python-preference only-managed .venv`），不依赖 conda，conda 再换也不会失效。
+  pytest 474 项通过、3 项 strict xfail（跨语言），和迁移前一样；在装着 sentence-transformers 6、faster-whisper、transformers 5 的
+  主力环境里再跑一遍，结果相同。`npm test` 363 项、评测闸门、JS/Python fixture 一致性、`ruff@latest` 都过。
+- **CI 加了 Python 3.13**（`ci.yml` 的矩阵和 `pyproject.toml` 的 classifiers）：用户本机现在是 3.13，CI 也要测到。
+  发布用的 PyInstaller 仍在 3.11 上打包，没动（要改得在下次发版时连 Windows 冒烟测试一起验证）。
+- **宣传片的脚本**：`render.mjs` 调的 `mix.py`（numpy 2.5、scipy 1.18）整片渲染正常、-14.0 LUFS（配乐临时用合成音代替）；
+  `zh.py`（edge-tts 7.4.2）、`fonts.py`（fonttools 4.69）正常，字体子集的字符和仓库里一样。Kokoro 旁白在 Python 3.13 上也能跑，
+  但它后面的 faster-whisper 1.2.1 遇到 PyAV 19 会报错（`metadata_errors` 参数被删了），要固定 `av<19`；建环境的命令写进了
+  `promo/README.md`，`tts.py` 开头的用法不再指向早就删掉的 `kvenv`。
+- 只看到一条弃用警告：starlette 1.10 的 `TestClient` 提示以后改用 `httpx2`。只影响测试，等 starlette 真的去掉时再换。
+
 ## v0.6.2 与 Edge 加载项商店（2026-12-10）
 
 用户要上架 Edge 加载项商店（Chrome 网上应用店要 5 美元注册费，先不做）。上架资料在 `docs/store/README.md`，

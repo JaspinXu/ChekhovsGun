@@ -1,5 +1,5 @@
 """Voice the narration with Kokoro-82M (af_heart, speed 1.0), one wav per line, then check each with faster-whisper.
-kvenv/Scripts/python.exe tts.py lines.json out_dir
+<kokoro venv>/Scripts/python promo/voice/tts.py promo/voice/lines.json promo/voice [ids...]   (the venv: promo/README.md)
 lines.json: {"id": "text as spoken (spelled for the voice)", ...}
 """
 import json

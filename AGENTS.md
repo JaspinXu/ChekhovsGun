@@ -14,12 +14,12 @@
   链接正文抓取、CLI 和仪表盘。两边各自检索，只在结果层 RRF 融合，不共享向量空间。
 - 可选本地语义模型：multilingual-e5-small（q8，384 维），由 transformers.js 在 offscreen 文档里跑。
 
-## 当前状态（2026-12-10）
+## 当前状态（2026-12-11）
 
 - 已发布 **0.6.2**（0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
-- **本地**：2026-12-10 项目暂告一段落，本地 clone 和残留都清理了；再开发时从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
+- **本地**：2026-12-10 项目暂告一段落，本地 clone 和残留都清理了（2026-12-11 为适配 Python 3.13 拉回来一次，做完又清理了）；再开发时从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
 - **Edge 加载项商店**：2026-12-10 提交 0.6.2，审核中（最长 7 个工作日；商店版扩展 ID 和后台的坑见
   `docs/store/README.md`）。上架资料（每页填什么、审核说明）在 `docs/store/README.md`，图片在
   `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
@@ -84,6 +84,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 ```
 
 本机是 Windows；Git Bash 里跑 Python heredoc 改 CRLF 文件时先把 `\r\n` 归一化，或直接用编辑工具。
+本机 Python 是 Miniforge 的 3.13（2026-12-11 从 Anaconda 3.11 迁移）。项目自己的环境用 uv 建，不依赖 conda：
+`uv venv --python 3.13 --python-preference only-managed .venv`，再 `uv pip install --python .venv/Scripts/python.exe -e ".[dev]"`。
 本地 `ruff` 可能是旧版，以 `uvx ruff@latest` 为准。
 
 ## 必须遵守的规则
