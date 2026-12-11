@@ -41,7 +41,11 @@
  *               `opener` is the last click outside `popupLayer`, the control
  *               that opened the picker `button` sits in
  *   favorites   { isPage, scope, item, link, title, row, folder, next, settleMs }
- *               for the folder scan; `scope` returns the element holding the
+ *               for the folder scan, plus { start, named, via, how } for the
+ *               first-run import: `start` opens your own favourites (or the
+ *               page nearest them), `named` says what they are called,
+ *               `via` returns the address one step closer from where you
+ *               landed ("" when there is none), `how` the step left to you; `scope` returns the element holding the
  *               list when the page keeps other lists around it, `title` is a
  *               selector or (row, link) => string, `row` (row, link) => more
  *               fields to keep ({ author, text }), `next` the enabled
@@ -191,35 +195,119 @@
     location.pathname.startsWith("/list/")
       ? (new URLSearchParams(location.search).get("bvid") || "").match(/^BV[0-9A-Za-z]+$/)?.[0] || ""
       : "";
+  // X posts come in two layouts (checked 2026-12). The new one has no
+  // data-testid at all: a listed post is div[role=article] whose data-href is
+  // its own path, the post a page is about is the <article> in a
+  // [tabindex=-1] box, the words are div[dir=auto] blocks outside any link
+  // (names and cards are links), a quoted post sits in
+  // [data-slot=embedded-tweet-frame], and each action is a
+  // [data-engagement-action] (the bookmark's state is its aria-pressed). The
+  // older one stays as the fallback while X still serves it to some accounts:
+  // article[data-testid=tweet], the link around <time>, tweetText, and quoted
+  // posts in a [role=link] box. An ad in the old layout has no <time> link.
+  const X_POST = "div[role='article'][data-href], article[data-testid='tweet']";
+  const X_FOCUSED = "[tabindex='-1'] > article";
+  const X_QUOTE = "[data-slot='embedded-tweet-frame']";
+  const xFocused = () => document.querySelector(X_FOCUSED) || document.querySelector("article[tabindex='-1']");
+  const xOuter = (post, node) => {
+    const frame = node.closest?.(X_QUOTE);
+    return !(frame && post.contains(frame));
+  };
+  /**
+   * A listed post names its parts in aria-labelledby: "<id>-author",
+   * "<id>-text", "<id>-attachments"… (checked 2026-12). The text part is the
+   * post's own words and nothing else, so it is read first.
+   */
+  const xPart = (post, name) => {
+    const id = String(post.getAttribute?.("aria-labelledby") || "").split(/\s+/)
+      .find((value) => value.endsWith(`-${name}`));
+    return id && document.getElementById ? document.getElementById(id) : null;
+  };
+  /** A long-form Article card: a link whose first line is the "Article" badge, then its title and opening. */
+  const xCard = (post, quoted) => {
+    for (const link of post.querySelectorAll("a[href*='/status/']")) {
+      if (xOuter(post, link) === quoted) continue;
+      const lines = String(link.innerText || "").split("\n").map((line) => line.trim()).filter(Boolean);
+      if (/^(Article|文章)$/.test(lines[0] || "")) return lines.slice(1);
+    }
+    return [];
+  };
+  /** The post's own words and the quoted post's, in the new layout. */
+  const xWords = (post) => {
+    const own = [];
+    const quoted = [];
+    const labelled = xPart(post, "text");
+    for (const node of post.querySelectorAll("div[dir='auto']")) {
+      // Links are names and cards; a section inside the post is the author
+      // card under a long-form Article (the timeline itself is a section too).
+      if (node.closest("a, button")) continue;
+      const card = node.closest("section");
+      if (card && post.contains(card)) continue;
+      // A block inside another block: the outer one already has its words.
+      const outer = node.parentElement?.closest("div[dir='auto']");
+      if (outer && post.contains(outer)) continue;
+      const mine = xOuter(post, node);
+      if (mine && labelled) continue;
+      const copy = node.cloneNode(true);
+      for (const extra of copy.querySelectorAll("button")) extra.remove(); // "Show more"
+      (mine ? own : quoted).push((copy.textContent || "").trim());
+    }
+    if (labelled) own.unshift((labelled.textContent || "").trim());
+    // A quoted long-form Article shows only its card.
+    if (!quoted.length) quoted.push(...xCard(post, true));
+    return { own: own.filter(Boolean), quoted: quoted.filter(Boolean) };
+  };
+  const xAuthor = (post) =>
+    text("[data-testid='User-Name'] a", post) ||
+    Array.from(post.querySelectorAll("a[href^='/'] div[dir='auto']"),
+      (node) => (xOuter(post, node) ? (node.textContent || "").trim() : "")).find(Boolean) || "";
+  const xTags = (post) => {
+    const old = Array.from(post.querySelectorAll("[data-testid=tweetText] a[href^='/hashtag/']"));
+    const fresh = old.length ? old
+      : Array.from(post.querySelectorAll("div[dir='auto'] a[href^='/hashtag/']")).filter((node) => xOuter(post, node));
+    return [...new Set(fresh.map((node) => (node.textContent || "").trim().replace(/^#/, "")).filter(Boolean))].slice(0, 10);
+  };
   const xPostText = (limit) => {
-    const post = document.querySelector("article[tabindex='-1']");
+    const post = xFocused();
     const nodes = post
       ? Array.from(post.querySelectorAll("[data-testid=tweetText]"))
       : [document.querySelector("[data-testid=tweetText]")].filter(Boolean);
-    return nodes.slice(0, limit).map((n) => (n.textContent || "").trim()).filter(Boolean).join("\n");
+    let words = nodes.map((n) => (n.textContent || "").trim());
+    if (!nodes.length && post) {
+      const { own, quoted } = xWords(post);
+      words = [...own, ...quoted];
+    }
+    return words.slice(0, limit).filter(Boolean).join("\n");
   };
-  // One post as X lists it, in a timeline, the bookmarks or under a post
-  // (checked 2026-12): article[data-testid=tweet]. Its address is the link
-  // around its <time>; an ad has none, and a quoted post's <time> is not a
-  // link. A quoted post sits in a [role=link] box with its own tweetText.
-  const X_POST = "article[data-testid='tweet']";
   const xPost = (article) => {
-    const href = article?.querySelector("a[href*='/status/'] time")?.closest("a")?.getAttribute("href") || "";
-    const path = href.match(/^\/(\w{1,15})\/status\/(\d+)/);
-    if (!path) return null;
+    if (!article) return null;
     const own = [];
     const quoted = [];
     for (const node of article.querySelectorAll("[data-testid=tweetText]")) {
       const box = node.closest("[role='link']");
       (box && article.contains(box) ? quoted : own).push((node.textContent || "").trim());
     }
+    const href = article.getAttribute?.("data-href") ||
+      article.querySelector("a[href*='/status/'] time")?.closest("a")?.getAttribute("href") ||
+      Array.from(article.querySelectorAll("a[href*='/status/']"),
+        (link) => (xOuter(article, link) ? link.getAttribute("href") || "" : ""))
+        .find((value) => /^\/\w{1,15}\/status\/\d+$/.test(value)) || "";
+    const path = href.match(/^\/(\w{1,15})\/status\/(\d+)/);
+    if (!path) return null;
+    if (!own.length && !quoted.length) {
+      const words = xWords(article);
+      own.push(...words.own);
+      quoted.push(...words.quoted);
+    }
     // A long-form Article shows its title and opening beside a cover image:
-    // the cover's box, less the cover's own "Article" badge.
+    // the cover's box, less the cover's own "Article" badge. In the new
+    // layout the card is a link whose first line is that badge.
     const cover = article.querySelector("[data-testid='article-cover-image']");
-    const longform = String(cover?.parentElement?.innerText || "")
-      .replace(String(cover?.innerText || ""), "")
-      .split("\n").map((line) => line.trim()).filter(Boolean);
-    const author = text("[data-testid='User-Name'] a", article) || path[1];
+    const longform = cover
+      ? String(cover.parentElement?.innerText || "").replace(String(cover.innerText || ""), "")
+        .split("\n").map((line) => line.trim()).filter(Boolean)
+      : xCard(article, false);
+    const author = xAuthor(article) || path[1];
     const said = own.filter(Boolean).join("\n");
     return {
       url: `https://x.com/${path[1]}/status/${path[2]}`,
@@ -227,9 +315,9 @@
       title: (said.replace(/\s+/g, " ").trim() || longform[0] || `${author} 的帖子`).slice(0, 120),
       author,
       body: [said, ...longform, ...quoted].filter(Boolean).join("\n"),
-      thumbnail: article.querySelector("[data-testid='tweetPhoto'] img")?.src || "",
-      tags: [...new Set(Array.from(article.querySelectorAll("[data-testid=tweetText] a[href^='/hashtag/']"),
-        (node) => (node.textContent || "").trim().replace(/^#/, "")).filter(Boolean))].slice(0, 10),
+      thumbnail: article.querySelector("[data-testid='tweetPhoto'] img")?.src ||
+        article.querySelector("[data-engagement-action='media'] img")?.src || "",
+      tags: xTags(article),
     };
   };
   // The post a bookmark click was on, kept from the click: the state is read
@@ -583,6 +671,9 @@
       savesPage: (button, opener) =>
         Boolean(opener && opener.closest("ytd-watch-metadata, #movie_player, ytd-reel-video-renderer")),
       favorites: {
+        // The first-run import opens 稍后观看; any other playlist scans the same way.
+        start: "https://www.youtube.com/playlist?list=WL",
+        named: "YouTube 稍后观看",
         isPage: () => location.pathname === "/playlist",
         // Checked 2026-12: playlist rows are now yt-lockup-view-model cards and
         // the header title no longer has an <h1>. The older layout stays as a
@@ -633,6 +724,16 @@
       },
       saveWaitMs: 120000,
       favorites: {
+        // space.bilibili.com/ lands on your own space; its 收藏 tab is
+        // /<uid>/favlist, and DedeUserID (not HttpOnly) names you (checked 2026-12).
+        start: "https://space.bilibili.com/",
+        named: "B站收藏夹",
+        via: () => {
+          const uid = (document.cookie.match(/(?:^|;\s*)DedeUserID=(\d+)/) || [])[1];
+          const here = location.pathname.match(/^\/(\d+)\/?$/);
+          return location.hostname === "space.bilibili.com" && uid && here && here[1] === uid
+            ? `https://space.bilibili.com/${uid}/favlist` : "";
+        },
         isPage: () => location.hostname === "space.bilibili.com" && /favlist/.test(location.href),
         // The space page (checked 2026-12): one .bili-video-card per
         // .items__item, 35 to a page, numbered pages instead of infinite
@@ -689,6 +790,8 @@
       },
       favorites: {
         // 我的 → 收藏 (checked 2026-12): /user/self?showTab=favorite_collection.
+        start: "https://www.douyin.com/user/self?showTab=favorite_collection",
+        named: "抖音收藏",
         isPage: () => /^\/user\//.test(location.pathname) &&
           Boolean(document.querySelector("[data-e2e='user-favorite-list']")),
         // The list grows inside a panel; the window itself never scrolls. The
@@ -731,6 +834,10 @@
       },
       favorites: {
         // Profile → Favorites (checked 2026-12); the tab does not change the address.
+        // /profile lands on your own profile; the tab is yours to click.
+        start: "https://www.tiktok.com/profile",
+        named: "TikTok 收藏",
+        how: "点主页上的「收藏」标签",
         isPage: () => Boolean(document.querySelector("[data-e2e='favorites-tab'][aria-selected='true']")),
         scope: () => document.querySelector("[data-e2e='favorites-item-list']"),
         item: "[data-e2e='favorites-item']",
@@ -776,7 +883,15 @@
       savesPage: () => Boolean(githubRepo()),
       favorites: {
         // A profile's Stars tab (checked 2026-12): /<user>?tab=stars, thirty
-        // a page; Next turns the page in place.
+        // a page; Next turns the page in place. /stars is a different page
+        // (ten of them and topics); the signed-in name is in a meta tag.
+        start: "https://github.com/stars",
+        named: "GitHub Stars",
+        via: () => {
+          const login = document.querySelector("meta[name='user-login']")?.content || "";
+          return location.pathname === "/stars" && /^[\w-]+$/.test(login)
+            ? `https://github.com/${login}?tab=stars` : "";
+        },
         isPage: () => new URLSearchParams(location.search).get("tab") === "stars" &&
           Boolean(document.querySelector("#user-starred-repos")),
         scope: () => document.querySelector("#user-starred-repos"),
@@ -846,6 +961,10 @@
         };
       },
       favorites: {
+        // Every collection of yours is listed at /collections/mine (checked 2026-12).
+        start: "https://www.zhihu.com/collections/mine",
+        named: "知乎收藏夹",
+        how: "点开一个收藏夹",
         isPage: () => /\/collection\//.test(location.pathname),
         item: ".ContentItem",
         link: "a[href*='/answer/'], a[href*='/p/']",
@@ -883,7 +1002,17 @@
       saveButtons: [".collect-wrapper", "[class*='collect']"],
       favorites: {
         // A profile page shows notes by default; only its 收藏 tab is a
-        // favourites list worth scanning.
+        // favourites list worth scanning. The side bar's 我 links to your own
+        // profile, and ?tab=fav opens that tab directly (checked 2026-12).
+        start: "https://www.xiaohongshu.com/explore",
+        named: "小红书收藏",
+        via: () => {
+          const me = [...document.querySelectorAll("a[href*='/user/profile/']")]
+            .find((link) => (link.textContent || "").trim() === "我");
+          const path = me ? new URL(me.href, location.href).pathname : "";
+          return path && !/\/user\/profile\//.test(location.pathname)
+            ? `${location.origin}${path}?tab=fav` : "";
+        },
         isPage: () =>
           /\/user\/profile\//.test(location.pathname) &&
           (/[?&]tab=fav/.test(location.search) ||
@@ -1045,23 +1174,30 @@
       // shows its whole text there, under its own title (checked 2026-12).
       // The tab is titled before the post is drawn: a post's page is read once
       // the post is there, not filed under the tab title alone.
-      drawn: () => !/\/status\/\d+/.test(location.pathname) || Boolean(document.querySelector("article[tabindex='-1']")),
+      drawn: () => !/\/status\/\d+/.test(location.pathname) || Boolean(xFocused()),
       title: () => (xPostText(1) ||
         firstText("article[tabindex='-1'] [data-testid='twitter-article-title']") ||
         document.title.replace(/\s*\/\s*X$/, "").replace(/^.+? on X: "([\s\S]*)"$/, "$1")).slice(0, 120),
       // The display name, else the handle in the address (checked 2026-12).
       author: () => firstText("article[tabindex='-1'] [data-testid='User-Name'] a") ||
-        location.pathname.split("/")[1] || "",
-      tags: () => texts("article[tabindex='-1'] [data-testid=tweetText] a[href^='/hashtag/']",
-        { limit: 10, hash: true }),
-      body: () => {
-        const longform = document.querySelector("article[tabindex='-1'] [data-testid='twitterArticleRichTextView']");
-        return [xPostText(5), longform ? blockText(longform) : ""].filter(Boolean).join("\n");
+        (xFocused() ? xAuthor(xFocused()) : "") || location.pathname.split("/")[1] || "",
+      tags: () => {
+        const old = texts("article[tabindex='-1'] [data-testid=tweetText] a[href^='/hashtag/']", { limit: 10, hash: true });
+        return old.length || !document.querySelector(X_FOCUSED) ? old : xTags(document.querySelector(X_FOCUSED));
       },
-      // Once bookmarked the control becomes data-testid=removeBookmark, so
-      // un-bookmarking never matches (checked 2026-12). A bookmark anywhere,
-      // a timeline or a reply under a post, saves the post it sits in.
-      saveButtons: ["[data-testid='bookmark']"],
+      body: () => {
+        // A long-form Article's own page: [data-article-part] title and body
+        // in the new layout, twitterArticleRichTextView in the old.
+        const longform = document.querySelector(`${X_FOCUSED} [data-article-part='body']`) ||
+          document.querySelector("article[tabindex='-1'] [data-testid='twitterArticleRichTextView']");
+        const heading = text(`${X_FOCUSED} [data-article-part='title']`);
+        return [xPostText(5), heading, longform ? blockText(longform) : ""].filter(Boolean).join("\n");
+      },
+      // The new layout's bookmark is one button whose aria-pressed flips; the
+      // old one became data-testid=removeBookmark once bookmarked, so
+      // un-bookmarking never matched it (checked 2026-12). A bookmark
+      // anywhere, a timeline or a reply under a post, saves the post it sits in.
+      saveButtons: ["[data-engagement-action='bookmark'] button", "[data-testid='bookmark']"],
       // The post a page is about is read as the page: a long-form Article's
       // whole text is only there.
       savedItem: (button) => {
@@ -1070,21 +1206,26 @@
       },
       // Read from the post the click was on, while it is still on the page.
       saved: (button) => {
-        if (button?.isConnected) xClicked = button.closest(X_POST);
-        const post = xClicked?.isConnected ? xClicked : document.querySelector("article[tabindex='-1']");
+        if (button?.isConnected) xClicked = button.closest(X_POST) || button.closest("article");
+        const post = xClicked?.isConnected ? xClicked : xFocused();
+        const pressed = post?.querySelector("[data-engagement-action='bookmark'] button[aria-pressed]")
+          ?.getAttribute("aria-pressed");
+        if (pressed === "true" || pressed === "false") return pressed === "true";
         return post?.querySelector("[data-testid='removeBookmark']") ? true
           : post?.querySelector("[data-testid='bookmark']") ? false
             : null;
       },
       favorites: {
+        start: "https://x.com/i/bookmarks",
+        named: "X 书签",
         // Bookmarks are the first tab of 历史 / History at /i/history now, beside
         // Likes at /i/history/likes; /i/bookmarks redirects there, and a Premium
         // account's folders keep /i/bookmarks/<id> (checked 2026-12). The list
         // is virtual: a post leaves the page once scrolled past.
         isPage: () => /^\/i\/(?:history\/?$|bookmarks(?:\/|$))/.test(location.pathname),
-        scope: () => document.querySelector("[data-testid='primaryColumn']"),
+        scope: () => document.querySelector("[data-testid='primaryColumn']") || document.querySelector("main"),
         item: X_POST,
-        link: "a[href*='/status/']:has(time)",
+        link: "a[href*='/status/']:has(time), a[href*='/status/'][data-base-ui-tooltip-trigger]",
         title: (row) => xPost(row)?.title || "",
         // The post's text comes along, so a scanned bookmark is not just a title.
         row: (row) => {

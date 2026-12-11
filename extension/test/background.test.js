@@ -1223,3 +1223,63 @@ test("AI explanation: 0.4's separate review switch is retired on update, and its
     delete storage.local.llmReview;
   }
 });
+
+test("the first-run import is remembered for the tab it opened, and spent once", async () => {
+  const created = [];
+  const sent = [];
+  let asked = null;
+  chrome.tabs = {
+    async create(options) { created.push(options); return { id: 7 }; },
+    async update(id, options) {
+      // The page loads the moment the tab is sent on: its first ask must already be pending.
+      asked = await sendFrom(CONTENT_SCRIPT, { type: "importIntent", recipe: "zhihu" });
+      sent.push([id, options.url]);
+    },
+  };
+  try {
+    const refused = await sendFrom(CONTENT_SCRIPT, { type: "importStart", recipe: "zhihu", url: "https://www.zhihu.com/collections/mine" });
+    assert.equal(refused.ok, false, "only the extension's own pages open import tabs");
+    const bad = await send({ type: "importStart", recipe: "zhihu", url: "javascript:alert(1)" });
+    assert.equal(bad.ok, false);
+    assert.equal(created.length, 0);
+
+    const started = await send({ type: "importStart", recipe: "zhihu", url: "https://www.zhihu.com/collections/mine" });
+    assert.equal(started.ok, true);
+    assert.equal(created[0].url, "about:blank", "opened blank, so the intent is written before the page can ask");
+    assert.deepEqual(sent, [[7, "https://www.zhihu.com/collections/mine"]]);
+    assert.equal(asked.pending, true);
+
+    const other = await sendFrom({ ...CONTENT_SCRIPT, tab: { id: 8 } }, { type: "importIntent", recipe: "zhihu" });
+    assert.equal(other.pending, false, "another tab was not opened for it");
+    assert.equal((await sendFrom(CONTENT_SCRIPT, { type: "importIntent", recipe: "zhihu" })).pending, true);
+    assert.equal((await sendFrom(CONTENT_SCRIPT, { type: "importIntent", recipe: "zhihu" })).pending, true,
+      "asking again (a redirect, a step closer) keeps it");
+    await sendFrom(CONTENT_SCRIPT, { type: "importIntent", recipe: "zhihu", done: true });
+    assert.equal((await sendFrom(CONTENT_SCRIPT, { type: "importIntent", recipe: "zhihu" })).pending, false,
+      "once the scan has started, the same tab coming back is not an import");
+
+    // Two imports started together both survive: the writes are not interleaved.
+    let next = 20;
+    chrome.tabs = { async create() { return { id: next++ }; }, async update() {} };
+    await Promise.all([
+      send({ type: "importStart", recipe: "zhihu", url: "https://www.zhihu.com/collections/mine" }),
+      send({ type: "importStart", recipe: "github", url: "https://github.com/stars" }),
+    ]);
+    const ask = (id, recipe) => sendFrom({ ...CONTENT_SCRIPT, tab: { id } }, { type: "importIntent", recipe });
+    assert.deepEqual([(await ask(20, "zhihu")).pending, (await ask(21, "github")).pending], [true, true]);
+    assert.equal((await ask(20, "bilibili")).pending, false, "the tab went on to another site");
+    assert.equal((await ask(20, "zhihu")).pending, false, "and that ended the import");
+  } finally {
+    delete chrome.tabs;
+  }
+});
+
+test("a scan batch says how far the library is from the reminder threshold", async () => {
+  const result = await sendFrom(CONTENT_SCRIPT, {
+    type: "captureBatch",
+    payload: { items: [{ url: "https://www.zhihu.com/question/1/answer/998877", title: "进度测试" }], origin: "scan" },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(typeof result.itemCount, "number");
+  assert.equal(result.minLibraryItems, 15);
+});

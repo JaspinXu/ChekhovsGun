@@ -12,10 +12,15 @@
 
   #capture { min-height: 40px; font-size: var(--fs-md); }
   #known { margin-top: var(--s-2); text-align: center; }
+  #known.hint { margin-top: 6px; font-size: var(--fs-xs); }
   #scan { margin-top: var(--s-2); }
 
   .progress { margin: var(--s-4) 0 0; }
+  .progress.goal .bar i { background: var(--accent); }
   #note { margin-top: var(--s-3); }
+  /* the everyday state is one quiet line, not a box */
+  #note.plain { padding: 0; background: none; border: 0; color: var(--ink-3); }
+  #start { margin-top: var(--s-2); }
 
   .search { margin-top: var(--s-4); }
   .search .field { margin-top: 0; }
@@ -47,12 +52,13 @@
   <div class="progress" id="progress" hidden>
     <div class="bar"><i id="bar" style="width:0%"></i></div>
     <div class="legend">
-      <span><b id="items">0</b> 条收藏，已学完 <b id="digested">0</b> 条</span>
+      <span id="count"></span>
       <span id="rate"></span>
     </div>
   </div>
 
-  <div class="note" id="note" role="status" aria-live="polite">正在读取本地索引…</div>
+  <div class="note plain" id="note" role="status" aria-live="polite">正在读取本地索引…</div>
+  <a class="button block" id="start" href="library.html" target="_blank" hidden>一键导入已有的收藏</a>
 
   <form class="search" id="search-form" role="search">
     <label class="field" for="search-query">搜索你的收藏</label>

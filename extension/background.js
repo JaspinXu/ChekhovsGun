@@ -873,7 +873,12 @@ async function handleCaptureBatch(payload, settings) {
   if (settings.useBackend && accepted.length) {
     remote.forwardCapture({ items: accepted, origin: payload?.origin || "scan" }).catch(() => {});
   }
-  return { ok: true, added, skipped, failed, updated: 0, backend: settings.useBackend };
+  return {
+    ok: true, added, skipped, failed, updated: 0, backend: settings.useBackend,
+    // As for one capture: how far the library is from the reminder threshold.
+    itemCount: (await store.stats()).items,
+    minLibraryItems: local.config.minLibraryItems,
+  };
 }
 
 async function handleSearch(message, settings) {
@@ -996,7 +1001,74 @@ async function handleImportBatch(message, settings) {
 /** Messages a content script may send. Everything else needs an extension page. */
 const CONTENT_SCRIPT_TYPES = new Set([
   "relate", "shown", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "openLibrary",
+  "importIntent",
 ]);
+
+/**
+ * The first-run import: the library page opens a site's favourites in a new
+ * tab, and the content script in that tab (and in the pages it is redirected
+ * through) asks whether it was opened for that. Keyed by tab, kept in session
+ * storage so a worker restart in between does not lose it, and short-lived:
+ * the same tab browsing back there tomorrow is not an import.
+ */
+const IMPORT_KEY = "importTabs";
+const IMPORT_TTL_MS = 5 * 60 * 1000;
+
+async function importTabs() {
+  const { [IMPORT_KEY]: tabs = {} } = await chrome.storage.session.get(IMPORT_KEY);
+  const now = Date.now();
+  for (const [id, entry] of Object.entries(tabs)) if (!(now - entry.at < IMPORT_TTL_MS)) delete tabs[id];
+  return tabs;
+}
+
+// Every change to importTabs is a read-modify-write of one object: two import
+// tabs opened at once, or a page asking while another import starts, would
+// drop each other's entries. Run them one at a time.
+let importQueue = Promise.resolve();
+function importStep(step) {
+  const run = importQueue.then(step, step);
+  importQueue = run.catch(() => {});
+  return run;
+}
+
+async function startImport(message) {
+  let url;
+  try {
+    url = new URL(String(message.url || ""));
+  } catch {
+    return { ok: false, error: "bad address" };
+  }
+  if (url.protocol !== "https:") return { ok: false, error: "bad address" };
+  // Open the tab blank, remember it, then send it on: a page that loads fast
+  // must not ask before the intent is written.
+  const tab = await chrome.tabs.create({ url: "about:blank", active: true });
+  await importStep(async () => {
+    const tabs = await importTabs();
+    tabs[tab.id] = { recipe: String(message.recipe || ""), at: Date.now() };
+    await chrome.storage.session.set({ [IMPORT_KEY]: tabs });
+  });
+  await chrome.tabs.update(tab.id, { url: url.href });
+  return { ok: true };
+}
+
+/** A content script asking "was this tab opened to import my favourites?" */
+async function importIntent(message, sender) {
+  const id = sender?.tab?.id;
+  if (id === undefined) return { ok: true, pending: false };
+  return importStep(async () => {
+    const tabs = await importTabs();
+    const entry = tabs[id];
+    const pending = Boolean(entry && entry.recipe === message.recipe);
+    if (!entry) return { ok: true, pending: false };
+    // Done, or the tab went on to another site: the import is over. Still on
+    // the way (a sign-in, a step left to the user): the clock starts again,
+    // so a slow sign-in does not run out of time.
+    if (message.done || !pending) delete tabs[id];
+    else entry.at = Date.now();
+    await chrome.storage.session.set({ [IMPORT_KEY]: tabs });
+    return { ok: true, pending: pending && !message.done };
+  });
+}
 
 /**
  * A content script runs inside the page's renderer, so its messages are only
@@ -1110,6 +1182,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case "openLibrary":
           await chrome.tabs.create({ url: chrome.runtime.getURL("library.html") });
           sendResponse({ ok: true });
+          break;
+        case "importStart":
+          sendResponse(await startImport(message));
+          break;
+        case "importIntent":
+          sendResponse(await importIntent(message, sender));
           break;
         case "has":
           sendResponse({ ok: true, saved: await local.has(String(message.url || "")) });

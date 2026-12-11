@@ -160,7 +160,41 @@
   // The provider's host is held only while the explanation is on.
   const isOn = () => Boolean(llm.explain);
   const complete = () => Boolean(llm.apiKey && (llm.provider === "anthropic" || (llm.baseUrl && llm.model)));
+  // One click fills the provider, the address and the model with the setup
+  // the numbers in eval/README.md were measured on; the fields stay editable.
+  const PRESETS = {
+    deepseek: { provider: "openai", baseUrl: "https://api.deepseek.com", model: "deepseek-chat" },
+    claude: { provider: "anthropic", baseUrl: "", model: "" },
+    custom: { provider: "openai", baseUrl: "", model: "" },
+  };
+  const KEY_PAGES = [
+    { test: () => llm.provider === "anthropic", name: "Claude 开发者平台", url: "https://platform.claude.com/settings/keys" },
+    { test: () => /(^|\.)deepseek\.com$/.test(hostOf(llm.baseUrl)), name: "DeepSeek 开放平台", url: "https://platform.deepseek.com/api_keys" },
+  ];
+  function hostOf(value) {
+    try {
+      return new URL(value).hostname;
+    } catch {
+      return "";
+    }
+  }
+  let pickedCustom = false;
+  const presetOf = () =>
+    llm.provider === "anthropic" ? "claude"
+      : /(^|\.)deepseek\.com$/.test(hostOf(llm.baseUrl)) ? "deepseek"
+        : pickedCustom || llm.baseUrl || llm.model ? "custom" : "";
+
   function paintLlm() {
+    const preset = presetOf();
+    document.querySelectorAll("[data-preset]").forEach((button) =>
+      button.setAttribute("aria-pressed", String(button.dataset.preset === preset)));
+    const page = KEY_PAGES.find((entry) => entry.test());
+    $("keyHelp").hidden = !page;
+    if (page) {
+      $("keyHelp").replaceChildren("还没有密钥？到",
+        Object.assign(document.createElement("a"), { href: page.url, target: "_blank", rel: "noopener", textContent: page.name }),
+        "创建一个，粘贴到下面的「密钥」里，再点「测试一下」。");
+    }
     $("llmExplain").checked = isOn();
     $("llmProvider").value = llm.provider;
     $("llmBaseUrl").value = llm.baseUrl;
@@ -255,6 +289,33 @@
       await saveLlm();
     });
   }
+  // What each preset was set to before switching away, key included, for this
+  // visit: a key belongs to its provider and never goes to another one's
+  // address, and switching back brings it (and a hand-filled address) back.
+  const stash = {};
+  document.querySelectorAll("[data-preset]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const before = llmOrigin();
+      readLlmFields();
+      const from = presetOf();
+      const to = button.dataset.preset;
+      if (from !== to) {
+        if (from) stash[from] = { provider: llm.provider, baseUrl: llm.baseUrl, model: llm.model, apiKey: llm.apiKey };
+        // A key typed before any provider was picked is meant for this one.
+        Object.assign(llm, stash[to] || { ...PRESETS[to], apiKey: from ? "" : llm.apiKey });
+      }
+      pickedCustom = to === "custom";
+      if (isOn() && !complete()) {
+        llm.explain = false;
+        $("llmState").textContent = "换了服务商：填好密钥，再打开 AI 讲解。";
+      }
+      // A different host: asked for again (from this click) if it is on.
+      await moveProvider(before);
+      paintLlm();
+      await saveLlm();
+      (button.dataset.preset === "custom" ? $("llmBaseUrl") : $("llmKey")).focus();
+    });
+  });
   $("llmTest").addEventListener("click", async () => {
     readLlmFields();
     if (!llm.apiKey) {

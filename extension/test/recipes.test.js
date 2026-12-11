@@ -15,8 +15,9 @@ import vm from "node:vm";
 const SOURCE = readFileSync(new URL("../recipes.js", import.meta.url), "utf-8");
 
 /** recipes.js in a sandbox with just enough of a browser around it. */
-function load({ path = "/", host = "example.com", search = "", title = "", find = () => null, findAll = () => [], body = null, walk = [], contentType = "text/html" } = {}) {
+function load({ path = "/", host = "example.com", search = "", title = "", find = () => null, findAll = () => [], body = null, walk = [], contentType = "text/html", byId = {} } = {}) {
   const document = {
+    getElementById: (id) => byId[id] || null,
     body,
     contentType,
     documentElement: { scrollHeight: 400 },
@@ -291,7 +292,7 @@ function xArticle({ href = "/alice/status/123", said = ["RAG 的召回怎么做"
   };
   return article;
 }
-const X_POST = "article[data-testid='tweet']";
+const X_POST = "div[role='article'][data-href], article[data-testid='tweet']";
 const inPost = (article, extra = {}) => ({ isConnected: true, closest: (s) => (s === X_POST ? article : null), ...extra });
 
 test("X: bookmark state is read from the post the click was on, even once X re-renders the button", () => {
@@ -374,7 +375,7 @@ test("X: a long-form Article's page is read from the Article, never from the pag
 test("X: the bookmarks scan keeps each post's text and author, not just a title", async () => {
   const posts = [xArticle({ href: "/alice/status/1", said: ["第一条"] }), xArticle({ href: "/bob/status/2", said: [], author: "Bob" })];
   posts.forEach((post, i) => {
-    post.state = (s) => (s === "a[href*='/status/']:has(time)" ? { href: `https://x.com${i ? "/bob/status/2" : "/alice/status/1"}` } : null);
+    post.state = (s) => (s === "a[href*='/status/']:has(time), a[href*='/status/'][data-base-ui-tooltip-trigger]" ? { href: `https://x.com${i ? "/bob/status/2" : "/alice/status/1"}` } : null);
   });
   const column = { querySelectorAll: (s) => (s === X_POST ? posts : []) };
   const { recipeFor, scanFolder } = load({
@@ -1010,4 +1011,79 @@ test("TikTok: a video opened from a profile's grid is read from its layer, not t
   });
   assert.equal(tiktok.saved(icon("#FACE15", "rgb(0, 0, 0)")), true);
   assert.equal(tiktok.saved(icon("currentColor", "rgba(255, 255, 255, 0.9)")), false);
+});
+
+/**
+ * A post in X's newer layout (checked 2026-12): no data-testid anywhere. The
+ * post is div[role=article] with its own path in data-href; words are
+ * div[dir=auto] blocks outside links; a quoted post sits in an
+ * [data-slot=embedded-tweet-frame]; the bookmark is a [data-engagement-action]
+ * button whose aria-pressed flips.
+ */
+function xNewPost({ href = "/alice/status/9", said = ["新版的帖子正文"], more = false, quoted = [], author = "Alice",
+  tags = [], card = null, pressed = "false", section = [], labelledby = null } = {}) {
+  const frame = { kind: "frame" };
+  const authorCard = { kind: "section" };
+  const word = (t, where = null) => ({
+    textContent: t + (more ? "Show more" : ""),
+    closest: (s) => (s === "[data-slot='embedded-tweet-frame']" && where === frame ? frame
+      : s === "section" && where === authorCard ? authorCard : null),
+    cloneNode: () => ({ textContent: t, querySelectorAll: () => [] }),
+  });
+  const words = [...said.map((t) => word(t)), ...quoted.map((t) => word(t, frame)), ...section.map((t) => word(t, authorCard))];
+  const name = { textContent: author, closest: () => null };
+  const links = card ? [{ innerText: ["Article", ...card].join("\n"), getAttribute: () => href, closest: () => null }] : [];
+  const button = { getAttribute: (n) => (n === "aria-pressed" ? pressed : null) };
+  const post = {
+    isConnected: true,
+    getAttribute: (n) => (n === "data-href" ? href : n === "aria-labelledby" ? labelledby : null),
+    matches: () => false,
+    contains: (node) => node === frame || node === authorCard,
+    querySelector: (s) => (s === "[data-engagement-action='bookmark'] button[aria-pressed]" ? button : null),
+    querySelectorAll: (s) => {
+      if (s === "div[dir='auto']") return words;
+      if (s === "a[href^='/'] div[dir='auto']") return [name];
+      if (s === "a[href*='/status/']") return links;
+      if (s === "div[dir='auto'] a[href^='/hashtag/']") return tags.map((t) => ({ textContent: `#${t}`, closest: () => null }));
+      return [];
+    },
+  };
+  return { post, button };
+}
+
+test("X (new layout): a bookmark in a timeline saves that post, its words, author and quote", () => {
+  const { recipeFor } = load({ host: "x.com", path: "/home", title: "Home / X" });
+  const x = recipeFor("x.com");
+  const { post } = xNewPost({ said: ["RAG 的召回", "怎么做"], quoted: ["引用的那条"], tags: ["rag"], more: true });
+  const item = x.savedItem(inPost(post));
+  assert.equal(item.url, "https://x.com/alice/status/9");
+  assert.equal(item.title, "RAG 的召回 怎么做", "the Show more button is not part of the words");
+  assert.equal(item.author, "Alice");
+  assert.equal(item.body, "RAG 的召回\n怎么做\n引用的那条");
+  assert.deepEqual(Array.from(item.tags), ["rag"]);
+  const article = x.savedItem(inPost(xNewPost({ said: [], card: ["Software Ate the World", "Even typing this"] }).post));
+  assert.equal(article.title, "Software Ate the World", "a long-form Article card is named by its title");
+  assert.equal(x.savedItem(inPost(xNewPost({ said: [], href: "" }).post)), null);
+  assert.equal(x.savedItem(inPost(xNewPost({ said: ["正文"], section: ["作者简介"] }).post)).body, "正文",
+    "the author card under an Article is not the post");
+});
+
+test("X (new layout): a post that names its text part is read from that part, once", () => {
+  const { recipeFor } = load({ host: "x.com", path: "/home", byId: { "_r_1_-text": { textContent: "只读这一段" } } });
+  const x = recipeFor("x.com");
+  // The div[dir=auto] blocks around it (a video's source label, the text again) are not read twice.
+  const { post } = xNewPost({ said: ["只读这一段", "C5N"], quoted: ["引用的那条"], labelledby: "_r_1_-author _r_1_-time _r_1_-text" });
+  const item = x.savedItem(inPost(post));
+  assert.equal(item.title, "只读这一段");
+  assert.equal(item.body, "只读这一段\n引用的那条");
+});
+
+test("X (new layout): the bookmark's state is its aria-pressed, read from the post clicked", () => {
+  const { recipeFor } = load({ host: "x.com", path: "/home" });
+  const x = recipeFor("x.com");
+  const off = xNewPost({ pressed: "false" });
+  assert.equal(x.saved(inPost(off.post)), false);
+  const on = xNewPost({ pressed: "true" });
+  assert.equal(x.saved(inPost(on.post)), true, "already bookmarked: clicking it un-bookmarks, never a save");
+  assert.ok(x.saveButtons.includes("[data-engagement-action='bookmark'] button"));
 });

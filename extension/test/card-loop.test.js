@@ -19,11 +19,16 @@ afterEach(() => { while (intervals.length) clearInterval(intervals.pop()); });
 
 const HIT = { item: { id: "x", title: "t", url: "https://a.com/", source: "web" }, chunks: [], terms: [] };
 
-function boot({ handlers = {}, path = "/video/BV1xx411c7mD", visible = true, host = "www.bilibili.com", previous } = {}) {
+function boot({
+  handlers = {}, path = "/video/BV1xx411c7mD", visible = true, host = "www.bilibili.com", previous,
+  search = "", dom = () => null,
+} = {}) {
   const view = { visible };
   const loc = {
-    hostname: host, pathname: path, search: "", hash: "",
+    hostname: host, pathname: path, search, hash: "",
     get href() { return `https://${host}${this.pathname}${this.search}${this.hash}`; },
+    get origin() { return `https://${host}`; },
+    assign(url) { log.assigned = url; },
   };
   const nav = new EventTarget();
   const log = { messages: [], cards: 0, removed: 0, toasts: [], listeners: {}, classes: new Set(), attrs: {}, ports: [] };
@@ -96,14 +101,19 @@ function boot({ handlers = {}, path = "/video/BV1xx411c7mD", visible = true, hos
     document: {
       body: null, title: "某个视频标题_哔哩哔哩_bilibili",
       get visibilityState() { return view.visible ? "visible" : "hidden"; },
-      documentElement: { appendChild() {}, contains: () => true },
-      querySelector: () => null, querySelectorAll: () => [], getElementById: () => null,
+      documentElement: { appendChild() {}, contains: () => true, scrollHeight: 800 },
+      querySelector: (selector) => dom(selector), querySelectorAll: () => [], getElementById: () => null,
       createElement: makeElement,
       addEventListener: (type, fn) => { (docListeners[type] ||= []).push(fn); },
       contains: () => true,
       removeEventListener() {},
     },
-    sessionStorage: { getItem: () => null, setItem() {} },
+    sessionStorage: {
+      store: {},
+      getItem(key) { return key in this.store ? this.store[key] : null; },
+      setItem(key, value) { this.store[key] = String(value); },
+      removeItem(key) { delete this.store[key]; },
+    },
     chrome: {
       runtime: {
         lastError: null, id: "test-extension",
@@ -135,6 +145,7 @@ function boot({ handlers = {}, path = "/video/BV1xx411c7mD", visible = true, hos
     URLSearchParams, URL, Date, Uint8Array, RegExp,
   };
   sandbox.window = sandbox;
+  Object.assign(sandbox, { innerHeight: 800, scrollY: 0, scrollBy() {}, scrollTo() {} });
   if (previous !== undefined) sandbox.__chekhovsgunLoaded = previous;
   sandbox.navigation = nav;
   sandbox.addEventListener = () => {};
@@ -365,4 +376,67 @@ test("a 收藏 on a feed's shared overlay stores the video clicked, never the on
   assert.equal(stayed.length, 1);
   assert.equal(stayed[0].url, "https://www.tiktok.com/@lidaidai520/video/7716503428528180501");
   assert.equal((await run(true)).length, 0, "the overlay moved on before the save showed: not stored rather than stored wrong");
+});
+
+// ------------------------------------------------------------ first-run import
+
+const intent = (pending) => ({ importIntent: (m) => ({ ok: true, pending: pending && !m.done }) });
+
+test("an import opened on GitHub's stars overview goes on to your own stars list", async () => {
+  const page = boot({
+    host: "github.com", path: "/stars", handlers: intent(true),
+    dom: (selector) => (selector === "meta[name='user-login']" ? { content: "octo" } : null),
+  });
+  await sleep(1000 / SPEED + 120);
+  assert.equal(page.log.assigned, "https://github.com/octo?tab=stars");
+  assert.equal(page.count("captureBatch"), 0, "nothing is scanned on the overview");
+});
+
+test("on the list itself the import scans by itself, once", async () => {
+  const anchor = { href: "https://github.com/owner/repo", textContent: "owner / repo" };
+  const row = { querySelector: (s) => (s === "h3 a[href]" ? anchor : null) };
+  const list = { querySelector: (s) => (s === "div.col-12" ? row : null), querySelectorAll: (s) => (s === "div.col-12" ? [row] : []) };
+  const page = boot({
+    host: "github.com", path: "/octo", search: "?tab=stars", handlers: intent(true),
+    dom: (selector) => (selector === "#user-starred-repos" ? list : null),
+  });
+  await sleep(6000 / SPEED + 200);
+  const done = page.log.messages.filter((m) => m.type === "importIntent" && m.done);
+  assert.equal(done.length, 1, "the intent is spent before the scan, so a reload does not scan again");
+  const batches = page.log.messages.filter((m) => m.type === "captureBatch");
+  assert.equal(batches.length, 1);
+  assert.equal(batches[0].payload.items[0].url, "https://github.com/owner/repo");
+});
+
+test("an import keeps watching after its first hint: picking the list happens inside the same page", async () => {
+  const anchor = { href: "https://github.com/owner/repo", textContent: "owner / repo" };
+  const row = { querySelector: (s) => (s === "h3 a[href]" ? anchor : null) };
+  const list = { querySelector: (s) => (s === "div.col-12" ? row : null), querySelectorAll: (s) => (s === "div.col-12" ? [row] : []) };
+  let drawn = false;
+  const page = boot({
+    host: "github.com", path: "/octo", handlers: intent(true),
+    dom: (selector) => (selector === "#user-starred-repos" && drawn ? list : null),
+  });
+  await sleep(16_000 / SPEED + 200);
+  assert.equal(page.count("captureBatch"), 0);
+  assert.equal(page.log.messages.filter((m) => m.type === "importIntent" && m.done).length, 0,
+    "15 seconds without the list is not the end of the import");
+  // The user opens the Stars tab: the address changes, the document does not.
+  page.loc.search = "?tab=stars";
+  drawn = true;
+  await sleep(8000 / SPEED + 200);
+  assert.equal(page.count("captureBatch"), 1);
+});
+
+test("a favourites page nobody opened for an import does not scan", async () => {
+  const anchor = { href: "https://github.com/owner/repo", textContent: "owner / repo" };
+  const row = { querySelector: () => anchor };
+  const list = { querySelector: () => row, querySelectorAll: () => [row] };
+  const page = boot({
+    host: "github.com", path: "/octo", search: "?tab=stars", handlers: intent(false),
+    dom: (selector) => (selector === "#user-starred-repos" ? list : null),
+  });
+  await sleep(3000 / SPEED + 120);
+  assert.equal(page.count("captureBatch"), 0);
+  assert.equal(page.log.assigned, undefined);
 });

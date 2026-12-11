@@ -548,17 +548,23 @@
   /** Rows per captureBatch message: progress stays visible, and no single message runs for minutes. */
   const SCAN_BATCH = 50;
 
+  let scanning = false;
+
   async function scanFavourites() {
     const spec = recipe.favorites;
-    if (!spec) return;
+    if (!spec || scanning) return;
+    scanning = true;
+    document.getElementById("chekhovsgun-scan")?.remove();
     try {
       await scanAndSave(spec);
     } catch (error) {
       // A sticky progress toast would otherwise stay up forever.
       console.warn("[chekhovsgun] folder scan failed", error);
       toast("扫描没完成", "页面在扫描时变了。刷新页面后再点一次「把这个收藏夹收进 ChekhovsGun」", { ms: 6000 });
-      mountScanButton();
+    } finally {
+      scanning = false;
     }
+    mountScanButton();
   }
 
   async function scanAndSave(spec) {
@@ -578,6 +584,7 @@
       return;
     }
     const total = { added: 0, skipped: 0, updated: 0, failed: 0, backend: false };
+    let last = {};
     for (let start = 0; start < rows.length; start += SCAN_BATCH) {
       toast("正在收进 ChekhovsGun…", `${start} / ${rows.length} 条`, { sticky: true });
       const result = await send({
@@ -591,18 +598,25 @@
       }
       for (const key of ["added", "skipped", "updated", "failed"]) total[key] += result[key] || 0;
       total.backend = total.backend || Boolean(result.backend);
+      last = result;
     }
     const known = total.skipped + total.updated;
+    // What the user wants to know next: does it start working now?
+    const left = (last.minLibraryItems || 0) - (last.itemCount || 0);
+    const next = left > 0
+      ? `收藏库共 ${last.itemCount} 条，再收 ${left} 条开始提醒`
+      : `收藏库共 ${last.itemCount ?? "很多"} 条，刷到相关内容会提醒你`;
     toast(
       `收进来 ${total.added} 条`,
-      `${known ? `${known} 条已经有了 · ` : ""}${total.failed ? `${total.failed} 条未能保存 · ` : ""}` +
-        (total.backend ? "已尝试交给本地服务补正文" : "已保存链接和标题；打开原文后再次收藏可补全文"),
-      { ms: 6000 }
+      `${known ? `${known} 条已经有了 · ` : ""}${total.failed ? `${total.failed} 条未能保存 · ` : ""}${next}` +
+        (total.backend ? " · 已交给本地服务补正文" : ""),
+      { ms: 8000 }
     );
   }
 
   async function mountScanButton() {
     const existing = document.getElementById("chekhovsgun-scan");
+    if (scanning) return;
     if (!recipe.favorites?.isPage?.()) {
       // These are single-page apps: leaving the favourites page keeps the DOM.
       if (existing) existing.remove();
@@ -612,7 +626,7 @@
     const settings = await send({ type: "settings" });
     if (!settings) return;
     if (settings.sites && settings.sites[recipe.name] === false) return;
-    if (document.getElementById("chekhovsgun-scan") || !recipe.favorites.isPage()) return;
+    if (scanning || document.getElementById("chekhovsgun-scan") || !recipe.favorites.isPage()) return;
     const mount = document.createElement("div");
     mount.id = "chekhovsgun-scan";
     mount.style.cssText = "all:initial;position:fixed;z-index:2147482000;";
@@ -623,6 +637,85 @@
       scanFavourites();
     });
     document.documentElement.appendChild(mount);
+  }
+
+  /**
+   * The first-run import. The library's 导入 buttons open a site's favourites
+   * in a new tab; in that tab the scan starts by itself once the list is
+   * drawn. A page one step short of the list (your own space, the stars
+   * overview) takes the step itself through the recipe's `via`; a page that
+   * needs a click from you (pick a collection, open a tab) says which. Asked
+   * once per document: a redirect or a `via` hop loads a new one, which asks
+   * again.
+   */
+  const IMPORT_WAIT_MS = 15000;
+  const IMPORT_WATCH_MS = 5 * 60 * 1000;
+  async function followImport() {
+    const spec = recipe.favorites;
+    if (!spec || !spec.start) return;
+    const intent = await send({ type: "importIntent", recipe: recipe.name });
+    if (!intent || !intent.pending) return;
+    const listed = () => {
+      try {
+        const root = (typeof spec.scope === "function" && spec.scope()) || document;
+        return Boolean(spec.isPage() && root.querySelector(spec.item)?.querySelector(spec.link));
+      } catch (error) {
+        return false;
+      }
+    };
+    const onward = () => {
+      try {
+        return spec.via ? spec.via() || "" : "";
+      } catch (error) {
+        return "";
+      }
+    };
+    // Once the hint below has been shown, later pages of this tab (after the
+    // sign-in, while picking a collection) watch quietly instead of saying
+    // "opening" again on every page.
+    const HINT = "chekhovsgun-import-hint";
+    const hinted = Boolean(sessionStorage.getItem(HINT));
+    if (!hinted) toast(`正在打开你的${spec.named || "收藏夹"}…`, "打开后会自动扫描，扫完之前别切走这个标签页", { sticky: true });
+    const finish = () => {
+      sessionStorage.removeItem(HINT);
+      return send({ type: "importIntent", recipe: recipe.name, done: true });
+    };
+    // Keep watching after the first 15 seconds: picking a collection (Zhihu)
+    // or the 收藏 tab (TikTok) happens inside the same document, and a slow
+    // list can still arrive. The worker's intent outlives a quiet tab by
+    // minutes; this page gives up with it.
+    let told = false;
+    for (let waited = 0; waited < IMPORT_WATCH_MS; waited += told ? 1000 : 500) {
+      if (listed()) {
+        await finish();
+        scanFavourites();
+        return;
+      }
+      const next = onward();
+      if (next && next !== location.href) {
+        location.assign(next);
+        return;
+      }
+      if (!told && waited >= IMPORT_WAIT_MS) {
+        told = true;
+        let page = false;
+        try {
+          page = Boolean(spec.isPage());
+        } catch (error) {
+          page = false;
+        }
+        if (page) {
+          toast("这个收藏夹里还没看到条目", "还在等它加载；是空的话，换一个收藏夹", { ms: 8000 });
+        } else if (!hinted) {
+          // Not there yet: a sign-in page, or a step left to the user. Say so once.
+          sessionStorage.setItem(HINT, "1");
+          toast(spec.how ? `${spec.how}` : `打开你的${spec.named || "收藏夹"}`,
+            "到了收藏夹会自动开始扫描；还没登录的话，先登录", { ms: 9000 });
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, told ? 1000 : 500));
+    }
+    await finish();
   }
 
   // ------------------------------------------------------------- 3. surface
@@ -997,4 +1090,5 @@
   }, 1200);
 
   schedule();
+  followImport();
 })();

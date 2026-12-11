@@ -98,7 +98,7 @@ button.quiet, .button.quiet { color: var(--ink-2); background: transparent; bord
 button.quiet:hover, .button.quiet:hover { background: var(--sunken); border-color: transparent; color: var(--ink); }
 button.danger, .button.danger { color: var(--bad); border-color: var(--bad); }
 button.danger:hover { background: var(--bad-tint); border-color: var(--bad); }
-button.small { min-height: 28px; padding: 2px 10px; font-size: var(--fs-xs); }
+button.small, .button.small { min-height: 28px; padding: 2px 10px; font-size: var(--fs-xs); }
 button.block, .button.block { display: flex; width: 100%; }
 
 /* fields */

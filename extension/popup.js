@@ -85,8 +85,8 @@
   if (!peek?.page?.url) {
     $("capture").disabled = true;
     $("capture").textContent = "这个页面收不进来";
-    $("known").className = "note";
-    $("known").textContent = "请在文章、视频或帖子页面使用";
+    $("known").className = "hint";
+    $("known").textContent = "打开一篇文章、一个视频或一条帖子再点";
     $("known").hidden = false;
   } else if (peek.isDetail === false) {
     // A feed holds many items; saving "the page" would store the feed itself.
@@ -189,39 +189,30 @@
       return;
     }
     const stats = result.status;
-    if (!stats.items) {
-      // The first-run state: nothing is wrong, there is just nothing yet.
-      $("progress").hidden = true;
-      $("note").className = "note warm";
-      $("note").replaceChildren(
-        "照常在 B站、知乎、YouTube 等网站点「收藏」，就会自动收进来；已有的收藏夹打开后可以一次导入。",
-        document.createElement("br"),
-        Object.assign(document.createElement("a"), {
-          href: "library.html?welcome=1",
-          target: "_blank",
-          textContent: "看看怎么开始",
-        })
-      );
-      return;
-    }
     $("progress").hidden = false;
-    const digested = stats.digested || 0;
-    const rate = Math.round((digested / stats.items) * 100);
-    $("items").textContent = stats.items;
-    $("digested").textContent = digested;
-    $("rate").textContent = `学完率 ${rate}%`;
-    $("bar").style.width = `${rate}%`;
-
     if (!stats.ready) {
       // Without this the extension looks broken: it is working exactly as
-      // designed, and saying nothing at all.
-      const left = Math.max(0, (stats.minLibraryItems || 0) - stats.items);
-      note(
-        `再收 ${left} 条，就会开始提醒你。收藏太少时判断不准，先不打扰你；搜索现在就能用。`,
-        "warm"
-      );
+      // designed, and saying nothing at all. Until the threshold the bar is
+      // the way there, and the fastest way there is one click away.
+      const min = stats.minLibraryItems || 15;
+      const left = Math.max(0, min - stats.items);
+      $("progress").classList.add("goal");
+      $("bar").style.width = `${Math.round((stats.items / min) * 100)}%`;
+      $("count").textContent = stats.items ? `已收 ${stats.items} 条` : "还没有收藏";
+      $("rate").textContent = `满 ${min} 条开始提醒`;
+      note(stats.items
+        ? `再收 ${left} 条就开始提醒：收藏太少时判断不准，先不打扰你。搜索现在就能用。`
+        : "照常点网站自己的「收藏」就会收进来；已有的收藏可以一键导入。", "plain");
+      $("start").hidden = false;
       return;
     }
+    $("progress").classList.remove("goal");
+    $("start").hidden = true;
+    const digested = stats.digested || 0;
+    const rate = Math.round((digested / stats.items) * 100);
+    $("count").textContent = `${stats.items} 条收藏，已学完 ${digested} 条`;
+    $("rate").textContent = `学完率 ${rate}%`;
+    $("bar").style.width = `${rate}%`;
 
     // The encoder is the one piece that can be "working, but not at full
     // strength", and that is worth saying out loud rather than leaving the user
@@ -240,7 +231,7 @@
       parts.push("轻量版：按关键词匹配");
     }
     if (stats.backend) parts.push("已接上本地服务");
-    note(parts.join("，"));
+    note(parts.join(" · "), "plain");
   }
 
   refresh();

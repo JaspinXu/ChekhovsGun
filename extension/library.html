@@ -15,11 +15,43 @@
   #summary { margin: 4px 0 0 22px; font-size: var(--fs-sm); color: var(--ink-2); }
   .tools { display: flex; gap: 4px; }
 
-  .welcome { margin: 24px 0 8px; padding: 20px 24px; border-radius: var(--r-md);
-             background: var(--accent-tint); border: 1px solid var(--accent-tint-line); }
-  .welcome h2 { margin-bottom: 8px; }
-  .welcome p { margin: 6px 0 0; max-width: 40em; color: var(--ink); }
-  .welcome p.later { color: var(--ink-2); font-size: var(--fs-sm); }
+  /* first run: what happens, how far along, and the three things to do */
+  .welcome { margin: 24px 0 8px; padding: 24px 28px 26px; border-radius: var(--r-lg);
+             background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1);
+             display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 8px 32px; }
+  .welcome .intro h2 { font-size: var(--fs-xl); }
+  .welcome .intro > p { margin-top: 8px; color: var(--ink-2); max-width: 30em; }
+  .goal { margin-top: 18px; max-width: 28em; }
+  .goal .bar { height: 8px; }
+  .goal.ready .bar i { background: var(--good); }
+  .goal .legend { font-size: var(--fs-sm); }
+  #welcome-done { margin-top: 14px; }
+  .steps { grid-column: 1 / -1; list-style: none; counter-reset: step; margin: 18px 0 0; padding: 0; }
+  .steps > li { counter-increment: step; position: relative; padding: 16px 0 0 40px; margin-top: 16px; border-top: 1px solid var(--line); }
+  .steps > li::before { content: counter(step); position: absolute; left: 0; top: 15px; width: 26px; height: 26px; border-radius: 50%;
+                        display: grid; place-items: center; font-size: var(--fs-sm); font-weight: 700;
+                        color: var(--on-accent); background: var(--accent); }
+  .steps h3 { font-size: var(--fs-md); }
+  .steps p { margin-top: 4px; color: var(--ink-2); font-size: var(--fs-sm); max-width: 44em; }
+  .imports { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .imports button { min-height: 36px; padding: 6px 14px; }
+  .imports button .count { color: var(--good); font-weight: 650; }
+
+  /* what the card will look like: a still of it, drawn with the same tokens */
+  .preview { margin: 4px 0 0; align-self: start; }
+  .preview figcaption { margin-top: 8px; font-size: var(--fs-xs); color: var(--ink-3); text-align: center; }
+  .mini { border: 1px solid #cfc7b4; border-radius: 14px; background: var(--surface); overflow: hidden;
+          box-shadow: 0 14px 34px rgba(35,25,10,.20); font-size: 12.5px; line-height: 1.5; }
+  .mini header { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 650; }
+  .mini .body { padding: 10px 12px 12px; }
+  .mini .t { font-weight: 650; font-size: 13px; }
+  .mini .meta { margin-top: 3px; }
+  .mini .quote { margin-top: 6px; font-size: 12px; }
+  .mini mark { background: #f5dca8; color: inherit; border-radius: 3px; padding: 0 1px; }
+  .mini .acts { display: flex; gap: 6px; margin-top: 9px; }
+  .mini .acts span { padding: 2px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--line-strong); color: var(--accent-ink); }
+  .mini .acts span.go { background: var(--accent); border-color: var(--accent-border); color: var(--on-accent); }
+  @media (max-width: 720px) { .welcome { grid-template-columns: minmax(0, 1fr); padding: 20px; } .preview { max-width: 320px; } }
 
   .toolbar { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin: 24px 0 4px; }
   .toolbar input[type=search] { flex: 1 1 180px; width: auto; min-width: 0; }
@@ -38,6 +70,11 @@
   .passages p:last-child { margin-bottom: 0; }
   .passages .ts { color: var(--accent-ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 8px; }
   .passages .kind { font-size: var(--fs-xs); color: var(--ink-3); margin-right: 8px; }
+  .item .quote { max-width: 46em; }
+  .item mark { background: #f5dca8; color: inherit; border-radius: 3px; padding: 0 1px; }
+  li.group { padding: 18px 2px 6px; border-top: 1px solid var(--line); }
+  li.group h2 { margin: 0; font-size: var(--fs-sm); font-weight: 650; color: var(--ink-2); }
+  li.group + li.item { border-top: 0; }
   li.item.empty { padding: var(--s-6) var(--s-4); content-visibility: visible; }
   li.item.empty p { margin: 0 0 var(--s-3); }
   #more { display: flex; margin: 16px auto 0; }
@@ -60,16 +97,48 @@
   </header>
 
   <main>
-  <section class="welcome" id="welcome" hidden>
-    <h2>收藏之后，这里就会有它</h2>
-    <p>照常在 B站、知乎、YouTube、小红书点「收藏」，帖子会连正文一起收进来，视频先收标题和简介。点了没反应的话，刷新一下那个页面。其他网站点浏览器右上角的 ChekhovsGun 图标。</p>
-    <p>已经有收藏夹？打开知乎或 B站的收藏夹、小红书的「收藏」、YouTube 的播放列表，点右下角的「把这个收藏夹整个收进来」。</p>
-    <p class="later">收满 15 条后，刷到相关内容才会提醒你。</p>
+  <section class="welcome" id="welcome" aria-labelledby="welcome-title" hidden>
+    <div class="intro">
+      <h2 id="welcome-title">你只需要收藏</h2>
+      <p>以后刷到相关的内容，右下角会弹出你收藏过的那一条，一键跳到讲这件事的那一秒、那一段。</p>
+      <div class="goal" id="goal">
+        <div class="bar" role="progressbar" aria-labelledby="goal-text" aria-valuemin="0" id="goal-bar-wrap"><i id="goal-bar" style="width:0%"></i></div>
+        <p class="legend"><span id="goal-text">还没有收藏</span><span id="goal-hint"></span></p>
+      </div>
+      <button type="button" class="small" id="welcome-done" hidden>知道了，收起</button>
+    </div>
+    <figure class="preview" aria-hidden="true">
+      <div class="mini">
+        <header><span class="mark"></span>你收藏过 1 条相关的</header>
+        <div class="body">
+          <div class="t">注意力机制图解：Q、K、V 是怎么算出来的</div>
+          <div class="meta"><span class="src">B站</span><span>3 个月前收藏</span></div>
+          <p class="quote"><mark>注意力</mark>分数就是 <mark>Query</mark> 和每个 <mark>Key</mark> 做点积，所以要除以根号 d……</p>
+          <div class="acts"><span class="go">跳到 12:20</span><span>学完了</span></div>
+        </div>
+      </div>
+      <figcaption>刷到讲注意力机制的视频时，它会这样提醒你</figcaption>
+    </figure>
+    <ol class="steps">
+      <li>
+        <h3>把已有的收藏一次收进来</h3>
+        <p>点一个平台，会在新标签页打开你在那里的收藏，自动往下翻着收。要先在那个网站登录；扫完之前别切走那个标签页。</p>
+        <div class="imports" id="imports"></div>
+      </li>
+      <li>
+        <h3>以后照常点网站自己的「收藏」</h3>
+        <p>在上面这些平台，以及掘金、CSDN，点收藏就会自动收进来：帖子连正文一起，视频先收标题和简介。别的网站，点工具栏上的 ChekhovsGun 图标收。点了没反应的话，刷新一下那个页面。</p>
+      </li>
+      <li>
+        <h3>把图标固定到工具栏</h3>
+        <p>点地址栏右边的拼图图标（Edge 里叫「扩展」），在 ChekhovsGun 那一行点图钉。点开它可以搜你的收藏、收下当前页。</p>
+      </li>
+    </ol>
   </section>
 
   <div class="toolbar" id="toolbar" hidden>
     <label class="sr" for="filter">筛选收藏</label>
-    <input type="search" id="filter" placeholder="按标题、作者、收藏夹筛选" />
+    <input type="search" id="filter" placeholder="搜标题、作者，或者里面讲过的一句话" />
     <div class="seg" role="group" aria-label="按状态筛选">
       <button type="button" data-status="all" aria-pressed="true">全部</button>
       <button type="button" data-status="active" aria-pressed="false">待看</button>
@@ -79,12 +148,14 @@
     <select id="source"><option value="">全部来源</option></select>
   </div>
   <p id="notice" role="status" aria-live="polite"></p>
+  <p class="sr" id="announce" aria-live="polite"></p>
 
   <ul class="list" id="list"></ul>
   <button class="quiet" id="more" hidden>显示更多</button>
   </main>
 
   <footer><a href="https://github.com/JaspinXu/ChekhovsGun#遇到问题" target="_blank" rel="noopener noreferrer">遇到问题？</a></footer>
+<script src="recipes.js"></script>
 <script src="library.js"></script>
 </body>
 </html>

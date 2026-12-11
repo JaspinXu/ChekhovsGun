@@ -19,6 +19,8 @@
   .field { margin-top: var(--s-4); }
   .field + input + .hint { margin-top: var(--s-2); }
 
+  .presets { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .presets button[aria-pressed=true] { background: var(--accent-tint); border-color: var(--accent-border); }
   .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); column-gap: var(--s-3); }
   .row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-3); }
   .row .hint { margin: 0; }
@@ -78,6 +80,13 @@
     <label class="check"><input type="checkbox" id="llmExplain" />卡片弹出时，让 AI 把相关的收藏讲一遍</label>
     <p class="hint">AI 先挑掉不相关的，再讲能学到东西的那几条；搞笑、音乐这类照常提醒，只是不讲。只存了标题的收藏（扫描收藏夹收来的），会先去 B 站取它的简介和字幕、去小红书取笔记正文，存在本机。AI 讲的细节可能有出入，以原视频、原帖为准。</p>
     <p class="hint">发给服务商的只有：当前页面的标题、简介，和最多 5 条候选收藏的标题、匹配到的原文段落；不发网址，不发别的收藏。密钥只存在这台电脑上，不同步；不打开就不会联网。选不带推理的模型（如 deepseek-chat）会快很多。</p>
+    <p class="field" id="presetLabel">选一家，地址和模型自动填好</p>
+    <div class="presets" role="group" aria-labelledby="presetLabel">
+      <button type="button" class="small" data-preset="deepseek">DeepSeek（推荐，最快）</button>
+      <button type="button" class="small" data-preset="claude">Claude（误弹最少）</button>
+      <button type="button" class="small" data-preset="custom">其他（自己填）</button>
+    </div>
+    <p class="hint" id="keyHelp" hidden></p>
     <label class="field" for="llmProvider">服务商类型</label>
     <select id="llmProvider">
       <option value="openai">OpenAI 兼容（OpenAI、DeepSeek、通义、Kimi 等）</option>
