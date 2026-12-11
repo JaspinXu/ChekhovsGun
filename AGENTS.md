@@ -1,7 +1,7 @@
 # ChekhovsGun — 给编码代理的说明
 
 这份文件只放稳定规则和当前状态。每一版做了什么、为什么这么定，见 [docs/history.md](docs/history.md)。
-架构细节见 [docs/architecture.md](docs/architecture.md)。
+架构细节见 [docs/architecture.md](docs/architecture.md)，已知问题和待办见 [docs/known-issues.md](docs/known-issues.md)。
 
 ## 这是什么
 
@@ -38,14 +38,10 @@
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
   `--titles`（每条收藏只剩标题，像扫描收来的）有自己的基线；真实收藏库（401 条，19 相关 / 21 无关页）
   的数字在 `eval/README.md`，只在本机跑（收藏库是用户的私人数据，不进仓库）。
-- 可选 **AI 讲解**（0.5，设置页填自己的密钥、打开开关才生效，默认关；取代 0.4 的 AI 复核）：一次流式调用，
-  第一行 `相关：…；可讲：…` 决定卡片弹哪几条（候选来自 `Retriever.relateCandidates`），之后是讲解，经
-  `chrome.runtime.connect` 的 "explain" 端口推给卡片，约 300 字封顶（`engine/explain.js`）。只存了标题的
-  B 站 / 小红书收藏讲之前现场取原文，YouTube 取简介，GitHub 取 README（`engine/enrich.js`），存在 `filled:<id>`，
-  **不进索引**（进了会稀释覆盖率）。
-  按模型的请求参数（deepseek-chat 温度 0.3、Claude effort medium）在 `engine/llm.js`，都是量出来的。补全时站点给的
-  作者一起存下（扫描来的收藏没有作者）。失败退回原结果；只在开着时持有服务商域名权限。数字和取舍见 `eval/README.md`、
-  `docs/history.md` 的 v0.5.0。
+- 可选 **AI 讲解**（0.5，默认关，设置页填自己的密钥、打开才生效）：一次流式调用（`engine/explain.js`），第一行
+  `相关：…；可讲：…` 决定卡片弹哪几条，之后是约 300 字的讲解。只存了标题的收藏讲之前现场补原文（`engine/enrich.js`），
+  存在 `filled:<id>`，**不进索引**（会稀释覆盖率）。按模型的请求参数在 `engine/llm.js`，都是量出来的；失败退回原结果；
+  只在开着时持有服务商域名权限。细节见 `docs/history.md` 的 v0.5.0 和 `eval/README.md`。
 - 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
@@ -70,7 +66,7 @@
 | `extension/test/` | node:test；`fixtures-*.json` 由 Python 生成 |
 | `eval/` | 相关性评测数据、`baseline.json`、生成脚本和说明 |
 | `scripts/` | `gen_fixtures.py`、`fetch-model.mjs`、`build-extension.mjs`、`eval-relevance.mjs`、`benchmark.py`、`readme_figures/`、`store_figures/`（商店图片和审核用收藏库）、`licenses/`（随包的第三方许可证原文） |
-| `docs/` | 架构、平台接入笔记、设计记录、版本历史、README 与商店配图、`store/`（商店上架资料）、`assets/film/`（宣传片成片和封面） |
+| `docs/` | 架构、平台接入笔记、设计记录、版本历史、已知问题、README 与商店配图、`store/`（商店上架资料）、`assets/film/`（宣传片成片和封面） |
 | `promo/` | 宣传片的源：HTML 逐帧渲染、旁白、混音，见 `promo/README.md`（音乐不进仓库） |
 
 ## 常用命令
@@ -217,29 +213,5 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 
 ## 已知问题与待办
 
-- 0.3.3 打磨留下的（产品或架构决定）：service worker 冷启动后的第一次查询要全量载入索引
-  （要持久化索引或放进 offscreen）；后端写入后下一次搜索全量重建索引（6k 条约数秒）；
-  公众号 `/s/<短链>` 与 `/s?__biz=` 长链还是两条；跨页面弹出频率没有
-  「分数明显更高可以插队」；Release 二进制没有签名；Linux GNOME 看不到托盘图标（用 `serve`）；
-  其他扩展能调用本机 API（要固定扩展 ID 或共享口令）；仪表盘的视频缩略图从视频网站加载。
-- 2026-12 全面审查留下的：JS 与 Python 的 URL 身份在 IDN、非 ASCII 路径、`.`/`..` 路径段、IPv6 主机上
-  还可能不一致（多是 CLI 手敲的链接）；SSRF 检查和真正连接之间还有 DNS rebinding 的窗口；
-  模型版评测闸门不在 CI 里跑；macOS 后端只有 arm64。
-- AI 讲解：用 Opus 逐句核对，deepseek-chat 约一半讲解有一处细节走样（换词、跨段拼接、把关系说过头），Claude 好一些；
-  「可讲」偶尔把预告、盘点也讲了；Claude 判断要 2–3 秒、首字约 7 秒。没配密钥的用户没有「是不是知识」的过滤。
-  抖音只存了标题的收藏不补全（要签名请求；点收藏时会带上视频下的「章节要点」，扫描收来的没有）；YouTube 只补得到
-  简介，字幕要播放器生成的 PO token，不去冒充客户端调内部接口。
-  改提示词要重跑真实库和合成评测，见 `eval/README.md`。
-- 跨语言提醒基本不工作（1/12）。可能方向：更大的多语言模型，或查询翻译；都要先过评测。
-- 评审遗留（低优先级、有争议）：帖子只带评论、正文为空的重复采集会被当作「内容更少」，
-  只刷新元数据，新评论进不来（`chekhovsgun/engine.py` 的 `_merge_capture`）。
-- 收藏夹扫描拿不到网站自己不再返回的条目（已删除、私密）；独立模式不在后台抓正文。
-- 知乎有 `/answer/<id>` 短链，身份是 `<id>`，和 `/question/X/answer/<id>` 的 `X-<id>` 不同；
-  收藏夹和回答页用的都是长链，暂不迁移已有数据。
-- Medium 自有域名的专栏、公众号没有核对过；公众号、微博、简书、Reddit、Stack Overflow、Medium 没挂收藏按钮。
-- 站点有可读 id 之前收的页面（GitHub、抖音、TikTok 在 0.4 之前）还存在哈希地址或 `web` 下：relate 在这一页上
-  把它排除、平台隔离按网址认回平台，但没有迁移，同一页再收一次会多一条。要根治得在升级时按 `identifyUrl` 重新编号。
-- GitHub Stars 扫描会比页面计数多出本人的私有仓库；抖音 / TikTok 扫描要标签页可见。
-- 扩展 ID 跟着解压目录走（manifest 没有 `key`），见上面发布规则第 6 条。
-- B 站 SESSDATA 约一个月过期，YouTube OAuth token 一小时过期，需要用户自己续。
-- 评测是合成数据，60 个正例，一页约 1.7 个百分点；只适合比较前后，不是线上指标。
+清单在 [docs/known-issues.md](docs/known-issues.md)（产品与架构遗留、AI 讲解的质量、各站点的边角、0.7.0 待用户做的事）。
+改到相关代码前先看一眼；修好一条就从那里删掉，新发现的加进去。
