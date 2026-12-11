@@ -14,13 +14,17 @@
   链接正文抓取、CLI 和仪表盘。两边各自检索，只在结果层 RRF 融合，不共享向量空间。
 - 可选本地语义模型：multilingual-e5-small（q8，384 维），由 transformers.js 在 offscreen 文档里跑。
 
-## 当前状态（2026-12-11）
+## 当前状态（2026-12-12）
 
-- 已发布 **0.6.2**（0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
+- 已发布 **0.7.0**（0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
+  0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
-- **本地**：2026-12-10 项目暂告一段落，本地 clone 和残留都清理了（2026-12-11 为适配 Python 3.13 拉回来一次，做完又清理了）；再开发时从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
-- **Edge 加载项商店**：2026-12-10 提交 0.6.2，审核中（最长 7 个工作日；商店版扩展 ID 和后台的坑见
+- **本地**：`G:\ChekhovsGun` 有 clone（2026-12-12 拉回来做 0.7.0）；没有的话从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
+- **首次导入**：收藏库页按 recipe 的 `favorites.start` / `named` / `via` / `how` 给每个平台一个导入按钮；后台按标签页 id
+  在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
+  这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
+- **Edge 加载项商店**：2026-12-10 提交 0.6.2，审核中（最长 7 个工作日；0.7.0 还没传，截图已按 0.7.0 重画；商店版扩展 ID 和后台的坑见
   `docs/store/README.md`）。上架资料（每页填什么、审核说明）在 `docs/store/README.md`，图片在
   `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
   开发者账号要用户本人用个人 Microsoft 账号或 GitHub 注册（学校 / 工作账号不行）。商店上线前 README 不放商店链接。
@@ -28,7 +32,8 @@
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok（视频页、推荐流、主页点开的弹层）、GitHub（仓库页和
   列表里的 Star）、掘金、CSDN（这两个先弹选择框，等两分钟）、YouTube（勾选播放列表、「保存到稍后观看」，视频卡片上也行）、
-  X（书签，推文页和时间线）；收藏夹扫描：B 站、知乎、小红书「收藏」、抖音收藏、TikTok Favorites、GitHub Stars、
+  X（书签，推文页和时间线；2026-12-12 X 换了新前端，规则按新 DOM 改了、只读核对过，书签真点和书签页扫描待用户授权再测）；
+  收藏夹扫描：B 站、知乎、小红书「收藏」、抖音收藏、TikTok Favorites、GitHub Stars、
   YouTube 播放列表、X 书签（`/i/history`）。列表里的一条由 recipe 的 `savedItem` 认出。其余站点只有正文规则，走工具栏按钮。
 - 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
   `--titles`（每条收藏只剩标题，像扫描收来的）有自己的基线；真实收藏库（401 条，19 相关 / 21 无关页）
@@ -45,7 +50,7 @@
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
-- 测试：`npm test` 363 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 373 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
 - 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
   o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 

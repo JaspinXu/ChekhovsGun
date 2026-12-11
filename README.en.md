@@ -230,8 +230,11 @@ semantic vectors in the background.
   counts on which platform is in the [platform table](#supported-platforms). Where saving opens
   a folder picker (Bilibili, Juejin, CSDN) it counts once you press 确定, not when you close it;
   un-saving never brings anything in.
-- **On a favourites page**, a button appears: *把这个收藏夹收进 ChekhovsGun*. It scrolls and
-  turns pages until it has every link — this is how you bring in the backlog you already have.
+- **To bring in what you already saved**, the library page that opens after installing has a
+  button per platform (Bilibili favourites, Xiaohongshu saves, GitHub Stars…): press yours and
+  the extension opens your saved items and scans them by itself. Or open a favourites page
+  yourself and press *把这个收藏夹收进 ChekhovsGun* in the corner. The scan scrolls and turns
+  pages until it has every link — this is how you bring in the backlog you already have.
   Which folders it reads is in the [platform table](#supported-platforms) too.
 - **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`:
   on sites outside the built-in recipes, access is granted for that one click only. On the
@@ -240,8 +243,9 @@ semantic vectors in the background.
 - **When you land on something related**, a card pops up in the corner listing what you saved
   on this platform; to look across platforms, use *搜索你的收藏* under the extension icon.
 - **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
-  there, searchable by title, author or folder and filterable by state and source. While the
-  library is still empty, the page opens with a three-step getting-started guide.
+  there, searchable by title, author, folder or a line said inside it (videos come with the
+  moment, one click jumps there), and filterable by state and source. Until you have 15 saves,
+  the page opens with a getting-started guide: the one-click imports and how many saves to go.
 - **To have AI walk you through it** (optional, off by default), see the next section,
   [Let AI walk you through it](#let-ai-walk-you-through-it-optional).
 
@@ -274,7 +278,9 @@ makes one model call as it pops up, which does two things:
    rewatching. The text streams onto the card, capped at about 300 characters. Songs and sketches
    still pop up, without an explanation.
 
-**To turn it on:** extension settings → 「AI 讲解（可选）」, fill it in as below, press 「测试一下」
+**To turn it on:** extension settings → 「AI 讲解（可选）」. Pressing 「DeepSeek」 or 「Claude」 fills in
+the provider, address and model and links to where you get a key; for anything else press
+「其他」 and fill it in as below. Paste your key, press 「测试一下」
 (test), then tick 「卡片弹出时，让 AI 把相关的收藏讲一遍」. The browser asks for access to the
 provider's address; allow it. Turning AI explanations off hands that access back.
 
