@@ -29,6 +29,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 - 换成语言不同的包（比如加了 `_locales`），商店页按新包的语言重建，旧语言页的文字和图片都没了，要重填。
 - 每次提交都要重新填 Notes for certification（不到 2000 字符），下面那段是 1963 个字符，加内容要先删别的。
 - 搜索词输入框第一次点击偶尔没拿到焦点，填完核对一遍是不是 7 个。
+- 刚上线时商店搜索搜不到（2026-12-15 上线当天，搜名字、中英文搜索词在各市场都是 0 条），详情页链接照常能打开。索引要等一阵，社区说法约两周，官方没给时间。核对用接口 `https://microsoftedge.microsoft.com/addons/v4/getfilteredorderedsearch?hl=zh-CN&gl=SG&filteredCategories=Edge-Extensions&sortBy=Relevance&pgNo=1&Query=ChekhovsGun`，看 `extensionList` 里有没有本扩展的 CRX ID。在这之前推广一律给详情页链接。
 - 截图不能原地替换：删掉（悬停后点垃圾桶，再 Confirm）再「Add Image」，新图排在最后。换中间几张时，把它们和后面的都删掉，按顺序重新加。
 
 ## Properties
