@@ -18,6 +18,7 @@
 </p>
 
 <h3>
+<a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg">Get it for Edge</a> ·
 <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest">Download</a> ·
 <a href="https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-en.mp4">▶ The film</a> ·
 <a href="#install-it-in-30-seconds">Install in 30 s</a> ·
@@ -186,6 +187,12 @@ such as 360 or QQ Browser, should be checked on their About page first — below
 will not install. Firefox, Safari and phone browsers are not supported; see
 [Known limitations](#known-limitations).
 
+**Edge:** open [ChekhovsGun on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg), press "Get", then "Add extension"
+in the dialog. That is it, and it updates itself. The store build is the `with-model` package;
+new versions wait for store review, so they reach the store a few days after [Releases](https://github.com/JaspinXu/ChekhovsGun/releases).
+
+**Chrome, or to get a new version first:** install the unpacked build from Releases.
+
 1. Download the latest extension zip from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases)
    and unzip it: `with-model` (~86MB) carries the on-device semantic model and finds more,
    so start there; `lite` (~100KB) runs on keyword retrieval only. Or clone this repo and
@@ -223,6 +230,12 @@ Downloads: cleaning up Downloads would delete the extension.
 
 Switching from lite to with-model works the same way, and existing saves are converted to
 semantic vectors in the background.
+
+**Moving from the unpacked build to the store build:** they are two different extensions with
+separate libraries, and with both installed every card shows up twice. Switch in this order:
+press "Export" (导出) in the unpacked build's library → install the store build → press "Import"
+(导入) in its library and pick that file → check the counts match → only then remove the
+unpacked build on the extensions page.
 
 ### Then just use the web normally
 

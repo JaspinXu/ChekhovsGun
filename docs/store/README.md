@@ -17,9 +17,11 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | --- | --- |
 | Store ID | 0RDCKBHJ352R |
 | CRX ID（商店版的扩展 ID） | ooppfjehdnakmggegiljfjnpeohedkgg |
-| 首次提交 | 0.6.2，2026-12-10，审核中 |
+| 商店地址 | <https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg> |
+| 上线 | 0.6.2，2026-12-10 提交，2026-12-15 上线 |
+| 当前审核 | 0.7.0，2026-12-15 提交 |
 
-商店地址要等审核通过后在 Extension overview 里出现。
+更新版本：Extension overview 点「Update」→ Packages 上传新包 → Store listings 改文字和截图 → Publish 页重填审核说明再提交。审核期间旧版本照常在线。
 
 ## 后台的几个坑
 
@@ -27,6 +29,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 - 换成语言不同的包（比如加了 `_locales`），商店页按新包的语言重建，旧语言页的文字和图片都没了，要重填。
 - 每次提交都要重新填 Notes for certification（不到 2000 字符），下面那段是 1963 个字符，加内容要先删别的。
 - 搜索词输入框第一次点击偶尔没拿到焦点，填完核对一遍是不是 7 个。
+- 截图不能原地替换：删掉（悬停后点垃圾桶，再 Confirm）再「Add Image」，新图排在最后。换中间几张时，把它们和后面的都删掉，按顺序重新加。
 
 ## Properties
 
@@ -77,10 +80,10 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 
 【主要功能】
 • 点收藏就收：在 B 站、YouTube、知乎、小红书、抖音、TikTok、GitHub、X、掘金、CSDN 上点网站自己的收藏、稍后再看、书签或 Star，就自动收进来；其他网页点工具栏按钮收。
-• 一键扫描收藏夹：在收藏夹页面点一下，把积压的存量整个收进来。
+• 一键导入已有的收藏：在收藏库页点一个平台，它会打开你在那里的收藏夹，自动往下翻着收；也可以在任意收藏夹页面点一下扫描。
 • 刷到相关内容时提醒：卡片只列当前平台收藏过的；看完点「学完了」，它就不再来烦你。
 • 主动搜索：所有平台的收藏一起搜，从第一条收藏起就能用。
-• 收藏库：按标题、作者、收藏夹搜，按待看 / 已学完筛选，可以导出备份、导入恢复。
+• 收藏库：按标题、作者、收藏夹搜，也能搜正文里讲过的一句话；按待看 / 已学完筛选，可以导出备份、导入恢复。
 • 可选 AI 讲解（默认关）：填上你自己的密钥（OpenAI 兼容接口如 DeepSeek、通义、Kimi，或 Claude），卡片弹出时让 AI 把相关的收藏现场讲一遍。
 
 【隐私】
@@ -105,10 +108,10 @@ You find a great video or a brilliant answer, hit save, and never open it again.
 
 Features
 • Saving is the site's own save button: on Bilibili, YouTube, Zhihu, Xiaohongshu, Douyin, TikTok, GitHub, X, Juejin and CSDN, saving, Watch later, bookmarking or starring brings the page in. Anywhere else, use the toolbar button.
-• Import a whole favourites folder with one click on its page.
+• Bring in what you already saved: pick a platform on the library page and it opens your favourites there and scrolls through them for you; or click scan on any favourites page.
 • Reminders while you browse: a card lists your saves from the same platform; mark one as done and it stops coming back.
 • Search everything you saved, across platforms, from your first save on.
-• A library page to filter by title, author, folder or status, with export and import.
+• A library page to search by title, author, folder or any sentence in the text, filter by status, with export and import.
 • Optional AI explanations (off by default): with your own key for an OpenAI-compatible API or Claude, the card can explain the related saves on the spot.
 
 Privacy
@@ -128,13 +131,14 @@ Good to know
 ChekhovsGun reminds users of pages they saved earlier. The interface is in Simplified Chinese; key labels are translated below. No account, login or API key is needed to test it.
 
 1. Reminder card. It appears only once the library holds 15 saves, so we provide a test library:
-   a. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json (17 public GitHub repositories).
+   a. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json (17 public GitHub repos).
    b. Click the toolbar icon, then "收藏库" (Library), then "导入" (Import), and choose the file. It reports "导入完成：新增 17 条" (17 added).
-   c. Wait about one minute while the bundled on-device model indexes the saves.
-   d. Open https://github.com/huggingface/transformers.js . Within a few seconds a card appears at the bottom right: "你收藏过 N 条相关的" (you saved N related items), showing the related saved repository and the matching passage. "学完了" = mark as done, "不相关" = not related, "这个页面不再提醒" = stop reminding on this page.
+   c. Wait about a minute while the on-device model indexes them.
+   d. Open https://github.com/huggingface/transformers.js . Within a few seconds a card appears at the bottom right: "你收藏过 N 条相关的" (you saved N related items), with the related saved repository and passage. "学完了" = mark as done, "不相关" = not related, "这个页面不再提醒" = stop reminding on this page.
 2. Saving: on any article page, click the toolbar icon, then "收进 ChekhovsGun" (save to ChekhovsGun).
 3. Search: click the toolbar icon and type in "搜索你的收藏" (search your saves), e.g. "onnx".
-4. AI explanations are optional, off by default, and need the user's own API key (Settings, "AI 讲解（可选）"). They are not needed to test the extension.
+4. The platform buttons on the library page import the user's own favourites and need a signed-in account on that site; not needed for review.
+5. AI explanations (Settings, "AI 讲解（可选）") are optional, off by default and need the user's own API key; not needed for review.
 
-Bundled third-party files, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm are the distribution files of the npm package @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT), taken from the Hugging Face repository Xenova/multilingual-e5-small at revision 761b726dd34fb83930e26aab4e9ac3899aa1fa78. License texts: vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
+Bundled, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm come from npm @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT) from Hugging Face Xenova/multilingual-e5-small@761b726dd34fb83930e26aab4e9ac3899aa1fa78. License texts: vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```

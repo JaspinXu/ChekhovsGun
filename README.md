@@ -18,6 +18,7 @@
 </p>
 
 <h3>
+<a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg">Edge 商店安装</a> ·
 <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest">下载扩展</a> ·
 <a href="https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-zh.mp4">▶ 宣传片</a> ·
 <a href="#30-秒装好">30 秒装好</a> ·
@@ -153,6 +154,10 @@
 
 **支持的浏览器：** 电脑上的 Chrome 和 Edge，116 及以上版本（2023 年 8 月之后更新过就满足）。Brave、Opera、Vivaldi、Arc 这些 Chromium 内核的浏览器用的是同一套扩展接口，应该也能用，但没有测过；360、QQ 这类国产浏览器的内核常常落后几个版本，先在「关于」页看一眼，低于 116 装不上。Firefox、Safari 和手机上的浏览器都用不了，原因见[已知限制](#已知限制)。
 
+**Edge：** 打开 [Edge 加载项商店里的 ChekhovsGun](https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg)，点「获取」，在弹出的框里点「添加扩展」，就装好了，以后自动更新。商店版就是 `with-model` 包。新版本要等商店审核，一般比 [Releases](https://github.com/JaspinXu/ChekhovsGun/releases) 晚几天到。
+
+**Chrome，或者想第一时间用上新版：** 装 Releases 里的解压版。
+
 1. 从 [Releases](https://github.com/JaspinXu/ChekhovsGun/releases) 下载最新的扩展包解压：
    `with-model`（约 86MB）自带本地语义模型，找得更全，推荐；`lite`（约 100KB）只用关键词检索。也可以直接 clone 本仓库用它的 `extension/` 目录
 2. 打开扩展管理页：Chrome 是 `chrome://extensions`，Edge 是 `edge://extensions`
@@ -176,6 +181,8 @@
 4. 回到扩展管理页，点这个扩展的刷新按钮（Edge 是「重新加载」）；不点，浏览器可能还在跑旧版的后台代码。已经开着的网页会自动换上新版；如果某个页面点收藏没反应，刷新一下那个页面。
 
 从 lite 换到 with-model 也是同样的做法，换完后已有收藏会在后台转成语义向量。
+
+**从解压版换到商店版：** 两个是不同的扩展，收藏库各存各的，同时装着会各弹一次卡片。按这个顺序换：在解压版的收藏库点「导出」→ 装商店版 → 在商店版的收藏库点「导入」选那个文件 → 核对条数一样 → 再到扩展管理页移除解压版。
 
 ### 之后你照常上网就行
 
