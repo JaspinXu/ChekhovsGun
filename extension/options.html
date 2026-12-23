@@ -53,6 +53,15 @@
   <p id="saved" role="status" aria-live="polite">已保存</p>
 
   <fieldset>
+    <legend>语言</legend>
+    <select id="language" aria-label="语言">
+      <option value="auto">跟随浏览器</option>
+      <option value="zh">中文</option>
+      <option value="en">English</option>
+    </select>
+  </fieldset>
+
+  <fieldset>
     <legend>提醒</legend>
     <label class="check"><input type="checkbox" id="enabled" />刷到相关内容时提醒我</label>
     <label class="check"><input type="checkbox" id="autoCollapse" />卡片默认折叠，只露出标题栏</label>
@@ -135,6 +144,7 @@
       托盘里出现图标就好，这里会自动变成「已连上」。从源码装的运行 <code>chekhovsgun tray</code>。</p>
   </fieldset>
 </main>
+<script src="i18n.js"></script>
 <script src="gull.js"></script>
 <script src="options.js"></script>
 </body>

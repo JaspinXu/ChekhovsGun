@@ -95,13 +95,16 @@
       : `${minutes}:${rest}`;
   };
 
+  // Both languages (i18n.js); read when something is shown, so a switch applies to the next card.
+  const { t } = globalThis.ChekhovsGunI18n;
+
   const SOURCE_LABEL = {
     youtube: "YouTube", bilibili: "B站", douyin: "抖音", tiktok: "TikTok", zhihu: "知乎", xiaohongshu: "小红书",
     wechat: "公众号", weibo: "微博", juejin: "掘金", csdn: "CSDN",
     jianshu: "简书", reddit: "Reddit", x: "X", stackoverflow: "Stack Overflow",
     medium: "Medium", github: "GitHub", douban: "豆瓣", web: "网页", local: "本地",
   };
-  const label = (source) => SOURCE_LABEL[source] || source || "网页";
+  const label = (source) => t(SOURCE_LABEL[source] || source || "网页");
 
   /** Only web links reach an href; a backend hit is data, not markup. */
   const safeUrl = (value) => {
@@ -117,11 +120,11 @@
   const savedAgo = (seconds) => {
     if (!seconds) return "";
     const days = (Date.now() / 1000 - seconds) / 86400;
-    if (days < 1) return "今天收藏";
-    if (days < 2) return "昨天收藏";
-    if (days < 30) return `${Math.floor(days)} 天前收藏`;
-    if (days < 365) return `${Math.floor(days / 30)} 个月前收藏`;
-    return `${Math.floor(days / 365)} 年前收藏`;
+    if (days < 1) return t("今天收藏");
+    if (days < 2) return t("昨天收藏");
+    if (days < 30) return t("{n} 天前收藏", { n: Math.floor(days) });
+    if (days < 365) return t("{n} 个月前收藏", { n: Math.floor(days / 30) });
+    return t("{n} 年前收藏", { n: Math.floor(days / 365) });
   };
 
   const termPattern = (terms) => {
@@ -416,7 +419,7 @@
   function orphanHint() {
     setTimeout(() => {
       if (document.getElementById("chekhovsgun-toast")) return;
-      toast("没能收进来", ORPHAN.error, { ms: 5200 });
+      toast(t("没能收进来"), t(ORPHAN.error), { ms: 5200 });
     }, 2500);
   }
 
@@ -437,25 +440,25 @@
       orphanHint();
       return { ...ORPHAN };
     }
-    toast("正在收进 ChekhovsGun…", page.title.slice(0, 60), { sticky: true });
+    toast(t("正在收进 ChekhovsGun…"), page.title.slice(0, 60), { sticky: true });
     const result = await send({ type: "capture", payload: { ...page, origin } });
     if (result && result.orphaned) {
       orphanHint();
       return result;
     }
     if (!result || result.ok === false) {
-      toast("没能收进来", (result && result.error) || "扩展刚更新过？刷新一下页面再试", { ms: 4200 });
+      toast(t("没能收进来"), t((result && result.error) || "扩展刚更新过？刷新一下页面再试"), { ms: 4200 });
       return result;
     }
     if (result.state === "skipped") {
-      toast("这次没有收进来", "自动收藏在设置里关掉了", { ms: 3000 });
+      toast(t("这次没有收进来"), t("自动收藏在设置里关掉了"), { ms: 3000 });
     } else if (result.state === "updated") {
-      toast("已更新这条收藏", page.title.slice(0, 60));
+      toast(t("已更新这条收藏"), page.title.slice(0, 60));
     } else {
       const left = (result.minLibraryItems || 0) - (result.itemCount || 0);
-      toast("已收进 ChekhovsGun", left > 0
-        ? `再来 ${left} 条，我就开始提醒你`
-        : "刷到相关的，我就叼回来给你",
+      toast(t("已收进 ChekhovsGun"), left > 0
+        ? t("再来 {n} 条，我就开始提醒你", { n: left })
+        : t("刷到相关的，我就叼回来给你"),
       { mood: "happy", way: left > 0 ? result.itemCount / result.minLibraryItems : null });
     }
     return result;
@@ -536,7 +539,7 @@
           (recipe.isDetail && !recipe.isDetail(location.href)) ||
           (recipe.savesPage && !recipe.savesPage(target, opener)));
         if (elsewhere) {
-          hintOnce("这条没有收进 ChekhovsGun", "打开那条内容，点浏览器右上角的 ChekhovsGun 图标就能收进来");
+          hintOnce(t("这条没有收进 ChekhovsGun"), t("打开那条内容，点浏览器右上角的 ChekhovsGun 图标就能收进来"));
           return;
         }
         // This listener runs in the capture phase, before the site's own
@@ -596,7 +599,7 @@
     } catch (error) {
       // A sticky progress toast would otherwise stay up forever.
       console.warn("[chekhovsgun] folder scan failed", error);
-      toast("扫描没完成", "页面在扫描时变了。刷新页面后再点一次「把这个收藏夹收进 ChekhovsGun」", { ms: 6000 });
+      toast(t("扫描没完成"), t("页面在扫描时变了。刷新页面后再点一次「把这个收藏夹收进 ChekhovsGun」"), { ms: 6000 });
     } finally {
       scanning = false;
     }
@@ -609,27 +612,29 @@
     const { items } = await scanFolder(spec, {
       onProgress: (found, pages) =>
         // Hidden tabs throttle the scroll timers and lazy lists stop loading.
-        toast("正在扫描收藏夹…", `已找到 ${found} 条${pages > 1 ? `（第 ${pages} 页）` : ""}，扫完之前别切走这个标签页`, {
+        toast(t("正在扫描收藏夹…"), pages > 1
+          ? t("已找到 {n} 条（第 {page} 页），扫完之前别切走这个标签页", { n: found, page: pages })
+          : t("已找到 {n} 条，扫完之前别切走这个标签页", { n: found }), {
           sticky: true,
         }),
     });
     const rows = [...new Map(items.map((entry) => [entry.url, entry])).values()];
 
     if (!rows.length) {
-      toast("没找到可以收的条目", "这个页面的结构可能变了", { ms: 4200 });
+      toast(t("没找到可以收的条目"), t("这个页面的结构可能变了"), { ms: 4200 });
       return;
     }
     const total = { added: 0, skipped: 0, updated: 0, failed: 0, backend: false };
     let last = {};
     for (let start = 0; start < rows.length; start += SCAN_BATCH) {
-      toast("正在收进 ChekhovsGun…", `${start} / ${rows.length} 条`, { sticky: true });
+      toast(t("正在收进 ChekhovsGun…"), t("{n} / {total} 条", { n: start, total: rows.length }), { sticky: true });
       const result = await send({
         type: "captureBatch",
         payload: { items: rows.slice(start, start + SCAN_BATCH), origin: "scan" },
       });
       if (!result || result.ok === false) {
-        const done = total.added ? `已经收进 ${total.added} 条，` : "";
-        toast("没能全部收进来", `${done}${result?.error || "扩展刚更新过？刷新一下页面再试"}`, { ms: 6000 });
+        const done = total.added ? t("已经收进 {n} 条，", { n: total.added }) : "";
+        toast(t("没能全部收进来"), done + t(result?.error || "扩展刚更新过？刷新一下页面再试"), { ms: 6000 });
         return;
       }
       for (const key of ["added", "skipped", "updated", "failed"]) total[key] += result[key] || 0;
@@ -640,12 +645,12 @@
     // What the user wants to know next: does it start working now?
     const left = (last.minLibraryItems || 0) - (last.itemCount || 0);
     const next = left > 0
-      ? `收藏库共 ${last.itemCount} 条，再收 ${left} 条开始提醒`
-      : `收藏库共 ${last.itemCount ?? "很多"} 条，刷到相关内容会提醒你`;
+      ? t("收藏库共 {n} 条，再收 {left} 条开始提醒", { n: last.itemCount, left })
+      : t("收藏库共 {n} 条，刷到相关内容会提醒你", { n: last.itemCount ?? t("很多") });
     toast(
-      `收进来 ${total.added} 条`,
-      `${known ? `${known} 条已经有了 · ` : ""}${total.failed ? `${total.failed} 条未能保存 · ` : ""}${next}` +
-        (total.backend ? " · 已交给本地服务补正文" : ""),
+      t("收进来 {n} 条", { n: total.added }),
+      (known ? t("{n} 条已经有了 · ", { n: known }) : "") + (total.failed ? t("{n} 条未能保存 · ", { n: total.failed }) : "") + next +
+        (total.backend ? t(" · 已交给本地服务补正文") : ""),
       { ms: 8000 }
     );
   }
@@ -667,7 +672,7 @@
     mount.id = "chekhovsgun-scan";
     mount.style.cssText = "all:initial;position:fixed;z-index:2147482000;";
     const root = mount.attachShadow({ mode: "closed" });
-    root.innerHTML = `<style>${CSS}</style><button class="scan">把这个收藏夹收进 ChekhovsGun</button>`;
+    root.innerHTML = `<style>${CSS}</style><button class="scan">${t("把这个收藏夹收进 ChekhovsGun")}</button>`;
     root.querySelector(".scan").addEventListener("click", () => {
       mount.remove();
       scanFavourites();
@@ -711,7 +716,7 @@
     // "opening" again on every page.
     const HINT = "chekhovsgun-import-hint";
     const hinted = Boolean(sessionStorage.getItem(HINT));
-    if (!hinted) toast(`正在打开你的${spec.named || "收藏夹"}…`, "打开后会自动扫描，扫完之前别切走这个标签页", { sticky: true });
+    if (!hinted) toast(t("正在打开你的{what}…", { what: t(spec.named || "收藏夹") }), t("打开后会自动扫描，扫完之前别切走这个标签页"), { sticky: true });
     const finish = () => {
       sessionStorage.removeItem(HINT);
       return send({ type: "importIntent", recipe: recipe.name, done: true });
@@ -741,12 +746,12 @@
           page = false;
         }
         if (page) {
-          toast("这个收藏夹里还没看到条目", "还在等它加载；是空的话，换一个收藏夹", { ms: 8000 });
+          toast(t("这个收藏夹里还没看到条目"), t("还在等它加载；是空的话，换一个收藏夹"), { ms: 8000 });
         } else if (!hinted) {
           // Not there yet: a sign-in page, or a step left to the user. Say so once.
           sessionStorage.setItem(HINT, "1");
-          toast(spec.how ? `${spec.how}` : `打开你的${spec.named || "收藏夹"}`,
-            "到了收藏夹会自动开始扫描；还没登录的话，先登录", { ms: 9000 });
+          toast(spec.how ? t(spec.how) : t("打开你的{what}", { what: t(spec.named || "收藏夹") }),
+            t("到了收藏夹会自动开始扫描；还没登录的话，先登录"), { ms: 9000 });
         }
       }
       await new Promise((resolve) => setTimeout(resolve, told ? 1000 : 500));
@@ -761,8 +766,8 @@
     if (!href) return "";
     const isPost = hit.item.media_kind === "post";
     const text = quote && !isPost && quote.start
-      ? `跳到 ${stamp(quote.start)}`
-      : quote && isPost && quote.kind !== "comment" ? "读那一段" : "打开";
+      ? t("跳到 {at}", { at: stamp(quote.start) })
+      : quote && isPost && quote.kind !== "comment" ? t("读那一段") : t("打开");
     return `<a class="go" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
   }
 
@@ -781,7 +786,7 @@
         // The moment itself is on the 跳到 button; the quote is just the words.
         const quoteHtml = quote
           ? `<p class="quote">${highlight(excerpt(quote.text, terms), terms)}</p>` : "";
-        const badge = quote?.kind === "comment" ? `<span class="src">评论</span>` : "";
+        const badge = quote?.kind === "comment" ? `<span class="src">${t("评论")}</span>` : "";
         const href = safeUrl(hit.deep_link) || safeUrl(item.url);
         const title = href
           ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>`
@@ -800,8 +805,8 @@
             ${quoteHtml}
             <div class="actions">
               ${primaryAction(hit, quote)}
-              <button class="btn digest" title="看完了，以后不再因为它提醒你">学完了</button>
-              <button class="linkish unrelated" title="它和这个页面没关系，在这里别再提它">不相关</button>
+              <button class="btn digest" title="${t("看完了，以后不再因为它提醒你")}">${t("学完了")}</button>
+              <button class="linkish unrelated" title="${t("它和这个页面没关系，在这里别再提它")}">${t("不相关")}</button>
             </div>
           </div>`;
       })
@@ -809,29 +814,29 @@
 
     const explainHtml = result.explain ? `
           <div class="explain" aria-busy="true">
-            <p class="who">AI 讲解</p>
-            <p class="say wait">正在想…</p>
+            <p class="who">${t("AI 讲解")}</p>
+            <p class="say wait">${t("正在想…")}</p>
           </div>` : "";
 
     root.innerHTML = `
       <style>${CSS}</style>
       <section class="root${settings.autoCollapse ? " collapsed" : ""}" role="complementary"
-               aria-label="ChekhovsGun：你收藏过相关的">
+               aria-label="${t("ChekhovsGun：你收藏过相关的")}">
         <div class="perch">${gull("carry")}</div>
         <header>
-          <button class="toggle" id="head" aria-expanded="${settings.autoCollapse ? "false" : "true"}" title="点击折叠 / 展开">
-            <span class="brand">你收藏过 ${hits.length} 条相关的</span>
+          <button class="toggle" id="head" aria-expanded="${settings.autoCollapse ? "false" : "true"}" title="${t("点击折叠 / 展开")}">
+            <span class="brand">${t("你收藏过 {n} 条相关的", { n: hits.length })}</span>
           </button>
-          <button class="iconbtn" id="close" title="关闭" aria-label="关闭">×</button>
+          <button class="iconbtn" id="close" title="${t("关闭")}" aria-label="${t("关闭")}">×</button>
         </header>
         <div class="body">
           ${explainHtml}
           ${items}
         </div>
         <div class="foot">
-          <button class="linkish" id="mute" title="以后打开这个页面不再弹出">这个页面不再提醒</button>
+          <button class="linkish" id="mute" title="${t("以后打开这个页面不再弹出")}">${t("这个页面不再提醒")}</button>
           <span class="spacer"></span>
-          <button class="linkish" id="library">收藏库</button>
+          <button class="linkish" id="library">${t("收藏库")}</button>
         </div>
       </section>`;
 
@@ -847,7 +852,7 @@
     root.getElementById("mute").addEventListener("click", () => {
       send({ type: "mute", key: contextKey });
       dismiss();
-      toast("这个页面不会再提醒", "在设置里可以恢复", { ms: 2600 });
+      toast(t("这个页面不会再提醒"), t("在设置里可以恢复"), { ms: 2600 });
     });
     root.getElementById("library").addEventListener("click", () => send({ type: "openLibrary" }));
 
@@ -864,7 +869,7 @@
       row.querySelector(".digest").addEventListener("click", async (event) => {
         const button = event.currentTarget;
         button.disabled = true;
-        button.textContent = "✓ 学完了";
+        button.textContent = t("✓ 学完了");
         const perch = root.querySelector(".perch");
         if (perch) {
           perch.innerHTML = gull("happy");
@@ -923,16 +928,16 @@
       if (!text) say.remove();
       const line = document.createElement("p");
       line.className = "err";
-      line.textContent = EXPLAIN_ERRORS[code] || "这次没讲出来。";
+      line.textContent = t(EXPLAIN_ERRORS[code] || "这次没讲出来。");
       if (code !== "OFF") {
         const again = document.createElement("button");
         again.className = "linkish";
-        again.textContent = "再试一次";
+        again.textContent = t("再试一次");
         again.addEventListener("click", () => {
           line.remove();
           const fresh = document.createElement("p");
           fresh.className = "say wait";
-          fresh.textContent = "正在想…";
+          fresh.textContent = t("正在想…");
           box.querySelector(".say")?.remove();
           box.appendChild(fresh);
           explainInto(root, key, { state: "retry" });
@@ -1030,7 +1035,7 @@
     if (result && result.gated && result.itemCount > 0 && !stale
         && !sessionStorage.getItem("chekhovsgun-gate-hint")) {
       sessionStorage.setItem("chekhovsgun-gate-hint", "1");
-      toast("这里先不提醒", "收藏再多一些，刷到相关内容时才会提醒你", { ms: 4200 });
+      toast(t("这里先不提醒"), t("收藏再多一些，刷到相关内容时才会提醒你"), { ms: 4200 });
     }
     if (!result || !result.fired || !(result.hits || []).length || stale) return;
     render(result, context, settings || {});

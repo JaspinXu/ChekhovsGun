@@ -11,7 +11,7 @@ import vm from "node:vm";
 
 const dir = new URL("..", import.meta.url);
 const RECIPES = fs.readFileSync(new URL("recipes.js", dir), "utf8");
-const CONTENT = fs.readFileSync(new URL("content.js", dir), "utf8");
+const CONTENT = ["i18n.js", "content.js"].map((name) => fs.readFileSync(new URL(name, dir), "utf8")).join("\n");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const SPEED = 50;
 const intervals = [];

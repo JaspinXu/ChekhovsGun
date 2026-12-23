@@ -68,11 +68,11 @@ test("onInstalled injects the content script into already-open matching tabs", a
   assert.equal(installed.length, 1);
   await installed[0]({ reason: "update" });
   assert.deepEqual(injected.map((o) => o.target.tabId), [5, 6], "one failing tab must not stop the rest");
-  assert.deepEqual(injected[0].files, ["recipes.js", "gull.js", "content.js"]);
+  assert.deepEqual(injected[0].files, ["i18n.js", "recipes.js", "gull.js", "content.js"]);
 });
 
 // ---- orphaned content script (extension reloaded under an open tab) ----
-const contentSource = readFileSync(new URL("../content.js", import.meta.url), "utf-8");
+const contentSource = ["i18n.js", "content.js"].map((name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf-8")).join("\n");
 
 function runContent({ sendMessage }) {
   const toasts = [];

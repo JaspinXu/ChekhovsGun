@@ -133,6 +133,7 @@
         "https://m.weibo.cn/*"
       ],
       "js": [
+        "i18n.js",
         "recipes.js",
         "gull.js",
         "content.js"

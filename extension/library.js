@@ -6,6 +6,8 @@
  * page, because "nothing pops up yet" needs explaining before it happens. */
 (async () => {
   "use strict";
+  const { t, ready, language } = self.ChekhovsGunI18n;
+  await ready;
   const $ = (id) => document.getElementById(id);
   const PAGE = 100;
 
@@ -15,7 +17,7 @@
     jianshu: "简书", reddit: "Reddit", x: "X", stackoverflow: "Stack Overflow",
     medium: "Medium", github: "GitHub", douban: "豆瓣", web: "网页",
   };
-  const label = (source) => SOURCE_LABEL[source] || source || "网页";
+  const label = (source) => t(SOURCE_LABEL[source] || source || "网页");
 
   const send = (message) =>
     new Promise((resolve) => chrome.runtime.sendMessage(message, (r) => {
@@ -37,11 +39,11 @@
   /** "3 个月前收藏", in the card's own words (content.js); the exact day is in the tooltip. */
   const savedAgo = (seconds) => {
     const days = (Date.now() / 1000 - seconds) / 86400;
-    if (days < 1) return "今天收藏";
-    if (days < 2) return "昨天收藏";
-    if (days < 30) return `${Math.floor(days)} 天前收藏`;
-    if (days < 365) return `${Math.floor(days / 30)} 个月前收藏`;
-    return `${Math.floor(days / 365)} 年前收藏`;
+    if (days < 1) return t("今天收藏");
+    if (days < 2) return t("昨天收藏");
+    if (days < 30) return t("{n} 天前收藏", { n: Math.floor(days) });
+    if (days < 365) return t("{n} 个月前收藏", { n: Math.floor(days / 30) });
+    return t("{n} 年前收藏", { n: Math.floor(days / 365) });
   };
   const stamp = (seconds) => {
     const total = Math.max(0, Math.floor(seconds || 0));
@@ -66,10 +68,12 @@
   const notice = (text) => { $("notice").textContent = text; };
 
   // ------------------------------------------------------------ first run
-  // The sites whose favourites can be scanned, in the order most users have
-  // them; each button opens your own favourites there and the scan starts
-  // by itself (content.js, followImport).
-  const IMPORT_ORDER = ["bilibili", "xiaohongshu", "douyin", "zhihu", "youtube", "github", "x", "tiktok"];
+  // The sites whose favourites can be scanned, in the order most users of that
+  // language have them; each button opens your own favourites there and the
+  // scan starts by itself (content.js, followImport).
+  const IMPORT_ORDER = language() === "en"
+    ? ["youtube", "x", "github", "tiktok", "bilibili", "xiaohongshu", "douyin", "zhihu"]
+    : ["bilibili", "xiaohongshu", "douyin", "zhihu", "youtube", "github", "x", "tiktok"];
   // A plain letter on the site's own colour (ui.css): enough to find yours at a glance, and no logo to ship.
   const LETTER = { bilibili: "B", xiaohongshu: "书", douyin: "抖", zhihu: "知", youtube: "▶", github: "G", x: "X", tiktok: "T" };
   const gull = self.ChekhovsGunGull;
@@ -86,16 +90,16 @@
       .filter((recipe) => sitesOff[recipe.name] !== false)
       .map((recipe) => {
         const have = counts[recipe.name] || 0;
-        const logo = el("span", { className: "logo", textContent: LETTER[recipe.name] || recipe.label.slice(0, 1), ariaHidden: "true" });
+        const logo = el("span", { className: "logo", textContent: t(LETTER[recipe.name] || recipe.label.slice(0, 1)), ariaHidden: "true" });
         logo.dataset.src = recipe.name;
-        const button = el("button", { type: "button", className: have ? "has" : "" }, logo, recipe.label,
-          el("small", { textContent: have ? `✓ 已收 ${have} 条` : "导入收藏" }));
+        const button = el("button", { type: "button", className: have ? "has" : "" }, logo, t(recipe.label),
+          el("small", { textContent: have ? t("✓ 已收 {n} 条", { n: have }) : t("导入收藏") }));
         button.dataset.recipe = recipe.name;
         button.addEventListener("click", async () => {
           button.disabled = true;
           const result = await send({ type: "importStart", recipe: recipe.name, url: recipe.favorites.start });
           button.disabled = false;
-          if (!result.ok) notice(result.error || "没能打开那个页面");
+          if (!result.ok) notice(t(result.error || "没能打开那个页面"));
         });
         return button;
       }));
@@ -112,15 +116,15 @@
     $("shore").classList.toggle("far", pct > 50);
     $("welcome-gull").innerHTML = gull(ready ? "carry" : items.length ? "calm" : "hello");
     $("welcome-title").textContent = ready
-      ? "可以了！以后刷到相关的，我就叼着它出现在右下角。"
-      : items.length ? `收好\u00a0${items.length}\u00a0条了！再来\u00a0${minItems - items.length}\u00a0条，我就开始提醒你。`
-        : "我是小契。你只管收藏，该看的时候我叼回来给你。";
+      ? t("可以了！以后刷到相关的，我就叼着它出现在右下角。")
+      : items.length ? t("收好\u00a0{n}\u00a0条了！再来\u00a0{left}\u00a0条，我就开始提醒你。", { n: items.length, left: minItems - items.length })
+        : t("我是小契。你只管收藏，该看的时候我叼回来给你。");
     $("goal-bar-wrap").setAttribute("aria-valuemax", String(minItems));
     $("goal-bar-wrap").setAttribute("aria-valuenow", String(Math.min(items.length, minItems)));
     $("goal-text").textContent = ready
-      ? `已收 ${items.length} 条，提醒已经开始了`
-      : items.length ? `已收 ${items.length} 条` : "还没有收藏";
-    $("goal-hint").textContent = ready ? "" : `满 ${minItems} 条开始提醒`;
+      ? t("已收 {n} 条，提醒已经开始了", { n: items.length })
+      : items.length ? t("已收 {n} 条", { n: items.length }) : t("还没有收藏");
+    $("goal-hint").textContent = ready ? "" : t("满 {n} 条开始提醒", { n: minItems });
     $("welcome-done").hidden = !ready;
   }
 
@@ -142,7 +146,7 @@
   /** Something got learned: the one moment here worth a little fuss. */
   let cheer = 0;
   function celebrate(total) {
-    notice(`又学完一条，一共 ${total} 条了！`);
+    notice(t("又学完一条，一共 {n} 条了！", { n: total }));
     $("gull").innerHTML = gull("happy");
     $("gull").classList.remove("hop");
     void $("gull").offsetWidth;
@@ -158,15 +162,15 @@
       send({ type: "library" }), send({ type: "status" }), send({ type: "settings" })]);
     if (token !== loadToken) return; // a newer load is on its way
     if (!result.ok) {
-      $("summary").textContent = result.error || "读不到收藏库";
+      $("summary").textContent = t(result.error || "读不到收藏库");
       return;
     }
     if (state.ok && state.status?.minLibraryItems) minItems = state.status.minLibraryItems;
     items = (result.items || []).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
     const digested = items.filter((i) => i.status === "digested").length;
     $("summary").textContent = items.length
-      ? `${items.length} 条收藏，学完 ${digested} 条`
-      : "还没有收藏";
+      ? t("{n} 条收藏，学完 {done} 条", { n: items.length, done: digested })
+      : t("还没有收藏");
     $("n-all").textContent = String(items.length);
     $("n-active").textContent = String(items.length - digested);
     $("n-digested").textContent = String(digested);
@@ -187,8 +191,8 @@
     const sources = [...new Set(items.map((i) => i.source))].sort();
     const select = $("source");
     const current = select.value;
-    select.replaceChildren(el("option", { value: "", textContent: "全部来源" }),
-      ...sources.map((s) => el("option", { value: s, textContent: `${label(s)}（${items.filter((i) => i.source === s).length}）` })));
+    select.replaceChildren(el("option", { value: "", textContent: t("全部来源") }),
+      ...sources.map((s) => el("option", { value: s, textContent: t("{site}（{n}）", { site: label(s), n: items.filter((i) => i.source === s).length }) })));
     select.value = sources.includes(current) ? current : "";
     render();
   }
@@ -242,9 +246,9 @@
     const inText = found.loose && titled.size ? 0
       : items.filter((item) => hits.has(item.id) && !titled.has(item.id) && passes(item)).length;
     $("announce").textContent = titled.size || inText
-      ? found.loose && inText ? `没有完全对得上的，${inText} 条可能相关`
-        : `标题里 ${titled.size} 条${inText ? `，正文里还有 ${inText} 条` : ""}`
-      : "没有符合的收藏";
+      ? found.loose && inText ? t("没有完全对得上的，{n} 条可能相关", { n: inText })
+        : inText ? t("标题里 {n} 条，正文里还有 {more} 条", { n: titled.size, more: inText }) : t("标题里 {n} 条", { n: titled.size })
+      : t("没有符合的收藏");
   }
 
   /** The matched passage, cut around the first matched word, words marked. */
@@ -275,9 +279,9 @@
     }
     const link = safeUrl(hit.deep_link);
     const jump = !link ? null
-      : chunk.start ? el("a", { className: "button primary small", href: link, target: "_blank", rel: "noopener noreferrer", textContent: `跳到 ${stamp(chunk.start)}` })
+      : chunk.start ? el("a", { className: "button primary small", href: link, target: "_blank", rel: "noopener noreferrer", textContent: t("跳到 {at}", { at: stamp(chunk.start) }) })
         : hit.item?.media_kind === "post" && chunk.kind !== "comment"
-          ? el("a", { className: "button primary small", href: link, target: "_blank", rel: "noopener noreferrer", textContent: "读那一段" })
+          ? el("a", { className: "button primary small", href: link, target: "_blank", rel: "noopener noreferrer", textContent: t("读那一段") })
           : null;
     return { quote, jump };
   }
@@ -294,18 +298,18 @@
     const nodes = rows.slice(0, shown).map((item) => row(item, hits.get(item.id)));
     if (more.length) {
       nodes.push(el("li", { className: "group" },
-        el("h2", { textContent: found.loose ? `可能和「${query}」相关的`
-          : rows.length ? `正文里讲到「${query}」的` : `标题里没有「${query}」，正文里讲到的` })),
+        el("h2", { textContent: found.loose ? t("可能和「{q}」相关的", { q: query })
+          : rows.length ? t("正文里讲到「{q}」的", { q: query }) : t("标题里没有「{q}」，正文里讲到的", { q: query }) })),
         ...more.map((item) => row(item, hits.get(item.id))));
     }
     $("list").replaceChildren(...nodes);
     $("more").hidden = rows.length <= shown;
     if (items.length && !rows.length && !more.length && searchPending()) {
-      $("list").replaceChildren(el("li", { className: "item empty" }, el("p", { textContent: "正在搜正文…" })));
+      $("list").replaceChildren(el("li", { className: "item empty" }, el("p", { textContent: t("正在搜正文…") })));
       return;
     }
     if (items.length && !rows.length && !more.length) {
-      const clear = el("button", { type: "button", textContent: "清除筛选" });
+      const clear = el("button", { type: "button", textContent: t("清除筛选") });
       clear.addEventListener("click", () => {
         $("filter").value = "";
         $("source").value = "";
@@ -316,7 +320,7 @@
         $("filter").focus();
       });
       $("list").replaceChildren(el("li", { className: "item empty" },
-        el("h2", { textContent: "没有符合的收藏" }), clear));
+        el("h2", { textContent: t("没有符合的收藏") }), clear));
     }
   }
 
@@ -324,8 +328,8 @@
   // has its title and description only; saving it again changes nothing.
   function thin(item) {
     return item.mediaKind === "video"
-      ? { className: "thin", textContent: "没有字幕", title: "视频字幕要靠可选的本地服务同步，扩展自己读不到。" }
-      : { className: "thin", textContent: "只有标题", title: "收的时候没读到正文。打开原页面再收一次可以补上。" };
+      ? { className: "thin", textContent: t("没有字幕"), title: t("视频字幕要靠可选的本地服务同步，扩展自己读不到。") }
+      : { className: "thin", textContent: t("只有标题"), title: t("收的时候没读到正文。打开原页面再收一次可以补上。") };
   }
 
   function row(item, hit = null) {
@@ -333,7 +337,7 @@
     const href = safeUrl(item.url);
     const title = href
       ? el("a", { className: "title", href, target: "_blank", rel: "noopener noreferrer", textContent: item.title || item.url })
-      : el("span", { className: "title", textContent: item.title || "未命名收藏" });
+      : el("span", { className: "title", textContent: item.title || t("未命名收藏") });
     const from = el("span", { className: "src", textContent: label(item.source) });
     from.dataset.src = item.source || "web";
     const meta = el("div", { className: "meta" },
@@ -341,10 +345,10 @@
       item.author ? el("span", { textContent: item.author }) : null,
       item.folder ? el("span", { textContent: item.folder }) : null,
       item.savedAt ? el("time", { dateTime: day(item.savedAt), title: day(item.savedAt), textContent: savedAgo(item.savedAt) }) : null,
-      done ? el("span", { className: "badge done", textContent: "已学完" }) : null,
+      done ? el("span", { className: "badge done", textContent: t("已学完") }) : null,
       item.hasTranscript ? null : el("span", thin(item)));
 
-    const toggle = el("button", { type: "button", className: "small", textContent: done ? "恢复提醒" : "学完了" });
+    const toggle = el("button", { type: "button", className: "small", textContent: done ? t("恢复提醒") : t("学完了") });
     toggle.addEventListener("click", async () => {
       toggle.disabled = true;
       await send({ type: "mark", itemId: item.id, status: done ? "active" : "digested" });
@@ -353,14 +357,14 @@
       else notice("");
     });
 
-    const peek = el("button", { type: "button", className: "quiet small", textContent: "看收进了什么" });
+    const peek = el("button", { type: "button", className: "quiet small", textContent: t("看收进了什么") });
     peek.setAttribute("aria-expanded", "false");
     let box = null;
     peek.addEventListener("click", async () => {
       if (box) {
         box.remove();
         box = null;
-        peek.textContent = "看收进了什么";
+        peek.textContent = t("看收进了什么");
         peek.setAttribute("aria-expanded", "false");
         return;
       }
@@ -369,28 +373,28 @@
       box = el("div", { className: "passages" },
         ...chunks.filter((c) => c.kind !== "title").map((c) => el("p", {},
           c.kind === "transcript" && c.start ? el("span", { className: "ts", textContent: stamp(c.start) }) : null,
-          c.kind === "comment" ? el("span", { className: "kind", textContent: "评论" }) : null,
-          c.kind === "description" ? el("span", { className: "kind", textContent: "简介" }) : null,
+          c.kind === "comment" ? el("span", { className: "kind", textContent: t("评论") }) : null,
+          c.kind === "description" ? el("span", { className: "kind", textContent: t("简介") }) : null,
           c.text)));
       if (!box.childElementCount) box.append(el("p", { textContent: thin(item).title }));
       li.append(box);
       peek.disabled = false;
-      peek.textContent = "收起";
+      peek.textContent = t("收起");
       peek.setAttribute("aria-expanded", "true");
     });
 
     // Deleting is the one irreversible action here: it asks inline, in place,
     // rather than through a browser dialog that blocks the whole page.
-    const remove = el("button", { type: "button", className: "quiet small remove", textContent: "删除" });
+    const remove = el("button", { type: "button", className: "quiet small remove", textContent: t("删除") });
     remove.addEventListener("click", () => {
-      const confirm = el("button", { type: "button", className: "danger small", textContent: "确认删除" });
-      const cancel = el("button", { type: "button", className: "quiet small", textContent: "取消" });
+      const confirm = el("button", { type: "button", className: "danger small", textContent: t("确认删除") });
+      const cancel = el("button", { type: "button", className: "quiet small", textContent: t("取消") });
       remove.replaceWith(confirm, cancel);
       cancel.addEventListener("click", () => { confirm.remove(); cancel.replaceWith(remove); remove.focus(); });
       confirm.addEventListener("click", async () => {
         confirm.disabled = true;
         await send({ type: "remove", itemId: item.id });
-        notice(`已删除「${(item.title || "").slice(0, 30)}」`);
+        notice(t("已删除「{title}」", { title: (item.title || "").slice(0, 30) }));
         await load();
       });
       confirm.focus();
@@ -422,8 +426,8 @@
   // The platform error text is English and means nothing to the user.
   const failText = (error, what) =>
     /exceeded maximum allowed size|Extension context invalidated|message port closed/i.test(error || "")
-      ? `${what}时数据太大或扩展刚被更新，请刷新这个页面后重试。`
-      : error || `${what}失败`;
+      ? t("{what}时数据太大或扩展刚被更新，请刷新这个页面后重试。", { what })
+      : t(error) || t("{what}失败", { what });
 
   const EXPORT_PAGE = 50;
   const IMPORT_BATCH = 25;
@@ -439,23 +443,29 @@
       do {
         const page = await send({ type: "exportPage", offset, limit: EXPORT_PAGE });
         if (!page.ok) {
-          notice(failText(page.error, "导出"));
+          notice(failText(page.error, t("导出")));
           return;
         }
         total = page.total;
         for (const row of page.rows) parts.push((count ? "," : "") + JSON.stringify(row)), count += 1;
         offset += EXPORT_PAGE;
-        notice(`正在导出 ${Math.min(count, total)} / ${total}…`);
+        notice(t("正在导出 {n} / {total}…", { n: Math.min(count, total), total }));
       } while (offset < total);
       const head = JSON.stringify({ format: "chekhovsgun-library", version: 1, exportedAt: Date.now() / 1000 });
       const blob = new Blob([head.slice(0, -1), ',"items":[', ...parts, "]}"], { type: "application/json" });
       const link = el("a", { href: URL.createObjectURL(blob), download: `chekhovsgun-${day(Date.now() / 1000)}.json` });
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      notice(`已导出 ${count} 条收藏。在另一个浏览器的收藏库里点「导入」就能搬过去。`);
+      notice(t("已导出 {n} 条收藏。在另一个浏览器的收藏库里点「导入」就能搬过去。", { n: count }));
     } finally {
       $("export").disabled = false;
     }
+  });
+
+  // The link names the other language, in that language.
+  $("lang").addEventListener("click", (event) => {
+    event.preventDefault();
+    chrome.storage.sync.set({ language: language() === "en" ? "zh" : "en" }); // i18n.js reloads the page
   });
 
   $("import").addEventListener("click", () => $("file").click());
@@ -467,11 +477,11 @@
     try {
       data = JSON.parse(await file.text());
     } catch {
-      notice("这个文件不是有效的 JSON");
+      notice(t("这个文件不是有效的 JSON"));
       return;
     }
     if (!data || data.format !== "chekhovsgun-library" || !Array.isArray(data.items)) {
-      notice("这不是 ChekhovsGun 导出的收藏库文件");
+      notice(t("这不是 ChekhovsGun 导出的收藏库文件"));
       return;
     }
     // Same file as an interrupted import: skip what already went in.
@@ -483,17 +493,18 @@
     try {
       const rows = data.items;
       for (let i = 0; i < rows.length; i += IMPORT_BATCH) {
-        notice(`正在导入 ${i} / ${rows.length}…`);
+        notice(t("正在导入 {n} / {total}…", { n: i, total: rows.length }));
         const result = await send({ type: "importBatch", rows: rows.slice(i, i + IMPORT_BATCH), resume });
         if (!result.ok) {
-          notice(`${failText(result.error, "导入")}已导入 ${i} 条；再选一次同一个文件会从断点继续。`);
+          notice(t("{why}已导入 {n} 条；再选一次同一个文件会从断点继续。", { why: failText(result.error, t("导入")), n: i }));
           return;
         }
         for (const key of Object.keys(totals)) totals[key] += result[key] || 0;
       }
       localStorage.removeItem("importInterrupted");
-      const skipped = totals.skipped ? `，${totals.skipped} 条已存在已跳过` : "";
-      notice(`导入完成：新增 ${totals.added} 条，更新 ${totals.updated} 条${skipped}${totals.failed ? `，${totals.failed} 条没能导入` : ""}。`);
+      const more = (totals.skipped ? t("，{n} 条已存在已跳过", { n: totals.skipped }) : "")
+        + (totals.failed ? t("，{n} 条没能导入", { n: totals.failed }) : "");
+      notice(t("导入完成：新增 {added} 条，更新 {updated} 条{more}。", { added: totals.added, updated: totals.updated, more }));
       await load();
     } finally {
       $("import").disabled = false;

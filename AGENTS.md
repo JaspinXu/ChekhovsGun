@@ -62,6 +62,7 @@
 | `extension/platform/idb.js` | 唯一的存储实现；以后换平台只换这一个文件 |
 | `extension/background.js` | service worker：消息路由、冷却、静音、模型引导 |
 | `extension/content.js` + `recipes.js` | 站点规则、收藏按钮监听、收藏夹扫描、卡片（closed shadow root） |
+| `extension/i18n.js` | 界面的中英文：中文原句当键，一份英文词典，`t(句子, {n})`；弹窗、收藏库、设置、卡片、网页上的提示共用 |
 | `extension/gull.js` | 吉祥物小契：一份内联 SVG，六种样子；卡片、扩展页、落地页、README 图、商店图共用 |
 | `site/` | 落地页（无构建、无远程资源） |
 | `extension/popup.*` / `options.*` / `library.*` | 工具栏、设置页、收藏库页；共用 `extension/ui.css`（颜色、字号、组件） |
@@ -132,6 +133,9 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 
 ### 界面与文案
 
+- **界面有中英两种语言**（0.9.0 起）：代码里照写中文，包一层 `t("…")`，数字用 `{n}`，英文单复数用 `{n|thing|things}`，再在 `i18n.js` 的 `EN` 里加英文；
+  漏了 `test/i18n.test.js` 会红。页面标记里的文字和 `placeholder` / `title` / `aria-label` 自动翻。worker 返回的中文错误在显示的地方过 `t()`。
+  默认跟随浏览器，弹窗和收藏库页脚一键切换（`storage.sync` 的 `language`）。不用 `chrome.i18n`：它只跟浏览器语言，扩展里切不了。
 - 界面文案用中文，口语、具体（「这个页面不再提醒」「不相关」「学完了」）；不加多余说明文字，
   不用等宽大写小标签。
 - 界面只做浅色（`color-scheme: light`，不写深色主题）。颜色、字号、组件在 `extension/ui.css`；

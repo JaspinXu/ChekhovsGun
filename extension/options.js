@@ -4,6 +4,8 @@
  * the markup, so adding a site means one line here and one in the recipes. */
 (async () => {
   "use strict";
+  const { t, ready } = globalThis.ChekhovsGunI18n;
+  await ready;
   const $ = (id) => document.getElementById(id);
   if (globalThis.ChekhovsGunGull) $("gull").innerHTML = globalThis.ChekhovsGunGull("calm");
 
@@ -22,6 +24,7 @@
     cooldownMinutes: 45,
     maxItems: 3,
     autoCollapse: false,
+    language: "auto",
   };
   const LABELS = {
     youtube: "YouTube", bilibili: "哔哩哔哩", douyin: "抖音", tiktok: "TikTok", zhihu: "知乎", xiaohongshu: "小红书",
@@ -46,6 +49,7 @@
   $("maxItems").value = stored.maxItems;
   $("useModel").checked = stored.useModel !== false;
   $("useBackend").checked = stored.useBackend === true;
+  $("language").value = stored.language;
   // Settings sync between devices, the loopback permission does not: on a
   // machine that never granted it, the tick would be silently dead. Only untick
   // here: writing it back would switch the backend off on other devices.
@@ -65,7 +69,7 @@
     input.type = "checkbox";
     input.dataset.site = name;
     input.checked = sites[name] !== false;
-    row.append(input, LABELS[name]);
+    row.append(input, t(LABELS[name]));
     $("sites").append(row);
   }
 
@@ -99,6 +103,7 @@
     $("cooldownMinutes").value = stored.cooldownMinutes = value;
     save({ cooldownMinutes: value });
   });
+  $("language").addEventListener("change", () => save({ language: $("language").value })); // i18n.js reloads the page
   $("maxItems").addEventListener("change", () => {
     const value = numberFrom("maxItems", 1, 10, stored.maxItems);
     $("maxItems").value = stored.maxItems = value;
@@ -107,7 +112,7 @@
   $("serverUrl").addEventListener("change", () => {
     const value = ($("serverUrl").value.trim() || DEFAULTS.serverUrl).replace(/\/+$/, "");
     if (!/^https?:\/\//.test(value)) {
-      $("backendState").textContent = "地址要以 http:// 开头，比如 http://127.0.0.1:8700";
+      $("backendState").textContent = t("地址要以 http:// 开头，比如 http://127.0.0.1:8700");
       return;
     }
     $("serverUrl").value = value;
@@ -115,7 +120,7 @@
   });
   $("useModel").addEventListener("change", async () => {
     await save({ useModel: $("useModel").checked });
-    $("modelState").textContent = $("useModel").checked ? "正在加载模型…" : "已关闭，改用关键词匹配。";
+    $("modelState").textContent = $("useModel").checked ? t("正在加载模型…") : t("已关闭，改用关键词匹配。");
     // Loading takes a few seconds; look again once it has had the chance.
     setTimeout(refreshState, 4000);
   });
@@ -131,7 +136,7 @@
       const granted = await chrome.permissions.request(LOOPBACK).catch(() => false);
       if (!granted) {
         $("useBackend").checked = false;
-        $("backendState").textContent = "没有授权访问本机地址，已保持关闭。";
+        $("backendState").textContent = t("没有授权访问本机地址，已保持关闭。");
         return;
       }
     }
@@ -192,15 +197,15 @@
     const page = KEY_PAGES.find((entry) => entry.test());
     $("keyHelp").hidden = !page;
     if (page) {
-      $("keyHelp").replaceChildren("还没有密钥？到",
-        Object.assign(document.createElement("a"), { href: page.url, target: "_blank", rel: "noopener", textContent: page.name }),
-        "创建一个，粘贴到下面的「密钥」里，再点「测试一下」。");
+      $("keyHelp").replaceChildren(t("还没有密钥？到"),
+        Object.assign(document.createElement("a"), { href: page.url, target: "_blank", rel: "noopener", textContent: t(page.name) }),
+        t("创建一个，粘贴到下面的「密钥」里，再点「测试一下」。"));
     }
     $("llmExplain").checked = isOn();
     $("llmProvider").value = llm.provider;
     $("llmBaseUrl").value = llm.baseUrl;
     $("llmModel").value = llm.model;
-    $("llmModel").placeholder = MODEL_HINT[llm.provider] || "";
+    $("llmModel").placeholder = t(MODEL_HINT[llm.provider] || "");
     $("llmKey").value = llm.apiKey;
     $("llmBaseRow").hidden = llm.provider === "anthropic";
   }
@@ -219,11 +224,11 @@
   async function allowProvider() {
     const origin = llmOrigin();
     if (!origin) {
-      $("llmState").textContent = "接口地址要以 https:// 开头。";
+      $("llmState").textContent = t("接口地址要以 https:// 开头。");
       return false;
     }
     const granted = await chrome.permissions.request({ origins: [origin] }).catch(() => false);
-    if (!granted) $("llmState").textContent = "没有授权访问这个服务商，AI 讲解没有开启。";
+    if (!granted) $("llmState").textContent = t("没有授权访问这个服务商，AI 讲解没有开启。");
     return granted;
   }
 
@@ -257,8 +262,8 @@
       if (!complete()) {
         $("llmExplain").checked = false;
         $("llmSetup").open = true;
-        $("llmState").textContent = !presetOf() ? "先选一家服务商，填好密钥，再勾上。"
-          : llm.provider === "anthropic" || (llm.baseUrl && llm.model) ? "先填好密钥，再勾上。" : "先填好接口地址、模型和密钥，再勾上。";
+        $("llmState").textContent = !presetOf() ? t("先选一家服务商，填好密钥，再勾上。")
+          : llm.provider === "anthropic" || (llm.baseUrl && llm.model) ? t("先填好密钥，再勾上。") : t("先填好接口地址、模型和密钥，再勾上。");
         if (presetOf()) $("llmKey").focus();
         return;
       }
@@ -267,18 +272,18 @@
         return;
       }
       llm.explain = true;
-      $("llmState").textContent = "已开启：卡片弹出时会讲一遍。";
+      $("llmState").textContent = t("已开启：卡片弹出时会讲一遍。");
     } else {
       llm.explain = false;
       await dropOrigin(llmOrigin());
-      $("llmState").textContent = "已关闭，不会再联网。";
+      $("llmState").textContent = t("已关闭，不会再联网。");
     }
     await saveLlm();
   });
   $("llmProvider").addEventListener("change", async () => {
     const before = llmOrigin();
     readLlmFields();
-    $("llmModel").placeholder = MODEL_HINT[llm.provider] || "";
+    $("llmModel").placeholder = t(MODEL_HINT[llm.provider] || "");
     $("llmBaseRow").hidden = llm.provider === "anthropic";
     // A different provider means a different host: ask again if it is on.
     await moveProvider(before);
@@ -312,7 +317,7 @@
       pickedCustom = to === "custom";
       if (isOn() && !complete()) {
         llm.explain = false;
-        $("llmState").textContent = "换了服务商：填好密钥，再打开 AI 讲解。";
+        $("llmState").textContent = t("换了服务商：填好密钥，再打开 AI 讲解。");
       }
       // A different host: asked for again (from this click) if it is on.
       await moveProvider(before);
@@ -324,17 +329,17 @@
   $("llmTest").addEventListener("click", async () => {
     readLlmFields();
     if (!llm.apiKey) {
-      $("llmState").textContent = "先填密钥。";
+      $("llmState").textContent = t("先填密钥。");
       return;
     }
     if (!(await allowProvider())) return;
-    $("llmState").textContent = "测试中…";
+    $("llmState").textContent = t("测试中…");
     $("llmTest").disabled = true;
     const result = await send({ type: "llmTest", llm: { ...llm } });
     // Granted only for the test: not kept for a feature that is still off.
     if (!isOn()) await dropOrigin(llmOrigin());
     $("llmTest").disabled = false;
-    $("llmState").textContent = result.message || "没有收到回应。";
+    $("llmState").textContent = t(result.message || "没有收到回应。");
   });
 
   $("unmute").addEventListener("click", async () => {
@@ -351,7 +356,7 @@
     clearTimeout(backendPoll);
     const result = await send({ type: "status", probe: $("useBackend").checked });
     if (!result.ok) {
-      $("modelState").textContent = "读不到本地索引状态。";
+      $("modelState").textContent = t("读不到本地索引状态。");
       return;
     }
     const status = result.status;
@@ -360,26 +365,27 @@
       const pct = Math.round((status.vectorCoverage || 0) * 100);
       $("modelState").textContent =
         pct >= 100
-          ? `已就绪：${status.model}。换了说法的内容也更容易对上。`
-          : `已加载 ${status.model}，正在给已有收藏重建索引 ${pct}%，没建好的部分照样按关键词匹配。`;
+          ? t("已就绪：{model}。换了说法的内容也更容易对上。", { model: status.model })
+          : t("已加载 {model}，正在给已有收藏重建索引 {n}%，没建好的部分照样按关键词匹配。", { model: status.model, n: pct });
     } else if (!status.modelInstalled) {
       $("modelState").textContent =
-        "这是不带模型的轻量版，按关键词匹配，照常可用。想要语义匹配，把 Releases 里的 with-model.zip 解压覆盖到现在这个目录，再在扩展页点刷新。";
+        t("这是不带模型的轻量版，按关键词匹配，照常可用。想要语义匹配，把 Releases 里的 with-model.zip 解压覆盖到现在这个目录，再在扩展页点刷新。");
     } else if (status.modelLoading) {
-      $("modelState").textContent = "模型加载中，几秒后就绪。";
+      $("modelState").textContent = t("模型加载中，几秒后就绪。");
       setTimeout(refreshState, 3000);
     } else if (!$("useModel").checked) {
-      $("modelState").textContent = "已关闭，改用关键词匹配。";
+      $("modelState").textContent = t("已关闭，改用关键词匹配。");
     } else {
-      $("modelState").textContent = `模型没能加载${status.modelError ? `（${status.modelError}）` : ""}，先按关键词匹配。`;
+      $("modelState").textContent = status.modelError
+        ? t("模型没能加载（{why}），先按关键词匹配。", { why: status.modelError }) : t("模型没能加载，先按关键词匹配。");
     }
 
     const muted = status.mutedPages || 0;
     const dismissed = status.dismissed || 0;
     const parts = [];
-    if (muted) parts.push(`${muted} 个页面设了「不再提醒」`);
-    if (dismissed) parts.push(`${dismissed} 条提醒标了「不相关」`);
-    $("mutedState").textContent = parts.length ? `${parts.join("，")}。` : "";
+    if (muted) parts.push(t("{n} 个页面设了「不再提醒」", { n: muted }));
+    if (dismissed) parts.push(t("{n} 条提醒标了「不相关」", { n: dismissed }));
+    $("mutedState").textContent = parts.length ? `${parts.join(t("，"))}${t("。")}` : "";
     $("unmute").hidden = !parts.length;
     $("unmute").disabled = false;
 
@@ -388,11 +394,11 @@
     $("backendHelp").hidden = !waiting;
     if ($("useBackend").checked) {
       $("backendState").textContent = status.backend
-        ? "已连上本机服务。"
-        : "还没连上本机服务，扩展本身照常可用。";
+        ? t("已连上本机服务。")
+        : t("还没连上本机服务，扩展本身照常可用。");
     } else {
       $("backendState").textContent = permissionLost
-        ? "这台电脑还没授权访问本机地址，已先关掉。要用就重新勾选，并在弹出的提示里允许。"
+        ? t("这台电脑还没授权访问本机地址，已先关掉。要用就重新勾选，并在弹出的提示里允许。")
         : "";
     }
     if (waiting && !document.hidden) backendPoll = setTimeout(refreshState, 3000);

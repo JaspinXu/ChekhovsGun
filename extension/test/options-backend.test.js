@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../options.js", import.meta.url), "utf-8");
+const source = ["i18n.js", "options.js"].map((name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf-8")).join("\n");
 
 test("options unticks a synced useBackend without host permission, without persisting it", async () => {
   const els = new Map();
