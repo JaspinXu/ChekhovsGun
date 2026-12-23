@@ -157,6 +157,9 @@
     $("search-results").replaceChildren();
     $("search-state").textContent = "";
   });
+  const siteLabel = (source) =>
+    self.ChekhovsGunRecipes?.RECIPES.find((recipe) => recipe.name === source)?.label || "网页";
+
   $("search-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const query = $("search-query").value.trim();
@@ -184,11 +187,14 @@
       link.textContent = hit.item.title || "未命名收藏";
       article.append(link);
       const quote = (hit.chunks || []).find((chunk) => chunk.kind !== "title");
-      if (quote) {
-        const excerpt = document.createElement("p");
-        excerpt.textContent = quote.text.slice(0, 160);
-        article.append(excerpt);
-      }
+      // The search covers every platform, so each result says which one it came from.
+      const site = document.createElement("span");
+      site.className = "src";
+      site.dataset.src = hit.item.source || "web";
+      site.textContent = siteLabel(hit.item.source);
+      const excerpt = document.createElement("p");
+      excerpt.append(site, quote ? quote.text.slice(0, 160) : "");
+      article.append(excerpt);
       $("search-results").append(article);
     }
   });
@@ -227,6 +233,7 @@
     $("count").textContent = `${stats.items} 条收藏，已学完 ${digested} 条`;
     $("rate").textContent = `学完率 ${rate}%`;
     $("bar").style.width = `${rate}%`;
+    $("horizon").style.setProperty("--rise", String(rate / 100)); // the sun climbs as you learn
 
     // The encoder is the one piece that can be "working, but not at full
     // strength", and that is worth saying out loud rather than leaving the user

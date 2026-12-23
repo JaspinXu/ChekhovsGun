@@ -150,6 +150,8 @@
     const owed = (s.by_status && s.by_status.active) || 0;
     const done = s.items_digested || 0;
     const media = s.by_media || {};
+    // The more you have learned, the higher the sun; the two numbers below say it in words.
+    document.querySelector(".masthead").style.setProperty("--rise", String(s.items ? done / s.items : 0));
 
     $("tally").innerHTML = `
       <div class="figure owed"><b>${owed}</b><span>还欠着</span></div>

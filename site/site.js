@@ -146,8 +146,8 @@
   for (const el of document.querySelectorAll("[data-gull]")) el.innerHTML = gull(el.dataset.gull);
 
   const SITES = [
-    ["B", "#0a86b8", "B 站", "Bilibili"], ["书", "#e0213b", "小红书", "Xiaohongshu"], ["抖", "#161823", "抖音", "Douyin"], ["知", "#0a67d3", "知乎", "Zhihu"], ["▶", "#d92b20", "YouTube"],
-    ["X", "#111111", "X"], ["G", "#24292f", "GitHub"], ["T", "#161823", "TikTok"], ["掘", "#1e80ff", "掘金", "Juejin"], ["C", "#d9402a", "CSDN"],
+    ["B", "#c02d64", "B 站", "Bilibili"], ["书", "#cb1f37", "小红书", "Xiaohongshu"], ["抖", "#161823", "抖音", "Douyin"], ["知", "#0a62c9", "知乎", "Zhihu"], ["▶", "#c4281c", "YouTube"],
+    ["X", "#1b1b1b", "X"], ["G", "#24292f", "GitHub"], ["T", "#0b7377", "TikTok"], ["掘", "#1a60dc", "掘金", "Juejin"], ["C", "#c23a1d", "CSDN"],
   ];
   $("tiles").append(...SITES.map(([letter, tint, zh, english = zh]) => {
     const li = document.createElement("li"), logo = document.createElement("b");

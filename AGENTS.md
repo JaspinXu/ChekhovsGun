@@ -16,7 +16,7 @@
 
 ## 当前状态（2026-12-23）
 
-- 已发布 **0.8.0**（0.8.0：小契、新配色、第一次打开只问一件事、落地页、README 重排；0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
+- 已发布 **0.8.1**（0.8.1：日出配色、平台颜色；0.8.0：小契、第一次打开只问一件事、落地页、README 重排；0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
   0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
@@ -25,7 +25,7 @@
   在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
 - **Edge 加载项商店**：0.6.2 于 2026-12-15 上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）；0.7.0 已过审在架，
-  0.8.0 待上传（连同新截图和图标）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
+  0.8.0 跳过不传，直接传 0.8.1（连同新截图和图标）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
   图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
   Partner Center 用用户的个人 Microsoft 账号（在 Edge 里已登录）。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。
@@ -48,7 +48,7 @@
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
-- 测试：`npm test` 373 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 377 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
 - 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
   o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 
@@ -136,7 +136,9 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 界面只做浅色（`color-scheme: light`，不写深色主题）。颜色、字号、组件在 `extension/ui.css`；
   卡片在 closed shadow root 里、仪表盘由后端提供，各自带一份同样的取值，改一处要三处一起改。
   文字过 WCAG AA，焦点可见，360px 宽和 200% 缩放不出横向滚动；不加载任何远程字体或图片库。
-- 颜色有分工：喙橙（`--accent`）只给「该按的」主按钮和进度，海蓝给链接和次按钮，书签红给「还欠着」。`site/site.css` 是第四份取值。
+- 颜色有分工：喙橙（`--accent`）给「该按的」主按钮、进度和「你在哪」（选中的筛选项、待看数），海蓝给链接和次按钮，书签红给「还欠着」。
+  页头是日出（`.horizon`：暖天、浪、太阳，`--rise` 是学完的比例），底色是沙，看字的地方保持白底。平台色只用在小标签上。
+  `site/site.css` 是第四份取值，`extension/test/palette.test.js` 查四份是否一致、平台色是否过 AA。用户嫌过纯蓝太素，别再往冷和灰里收。
 - 小契说话用第一人称、一句话，旁边的字必须说清同一件事（图对读屏隐藏）；同一屏只出现一只。图不进 `web_accessible_resources`
   （网站会借它探测扩展）。动效都写在 `prefers-reduced-motion: no-preference` 里。
 - 状态值保持 `active` / `digested` / `muted`（API 与 CLI 标识符），只改显示文字。

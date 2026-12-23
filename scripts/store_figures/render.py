@@ -201,9 +201,12 @@ def brand(x=64, y=48):
             '<span style="font-size:21px;font-weight:600">ChekhovsGun</span></div>')
 
 
-def sea(height=230):
-    """Sky above, three swells below: the product page's horizon."""
-    return ('<div class="abs" style="inset:0;background:linear-gradient(#E3F1FA,#F4F9FC 60%,#E3F1FA)"></div>'
+def sea(height=230, sun=(1110, 190, 230)):
+    """The product page's horizon: a sunrise, three swells below. ``sun`` is left, bottom, width."""
+    left, bottom, width = sun
+    return ('<div class="abs" style="inset:0;background:linear-gradient(#C9E7F8,#FDF0DD 52%,#FFCF94 84%)"></div>'
+            f'<div class="abs" style="left:{left}px;bottom:{bottom}px;width:{width}px;height:{width}px;border-radius:50%;background:#FFB648;'
+            f'box-shadow:0 0 0 {width * .16:.0f}px rgba(255,182,72,.24),0 0 0 {width * .38:.0f}px rgba(255,182,72,.13)"></div>'
             f'<svg class="abs" style="left:0;bottom:0;width:100%;height:{height}px" viewBox="0 0 1440 320" preserveAspectRatio="none">'
             '<path d="M0 70c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v250H0z" fill="#8ccbee"/>'
             '<path d="M0 120c120 30 240 30 360 0s240-30 360 0 240 30 360 0 240-30 360 0v200H0z" fill="#4aa6d9"/>'
@@ -256,7 +259,7 @@ def side_by_side(lang, title, points, shot: Path, width, mood):
         f'<div style="display:flex;gap:12px;align-items:flex-start;margin-top:18px"><span style="flex:none;width:8px;height:8px;border-radius:50%;background:var(--beak);margin-top:11px"></span>'
         f'<span style="font-size:19px;line-height:1.55">{p}</span></div>' for p in points)
     return 1280, 800, "".join([
-        sea(150), brand(),
+        sea(150, (560, 60, 210)), brand(),
         '<div class="abs" style="left:64px;top:110px;bottom:40px;width:1152px;display:flex;align-items:center;gap:56px">'
         f'<div style="flex:1;min-width:0"><div class="serif" style="font-size:42px;font-weight:{700 if lang == "zh" else 600};line-height:1.18">{title}</div>'
         f'<div style="margin-top:12px">{items}</div></div>'
@@ -289,7 +292,7 @@ def privacy_shot(lang, raw):
 def small_tile(lang, raw):
     title = L(lang, "你只管收藏。", "Just hit save.")
     return 440, 280, "".join([
-        sea(84), gull("carry", 118, "position:absolute;right:28px;bottom:36px"),
+        sea(84, (300, 44, 104)), gull("carry", 118, "position:absolute;right:28px;bottom:36px"),
         f'<div class="abs" style="left:32px;top:30px;display:flex;align-items:center;gap:12px">'
         f'<img src="{ICON}" width="44" height="44" style="border-radius:10px">'
         '<span style="font-size:26px;font-weight:600">ChekhovsGun</span></div>',

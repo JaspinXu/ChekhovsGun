@@ -1,8 +1,8 @@
-/* The product page. Same palette as extension/ui.css: sky, white, navy ink,
+/* The product page. Same palette as extension/ui.css: sunrise over the sea, sand below it, white paper,
    beak orange to press, sea blue to follow. No build step, no remote fonts. */
 :root {
   color-scheme: light;
-  --sky: #edf5fa; --white: #fff; --ink: #12283b; --ink-2: #4f677a; --line: #cfdfe9; --edge: #6f8a9c; --lip: #b9cfdd;
+  --sky: #edf5fa; --sand: #fdf7ee; --sunken: #f5ecdd; --rule: #eadfce; --white: #fff; --ink: #12283b; --ink-2: #4f677a; --line: #cfdfe9; --edge: #6f8a9c; --lip: #b9cfdd;
   --beak: #ffab2e; --beak-hover: #ffb84f; --beak-lip: #cf7405; --on-beak: #2b1700;
   --sea: #0b5a8a; --deep: #17709f; --tint: #def0fb; --hl: #ffe2a3; --good: #1d6b3f;
   --font: "HarmonyOS Sans SC", "MiSans", -apple-system, "PingFang SC", "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
@@ -12,7 +12,7 @@
 [hidden] { display: none !important; }
 html[lang=en] [lang=zh-CN], html[lang=zh-CN] [lang=en] { display: none; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--white); color: var(--ink); font: 17px/1.7 var(--font); overflow-x: clip; }
+body { margin: 0; background: var(--sand); color: var(--ink); font: 17px/1.7 var(--font); overflow-x: clip; }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 a { color: var(--sea); text-underline-offset: 4px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -46,8 +46,10 @@ button:active, .button:active { translate: 0 4px; box-shadow: 0 0 0 var(--lip); 
 .nav nav a { text-decoration: none; }
 
 /* ------------------------------------------------ hero: a page floating on the sea */
-.hero { position: relative; padding: 116px 20px 130px; background: linear-gradient(#e3f1fa, #f4f9fc 55%, #e3f1fa); text-align: center; isolation: isolate; overflow: clip; }
+.hero { position: relative; padding: 116px 20px 130px; background: linear-gradient(#c9e7f8, #fdf0dd 46%, #ffcf94 80%); text-align: center; isolation: isolate; overflow: clip; }
+.hero .lede, .hero > .fine { color: #3c5468; }
 .hero .lede { max-width: 34em; margin: 18px auto 0; }
+.hero::before { content: ""; position: absolute; z-index: -2; right: max(-60px, calc(50% - 620px)); bottom: 168px; width: 270px; aspect-ratio: 1; border-radius: 50%; background: #ffb648; box-shadow: 0 0 0 44px rgba(255, 182, 72, .24), 0 0 0 104px rgba(255, 182, 72, .13); }
 .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
 .hero > .fine { margin-top: 18px; }
 .sea { position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; width: 100%; height: 320px; }
@@ -84,7 +86,7 @@ button:active, .button:active { translate: 0 4px; box-shadow: 0 0 0 var(--lip); 
 .rail i { height: 82px; border-radius: 12px; background: var(--sky); }
 
 .card { position: absolute; right: -26px; bottom: -34px; z-index: 2; width: min(368px, calc(100% - 24px)); border-radius: 22px; background: var(--white); border: 1px solid var(--line); box-shadow: 0 26px 60px rgba(10, 28, 44, .32); font-size: 15px; line-height: 1.6; }
-.card h3 { padding: 12px 18px; border-bottom: 1px solid var(--line); font-size: 16px; }
+.card h3 { padding: 12px 18px; border-bottom: 1px solid var(--rule); border-radius: 21px 21px 0 0; background: linear-gradient(90deg, #ffe9cb, #e3f2fb); font-size: 16px; }
 .card .body { padding: 14px 18px 20px; }
 .card .body > b { display: block; line-height: 1.45; }
 .card small { color: var(--ink-2); font-size: 13.5px; }
@@ -108,14 +110,14 @@ button:active, .button:active { translate: 0 4px; box-shadow: 0 0 0 var(--lip); 
 .why b { color: var(--ink); font-weight: 800; }
 
 .install { scroll-margin-top: 0; }
-.tabs { display: inline-flex; gap: 4px; margin-top: 26px; padding: 5px; border-radius: 18px; background: var(--sky); }
+.tabs { display: inline-flex; gap: 4px; margin-top: 26px; padding: 5px; border-radius: 18px; background: var(--sunken); }
 .tabs button { min-height: 44px; padding: 6px 34px; border: 0; border-radius: 14px; box-shadow: none; background: none; color: var(--ink-2); font-size: 17px; }
 .tabs button:active { translate: none; }
 .tabs button[aria-selected=true] { background: var(--white); color: var(--ink); box-shadow: 0 2px 8px rgba(18, 40, 59, .14); }
 .pane { margin-top: 30px; }
 .big { font-size: 20px; margin-bottom: 26px; text-wrap: balance; }
 .pane ol { list-style: none; counter-reset: s; max-width: 720px; margin: 0 auto; text-align: left; }
-.pane li { counter-increment: s; display: flex; align-items: center; gap: 20px; padding: 20px 0; border-top: 1px solid var(--line); }
+.pane li { counter-increment: s; display: flex; align-items: center; gap: 20px; padding: 20px 0; border-top: 1px solid var(--rule); }
 .pane li::before { content: counter(s); flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--deep); color: #fff; font-weight: 800; }
 .pane li div { flex: 1; min-width: 0; color: var(--ink-2); font-size: 16px; }
 .pane li b { display: block; color: var(--ink); font-size: 18px; }
@@ -123,8 +125,8 @@ code { font: 600 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; co
 
 .faq { padding-bottom: 150px; }
 .faq h2 { margin-bottom: 26px; }
-.faq details { max-width: 720px; margin: 0 auto; border-top: 1px solid var(--line); text-align: left; }
-.faq details:last-child { border-bottom: 1px solid var(--line); }
+.faq details { max-width: 720px; margin: 0 auto; border-top: 1px solid var(--rule); text-align: left; }
+.faq details:last-child { border-bottom: 1px solid var(--rule); }
 .faq summary { padding: 18px 40px 18px 0; position: relative; font-size: 19px; font-weight: 700; cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: ""; position: absolute; right: 8px; top: 27px; width: 10px; height: 10px; border: solid var(--sea); border-width: 0 3px 3px 0; rotate: 45deg; transition: rotate .2s; }
@@ -152,6 +154,7 @@ footer a { color: #fff; }
   .lede { font-size: 17px; }
   .stage { margin-top: 100px; }
   .gull-spot { width: 88px; }
+  .hero::before { width: 180px; bottom: 210px; }
   .bubble { padding: 8px 14px; font-size: 15px; }
   .page { grid-template-columns: minmax(0, 1fr); padding: 12px; min-height: 380px; align-content: start; }
   .rail { display: none; }

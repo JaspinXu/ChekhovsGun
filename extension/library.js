@@ -61,11 +61,8 @@
   // them; each button opens your own favourites there and the scan starts
   // by itself (content.js, followImport).
   const IMPORT_ORDER = ["bilibili", "xiaohongshu", "douyin", "zhihu", "youtube", "github", "x", "tiktok"];
-  // A plain letter on the site's own colour: enough to find yours at a glance, and no logo to ship.
-  const TILE = {
-    bilibili: ["B", "#0a86b8"], xiaohongshu: ["书", "#e0213b"], douyin: ["抖", "#161823"], zhihu: ["知", "#0a67d3"],
-    youtube: ["▶", "#d92b20"], github: ["G", "#24292f"], x: ["X", "#111"], tiktok: ["T", "#161823"],
-  };
+  // A plain letter on the site's own colour (ui.css): enough to find yours at a glance, and no logo to ship.
+  const LETTER = { bilibili: "B", xiaohongshu: "书", douyin: "抖", zhihu: "知", youtube: "▶", github: "G", x: "X", tiktok: "T" };
   const gull = self.ChekhovsGunGull;
   const importable = (self.ChekhovsGunRecipes?.RECIPES || [])
     .filter((recipe) => recipe.favorites && recipe.favorites.start)
@@ -80,9 +77,8 @@
       .filter((recipe) => sitesOff[recipe.name] !== false)
       .map((recipe) => {
         const have = counts[recipe.name] || 0;
-        const [letter, tint] = TILE[recipe.name] || [recipe.label.slice(0, 1), "var(--ink)"];
-        const logo = el("span", { className: "logo", textContent: letter, ariaHidden: "true" });
-        logo.style.setProperty("--tint", tint);
+        const logo = el("span", { className: "logo", textContent: LETTER[recipe.name] || recipe.label.slice(0, 1), ariaHidden: "true" });
+        logo.dataset.src = recipe.name;
         const button = el("button", { type: "button", className: have ? "has" : "" }, logo, recipe.label,
           el("small", { textContent: have ? `✓ 已收 ${have} 条` : "导入收藏" }));
         button.dataset.recipe = recipe.name;
@@ -162,6 +158,11 @@
     $("summary").textContent = items.length
       ? `${items.length} 条收藏，学完 ${digested} 条`
       : "还没有收藏";
+    $("n-all").textContent = String(items.length);
+    $("n-active").textContent = String(items.length - digested);
+    $("n-digested").textContent = String(digested);
+    // The more you have learned, the higher the sun; the line above says it in words.
+    $("horizon").style.setProperty("--rise", String(items.length ? digested / items.length : 0));
     // The welcome stays until reminders start; afterwards only on request.
     const welcome = new URLSearchParams(location.search).has("welcome");
     $("welcome").hidden = !(welcome || items.length < minItems);
@@ -319,8 +320,10 @@
     const title = href
       ? el("a", { className: "title", href, target: "_blank", rel: "noopener noreferrer", textContent: item.title || item.url })
       : el("span", { className: "title", textContent: item.title || "未命名收藏" });
+    const from = el("span", { className: "src", textContent: label(item.source) });
+    from.dataset.src = item.source || "web";
     const meta = el("div", { className: "meta" },
-      el("span", { className: "src", textContent: label(item.source) }),
+      from,
       item.author ? el("span", { textContent: item.author }) : null,
       item.folder ? el("span", { textContent: item.folder }) : null,
       item.savedAt ? el("span", { textContent: `${day(item.savedAt)} 收藏` }) : null,

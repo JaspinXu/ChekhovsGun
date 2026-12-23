@@ -14,7 +14,7 @@ CSS = r"""
 body{margin:0}
 .fig{--k:#A4CFE9;--sans:'IBM Plex Sans','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
 --mono:'JetBrains Mono','HarmonyOS Sans SC','Microsoft YaHei',ui-monospace,monospace;
---bg:#EDF5FA;--card:#FFFFFF;--ink:#12283B;--muted:#4F677A;--faint:#8FA5B4;--line:#CFDFE9;--accent:#9A5600;--accent-ink:#FFFFFF;
+--bg:#FDF7EE;--card:#FFFFFF;--ink:#12283B;--muted:#4F677A;--faint:#8FA5B4;--line:#EADFCE;--accent:#9A5600;--accent-ink:#FFFFFF;
 --beak:#FFAB2E;--lip:#CF7405;--hl:#FFE2A3;
 --t1:#DEF0FB;--k1:#A4CFE9;--d1:#0B5A8A;--t2:#E2F5E9;--k2:#A9DBBD;--d2:#1D6B3F;--t3:#E8EAFB;--k3:#BCC3EE;--d3:#434FA0;
 --t4:#FFF1D8;--k4:#F2CF93;--d4:#9A5600;--t5:#FDEAE7;--k5:#EFB7B0;--d5:#A8302A;--shadow:0 18px 40px -18px rgba(18,40,59,.35);

@@ -6,11 +6,12 @@
 <title>ChekhovsGun</title>
 <link rel="stylesheet" href="ui.css" />
 <style>
-  body { width: 340px; max-width: 100%; padding: var(--s-4); background: var(--surface); }
+  body { width: 340px; max-width: 100%; }
+  main { padding: var(--s-3) var(--s-4) var(--s-4); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .top { display: flex; align-items: center; gap: 16px; margin-bottom: var(--s-4); }
-  .top .perch { width: 74px; }
-  .top .says { flex: 1; min-width: 0; font-size: var(--fs-sm); }
+  .top { --sea: 56px; --sun: 88px; --sun-x: 236px; display: flex; align-items: flex-end; gap: 16px; min-height: 142px; padding: 18px var(--s-4) 26px; }
+  .top .perch { width: 78px; }
+  .top .says { flex: 1; min-width: 0; margin-bottom: 26px; font-size: var(--fs-sm); }
   .top .says.bad { color: var(--bad); }
 
   #capture { min-height: 46px; font-size: 15.5px; }
@@ -19,7 +20,6 @@
   #scan { margin-top: var(--s-2); }
 
   .progress { margin: var(--s-4) 0 0; }
-  .progress:not(.goal) .bar i { background: #45b36b; }
   #tech { margin-top: 6px; }
   #tech:empty { display: none; }
   #start { margin-top: var(--s-3); }
@@ -34,6 +34,7 @@
   .result { padding: 10px 2px; border-top: 1px solid var(--line); }
   .result a { color: var(--ink); font-weight: 620; text-decoration: none; }
   .result a:hover { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .result .src { margin-right: 6px; }
   .result p { margin: 4px 0 0; font-size: var(--fs-xs); line-height: 1.55; color: var(--ink-2); }
 
   .rows { margin-top: var(--s-4); padding-top: var(--s-2); border-top: 1px solid var(--line); }
@@ -43,13 +44,12 @@
 </style>
 </head>
 <body>
-<main>
+<header class="top horizon" id="horizon">
   <h1 class="sr">ChekhovsGun</h1>
-  <div class="top">
-    <div class="perch" id="gull"></div>
-    <p class="says" id="note" role="status" aria-live="polite">正在看看你的收藏…</p>
-  </div>
-
+  <div class="perch" id="gull"></div>
+  <p class="says" id="note" role="status" aria-live="polite">正在看看你的收藏…</p>
+</header>
+<main>
   <button class="primary block" id="capture">收进 ChekhovsGun</button>
   <p class="note good" id="known" hidden></p>
   <button class="block" id="scan" hidden>把这个收藏夹整个收进来</button>
@@ -87,6 +87,7 @@
     <a class="help" href="https://github.com/JaspinXu/ChekhovsGun#遇到问题" target="_blank" rel="noopener">遇到问题？</a>
   </div>
 </main>
+<script src="recipes.js"></script>
 <script src="gull.js"></script>
 <script src="popup.js"></script>
 </body>

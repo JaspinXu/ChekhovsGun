@@ -192,7 +192,7 @@
     .root, .toast, .scan {
       color-scheme: light;
       --surface: #fff; --ink: #12283b; --ink-2: #3c5468; --ink-3: #4f677a;
-      --line: #cfdfe9; --edge: #b9cfdd; --line-strong: #6f8a9c;
+      --line: #eadfce; --edge: #b9cfdd; --line-strong: #6f8a9c; --sunken: #f5ecdd;
       --accent: #ffab2e; --accent-hover: #ffb84f; --accent-border: #cf7405;
       --on-accent: #2b1700; --accent-ink: #0b5a8a; --accent-tint: #def0fb; --accent-line: #a4cfe9;
       --hl: #ffe2a3; --good: #1d6b3f; --good-tint: #e2f5e9; --good-line: #a9dbbd; --focus: #2458c4;
@@ -229,7 +229,8 @@
     @media (max-width: 420px) { .root { right: 16px; } .toast, .scan { right: 16px; } }
 
     header { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px;
-             border-bottom: 1px solid var(--line); user-select: none; }
+             border-bottom: 1px solid var(--line); border-radius: 19px 19px 0 0; user-select: none;
+             background: linear-gradient(90deg, #ffe9cb, #e3f2fb); }
     .toggle { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 32px;
               display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 8px; }
     .toggle:focus-visible, .iconbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -237,7 +238,7 @@
     .iconbtn { flex: none; min-width: 28px; min-height: 28px; border: 0; background: transparent;
                color: var(--ink-2); cursor: pointer; font-size: 18px; line-height: 1; padding: 0;
                border-radius: 8px; }
-    .iconbtn:hover { color: var(--ink); background: var(--accent-tint); }
+    .iconbtn:hover { color: var(--ink); background: #fff; }
 
     .body { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
     .item { padding: 14px 16px; border-bottom: 1px solid var(--line); }
@@ -251,8 +252,27 @@
     .item.done .t { color: var(--ink-3); }
     .meta { font-size: 12px; color: var(--ink-3); display: flex; gap: 4px 8px; flex-wrap: wrap;
             align-items: center; overflow-wrap: anywhere; }
-    .src { padding: 0 8px; border-radius: 999px; background: #e1ecf3; border: 1px solid var(--line);
+    .src { padding: 0 8px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line);
            color: var(--ink-2); font-size: 11.5px; line-height: 20px; }
+    [data-src=bilibili] { --c: #c02d64; }
+    [data-src=youtube] { --c: #c4281c; }
+    [data-src=zhihu] { --c: #0a62c9; }
+    [data-src=xiaohongshu] { --c: #cb1f37; }
+    [data-src=douyin] { --c: #161823; }
+    [data-src=tiktok] { --c: #0b7377; }
+    [data-src=github] { --c: #24292f; }
+    [data-src=x] { --c: #1b1b1b; }
+    [data-src=wechat] { --c: #0a7a3c; }
+    [data-src=weibo] { --c: #b84a00; }
+    [data-src=juejin] { --c: #1a60dc; }
+    [data-src=csdn] { --c: #c23a1d; }
+    [data-src=jianshu] { --c: #b8493a; }
+    [data-src=reddit] { --c: #c23800; }
+    [data-src=stackoverflow] { --c: #a85400; }
+    [data-src=medium] { --c: #2a2a2a; }
+    [data-src=douban] { --c: #1b7a30; }
+    .src[data-src] { color: var(--c, var(--ink-2)); font-weight: 600; background: color-mix(in srgb, var(--c, var(--ink-2)) 10%, #fff);
+                     border-color: color-mix(in srgb, var(--c, var(--ink-2)) 30%, #fff); }
     .quote { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.65;
              border-left: 3px solid var(--accent); padding-left: 10px; overflow-wrap: anywhere; }
     .ts { color: var(--accent-ink); font-variant-numeric: tabular-nums; margin-right: 6px; }
@@ -289,7 +309,7 @@
             font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); }
     .foot .spacer { margin-left: auto; }
     .root.collapsed .body, .root.collapsed .foot { display: none; }
-    .root.collapsed header { border-bottom: 0; }
+    .root.collapsed header { border-bottom: 0; border-radius: 19px; }
 
     /* toast: capture confirmations and scan progress */
     .toast {
@@ -302,7 +322,7 @@
     }
     .small-gull { flex: none; width: 44px; }
     .toast .head { font-weight: 700; font-size: 14px; }
-    .toast .way { height: 8px; margin-top: 7px; border-radius: 999px; background: #e1ecf3; overflow: hidden; }
+    .toast .way { height: 8px; margin-top: 7px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
     .toast .way i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
     .toast .lede { font-size: 12px; color: var(--ink-3); }
 
@@ -770,7 +790,7 @@
           <div class="item" data-item="${escapeHtml(item.id)}">
             <p class="t">${title}</p>
             <div class="meta">
-              <span class="src">${escapeHtml(label(item.source))}</span>
+              <span class="src" data-src="${escapeHtml(item.source || "web")}">${escapeHtml(label(item.source))}</span>
               ${badge}
               ${item.author ? `<span>${escapeHtml(item.author)}</span>` : ""}
               ${item.folder ? `<span>${escapeHtml(item.folder)}</span>` : ""}

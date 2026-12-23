@@ -38,7 +38,7 @@ body { width: 1280px; }
 .hero .lede { position: absolute; left: 56px; top: calc(168px + var(--title) * 1.25 * var(--lines) + 20px); width: 420px; margin: 0; font-size: 21px; }
 .stage { position: absolute; left: 556px; top: 128px; width: 640px; margin: 0; }
 .page { grid-template-columns: minmax(0, 1fr); padding: 16px; } .watch h2 { font-size: 19px; margin-top: 12px; }
-.sea { height: 200px; } .card { right: -28px; bottom: -40px; }
+.sea { height: 200px; } .hero::before { right: 610px; bottom: 96px; width: 210px; } .card { right: -28px; bottom: -40px; }
 .save { animation: none !important; } button { outline: none !important; }
 """
 

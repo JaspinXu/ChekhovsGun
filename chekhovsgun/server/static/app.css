@@ -10,11 +10,11 @@
 
 :root {
   color-scheme: light;
-  --paper: #edf5fa;
+  --paper: #fdf7ee;
   --paper-raised: #ffffff;
-  --paper-sunken: #e1ecf3;
-  --rule: #cfdfe9;
-  --rule-soft: #dbe7ef;
+  --paper-sunken: #f5ecdd;
+  --rule: #eadfce;
+  --rule-soft: #f0e7d9;
   --edge: #6f8a9c;            /* control boundary */
   --ink: #12283b;
   --ink-dim: #3c5468;
@@ -69,7 +69,16 @@ summary:focus-visible { outline-offset: 3px; }
 }
 
 /* ---------------------------------------------------------------- masthead */
-.masthead { padding: 34px 0 0; }
+/* Sunrise over the sea, as on the extension's pages; the sun is as high as the share you have finished. */
+.masthead { --rise: .35; position: relative; isolation: isolate; overflow: clip; padding: 30px 0 84px; background: linear-gradient(#c4e5f8, #fdebd3 62%, #ffcf94); }
+.masthead::before {
+  content: ""; position: absolute; z-index: -2; right: 26%; bottom: calc(-6px + var(--rise) * 78px); width: 108px; height: 108px; border-radius: 50%;
+  background: #ffb648; box-shadow: 0 0 0 17px rgba(255, 182, 72, .24), 0 0 0 41px rgba(255, 182, 72, .13); transition: bottom 1.2s;
+}
+.masthead::after {
+  content: ""; position: absolute; z-index: -1; inset: auto 0 -1px; height: 88px;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 40c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v160H0z%22 fill=%22%238ccbee%22/%3E%3Cpath d=%22M0 78c120 28 240 28 360 0s240-28 360 0 240 28 360 0 240-28 360 0v122H0z%22 fill=%22%234aa6d9%22/%3E%3Cpath d=%22M0 116c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v84H0z%22 fill=%22%231f8ac4%22/%3E%3Cpath d=%22M0 176c180-26 300 14 480-4s300-22 480-2 300 20 480-4v34H0z%22 fill=%22%23fff%22 opacity=%22.75%22/%3E%3Cpath d=%22M0 186c180-24 300 14 480-3s300-21 480-2 300 19 480-3v22H0z%22 fill=%22%23fdf7ee%22/%3E%3C/svg%3E") 50% 100% / 100% 100% no-repeat;
+}
 .masthead .wrap {
   display: flex; align-items: baseline; justify-content: space-between;
   gap: 8px 18px; flex-wrap: wrap;
@@ -85,7 +94,7 @@ summary:focus-visible { outline-offset: 3px; }
 }
 .link-out {
   display: inline-flex; align-items: center; min-height: 28px;
-  font-size: 13px; color: var(--ink-dim);
+  font-size: 13px; color: var(--ink);
 }
 .link-out:hover { color: var(--sea); }
 
@@ -201,9 +210,23 @@ input::placeholder { color: var(--ink-faint); opacity: 1; }
 .badge.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-line); }
 .badge.warn { color: var(--ink-dim); background: var(--paper-sunken); border-color: var(--rule); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); flex: none; }
-.dot.youtube { background: #ff4b4b; }
-.dot.bilibili { background: #3ecbe8; }
-.dot.zhihu { background: #0a67d3; }
+.dot.bilibili { background: #c02d64; }
+.dot.youtube { background: #c4281c; }
+.dot.zhihu { background: #0a62c9; }
+.dot.xiaohongshu { background: #cb1f37; }
+.dot.douyin { background: #161823; }
+.dot.tiktok { background: #0b7377; }
+.dot.github { background: #24292f; }
+.dot.x { background: #1b1b1b; }
+.dot.wechat { background: #0a7a3c; }
+.dot.weibo { background: #b84a00; }
+.dot.juejin { background: #1a60dc; }
+.dot.csdn { background: #c23a1d; }
+.dot.jianshu { background: #b8493a; }
+.dot.reddit { background: #c23800; }
+.dot.stackoverflow { background: #a85400; }
+.dot.medium { background: #2a2a2a; }
+.dot.douban { background: #1b7a30; }
 .dot.web, .dot.local { background: var(--ink-faint); }
 
 .job {
@@ -306,6 +329,7 @@ input::placeholder { color: var(--ink-faint); opacity: 1; }
 .setup-note { margin: 4px 0 0; font-size: 12px; color: var(--ink-faint); }
 
 @media (max-width: 620px) {
+  .masthead::before { right: 16px; width: 72px; height: 72px; bottom: calc(18px + var(--rise) * 50px); }
   .wordmark { font-size: 26px; }
   .tally { gap: 14px 22px; }
   .tally b { font-size: 36px; }

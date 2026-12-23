@@ -1,15 +1,16 @@
 /* ChekhovsGun shared UI — popup, options, library. Light only, system fonts, no remote assets.
-   Sea sky, white paper, navy ink; the gull's beak orange is the one thing to press, sea blue is
-   what you can follow. Page-specific layout stays in each page. */
+   Sunrise over the sea: a warm sky and waves on top (.horizon), sand under them, white paper to read on.
+   Beak orange is what to press and where you are, sea blue is what you can follow, ribbon red is what
+   you still owe. Page-specific layout stays in each page. */
 
 :root {
   color-scheme: light;
 
   /* surfaces */
-  --bg: #edf5fa;          /* page: sky over the sea */
+  --bg: #fdf7ee;          /* page: sand */
   --surface: #ffffff;     /* cards, inputs, popup */
-  --sunken: #e1ecf3;      /* quoted passages, track of bars */
-  --line: #cfdfe9;        /* decorative dividers (not a UI boundary) */
+  --sunken: #f5ecdd;      /* quoted passages, track of bars */
+  --line: #eadfce;        /* decorative dividers (not a UI boundary) */
   --line-strong: #6f8a9c; /* input / button boundaries, over 3:1 on bg */
 
   /* text */
@@ -27,6 +28,9 @@
   --accent-tint-line: #a4cfe9;
   --check: #0b6aa3;       /* checkbox fill, white tick over 4.5:1 */
   --hl: #ffe2a3;          /* matched words */
+  --pick: #ffefd3;  --pick-ink: #8a4a00;  /* the chosen filter */
+  --ribbon: #f0523a;      /* still owed: the bookmark the gull carries */
+  --sky: linear-gradient(#c4e5f8, #fdebd3 62%, #ffcf94);
 
   /* status */
   --good: #1d6b3f;  --good-tint: #e2f5e9;  --good-line: #a9dbbd;
@@ -73,6 +77,19 @@ code { font-size: .92em; background: var(--sunken); padding: 1px 5px; border-rad
 /* 小契 (gull.js). Its size is set where it stands; what it says sits in a bubble beside it. */
 .gull { display: block; width: 100%; height: auto; overflow: visible; }
 .perch { flex: none; width: 56px; }
+
+/* The top of every page: a sunrise, with the page's own header standing in it. --rise (0 to 1) is how
+   high the sun is; the library and the popup set it to the share you have finished. */
+.horizon { --rise: .35; --sea: 72px; --sun: 96px; position: relative; isolation: isolate; overflow: clip; padding-bottom: calc(var(--sea) - 26px); background: var(--sky); }
+.horizon::before {
+  content: ""; position: absolute; z-index: -2; right: var(--sun-x, 26%); width: var(--sun); height: var(--sun); border-radius: 50%;
+  bottom: calc(var(--sea) * .8 - var(--sun) * (.72 - var(--rise) * .72)); background: #ffb648;
+  box-shadow: 0 0 0 calc(var(--sun) * .16) rgba(255, 182, 72, .24), 0 0 0 calc(var(--sun) * .38) rgba(255, 182, 72, .13);
+}
+.horizon::after {
+  content: ""; position: absolute; z-index: -1; inset: auto 0 -1px; height: var(--sea);
+  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 40c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v160H0z%22 fill=%22%238ccbee%22/%3E%3Cpath d=%22M0 78c120 28 240 28 360 0s240-28 360 0 240 28 360 0 240-28 360 0v122H0z%22 fill=%22%234aa6d9%22/%3E%3Cpath d=%22M0 116c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v84H0z%22 fill=%22%231f8ac4%22/%3E%3Cpath d=%22M0 176c180-26 300 14 480-4s300-22 480-2 300 20 480-4v34H0z%22 fill=%22%23fff%22 opacity=%22.75%22/%3E%3Cpath d=%22M0 186c180-24 300 14 480-3s300-21 480-2 300 19 480-3v22H0z%22 fill=%22%23fdf7ee%22/%3E%3C/svg%3E") 50% 100% / 100% 100% no-repeat;
+}
 .says {
   position: relative; padding: 10px 14px; border-radius: 16px; background: var(--surface); color: var(--ink);
   border: 2px solid var(--line); font-weight: 600; line-height: 1.5;
@@ -84,6 +101,7 @@ code { font-size: .92em; background: var(--sunken); padding: 1px 5px; border-rad
 @media (prefers-reduced-motion: no-preference) {
   .gull .z { animation: snooze 3s ease-in-out 3; }
   .hop .gull { animation: hop .5s var(--ease); }
+  .horizon::before { transition: bottom 1.2s var(--ease); }
 }
 @keyframes hop { 30% { transform: translateY(-12px) rotate(-4deg); } 60% { transform: translateY(0) scaleY(.95); } }
 @keyframes snooze { 0% { opacity: 0; translate: -4px 5px; } 40%, 80% { opacity: 1; translate: 0 0; } }
@@ -128,6 +146,7 @@ input[type=text], input[type=password], input[type=search], input[type=number], 
 }
 input[type=text], input[type=password], input[type=search], textarea { width: 100%; }
 input[type=number] { width: 7.5em; }
+select { max-width: 100%; }
 input::placeholder { color: var(--ink-3); opacity: 1; }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--check); cursor: pointer; }
 .check { display: flex; align-items: flex-start; gap: 10px; min-height: 28px; padding: 3px 0; font-size: var(--fs-sm); line-height: 1.5; }
@@ -138,7 +157,10 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 .seg button { border: 0; border-radius: 0; box-shadow: none; background: transparent; color: var(--ink-2); font-weight: 500; }
 .seg button:active { translate: none; }
 .seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed=true] { background: var(--accent-tint); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent-ink); }
+.seg button:hover { background: var(--pick); }
+.seg button[aria-pressed=true] { background: var(--pick); color: var(--pick-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+.seg .n { min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--sunken); color: var(--ink-2); font-size: 11.5px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
+.seg .n.owe { background: var(--accent); color: var(--on-accent); }
 
 /* notes: info (default, neutral), warm, bad, good. Tint + text, never colour alone */
 .note {
@@ -171,6 +193,25 @@ a.title:hover { color: var(--accent-ink); text-decoration: underline; text-under
   display: inline-block; padding: 0 8px; border-radius: var(--r-pill); font-size: 11.5px; line-height: 20px;
   color: var(--ink-2); background: var(--sunken); border: 1px solid var(--line);
 }
+/* where it came from, in that site's own colour (same values in content.js and the dashboard's app.css) */
+[data-src=bilibili] { --c: #c02d64; }
+[data-src=youtube] { --c: #c4281c; }
+[data-src=zhihu] { --c: #0a62c9; }
+[data-src=xiaohongshu] { --c: #cb1f37; }
+[data-src=douyin] { --c: #161823; }
+[data-src=tiktok] { --c: #0b7377; }
+[data-src=github] { --c: #24292f; }
+[data-src=x] { --c: #1b1b1b; }
+[data-src=wechat] { --c: #0a7a3c; }
+[data-src=weibo] { --c: #b84a00; }
+[data-src=juejin] { --c: #1a60dc; }
+[data-src=csdn] { --c: #c23a1d; }
+[data-src=jianshu] { --c: #b8493a; }
+[data-src=reddit] { --c: #c23800; }
+[data-src=stackoverflow] { --c: #a85400; }
+[data-src=medium] { --c: #2a2a2a; }
+[data-src=douban] { --c: #1b7a30; }
+.src[data-src] { color: var(--c, var(--ink-2)); background: color-mix(in srgb, var(--c, var(--ink-2)) 10%, #fff); border-color: color-mix(in srgb, var(--c, var(--ink-2)) 30%, #fff); font-weight: 600; }
 .badge.done, .badge.good { color: var(--good); background: var(--good-tint); border-color: var(--good-line); }
 .badge.warm { color: var(--accent-ink); background: var(--accent-tint); border-color: var(--accent-tint-line); }
 
