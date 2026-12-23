@@ -19,7 +19,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | CRX ID（商店版的扩展 ID） | ooppfjehdnakmggegiljfjnpeohedkgg |
 | 商店地址 | <https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg> |
 | 上线 | 0.6.2，2026-12-10 提交，2026-12-15 上线 |
-| 在架版本 | 0.7.0（2026-12-15 提交，2026-12-23 核对已上线）；0.8.0 到 0.8.2 跳过，0.8.3 待上传 |
+| 在架版本 | 0.7.0（2026-12-15 提交，2026-12-23 核对已上线）；0.8.0 到 0.8.2 跳过，0.8.3 于 2026-12-24 提交，审核中（最多 7 个工作日） |
 
 更新版本：Extension overview 点「Update」→ Packages 上传新包 → Store listings 改文字和截图 → Publish 页重填审核说明再提交。审核期间旧版本照常在线。
 
@@ -144,7 +144,9 @@ ChekhovsGun reminds users of pages they saved earlier. The interface is in Simpl
 Bundled, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm come from npm @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT) from Hugging Face Xenova/multilingual-e5-small@761b726dd34fb83930e26aab4e9ac3899aa1fa78. License texts: vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
 
-## Chrome 应用商店（还没上架）
+## Chrome 应用商店（审核中）
+
+0.8.3 于 2026-12-24 提交，状态「待审核」，通过后自动公开。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`（通过后的商店地址是 <https://chromewebstore.google.com/detail/gbhalclhhjeddoiflkfkijlhafihgcfp>）。因为用了多个网站的主机权限，后台提示可能要深入审核，最长几个星期。
 
 后台：<https://chrome.google.com/webstore/devconsole>。开发者账号要用户本人注册（一次性 5 美元、两步验证）。上传同一个 with-model 包；
 描述、单一用途、权限理由、隐私政策网址都用上面的，下面只写不一样的。
