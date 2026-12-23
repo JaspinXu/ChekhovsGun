@@ -82,7 +82,7 @@
     "正在扫描收藏夹…": "Going through your favourites…",
     "已找到 {n} 条，扫完之前别切走这个标签页": "Found {n} so far. Keep this tab in front until it is done",
     "已找到 {n} 条（第 {page} 页），扫完之前别切走这个标签页": "Found {n} so far (page {page}). Keep this tab in front until it is done",
-    "没找到可以收的条目": "Found nothing to save here", "这个页面的结构可能变了": "The site may have changed this page",
+    "没找到可以收的条目": "Found nothing to save here", "这个收藏夹可能是空的，也可能是网站改版了": "The list may be empty, or the site may have changed this page",
     "{n} / {total} 条": "{n} of {total}",
     "没能全部收进来": "Not everything was saved",
     "已经收进 {n} 条，": "{n} are in. ",

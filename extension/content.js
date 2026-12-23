@@ -621,7 +621,7 @@
     const rows = [...new Map(items.map((entry) => [entry.url, entry])).values()];
 
     if (!rows.length) {
-      toast(t("没找到可以收的条目"), t("这个页面的结构可能变了"), { ms: 4200 });
+      toast(t("没找到可以收的条目"), t("这个收藏夹可能是空的，也可能是网站改版了"), { ms: 4200 });
       return;
     }
     const total = { added: 0, skipped: 0, updated: 0, failed: 0, backend: false };
