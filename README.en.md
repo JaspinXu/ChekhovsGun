@@ -50,7 +50,7 @@ will not install. Firefox, Safari and phone browsers are not supported; see
 [Known limitations](#known-limitations).
 
 **Two packages:** `with-model` (about 86 MB) carries the on-device semantic model and finds more;
-the store build is this one. `lite` (about 100 KB) runs on keyword retrieval only. You can also clone
+the store build is this one. `lite` (about 170 KB) runs on keyword retrieval only. You can also clone
 this repo and load its `extension/` directory. To get a new version first on Edge, load the unpacked
 build there too (`edge://extensions`, "Developer mode" is in the left sidebar); the store waits for
 review and is usually a few days behind.
