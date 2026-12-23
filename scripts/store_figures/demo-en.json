@@ -1,0 +1,294 @@
+{
+  "page": {
+    "url": "https://www.youtube.com/watch?v=Qa4y1v7KdTr",
+    "title": "Transformers in one sitting: what attention actually computes",
+    "author": "Models After Midnight",
+    "description": "Starting from one translated sentence: what Query, Key and Value are in self-attention, why the dot-product scores are divided by the square root of d, how softmax weights the Values, and where multi-head attention and positional encoding come in. For anyone new to deep learning who got stuck on the formula.",
+    "tags": [
+      "transformer",
+      "attention",
+      "deeplearning"
+    ]
+  },
+  "query": "attention softmax",
+  "digested": [
+    "Rt4y1k7WmEn",
+    "Fv4y1u6ZeXl"
+  ],
+  "items": [
+    {
+      "url": "https://www.youtube.com/watch?v=Kx4y1d7QeQk",
+      "title": "Attention, illustrated: where Q, K and V come from",
+      "author": "Tea Break Algorithms",
+      "daysAgo": 97,
+      "duration": 1520,
+      "tags": [
+        "deep learning",
+        "attention"
+      ],
+      "segments": [
+        [
+          0,
+          95,
+          "No formulas this time: we explain attention by looking a word up in a dictionary."
+        ],
+        [
+          95,
+          300,
+          "When you look something up, the question in your hand is the Query, the index of each entry is the Key, and the entry itself is the Value."
+        ],
+        [
+          740,
+          830,
+          "The attention score is the dot product of the Query with every Key. More dimensions make bigger dot products, so we divide by the square root of d; otherwise softmax turns spiky and the gradient nearly vanishes."
+        ],
+        [
+          830,
+          940,
+          "The weights that come out of softmax are used for a weighted sum of all the Values, and that is the new representation of this position. That one step is all self-attention is."
+        ],
+        [
+          1200,
+          1380,
+          "Multi-head attention does this several times in parallel; each head learns its own way of paying attention, and the results are joined and projected back."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Wm4y1c7LpGp",
+      "title": "Writing GPT from scratch, part 3: masked self-attention",
+      "author": "Weekend Paper Club",
+      "daysAgo": 41,
+      "duration": 1810,
+      "tags": [
+        "GPT",
+        "PyTorch"
+      ],
+      "segments": [
+        [
+          0,
+          120,
+          "Last time we wrote the tokenizer and the embeddings. Today is the heart of the model."
+        ],
+        [
+          300,
+          420,
+          "The Query at each position takes a dot product with every Key, divided by the square root of d: those are the attention scores. A decoder must not peek at later words, so an upper-triangular mask sets them to minus infinity and softmax gives them zero weight."
+        ],
+        [
+          420,
+          560,
+          "Query, Key and Value are the same input multiplied by three different matrices, which is what the self in self-attention means."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Np4y1g7HsPe",
+      "title": "Why positional encoding uses sine and cosine",
+      "author": "Tea Break Algorithms",
+      "daysAgo": 160,
+      "duration": 760,
+      "tags": [
+        "transformer"
+      ],
+      "segments": [
+        [
+          0,
+          180,
+          "Attention knows nothing about word order: shuffle the input and the result is the same, so position has to be added."
+        ],
+        [
+          180,
+          400,
+          "With sinusoidal encoding a relative position is a linear transform, so the model easily learns how many words apart two tokens are."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Gz4y1h7TbEg",
+      "title": "Eggs first or tomatoes first? Six pans compared",
+      "author": "Kitchen Lab",
+      "daysAgo": 210,
+      "duration": 640,
+      "tags": [],
+      "segments": [
+        [
+          0,
+          200,
+          "Six pans of scrambled eggs with tomato, the same heat, only the order changes."
+        ],
+        [
+          200,
+          420,
+          "Eggs first and set aside stays the softest."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Rt4y1k7WmEn",
+      "title": "Long sentences, taken apart: nested relative clauses",
+      "author": "One Hard Sentence a Day",
+      "daysAgo": 33,
+      "duration": 900,
+      "tags": [],
+      "segments": [
+        [
+          0,
+          300,
+          "Find the main verb first, then peel off one relative clause at a time."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Hc4y1j7XnBk",
+      "title": "Your first road bike: frame, groupset and size",
+      "author": "Commuter Notes",
+      "daysAgo": 120,
+      "duration": 1100,
+      "tags": [],
+      "segments": [
+        [
+          0,
+          400,
+          "Size matters more than the groupset; a frame that fits is the one you will ride."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Fv4y1u6ZeXl",
+      "title": "Pivot tables in ten minutes",
+      "author": "Spreadsheet Corner",
+      "daysAgo": 15,
+      "duration": 610,
+      "tags": [],
+      "segments": [
+        [
+          0,
+          300,
+          "Drag the category to rows and the amount to values, and the summary writes itself."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Jd4y1m7UaPh",
+      "title": "Phone photography: five ideas beyond the rule of thirds",
+      "author": "Pocket Camera Club",
+      "daysAgo": 300,
+      "duration": 820,
+      "tags": [],
+      "segments": [
+        [
+          0,
+          300,
+          "Leading lines, frames within frames, and leaving space in front of a moving subject."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Tb4y1n7WsSl",
+      "title": "Why sleeping in does not pay back a late night",
+      "author": "Afternoon Science",
+      "daysAgo": 75,
+      "duration": 700,
+      "tags": [],
+      "segments": [
+        [
+          0,
+          300,
+          "Sleep pressure recovers in a day, the body clock takes much longer."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Tq7dPZ3mXwA",
+      "title": "The dot product, intuitively",
+      "author": "Tea Break Math",
+      "daysAgo": 60,
+      "duration": 900,
+      "tags": [
+        "linear algebra"
+      ],
+      "segments": [
+        [
+          0,
+          120,
+          "Think of the dot product as asking how much one vector points along another."
+        ],
+        [
+          120,
+          360,
+          "When two vectors point the same way the dot product is large; at right angles it is zero."
+        ]
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Lm3kR8vYp2Q",
+      "title": "How I take notes when reading papers",
+      "author": "Grad School Diaries",
+      "daysAgo": 25,
+      "duration": 780,
+      "tags": [],
+      "segments": [
+        [
+          0,
+          200,
+          "Read the abstract and the figures first, then decide whether the paper deserves a full read."
+        ],
+        [
+          200,
+          480,
+          "Write one sentence per section in your own words, and keep a list of questions you could not answer."
+        ]
+      ]
+    },
+    {
+      "url": "https://stackoverflow.com/questions/46908121/how-do-python-decorators-work",
+      "title": "How do Python decorators work, starting from closures?",
+      "author": "patient-parrot",
+      "daysAgo": 200,
+      "text": "A decorator is a function that takes a function and returns another. Start from closures: the inner function remembers the variables around it."
+    },
+    {
+      "url": "https://github.com/teabreak-lab/attention-notes",
+      "title": "teabreak-lab/attention-notes",
+      "author": "teabreak-lab",
+      "daysAgo": 22,
+      "text": "Notes and small notebooks on attention, one idea per file."
+    },
+    {
+      "url": "https://medium.com/@frontroom/web-performance-checklist-5f0c1d2e3a4b",
+      "title": "A web performance checklist, from first paint to interaction",
+      "author": "The Front Room",
+      "daysAgo": 140,
+      "text": "Measure first. Then images, fonts, and the scripts that block the first paint."
+    },
+    {
+      "url": "https://www.reddit.com/r/MealPrepSunday/comments/1gq7x2k/a_week_of_lunches_in_two_hours/",
+      "title": "A week of lunches in two hours",
+      "author": "rice-and-greens",
+      "daysAgo": 12,
+      "text": "Two proteins, two grains, three vegetables; mix them differently every day."
+    },
+    {
+      "url": "https://www.reddit.com/r/solotravel/comments/1f3k9ab/four_slow_days_in_dali/",
+      "title": "Four slow days in Dali",
+      "author": "cat-in-a-backpack",
+      "daysAgo": 88,
+      "text": "Stay by the lake, rent a bike, and keep one day free of plans."
+    },
+    {
+      "url": "https://x.com/smallgardens/status/1846293847561028374",
+      "title": "How to teach yourself machine learning, in order",
+      "author": "Small Gardens",
+      "daysAgo": 130,
+      "text": "Linear algebra and probability first, one course with homework, then one small real project from cleaning the data to shipping the model."
+    },
+    {
+      "url": "https://github.com/teabreak-lab/lease-checklist",
+      "title": "teabreak-lab/lease-checklist",
+      "author": "teabreak-lab",
+      "daysAgo": 50,
+      "text": "What to check before signing a lease: water pressure, meters, deposits and who pays for repairs."
+    }
+  ]
+}

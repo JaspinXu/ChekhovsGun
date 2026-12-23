@@ -36,7 +36,7 @@ async def open_extension(playwright, ext_dir: Path, profile: str):
         profile,
         channel="chromium",
         headless=True,
-        locale="zh-CN",
+        locale="en-US",  # the notes for reviewers name the English labels
         viewport={"width": 1280, "height": 800},
         args=[f"--disable-extensions-except={ext_dir}", f"--load-extension={ext_dir}"],
     )

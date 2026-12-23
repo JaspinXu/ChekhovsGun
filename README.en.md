@@ -15,7 +15,7 @@
 </h3>
 
 Free and open source. Your data stays on your computer. No account, no API key.
-The interface is in Chinese for now; it reads and matches English pages.
+The interface is in English and Chinese. It follows your browser, and you can switch it in the settings.
 
 </div>
 
@@ -67,7 +67,7 @@ Downloads: cleaning up Downloads would delete the extension.
 
 **Upgrade steps** (the release zips have their files at the archive root, no outer folder):
 
-1. In the extension's library page, press "Export" (导出) to keep a backup.
+1. In the extension's library page, press "Export" to keep a backup.
 2. On the extensions page, the "Loaded from" line (加载来源 in Chinese Chrome, 加载位置 in Edge)
    is the folder it runs from; if the card does not show it, open the extension's details page.
 3. Put the new package's contents into **that folder**, replacing the old files:
@@ -85,8 +85,8 @@ semantic vectors in the background.
 
 **Moving from the unpacked build to the store build:** they are two different extensions with
 separate libraries, and with both installed every card shows up twice. Switch in this order:
-press "Export" (导出) in the unpacked build's library → install the store build → press "Import"
-(导入) in its library and pick that file → check the counts match → only then remove the
+press "Export" in the unpacked build's library → install the store build → press "Import"
+in its library and pick that file → check the counts match → only then remove the
 unpacked build on the extensions page.
 
 </details>
@@ -100,16 +100,16 @@ unpacked build on the extensions page.
 - **To bring in what you already saved**, the library page that opens after installing has a
   button per platform (Bilibili favourites, Xiaohongshu saves, GitHub Stars…): press yours and
   the extension opens your saved items and scans them by itself. Or open a favourites page
-  yourself and press *把这个收藏夹收进 ChekhovsGun* in the corner. The scan scrolls and turns
+  yourself and press *Save this whole list to ChekhovsGun* in the corner. The scan scrolls and turns
   pages until it has every link — this is how you bring in the backlog you already have.
   Which folders it reads is in the [platform table](#supported-platforms) too.
-- **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`:
+- **Anywhere else**, click the extension icon and press *Save to ChekhovsGun*. That uses `activeTab`:
   on sites outside the built-in recipes, access is granted for that one click only. On the
   recipe sites the extension reads the item pages you open, locally, to decide whether to
   pop up.
 - **When you land on something related**, a card pops up in the corner listing what you saved
-  on this platform; to look across platforms, use *搜索你的收藏* under the extension icon.
-- **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
+  on this platform; to look across platforms, use *Search your saves* under the extension icon.
+- **To see what you have**, open the library from the extension icon: every save is
   there, searchable by title, author, folder or a line said inside it (videos come with the
   moment, one click jumps there), and filterable by state and source. Until you have 15 saves,
   the page opens with a getting-started guide: the one-click imports and how many saves to go.
@@ -179,7 +179,7 @@ already saved this", and hands you the passage. Videos and posts both.
 **Reminders stay on their platform.** A card only draws on what you saved on the platform
 you are on: Bilibili brings back Bilibili saves, GitHub brings back the repositories you
 starred, and a save from another platform never comes over to interrupt you. To look across
-platforms, search from the extension icon (*搜索你的收藏*): that searches everything.
+platforms, search from the extension icon (*Search your saves*): that searches everything.
 
 | Platform | Support | Its own save button saves here | One-click folder scan | Card while you browse, and where it opens | Original text fetched for the AI |
 | --- | --- | --- | --- | --- | --- |
@@ -217,7 +217,7 @@ platforms, search from the extension icon (*搜索你的收藏*): that searches 
 <td width="33%" valign="top"><b>Four content sources</b><br>Subtitles (Bilibili CC and AI tracks, YouTube player tracks), top comments, local Whisper transcription as a fallback, and heuristic article extraction for posts.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><b>The life of a save</b><br>"学完了" on the card retires a save; "不相关" silences it on that page only. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
+<td width="33%" valign="top"><b>The life of a save</b><br>"Got it" on the card retires a save; "Not related" silences it on that page only. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
 <td width="33%" valign="top"><b>Local by default</b><br>Saves and retrieval stay on-device. Optional platform sync and remote AI providers use network requests; no telemetry.</td>
 <td width="33%" valign="top"><b>16 platforms built in</b><br>Bilibili, Douyin, Xiaohongshu, YouTube, X, GitHub and TikTok are the most complete, Zhihu, Juejin and CSDN next; see <a href="#supported-platforms">Supported platforms</a>. A new site starts as one entry in <code>extension/recipes.js</code>.</td>
 </tr>
@@ -246,8 +246,8 @@ platforms, search from the extension icon (*搜索你的收藏*): that searches 
 4. **Surface** — The extension recognizes the page you're on; on a hit it floats a card.
    Clicking through jumps to the exact second of a video, or scrolls to and highlights
    the exact paragraph of a post.
-5. **Close the loop** — When you've read it, hit "学完了" and it stops bothering you; if it
-   has nothing to do with this page, hit "不相关" and it stays out of this page only. The
+5. **Close the loop** — When you've read it, hit "Got it" and it stops bothering you; if it
+   has nothing to do with this page, hit "Not related" and it stays out of this page only. The
    digested count — not the number of popups — is this project's success metric.
 
 The division of labour:
@@ -274,18 +274,17 @@ makes one model call as it pops up, which does two things:
    rewatching. The text streams onto the card, capped at about 300 characters. Songs and sketches
    still pop up, without an explanation.
 
-**To turn it on:** extension settings → 「AI 讲解（可选）」 → unfold 「选服务商，填密钥」 (provider
-and key). Pressing 「DeepSeek」 or 「Claude」 fills in
+**To turn it on:** extension settings → *AI explanation (optional)* → unfold *Provider and key*. Pressing *DeepSeek* or *Claude* fills in
 the provider, address and model and links to where you get a key; for anything else press
-「其他」 and fill it in as below. Paste your key, press 「测试一下」
-(test), then tick 「卡片弹出时，让 AI 把相关的收藏讲一遍」. The browser asks for access to the
+*Another (fill it in)* and fill it in as below. Paste your key, press *Test it*, then tick
+*When a card appears, have an AI walk me through the related saves*. The browser asks for access to the
 provider's address; allow it. Turning AI explanations off hands that access back.
 
-| 服务商类型 (provider type) | 接口地址 (address) | 模型 (model) | Notes |
+| Kind of provider | API address | Model | Notes |
 | --- | --- | --- | --- |
-| OpenAI 兼容 | `https://api.deepseek.com` | `deepseek-chat` | **Recommended:** decides in under a second, first word in about one |
-| Anthropic（Claude） | not needed | empty means `claude-haiku-5-5` | Fewer false pops, but 2–3 s to decide and ~7 s to the first word |
-| OpenAI 兼容 | your provider's (e.g. `https://api.openai.com/v1`) | e.g. `gpt-4o-mini` | Qwen, Kimi, a local Ollama and others work the same way |
+| OpenAI compatible | `https://api.deepseek.com` | `deepseek-chat` | **Recommended:** decides in under a second, first word in about one |
+| Anthropic (Claude) | not needed | empty means `claude-haiku-5-5` | Fewer false pops, but 2–3 s to decide and ~7 s to the first word |
+| OpenAI compatible | your provider's (e.g. `https://api.openai.com/v1`) | e.g. `gpt-4o-mini` | Qwen, Kimi, a local Ollama and others work the same way |
 
 Pick a model without reasoning: a reasoning model thinks before it answers, and the card waits
 several seconds longer.
@@ -294,10 +293,10 @@ several seconds longer.
 matched passages of at most five candidate saves. No addresses, no other saves, no folder names.
 The key stays on this computer and is not synced with your browser profile. Any failure (a wrong
 key, a timeout, an unreadable reply) keeps the plain retrieval result; the card still pops up,
-says what went wrong and offers 「再试一次」 (try again).
+says what went wrong and offers *Try again*.
 
 **A save that holds only its title** (as a folder scan brings in) is filled in first, with your own
-login: its description and subtitles from Bilibili, its text from 小红书, kept on this machine.
+login: its description and subtitles from Bilibili, its text from Xiaohongshu, kept on this machine.
 The filled-in text stays out of the search index, because long subtitles in the index would
 dilute every other save's matches.
 
@@ -396,10 +395,10 @@ extensions run local programs).
    chekhovsgun tray      # background daemon + tray icon, opens the dashboard
    ```
 
-Then tick 同时使用本机的 ChekhovsGun 服务 in the extension's options page, which is also where
+Then tick *Also use the ChekhovsGun service on this computer* in the extension's options page, which is also where
 the loopback permission is requested — a standalone install never asks for network access it
 does not use. While the service is not running, the options page says how to start it, and
-switches to 已连上 within seconds once it is up.
+switches to *Connected* within seconds once it is up.
 
 When both are running, each retrieves independently and only the ranked lists are merged
 (RRF, deduplicated on a canonicalised URL). The two never need to agree on a vector
@@ -552,9 +551,9 @@ A save has three states, which exist to answer "what happens after it fires":
 
 | State | Meaning | Still pops? | Counts as done? |
 | --- | --- | --- | --- |
-| Active (还欠着) | Default | Yes | — |
-| **Digested (已学完)** | You went back, read it, learned something | No | **Yes** |
-| Muted (已静音) | Stop bringing this up | No | No |
+| Active (*To revisit*) | Default | Yes | — |
+| **Digested (*Learned*)** | You went back, read it, learned something | No | **Yes** |
+| Muted | Stop bringing this up | No | No |
 
 ```bash
 chekhovsgun mark https://www.bilibili.com/video/BV1xx --digested --tag attention
@@ -562,15 +561,15 @@ chekhovsgun items --status active          # what you still owe yourself
 chekhovsgun items --tag attention
 ```
 
-The card has a "✓ 学完了" (digested) button right on it; the extension's library page and
+The card has a "Got it" (digested) button right on it; the extension's library page and
 the backend dashboard both filter by state.
 
 Two more controls on the card decide *where* not to pop up, without touching the save's state:
 
-- **不相关 (not relevant)**: this save stays out of *this page*, and is retrieved as usual
+- **Not related**: this save stays out of *this page*, and is retrieved as usual
   everywhere else. It is also the only "that was wrong" signal the product gets, so it is
   logged locally.
-- **这个页面不再提醒 (not on this page)**: nothing pops up on this page again. The options page
+- **Not on this page**: nothing pops up on this page again. The options page
   can undo all of them at once.
 
 Two design details: **muting stops interruptions but not retrieval** — it still shows up
@@ -788,7 +787,7 @@ environment: without your explicit setting, no page content goes to any provider
 - **The card never appears:** it needs 15 saves first and only shows on a single item's page
   on built-in sites, never on feed pages; see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
 - **The card pops up without an AI explanation:** the card says why (key refused, model not found,
-  quota used up, timeout); press 「测试一下」 (test) in the settings to check, or 「再试一次」 (try again)
+  quota used up, timeout); press *Test it* in the settings to check, or *Try again*
   on the card. With no reason given, the save was judged a song, sketch or the like, which pops up
   without an explanation.
 - **Library is empty after an upgrade:** most likely you loaded the new package from a
@@ -797,7 +796,7 @@ environment: without your explicit setting, no page content goes to any provider
 - **New backend will not start / says an older version is still running:** quit the old one first
   (right-click its tray icon, Quit), then open the new one. If the message says the port is reserved
   by the system (not taken by another program), set `port` under `[server]` in `config.toml` to another
-  number and enter the same port in the extension's "服务地址" (server address) setting.
+  number and enter the same port in the extension's "Service address" setting.
 - **The options page keeps saying the backend is not connected:** the backend is a separate
   program and has to be running (see the optional Python backend). Its log is
   `chekhovsgun.log` in the data directory (see "Where the data lives").

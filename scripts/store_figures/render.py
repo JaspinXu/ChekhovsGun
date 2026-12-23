@@ -3,11 +3,11 @@
 Usage: uv run --no-project --with playwright python scripts/store_figures/render.py [--keep-raw]
 
 Loads extension/ unpacked into Playwright's Chromium with a throwaway profile,
-saves the made-up library in demo.json, and photographs the real card, popup
+saves the made-up library in demo.json (demo-en.json in English), and photographs the real card, popup
 and library page; then frames them at the sizes the store accepts
 (screenshots 1280x800, small tile 440x280, logo 300x300). The page the card
-pops up on is a plain stand-in served at a bilibili.com address, so the
-content script runs on it; no site is contacted.
+pops up on is a plain stand-in served at a bilibili.com (youtube.com in
+English) address, so the content script runs on it; no site is contacted.
 """
 
 import asyncio
@@ -36,10 +36,12 @@ from style import (  # (needs FIGS on the path; E402 is off for scripts/)
 )
 
 FONT_URLS = {file: (FIGS / "fonts" / file).as_uri() for *_, file in FONTS}
-DEMO = json.loads((HERE / "demo.json").read_text(encoding="utf-8"))
+DEMOS = {lang: json.loads((HERE / name).read_text(encoding="utf-8"))
+         for lang, name in (("zh", "demo.json"), ("en", "demo-en.json"))}
 ICON = (EXT / "icons" / "icon128.png").as_uri()
 LOGO_SOURCE = (ROOT / "packaging" / "icon.png").as_uri()
 FRAME_TOP = 214
+POPUP_W = 340  # popup.html's body
 PAGE_W, PAGE_H = 1120, 800 - FRAME_TOP - 39  # the browser frame's viewport, down to the shot's edge
 
 
@@ -49,15 +51,23 @@ def L(lang, zh, en):
 
 # ------------------------------------------------------------- the stand-in page
 
-def stand_in_page() -> str:
-    page = DEMO["page"]
+def stand_in_page(lang: str) -> str:
+    page = DEMOS[lang]["page"]
     tags = "".join(f'<a class="tag">{t}</a>' for t in page["tags"])
     side = "".join(
         '<div class="rec"><div class="thumb"></div><div class="lines"><i style="width:92%"></i>'
         '<i style="width:64%"></i><i class="faint" style="width:40%"></i></div></div>'
         for _ in range(5)
     )
-    return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+    about = L(lang, f"""<h1 class="video-title">{page["title"]}</h1>
+<div class="up"><i></i><span class="up-name">{page["author"]}</span><span>· 12.6 万播放</span></div>
+<div class="basic-desc-info">{page["description"]}</div>
+<div class="video-tag-container">{tags}</div>""", f"""<ytd-watch-flexy><div id="title"><h1 class="video-title ytd-watch-metadata"><yt-formatted-string>{page["title"]}</yt-formatted-string></h1></div>
+<div class="up" id="owner"><i></i><span class="up-name" id="channel-name"><a>{page["author"]}</a></span><span>· 126K views</span></div>
+<div class="basic-desc-info" id="description-inline-expander"><span id="snippet-text">{page["description"]}</span></div>
+<div class="video-tag-container">{tags}</div></ytd-watch-flexy>""")
+    playing = L(lang, "<small>正在播放</small><b>Transformer 注意力机制</b>", "<small>Now playing</small><b>Attention in transformers</b>")
+    return f"""<!doctype html><html lang="{L(lang, "zh-CN", "en")}"><head><meta charset="utf-8">
 <title>{page["title"]}</title><meta name="description" content="{page["description"]}">
 <style>
 body{{margin:0;background:#fff;color:#18191c;font:14px/1.5 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}}
@@ -87,11 +97,8 @@ h1.video-title{{font-size:20px;line-height:1.4;margin:16px 0 6px;font-weight:600
 </style></head><body>
 <div class="top"><div class="logo"></div><div class="searchbox"></div></div>
 <div class="wrap"><div class="main">
-<div class="player"><div class="cap"><small>正在播放</small><b>Transformer 注意力机制</b><span>Query · Key · Value</span></div><div class="bar"><i></i></div></div>
-<h1 class="video-title">{page["title"]}</h1>
-<div class="up"><i></i><span class="up-name">{page["author"]}</span><span>· 12.6 万播放</span></div>
-<div class="basic-desc-info">{page["description"]}</div>
-<div class="video-tag-container">{tags}</div>
+<div class="player"><div class="cap">{playing}<span>Query · Key · Value</span></div><div class="bar"><i></i></div></div>
+{about}
 </div><div class="side">{side}</div></div></body></html>"""
 
 
@@ -115,13 +122,15 @@ def capture_payload(item: dict, now: float) -> dict:
     return payload
 
 
-async def photograph(playwright, raw: Path) -> None:
+async def photograph(playwright, raw: Path, lang: str) -> None:
+    demo = DEMOS[lang]
+    raw.mkdir()
     profile = tempfile.mkdtemp(prefix="cg-store-profile-")
     ctx = await playwright.chromium.launch_persistent_context(
         profile,
         channel="chromium",
         headless=True,
-        locale="zh-CN",
+        locale=L(lang, "zh-CN", "en-US"),
         viewport={"width": PAGE_W, "height": PAGE_H},
         device_scale_factor=2,
         args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}"],
@@ -129,28 +138,29 @@ async def photograph(playwright, raw: Path) -> None:
     try:
         worker = ctx.service_workers[0] if ctx.service_workers else await ctx.wait_for_event("serviceworker")
         ext = worker.url.split("/")[2]
-        html = stand_in_page()
-        await ctx.route(DEMO["page"]["url"], lambda route: route.fulfill(
+        html = stand_in_page(lang)
+        await ctx.route(demo["page"]["url"], lambda route: route.fulfill(
             status=200, content_type="text/html; charset=utf-8", body=html))
 
         lib = await ctx.new_page()
         await lib.goto(f"chrome-extension://{ext}/library.html")
+        await lib.evaluate("language => chrome.storage.sync.set({language})", lang)
         now = time.time()
         ids = {}
-        for item in DEMO["items"]:
+        for item in demo["items"]:
             result = await lib.evaluate(
                 "p => chrome.runtime.sendMessage({type: 'capture', payload: p})", capture_payload(item, now))
             if not result or not result.get("ok"):
                 raise RuntimeError(f"capture failed for {item['url']}: {result}")
             ids[item["url"]] = result["item"]["id"]
-        for item in DEMO["items"]:
-            if any(item["url"].endswith(key) for key in DEMO["digested"]):
+        for item in demo["items"]:
+            if any(item["url"].endswith(key) for key in demo["digested"]):
                 await lib.evaluate("id => chrome.runtime.sendMessage({type: 'mark', itemId: id, status: 'digested'})",
                                    ids[item["url"]])
 
         # The card, on the stand-in page.
         page = await ctx.new_page()
-        await page.goto(DEMO["page"]["url"])
+        await page.goto(demo["page"]["url"])
         await page.wait_for_selector("#chekhovsgun-host", state="attached", timeout=30000)
         await page.wait_for_timeout(1200)  # the card slides in
         await page.screenshot(path=str(raw / "card.png"))
@@ -163,10 +173,10 @@ async def photograph(playwright, raw: Path) -> None:
 
         # The popup, as a tab of its own width, with a search run.
         popup = await ctx.new_page()
-        await popup.set_viewport_size({"width": 372, "height": 1200})
+        await popup.set_viewport_size({"width": POPUP_W, "height": 1200})
         await popup.goto(f"chrome-extension://{ext}/popup.html")
         await popup.wait_for_timeout(1200)
-        await popup.fill("#search-query", DEMO["query"])
+        await popup.fill("#search-query", demo["query"])
         await popup.press("#search-query", "Enter")
         await popup.wait_for_selector("#search-results > *", timeout=15000)
         await popup.wait_for_timeout(600)
@@ -178,14 +188,14 @@ async def photograph(playwright, raw: Path) -> None:
           return { top, bottom };
         }""")
         await popup.screenshot(path=str(raw / "popup.png"), clip={
-            "x": 0, "y": box["top"] - 8, "width": 372, "height": box["bottom"] - box["top"] + 20})
+            "x": 0, "y": box["top"] - 8, "width": POPUP_W, "height": box["bottom"] - box["top"] + 20})
 
         # The options page's AI section.
         options = await ctx.new_page()
         await options.set_viewport_size({"width": 600, "height": 1000})
         await options.goto(f"chrome-extension://{ext}/options.html")
         await options.wait_for_timeout(1200)
-        box = await options.locator("fieldset", has_text="AI 讲解").first.bounding_box()
+        box = await options.locator("fieldset", has_text=L(lang, "AI 讲解", "AI explanation")).first.bounding_box()
         await options.screenshot(path=str(raw / "ai.png"), full_page=True, clip={
             "x": box["x"] + 1, "y": box["y"] + 1, "width": box["width"] - 2, "height": box["height"] - 2})
     finally:
@@ -238,7 +248,7 @@ def card_shot(lang, raw):
                   "Scroll onto something related, and your save speaks up"),
                 L(lang, "视频直接跳到讲这件事的那一秒，帖子高亮讲这件事的那一段。你只需要像平时一样点收藏。",
                   "Videos jump to the exact second, posts highlight the exact passage. All you do is hit save, as usual.")),
-        browser(raw / "card.png", "bilibili.com/video/…"),
+        browser(raw / "card.png", L(lang, "bilibili.com/video/…", "youtube.com/watch?v=…")),
     ])
 
 
@@ -247,9 +257,9 @@ def library_shot(lang, raw):
         sea(), brand(),
         heading(lang,
                 L(lang, "收藏过的，都在收藏库里", "Everything you saved, in one library"),
-                L(lang, "B 站、YouTube、知乎、小红书、GitHub……按标题、作者、收藏夹搜，按待看和已学完筛，随时导出备份。",
-                  "Bilibili, YouTube, Zhihu, Xiaohongshu, GitHub… Filter by title, author, folder or status, and export a backup any time.")),
-        browser(raw / "library.png", "ChekhovsGun · 收藏库"),
+                L(lang, "不分网站，按标题、作者、收藏夹搜，按待看和已学完筛，随时导出备份。",
+                  "Whatever site it came from. Filter by title, author, folder or status, and export a backup any time.")),
+        browser(raw / "library.png", L(lang, "ChekhovsGun · 收藏库", "ChekhovsGun · Library")),
     ])
 
 
@@ -326,12 +336,13 @@ async def main(keep: bool) -> None:
     raw = Path(tempfile.mkdtemp(prefix="cg-store-raw-"))
     try:
         async with async_playwright() as playwright:
-            await photograph(playwright, raw)
+            for lang in ("zh", "en"):
+                await photograph(playwright, raw / lang, lang)
             browser_ = await playwright.chromium.launch()
             tab = await browser_.new_page(device_scale_factor=1)
             for name, make in SHOTS.items():
                 for lang in ("zh", "en"):
-                    width, height, body = make(lang, raw)
+                    width, height, body = make(lang, raw / lang)
                     await frame(tab, width, height, body, OUT / f"{name}-{lang}.png", lang)
             # The listing logo: the extension's own icon at 300x300.
             logo = raw / "logo.html"

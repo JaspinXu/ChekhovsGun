@@ -28,7 +28,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 
 - 图片一选好就上传并保存，文字要点「Save draft」才保存。传完图片后页面偶尔会自己跳到 Properties：回到 Store listings 再点进去，已经传好的图片还在，没保存的文字会丢。
 - 换成语言不同的包（比如加了 `_locales`），商店页按新包的语言重建，旧语言页的文字和图片都没了，要重填。
-- 每次提交都要重新填 Notes for certification（不到 2000 字符），下面那段是 1963 个字符，加内容要先删别的。
+- 每次提交都要重新填 Notes for certification（不到 2000 字符），下面那段是 1916 个字符，加内容要先删别的。
 - 搜索词输入框第一次点击偶尔没拿到焦点，填完核对一遍是不是 7 个。
 - 刚上线时商店搜索搜不到（2026-12-15 上线当天，搜名字、中英文搜索词在各市场都是 0 条），详情页链接照常能打开。索引要等一阵，社区说法约两周，官方没给时间。核对用接口 `https://microsoftedge.microsoft.com/addons/v4/getfilteredorderedsearch?hl=zh-CN&gl=SG&filteredCategories=Edge-Extensions&sortBy=Relevance&pgNo=1&Query=ChekhovsGun`，看 `extensionList` 里有没有本扩展的 CRX ID。在这之前推广一律给详情页链接。
 - 截图不能原地替换：删掉（悬停后点垃圾桶，再 Confirm）再「Add Image」，新图排在最后。换中间几张时，把它们和后面的都删掉，按顺序重新加。
@@ -93,7 +93,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 
 【说明】
 • 存满 15 条之后卡片才开始弹，免得内容太少时乱打扰；搜索从第一条起就能用。
-• 界面为简体中文。
+• 界面有中文和英文，默认跟随浏览器，设置里可以切换。
 • 开源，支持的网站名单和使用说明：https://github.com/JaspinXu/ChekhovsGun
 ```
 
@@ -106,7 +106,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 ```text
 Just save it.
 
-You find a great video or a brilliant answer, hit save, and never open it again. ChekhovsGun turns that around: you keep pressing the site's own save button as usual, and it keeps that page on your computer. Later, when you scroll onto something related, a card appears in the corner, "你收藏过 N 条相关的" (you saved N related items). One click jumps a video to the exact second, or scrolls a post to the exact passage and highlights it.
+You find a great video or a brilliant answer, hit save, and never open it again. ChekhovsGun turns that around: you keep pressing the site's own save button as usual, and it keeps that page on your computer. Later, when you scroll onto something related, a card appears in the corner: "You saved N related things". One click jumps a video to the exact second, or scrolls a post to the exact passage and highlights it.
 
 Features
 • No new habit: on supported video, Q&A, community and code sites you press the site's own button as usual, and the page is kept on your computer. Anywhere else, use the toolbar icon. The project page lists the supported sites.
@@ -121,7 +121,7 @@ The library and its index stay in the browser on your computer; search and the s
 
 Good to know
 • The card starts appearing once the library holds 15 items, so a small one does not nag you; search works from the first.
-• The interface is in Simplified Chinese.
+• The interface is in English and Chinese. It follows your browser, and you can switch it in the settings.
 • Open source, with the list of supported sites: https://github.com/JaspinXu/ChekhovsGun
 ```
 
@@ -130,17 +130,17 @@ Good to know
 ## Notes for certification
 
 ```text
-ChekhovsGun reminds users of pages they saved earlier. The interface is in Simplified Chinese; key labels are translated below. No account, login or API key is needed to test it.
+ChekhovsGun reminds users of pages they saved earlier. The interface follows the browser's language (English or Simplified Chinese); the labels below are the English ones. No account, login or API key is needed to test it.
 
 1. Reminder card. It appears only once the library holds 15 saves, so we provide a test library:
    a. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json (17 public GitHub repos).
-   b. Click the toolbar icon, then "收藏库" (Library), then "导入" (Import), and choose the file. It reports "导入完成：新增 17 条" (17 added).
+   b. Click the toolbar icon, then "Library", then "Import", and choose the file. It reports "17 added".
    c. Wait about a minute while the on-device model indexes them.
-   d. Open https://github.com/huggingface/transformers.js . Within a few seconds a card appears at the bottom right: "你收藏过 N 条相关的" (you saved N related items), with the related saved repository and passage. "学完了" = mark as done, "不相关" = not related, "这个页面不再提醒" = stop reminding on this page.
-2. Saving: on any article page, click the toolbar icon, then "收进 ChekhovsGun" (save to ChekhovsGun).
-3. Search: click the toolbar icon and type in "搜索你的收藏" (search your saves), e.g. "onnx".
-4. The platform buttons on the library page import the user's own favourites and need a signed-in account on that site; not needed for review.
-5. AI explanations (Settings, "AI 讲解（可选）") are optional, off by default and need the user's own API key; not needed for review.
+   d. Open https://github.com/huggingface/transformers.js . Within a few seconds a card appears at the bottom right: "You saved N related things", with the saved repository and passage. "Got it" = done, "Not related" and "Not on this page" = stop reminding here.
+2. Saving: on any article page, click the toolbar icon, then "Save to ChekhovsGun".
+3. Search: click the toolbar icon and type in "Search your saves", e.g. "onnx".
+4. The site buttons on the library page import the user's own favourites and need a signed-in account on that site; not needed for review.
+5. "AI explanation (optional)" in the settings is off by default and needs the user's own API key; not needed for review.
 
 Bundled, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm come from npm @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT) from Hugging Face Xenova/multilingual-e5-small@761b726dd34fb83930e26aab4e9ac3899aa1fa78. License texts: vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
@@ -165,9 +165,9 @@ Bundled, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threade
 **Test instructions**
 
 ```text
-Interface is in Simplified Chinese. No login needed.
+The interface follows the browser's language (English or Simplified Chinese). No login needed.
 1. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json
-2. Toolbar icon > 收藏库 (Library) > 导入 (Import), choose the file: 17 items added.
+2. Toolbar icon > Library > Import, choose the file: 17 added.
 3. Wait about 1 minute for local indexing.
 4. Open https://github.com/huggingface/transformers.js : a reminder card appears at the bottom right.
 AI explanations are optional and need the user's own key. No remote code; the WebAssembly is bundled.

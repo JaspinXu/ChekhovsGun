@@ -14,7 +14,7 @@
 <a href="https://jaspinxu.github.io/ChekhovsGun/">先在网页上玩一下</a>
 </h3>
 
-免费、开源，数据只在你的电脑上。不用注册，不用 API key。
+免费、开源，数据只在你的电脑上。不用注册，不用 API key。界面有中文和英文。
 
 </div>
 
