@@ -30,7 +30,8 @@
   Partner Center 用用户的个人 Microsoft 账号（在 Edge 里已登录）。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。
 - **落地页** `site/`（https://jaspinxu.github.io/ChekhovsGun/ ，推到 main 由 `pages.yml` 部署）：中英同页（`lang` 属性切换），
-  首屏是能玩的演示；`gull.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份。按钮按浏览器分流，手机是「把链接发到电脑」。
+  首屏是能玩的演示；`gull.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份。三段卖点的插画（`scene-*.webp`）由 Codex 以 `gull.js` 的六种样子为参考画的，
+  换图要保持同一只小契、同一片日出的海。按钮按浏览器分流，手机是「把链接发到电脑」。
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok（视频页、推荐流、主页点开的弹层）、GitHub（仓库页和
   列表里的 Star）、掘金、CSDN（这两个先弹选择框，等两分钟）、YouTube（勾选播放列表、「保存到稍后观看」，视频卡片上也行）、
