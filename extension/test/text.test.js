@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { contextAsQuery } from "../core/retrieve.js";
-import { normalize, scriptOf, sentences, snippet, tokenize } from "../core/text.js";
+import { languageOf, normalize, scriptOf, sentences, snippet, tokenize } from "../core/text.js";
 
 const fixtures = JSON.parse(
   readFileSync(new URL("./fixtures-text.json", import.meta.url), "utf-8")
@@ -23,6 +23,13 @@ test("the fixtures are all there", () => {
   assert.ok(fixtures.sentences.length >= 6);
   assert.ok(fixtures.snippets.length >= 4);
   assert.ok(fixtures.queries.length >= 3);
+});
+
+test("languageOf counts words, so borrowed terms do not change the language", () => {
+  assert.equal(languageOf("KV Cache到底吃多少显存？手算公式+GQA为什么能省显存"), "cjk");
+  assert.equal(languageOf("Finally stopped mixing up シ/ツ and ソ/ン, here is how"), "latin");
+  assert.equal(languageOf("vLLM"), "");
+  assert.equal(languageOf(""), "");
 });
 
 test("normalize matches Python", () => {

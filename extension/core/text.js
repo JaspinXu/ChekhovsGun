@@ -155,6 +155,20 @@ export function scriptOf(text) {
 }
 
 /**
+ * 'cjk' | 'latin' | '' — which language a text is written in, for comparing
+ * pages with saves in the other one. Unlike `scriptOf` it counts words, not
+ * letters, so "KV Cache 到底吃多少显存" is Chinese rather than "mixed".
+ */
+export function languageOf(text) {
+  const sample = cpSlice(text, 0, 240);
+  let cjk = 0;
+  for (const ch of sample) if (isCjk(ch)) cjk += 1;
+  const words = (sample.match(/[A-Za-z]{2,}/g) || []).length;
+  if (cjk + words < 4) return "";
+  return cjk > words ? "cjk" : "latin";
+}
+
+/**
  * NFKC-fold, lowercase and squeeze whitespace.
  *
  * NFKC matters for Bilibili titles, which are full of full-width punctuation

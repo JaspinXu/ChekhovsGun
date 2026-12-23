@@ -368,6 +368,88 @@ test("a neural encoder is held to its own, higher confidence floor", () => {
   assert.ok(neural.config.minConfidenceNeural > hashed.config.minConfidence);
 });
 
+// ------------------------------------------------------------ other language
+
+const SUBJECTS = [
+  ["红烧肉要不要炒糖色", "braised pork"], ["分布式共识和选举", "raft consensus"], ["手冲咖啡的水温", "coffee brewing"],
+  ["深蹲膝盖为什么疼", "squat knees"], ["曝光三角怎么配合", "exposure triangle"], ["指数基金怎么定投", "index funds"],
+  ["片假名容易看混", "katakana letters"], ["赤壁之战的火攻", "red cliffs"], ["室内绿植叶子发黄", "yellow leaves"],
+  ["间隔重复的原理", "spaced repetition"], ["底鼓和贝斯打架", "muddy kick"], ["规划谬误和拖延", "planning fallacy"],
+  ["申根签证找哪国", "schengen visa"], ["所有权和借用检查", "ownership borrowing"], ["睡眠影响增肌吗", "sleep muscle"],
+  ["罗马帝国为何灭亡", "roman empire"], ["冰岛自驾怎么走", "iceland roads"],
+];
+
+/** An encoder with a region per language and a direction per subject, as multilingual models have. */
+const bilingual = {
+  signature: "pretend-bilingual:19",
+  embedOne(text) {
+    const v = new Float32Array(SUBJECTS.length + 2);
+    v[/[\u4e00-\u9fff]/.test(text) ? 0 : 1] = 2;
+    SUBJECTS.forEach((words, i) => { if (words.some((w) => text.includes(w))) v[i + 2] = 1; });
+    const length = Math.hypot(...v);
+    return v.map((x) => x / length);
+  },
+};
+
+const zhSave = (i) => [`${SUBJECTS[i][0]}？一次讲清楚`, `${SUBJECTS[i][0]}，这里说说做法和常见的误区。`];
+const enSave = (i) => [`Notes on ${SUBJECTS[i][1]} for beginners`, `Everything about ${SUBJECTS[i][1]} that I wish I had known before.`];
+const range = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);
+const BOTH = [...range(0, 8).map(zhSave), ...range(8, 16).map(enSave)]; // no subject saved in both
+
+test("a page finds the save in the other language that answers it", () => {
+  const retriever = new Retriever(libraryFor(bilingual, BOTH), bilingual);
+  const [hit, ...rest] = retriever.relate({ title: "间隔重复的原理：为什么有效" });
+  assert.equal(hit?.item.id, "t:9");
+  assert.deepEqual(rest, [], "one save, not everything from that language");
+  assert.ok(hit.confidence >= RETRIEVAL_DEFAULTS.crossLanguageFloor && hit.chunks.length);
+  assert.equal(retriever.relate({ title: "Why braised pork needs caramelised sugar" })[0]?.item.id, "t:0");
+});
+
+test("a subject nobody saved stays quiet in the other language too", () => {
+  const retriever = new Retriever(libraryFor(bilingual, BOTH), bilingual);
+  assert.deepEqual(retriever.relate({ title: "冰岛自驾怎么走，路线推荐" }), []);
+});
+
+test("the other language is only searched with enough saves, on the page's platform, and by a model", () => {
+  const page = { title: "间隔重复的原理：为什么有效" };
+  const few = [...range(0, 8).map(zhSave), ...range(8, 12).map(enSave)];
+  assert.deepEqual(new Retriever(libraryFor(bilingual, few), bilingual).relate(page), [], "four English saves are no average");
+  const retriever = new Retriever(libraryFor(bilingual, BOTH), bilingual);
+  assert.deepEqual(retriever.relate(page, { sources: new Set(["elsewhere"]) }), []);
+  assert.deepEqual(retriever.relate(page, { excludeItems: ["t:9"] }), []);
+  assert.deepEqual(new Retriever(libraryFor(embedder, BOTH), embedder).relate(page), [], "hashed vectors cannot tell");
+});
+
+test("two saves that fit equally well are a weaker answer than one that stands out", () => {
+  const index = libraryFor(bilingual, BOTH);
+  const [one] = index.crossLanguageScan(bilingual.embedOne("间隔重复的原理"), "cjk", 8);
+  const [best, second] = index.crossLanguageScan(bilingual.embedOne("间隔重复的原理，底鼓和贝斯打架"), "cjk", 8);
+  assert.ok(Math.abs(best.score - second.score) < 0.01 && best.score < one.score);
+  const strict = new Retriever(index, bilingual, { crossLanguageFloor: 0.85 });
+  assert.equal(strict.relate({ title: "间隔重复的原理" }).length, 1);
+  assert.equal(strict.relate({ title: "间隔重复的原理，底鼓和贝斯打架" }).length, 0);
+});
+
+test("a save that is only a title has to match more clearly", () => {
+  const index = libraryFor(bilingual, BOTH);
+  const at = (crossLanguageFloor) => new Retriever(index, bilingual, { crossLanguageFloor }).relate({ title: "间隔重复的原理" }).length;
+  const [{ confidence }] = new Retriever(index, bilingual).relate({ title: "间隔重复的原理" });
+  assert.equal(at(confidence - 0.05), 1);
+  for (const [id, chunk] of index.chunks) if (chunk.kind !== "title") index.chunks.delete(id);
+  index._dirty = true;
+  assert.equal(at(confidence - 0.05), 0, "0.05 above the floor is not enough for a bare title");
+  assert.equal(at(confidence - RETRIEVAL_DEFAULTS.titleMatchMargin - 0.05), 1);
+});
+
+test("new vectors move the languages' averages", () => {
+  const index = libraryFor(bilingual, BOTH);
+  const query = bilingual.embedOne("冰岛自驾怎么走");
+  assert.ok(index.crossLanguageScan(query, "cjk", 8)[0].score < 0.3);
+  const chunk = [...index.chunks.values()].find((c) => c.itemId === "t:12");
+  index.setVectors([{ id: chunk.id, vector: bilingual.embedOne("iceland roads") }], bilingual.signature);
+  assert.equal(index.crossLanguageScan(query, "cjk", 8)[0].itemId, "t:12");
+});
+
 // ---------------------------------------------------------------- platforms
 
 const PLATFORM_URL = {

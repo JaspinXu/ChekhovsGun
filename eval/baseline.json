@@ -16,7 +16,7 @@
   },
   "model": {
     "positives": 60,
-    "hits": 43,
+    "hits": 49,
     "negatives": 84,
     "falsePops": 4,
     "samePlatform": {
@@ -44,7 +44,7 @@
   },
   "modelTitles": {
     "positives": 60,
-    "hits": 31,
+    "hits": 34,
     "negatives": 84,
     "falsePops": 9,
     "samePlatform": {

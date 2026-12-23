@@ -1,0 +1,418 @@
+[
+ {
+  "lang": "en",
+  "title": "How to grind coffee at home: Comandante C40 vs 1Zpresso K-Ultra",
+  "description": "Fines, uniformity and which hand grinder is worth it for pour over beginners.",
+  "relevant": [
+   "food1"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Fine-tuning a 7B model with QLoRA on one RTX 4090",
+  "description": "LoRA rank, 4-bit loading, batch size and how much VRAM you really need.",
+  "relevant": [
+   "ai1"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Your RAG retrieval is bad because of chunking",
+  "description": "Chunk size, overlap and splitting on sentences instead of fixed characters.",
+  "relevant": [
+   "ai2"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Tuning vLLM throughput in production",
+  "description": "gpu-memory-utilization, max-num-seqs, prefix caching: what doubled our tokens per second.",
+  "relevant": [
+   "ai3"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Python asyncio explained: event loop, tasks and TaskGroup",
+  "description": "When to use gather and when structured concurrency is safer.",
+  "relevant": [
+   "prog1"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Cache penetration, breakdown and avalanche in Redis",
+  "description": "Bloom filters, mutex locks and random TTLs.",
+  "relevant": [
+   "prog2"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Why isn't MySQL using my composite index?",
+  "description": "Leftmost prefix, covering indexes and extra lookups to the clustered index.",
+  "relevant": [
+   "prog3"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "My steamed buns won't rise",
+  "description": "Yeast amount, water temperature and how long to proof the dough.",
+  "relevant": [
+   "food3"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Knee pain when squatting? Fix these five things",
+  "description": "High bar vs low bar, stance width and depth.",
+  "relevant": [
+   "fit1"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "How slow should your easy runs be?",
+  "description": "Zone 2, heart rate and the talk test.",
+  "relevant": [
+   "fit2"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "The exposure triangle: aperture, shutter speed and ISO",
+  "description": "Plus the 180 degree shutter rule and ND filters for video.",
+  "relevant": [
+   "photo1"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "What really happened at the Battle of Red Cliffs",
+  "description": "Did fire ships defeat Cao Cao, or was it disease? Records versus the novel.",
+  "relevant": [
+   "hist1"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "It's not laziness: procrastination is about avoiding bad feelings",
+  "description": "The psychology of putting things off.",
+  "relevant": [
+   "mind1"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Is the JR Pass still worth it after the price increase?",
+  "description": "Break-even routes for Tokyo, Kyoto and Hiroshima.",
+  "relevant": [
+   "travel1"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "How long does it take to form a habit? Not 21 days",
+  "description": "The University College London study found 66 days on average.",
+  "relevant": [
+   "mind3"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "70B 模型两张 3090 怎么跑？Q4_K_M、Q5_K_M 和 AWQ 对比",
+  "description": "量化格式怎么选，显存、速度和质量的差别。",
+  "relevant": [
+   "ai5"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "提交不见了怎么办？用 git reflog 找回来",
+  "description": "rebase 和 reset 之后丢掉的 commit 其实还在。",
+  "relevant": [
+   "prog5"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "黑胡椒奶酪意面为什么总结块？",
+  "description": "温度太高奶酪就会抱团，关火后再拌，加煮面水乳化。",
+  "relevant": [
+   "food5"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "一次五公里测试，定下所有训练配速",
+  "description": "用测试成绩算轻松跑、节奏跑和间歇的速度。",
+  "relevant": [
+   "fit5"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "应急备用金到底该放在哪里？",
+  "description": "活期、货币基金还是短期国债，要能随时取出来。",
+  "relevant": [
+   "money4"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "剪辑什么时候该切？J 剪、L 剪和六法则",
+  "description": "沃尔特·默奇的剪辑优先级，情绪排第一。",
+  "relevant": [
+   "photo4"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "片假名 シ 和 ツ、ソ 和 ン 总是分不清？",
+  "description": "看笔画的方向和起笔的对齐就能记住。",
+  "relevant": [
+   "lang5"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "柏林空运是怎么养活一座城的？",
+  "description": "1948 年封锁期间，每天几千吨煤和面粉怎么运进去。",
+  "relevant": [
+   "hist5"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "盆栽里的小黑飞怎么彻底除掉？",
+  "description": "控水、黄板和蚊蝇灭，双管齐下断掉虫卵。",
+  "relevant": [
+   "home5"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "淋浴房发霉的玻璃胶怎么自己重打",
+  "description": "铲掉旧胶、清洁除霉、贴美纹纸再打硅酮胶。",
+  "relevant": [
+   "home4"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "副属和弦怎么理解？",
+  "description": "为什么 V/V 听起来想往下走，流行歌里怎么用。",
+  "relevant": [
+   "music5"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "一个 7 公斤背包玩欧洲六周，我带了什么",
+  "description": "衣服分层、打包袋和不带的东西。",
+  "relevant": [
+   "travel4"
+  ]
+ },
+ {
+  "lang": "zh",
+  "title": "申根 90/180 天规则到底怎么算？",
+  "description": "滚动窗口，不是每次入境重新开始。",
+  "relevant": [
+   "travel5"
+  ]
+ },
+ {
+  "lang": "en",
+  "title": "Best espresso machines under $500",
+  "description": "Boiler types, pressure and steam wands compared.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "How attention works in transformers",
+  "description": "Queries, keys and values from scratch, with code.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "Prompt engineering tips for customer support bots",
+  "description": "Tone, guardrails and few-shot examples.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "Python packaging in 2026: pyproject, uv and wheels",
+  "description": "How to publish a library to PyPI.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "Postgres vs SQLite for small apps",
+  "description": "Concurrency, backups and when to move.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "How to bake sourdough bread",
+  "description": "Keeping a starter alive and shaping the loaf.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "How to do your first pull-up",
+  "description": "Negatives, bands and weekly progressions.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "Choosing marathon shoes with carbon plates",
+  "description": "Stack height, weight and durability.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "How to choose your first tripod",
+  "description": "Load capacity, height and ball heads.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "Who was Cleopatra?",
+  "description": "The last queen of Egypt between myth and history.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "The Mongol siege of Baghdad, 1258",
+  "description": "How the Abbasid capital fell.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "How to read faster without losing comprehension",
+  "description": "Skimming, subvocalisation and what research says.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "Three days in Osaka: what to eat",
+  "description": "Takoyaki, okonomiyaki and the best market streets.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "Korean for beginners: learn Hangul in an afternoon",
+  "description": "Vowels, consonants and syllable blocks.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "How to tune a guitar by ear",
+  "description": "Harmonics and the fifth fret method.",
+  "relevant": []
+ },
+ {
+  "lang": "en",
+  "title": "How to paint a small bedroom",
+  "description": "Primer, rollers and choosing a colour.",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "大模型的 temperature 和 top_p 有什么区别？",
+  "description": "采样参数怎么调，什么时候该设成 0。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "用 Go 写一个简单的 HTTP 服务",
+  "description": "路由、中间件和优雅退出。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "Git 分支策略：主干开发还是 Git Flow？",
+  "description": "小团队该怎么选。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "法压壶怎么冲才不苦又不涩",
+  "description": "粗研磨、四分钟、撇掉浮沫。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "提拉米苏不用生鸡蛋的做法",
+  "description": "马斯卡彭和奶油的比例。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "平板支撑多久才算够？",
+  "description": "核心训练的误区和替代动作。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "美国个人养老金账户 Roth IRA 怎么开",
+  "description": "收入上限和每年能存多少。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "人像后期磨皮不假的方法",
+  "description": "高低频和中性灰。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "英语写作怎么避免中式表达",
+  "description": "搭配、语序和常见错误。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "古罗马人怎么洗澡？",
+  "description": "公共浴场的结构和一天的安排。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "冷战是怎么结束的",
+  "description": "戈尔巴乔夫、柏林墙和苏联解体。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "厨房下水道堵了怎么疏通",
+  "description": "小苏打、皮搋子和拆存水弯。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "编曲入门：鼓组怎么写才有律动",
+  "description": "力度、切分和鬼音。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "开会太多怎么办？给团队的会议减法",
+  "description": "异步文档和固定的无会日。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "冰岛自驾环岛路线推荐",
+  "description": "一号公路、租车和天气。",
+  "relevant": []
+ },
+ {
+  "lang": "zh",
+  "title": "飞机上怎么睡得着",
+  "description": "选座、颈枕和倒时差。",
+  "relevant": []
+ }
+]

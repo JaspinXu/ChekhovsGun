@@ -320,3 +320,73 @@ class TestNeuralCalibration:
         assert hashed.confidence_floor() == retrieval.min_confidence
         assert neural.retriever.confidence_floor() == retrieval.min_confidence_neural
         assert retrieval.min_confidence_neural > retrieval.min_confidence
+
+
+SUBJECTS = [
+    ("红烧肉要不要炒糖色", "braised pork"), ("分布式共识和选举", "raft consensus"),
+    ("手冲咖啡的水温", "coffee brewing"), ("深蹲膝盖为什么疼", "squat knees"),
+    ("曝光三角怎么配合", "exposure triangle"), ("指数基金怎么定投", "index funds"),
+    ("片假名容易看混", "katakana letters"), ("赤壁之战的火攻", "red cliffs"),
+    ("室内绿植叶子发黄", "yellow leaves"), ("间隔重复的原理", "spaced repetition"),
+    ("底鼓和贝斯打架", "muddy kick"), ("规划谬误和拖延", "planning fallacy"),
+    ("申根签证找哪国", "schengen visa"), ("所有权和借用检查", "ownership borrowing"),
+    ("睡眠影响增肌吗", "sleep muscle"), ("罗马帝国为何灭亡", "roman empire"),
+    ("冰岛自驾怎么走", "iceland roads"),
+]
+
+
+class Bilingual(Embedder):
+    """A region per language and a direction per subject, as multilingual models have."""
+
+    name = "pretend-bilingual"
+    dimensions = len(SUBJECTS) + 2
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        out = np.zeros((len(texts), self.dimensions), dtype=np.float32)
+        for row, text in zip(out, texts, strict=True):
+            row[0 if any("\u4e00" <= ch <= "\u9fff" for ch in text) else 1] = 2
+            for i, words in enumerate(SUBJECTS):
+                row[i + 2] = any(word in text for word in words)
+        return out / np.linalg.norm(out, axis=1, keepdims=True)
+
+
+class TestOtherLanguage:
+    """No subject is saved in both languages, so words alone never answer."""
+
+    @pytest.fixture
+    def shelf(self, engine: Engine) -> Engine:
+        engine._embedder = Bilingual()
+        for i, (zh, en) in enumerate(SUBJECTS[:16]):
+            if i < 8:
+                engine.capture(f"https://www.zhihu.com/p/{i + 1}", title=f"{zh}？一次讲清楚",
+                               text=f"{zh}，这里说说做法和常见的误区。")
+            else:
+                engine.capture(f"https://github.com/someone/repo{i}", title=f"Notes on {en} for beginners",
+                               text=f"Everything about {en} that I wish I had known before.")
+        return engine
+
+    def relate(self, shelf, title, **options):
+        return shelf.retriever.relate(Context(title=title, source="web"), **options)
+
+    def test_a_page_finds_the_save_that_answers_it(self, shelf):
+        hits = self.relate(shelf, "间隔重复的原理：为什么有效")
+        assert [hit.item.title for hit in hits] == ["Notes on spaced repetition for beginners"]
+        assert hits[0].confidence >= shelf.config.retrieval.cross_language_floor and hits[0].chunks
+        assert "红烧肉" in self.relate(shelf, "Why braised pork needs caramelised sugar")[0].item.title
+
+    def test_a_subject_nobody_saved_stays_quiet(self, shelf):
+        assert self.relate(shelf, "冰岛自驾怎么走，路线推荐") == []
+
+    def test_only_on_the_page_platform_and_not_an_excluded_save(self, shelf):
+        page = "间隔重复的原理：为什么有效"
+        saved = self.relate(shelf, page, sources={"github"})[0].item.id
+        assert self.relate(shelf, page, sources={"zhihu"}) == []
+        assert self.relate(shelf, page, exclude_items={saved}) == []
+
+    def test_needs_enough_saves_in_both_languages(self, shelf):
+        shelf.config.retrieval.cross_language_min_items = 9
+        assert self.relate(shelf, "间隔重复的原理：为什么有效") == []
+
+    def test_a_hashing_encoder_never_tries(self, shelf):
+        hashed = Retriever(shelf.store, HashingEmbedder(), shelf.config.retrieval)
+        assert hashed.relate(Context(title="间隔重复的原理：为什么有效", source="web")) == []

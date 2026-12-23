@@ -100,6 +100,21 @@ def script_of(text: str) -> str:
     return "mixed"
 
 
+def language_of(text: str) -> str:
+    """'cjk' | 'latin' | '' — which language a text is written in.
+
+    For comparing pages with saves in the other language. Unlike
+    :func:`script_of` it counts words, not letters, so "KV Cache 到底吃多少显存"
+    is Chinese rather than "mixed". Mirrors ``languageOf``.
+    """
+    sample = text[:240]
+    cjk = sum(1 for ch in sample if is_cjk(ch))
+    words = len(re.findall(r"[A-Za-z]{2,}", sample))
+    if cjk + words < 4:
+        return ""
+    return "cjk" if cjk > words else "latin"
+
+
 def is_cjk(ch: str) -> bool:
     code = ord(ch)
     return any(lo <= code <= hi for lo, hi in _CJK_RANGES)

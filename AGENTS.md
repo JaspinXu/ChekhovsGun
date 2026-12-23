@@ -38,7 +38,7 @@
   X（书签，推文页和时间线；2026-12-12 X 换了新前端，规则按新 DOM 改了、只读核对过，书签真点和书签页扫描待用户授权再测）；
   收藏夹扫描：B 站、知乎、小红书「收藏」、抖音收藏、TikTok Favorites、GitHub Stars、
   YouTube 播放列表、X 书签（`/i/history`）。列表里的一条由 recipe 的 `savedItem` 认出。其余站点只有正文规则，走工具栏按钮。
-- 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 71.7%、误弹 4.8%。
+- 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 81.7%、误弹 4.8%。
   `--titles`（每条收藏只剩标题，像扫描收来的）有自己的基线；真实收藏库（401 条，19 相关 / 21 无关页）
   的数字在 `eval/README.md`，只在本机跑（收藏库是用户的私人数据，不进仓库）。
 - 可选 **AI 讲解**（0.5，默认关，设置页填自己的密钥、打开才生效）：一次流式调用（`engine/explain.js`），第一行
@@ -49,7 +49,7 @@
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
-- 测试：`npm test` 377 项全过；`pytest` 474 项通过、3 项 strict xfail（跨语言用例）。
+- 测试：`npm test` 394 项全过；`pytest` 480 项通过、3 项 strict xfail（哈希版的跨语言用例）。
 - 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
   o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 
@@ -108,7 +108,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   `eval/README.md` 的结果表，以及 README 两个语言版本里的数字。
 - **平台过滤只能放在截取候选之前**（`denseScan(…, sources)` / `lexicalSearch(…, sources)`），IDF 和底噪按全库算；
   在融合之后才过滤会让小平台的收藏被大平台挤出候选池。卡片路径必须传 `samePlatform: true`，搜索不传。
-- **不要宣称跨语言能力。** 两种模式都只有 1/12。相关黄金用例是 strict xfail，修好时测试会提醒去掉标记。
+- **跨语言只说「大约一半」，而且只有模型版能做**（7/12，另一套 15/28；哈希版 1/12，黄金用例保持 strict xfail）。规则在
+  `crossLanguageScan` / `cross_language_scan`：减掉各语言自己的平均向量再比，只在本语言没找到时才查；改它要跑 `--model --gate` 和 `--model --cross`。
 - `extension/core/` 不许 import 任何浏览器 API（`chrome.*`、DOM、`fetch`），有测试盯着。
 
 ### 隐私与安全

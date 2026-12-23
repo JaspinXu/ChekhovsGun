@@ -39,6 +39,16 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
    */
   titleMatchMargin: 0.08,
   /**
+   * A page and a save in different languages share no words, so the floors
+   * above can never be met. For those the encoder decides alone (see
+   * `crossLanguageScan`): the best save's similarity plus its lead over the
+   * second must reach this. The lead is what tells "this very question" from
+   * "the same field".
+   */
+  crossLanguageFloor: 0.5,
+  /** Saves each language needs before its mean says anything about the language. */
+  crossLanguageMinItems: 8,
+  /**
    * How far below the floor a save may sit and still be shown to the optional
    * LLM review (extension/engine/review.js). Python does not run the review;
    * the number lives here so both sides agree on the config's shape.

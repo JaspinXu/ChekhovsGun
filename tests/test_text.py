@@ -1,4 +1,4 @@
-from chekhovsgun.rag.text import normalize, sentences, snippet, tokenize
+from chekhovsgun.rag.text import language_of, normalize, sentences, snippet, tokenize
 
 
 def test_normalize_folds_fullwidth_and_case():
@@ -69,3 +69,9 @@ def test_snippet_centres_on_the_query_term():
 
 def test_snippet_returns_short_text_untouched():
     assert snippet("短文本", "任何", width=100) == "短文本"
+
+
+def test_language_of_counts_words_so_borrowed_terms_do_not_change_it():
+    assert language_of("KV Cache到底吃多少显存？手算公式+GQA为什么能省显存") == "cjk"
+    assert language_of("Finally stopped mixing up シ/ツ and ソ/ン, here is how") == "latin"
+    assert language_of("vLLM") == language_of("") == ""

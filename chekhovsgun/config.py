@@ -230,6 +230,14 @@ class RetrievalConfig:
     #: The like-with-like reading is easy to satisfy with template words, so it
     #: has to be clearly confident, and the whole page must point to that save.
     title_match_margin: float = 0.08
+    #: A page and a save in different languages share no words, so the floors
+    #: above can never be met. For those the encoder decides alone (see
+    #: ``Store.cross_language_scan``): the best save's similarity plus its lead
+    #: over the second must reach this. The lead is what tells "this very
+    #: question" from "the same field".
+    cross_language_floor: float = 0.5
+    #: Saves each language needs before its mean says anything about the language.
+    cross_language_min_items: int = 8
     #: How far below the floor a save may sit and still be shown to the optional
     #: LLM review in the extension. The Python side does not run the review; the
     #: value is here so both configs have the same shape.

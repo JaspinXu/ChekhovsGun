@@ -23,7 +23,7 @@
 
 import { RETRIEVAL_DEFAULTS } from "./config.js";
 import { STATUS_ACTIVE } from "./ids.js";
-import { cpLength, cpSlice, scriptOf, strip, tokenize } from "./text.js";
+import { cpLength, cpSlice, languageOf, scriptOf, strip, tokenize } from "./text.js";
 
 // Chunk kinds carry different amounts of signal: a title match is a strong
 // topical hint, a description match is weaker (descriptions are full of
@@ -370,9 +370,13 @@ export class Retriever {
    * is built to do. Its floor sits higher so those stay quiet.
    */
   confidenceFloor() {
+    return this.hashed() ? this.config.minConfidence : this.config.minConfidenceNeural;
+  }
+
+  /** True when the vectors come from the hashing encoder (or there are none). */
+  hashed() {
     const signature = this.index.embedderSignature || "";
-    const hashed = !signature || signature.startsWith("local-hash") || !this.index.vectors.length;
-    return hashed ? this.config.minConfidence : this.config.minConfidenceNeural;
+    return !signature || signature.startsWith("local-hash") || !this.index.vectors.length;
   }
 
   /**
@@ -419,6 +423,48 @@ export class Retriever {
    * it to saves from those platforms; the card passes the page's own.
    */
   relate(context, { limit = null, excludeItems = null, sources = null } = {}) {
+    const hits = this._relateByWords(context, { limit, excludeItems, sources });
+    // Only a page with nothing to show in its own words looks further, so
+    // this can add a card but never change one.
+    return hits.length ? hits : this._relateAcrossLanguages(context, { excludeItems, sources });
+  }
+
+  /**
+   * The one save in the other language that answers this very page, or none.
+   *
+   * The lead over the runner-up is taken across the whole library, before
+   * `sources`: a save that wins only because its platform has few others has
+   * not shown that it is the right one.
+   */
+  _relateAcrossLanguages(context, { excludeItems = null, sources = null } = {}) {
+    const cfg = this.config;
+    if (this.hashed()) return []; // hashed vectors share nothing across scripts
+    const query = contextAsQuery(context);
+    const language = languageOf(query);
+    if (!language) return [];
+    const exclude = this.relateExclusions(context, excludeItems);
+    const ranked = this.index
+      .crossLanguageScan(this.embedder.embedOne(query), language, cfg.crossLanguageMinItems)
+      .filter((row) => !exclude.has(row.itemId));
+    if (ranked.length < 2) return [];
+    const [best, second] = ranked;
+    const confidence = Math.min(1, best.score + (best.score - second.score));
+    // A bare title says less about its save, so it has to match more clearly.
+    const margin = this.index.isTitleOnly(best.itemId) ? cfg.titleMatchMargin : 0;
+    if (confidence < cfg.crossLanguageFloor + margin) return [];
+    if (sources && sources.size && !sources.has(this.index.platformOfItem(best.itemId))) return [];
+    const chunks = best.chunkIds.slice(0, 3).map((id) => this.index.chunks.get(id));
+    return [{
+      item: this.index.items.get(best.itemId),
+      score: 1,
+      chunks,
+      timestamps: chunks.filter((c) => c.kind === "transcript").map((c) => c.start),
+      confidence,
+      terms: [],
+    }];
+  }
+
+  _relateByWords(context, { limit = null, excludeItems = null, sources = null } = {}) {
     const cfg = this.config;
     const exclude = this.relateExclusions(context, excludeItems);
     const query = contextAsQuery(context);

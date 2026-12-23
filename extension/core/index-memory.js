@@ -12,7 +12,7 @@
 import { Bm25Index } from "./bm25.js";
 import { dot } from "./embed-hash.js";
 import { platformOf } from "./sites.js";
-import { tokenize } from "./text.js";
+import { languageOf, tokenize } from "./text.js";
 
 export class MemoryIndex {
   /**
@@ -58,6 +58,7 @@ export class MemoryIndex {
       this.vectors.push(chunk.vector);
     }
     this._vectorIdSet = new Set(this.vectorIds);
+    this._byLanguage = null;
   }
 
   // The service worker applies its own writes here instead of reloading the
@@ -102,6 +103,7 @@ export class MemoryIndex {
   /** Re-embedded chunks: swap vectors without touching the postings. */
   setVectors(updates, signature) {
     this.refresh();
+    this._byLanguage = null;
     for (const { id, vector } of updates) {
       const chunk = this.chunks.get(id);
       if (!chunk) continue;
@@ -161,6 +163,68 @@ export class MemoryIndex {
       hits: scored.slice(0, Math.min(limit, scored.length)),
       background: total / this.vectors.length,
     };
+  }
+
+  /** Each language's mean vector and number of saves, and how far each vector is from its mean. */
+  _languages() {
+    if (this._byLanguage) return this._byLanguage;
+    const size = this.vectors.length ? this.vectors[0].length : 0;
+    const groups = new Map();
+    const languages = this.vectorIds.map((id) => languageOf(this.chunks.get(id).text));
+    languages.forEach((language, i) => {
+      if (!language) return;
+      let group = groups.get(language);
+      if (!group) groups.set(language, group = { mean: new Float64Array(size), count: 0, items: new Set() });
+      const vector = this.vectors[i];
+      for (let d = 0; d < size; d += 1) group.mean[d] += vector[d];
+      group.count += 1;
+      group.items.add(this.chunks.get(this.vectorIds[i]).itemId);
+    });
+    for (const group of groups.values()) {
+      for (let d = 0; d < size; d += 1) group.mean[d] /= group.count;
+      group.squared = dot(group.mean, group.mean);
+    }
+    const spread = languages.map((language, i) => {
+      if (!language) return 0;
+      const { mean, squared } = groups.get(language);
+      const vector = this.vectors[i];
+      return Math.sqrt(Math.max(0, dot(vector, vector) - 2 * dot(vector, mean) + squared));
+    });
+    this._byLanguage = { groups, languages, spread };
+    return this._byLanguage;
+  }
+
+  /**
+   * Saves in the other language, best first, as `{ itemId, chunkIds, score }`.
+   *
+   * An encoder puts a language's texts in a region of their own, so raw
+   * similarity mostly says "also Chinese". Taking each language's mean away
+   * from its own texts leaves what they are about, and that compares. Returns
+   * `[]` until both languages have `minItems` saves for a mean to stand on.
+   */
+  crossLanguageScan(queryVector, language, minItems) {
+    this.refresh();
+    if (!this.vectors.length || !queryVector || queryVector.length !== this.vectors[0].length) return [];
+    const { groups, languages, spread } = this._languages();
+    const own = groups.get(language);
+    const other = groups.get(language === "cjk" ? "latin" : "cjk");
+    if (!own || !other || own.items.size < minItems || other.items.size < minItems) return [];
+    const query = Float64Array.from(queryVector, (x, d) => x - own.mean[d]);
+    const length = Math.sqrt(dot(query, query));
+    const offset = dot(query, other.mean);
+    if (!length) return [];
+    const best = new Map();
+    for (let i = 0; i < this.vectors.length; i += 1) {
+      if (!languages[i] || languages[i] === language || !spread[i]) continue;
+      const score = (dot(query, this.vectors[i]) - offset) / (length * spread[i]);
+      const { itemId } = this.chunks.get(this.vectorIds[i]);
+      if (!best.has(itemId)) best.set(itemId, []);
+      best.get(itemId).push([this.vectorIds[i], score]);
+    }
+    return [...best].map(([itemId, chunks]) => {
+      chunks.sort((a, b) => b[1] - a[1]);
+      return { itemId, chunkIds: chunks.map(([id]) => id), score: chunks[0][1] };
+    }).sort((a, b) => b.score - a.score);
   }
 
   /** BM25 hits; `sources` as in `denseScan`. */

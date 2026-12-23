@@ -28,7 +28,7 @@ import numpy as np
 
 from ..models import MEDIA_VIDEO, STATUS_ACTIVE, STATUSES, Chunk, SavedItem
 from ..sites import platform_of
-from .text import tokenize
+from .text import language_of, tokenize
 
 log = logging.getLogger(__name__)
 
@@ -259,12 +259,33 @@ class _LexicalIndex:
 class _Snapshot:
     """An immutable index build, tagged with the revision it was read at."""
 
-    __slots__ = ("ids", "lexical", "matrix", "revision", "sources")
+    __slots__ = ("_centred", "ids", "items", "languages", "lexical", "matrix", "revision", "sources")
 
-    def __init__(self, revision, matrix, ids, lexical, sources) -> None:
+    def __init__(self, revision, matrix, ids, lexical, sources, items, languages) -> None:
         self.revision, self.matrix, self.ids, self.lexical = revision, matrix, ids, lexical
         #: The platform of each chunk's save (``sites.platform_of``), aligned with ``ids``.
         self.sources = sources
+        #: The save and the language (``text.language_of``) of each chunk, aligned with ``ids``.
+        self.items, self.languages = items, languages
+        self._centred: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, int]] | None = None
+
+    def centred(self) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, int]]:
+        """``language -> (mean, chunk rows, their vectors without the mean, saves)``."""
+        if self._centred is None:
+            out = {}
+            has_vector = np.any(self.matrix != 0, axis=1)
+            for language in ("cjk", "latin"):
+                rows = np.flatnonzero((self.languages == language) & has_vector)
+                if not rows.size:
+                    continue
+                own = self.matrix[rows].astype(np.float64)
+                mean = own.mean(axis=0)
+                own -= mean
+                length = np.linalg.norm(own, axis=1, keepdims=True)
+                np.divide(own, length, out=own, where=length > 1e-9)
+                out[language] = (mean, rows, own, len(set(self.items[rows].tolist())))
+            self._centred = out
+        return self._centred
 
     def allowed(self, sources: set[str] | None) -> np.ndarray | None:
         """A mask of the chunks whose save comes from ``sources``; None for all."""
@@ -752,6 +773,8 @@ class Store:
 
         ids: list[str] = []
         sources: list[str] = []
+        items: list[str] = []
+        languages: list[str] = []
         platforms: dict[str, str] = {}
         vectors: list[bytes | None] = []
         token_lists: list[Sequence[str]] = []
@@ -762,6 +785,8 @@ class Store:
             if item_id not in platforms:
                 platforms[item_id] = platform_of(row["source"], row["url"])
             sources.append(platforms[item_id])
+            items.append(item_id)
+            languages.append(language_of(row["text"]))
             # Stored at write time; only fall back for rows written before the
             # tokens column existed and somehow missed the migration.
             token_lists.append(row["tokens"].split() if row["tokens"] else tokenize(row["text"]))
@@ -780,7 +805,8 @@ class Store:
                     matrix[index] = np.frombuffer(blob, dtype=np.float32)
         log.debug("rebuilt caches: %d chunks, dim=%d", len(ids), dim)
         return _Snapshot(
-            revision, matrix, ids, _LexicalIndex(ids, token_lists), np.array(sources, dtype=str)
+            revision, matrix, ids, _LexicalIndex(ids, token_lists), np.array(sources, dtype=str),
+            np.array(items, dtype=str), np.array(languages, dtype=str),
         )
 
     def _snapshot(self) -> _Snapshot:
@@ -824,6 +850,37 @@ class Store:
         top = np.argpartition(-kept, limit - 1)[:limit]
         top = top[np.argsort(-kept[top])]
         return [(ids[int(index[i])], float(kept[i])) for i in top], background
+
+    def cross_language_scan(
+        self, query_vector: np.ndarray, language: str, min_items: int
+    ) -> list[tuple[str, list[str], float]]:
+        """Saves in the other language, best first: ``(item_id, chunk_ids, score)``.
+
+        An encoder puts a language's texts in a region of their own, so raw
+        similarity mostly says "also Chinese". Taking each language's mean away
+        from its own texts leaves what they are about, and that compares.
+        Empty until both languages have ``min_items`` saves for a mean to
+        stand on. Mirrors ``crossLanguageScan``.
+        """
+        snap = self._snapshot()
+        if snap.matrix is None or snap.matrix.shape[1] != query_vector.shape[0]:
+            return []
+        groups = snap.centred()
+        own, other = groups.get(language), groups.get("latin" if language == "cjk" else "cjk")
+        if own is None or other is None or min(own[3], other[3]) < min_items:
+            return []
+        query = np.asarray(query_vector, dtype=np.float64) - own[0]
+        length = float(np.linalg.norm(query))
+        if not length:
+            return []
+        _, rows, vectors, _ = other
+        scores = vectors @ (query / length)
+        best: dict[str, list[tuple[str, float]]] = {}
+        for position in np.argsort(-scores, kind="stable"):
+            row = int(rows[position])
+            best.setdefault(str(snap.items[row]), []).append((snap.ids[row], float(scores[position])))
+        # Insertion order is already best-first: each save enters with its top chunk.
+        return [(item, [cid for cid, _ in chunks], chunks[0][1]) for item, chunks in best.items()]
 
     def lexical_search(
         self, query: str, limit: int, sources: set[str] | None = None

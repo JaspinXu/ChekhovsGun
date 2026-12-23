@@ -20,6 +20,7 @@
  *   node scripts/eval-relevance.mjs --json out.json
  *   node scripts/eval-relevance.mjs --gate     # exit 1 if worse than eval/baseline.json (CI runs this)
  *   node scripts/eval-relevance.mjs --titles   # every save is a bare title, as a favourites-folder scan stores it
+ *   node scripts/eval-relevance.mjs --cross    # with --model: the pages in eval/cross-language.json, other language only
  *   node scripts/eval-relevance.mjs --llm      # also run the AI explanation's decision (needs a key, never gated)
  *
  * Every run also scores the card as it ships: kept to the page's own platform
@@ -52,6 +53,7 @@ const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : nul
 const gate = args.includes("--gate");
 const titlesOnly = args.includes("--titles");
 const useLlm = args.includes("--llm");
+const crossOnly = args.includes("--cross");
 const LLM_CONCURRENCY = 6;
 const CARD_ITEMS = 3; // the extension's default card size
 const idOf = new Map();
@@ -159,6 +161,7 @@ async function main() {
   const embedder = useModel ? await modelEmbedder() : new HashingEmbedder();
   const store = new IdbStore(new IDBFactory(), "eval");
   const engine = new LocalEngine(store, embedder);
+  if (crossOnly) return crossLanguage(engine, library);
 
   const t0 = performance.now();
   for (const item of library) {
@@ -240,6 +243,45 @@ async function main() {
   }
   if (jsonOut) await writeFile(jsonOut, JSON.stringify({ summary, rows, llmRows }, null, 1));
   if (gate && !useLlm) await checkGate(pos, neg, summary.samePlatform);
+}
+
+/**
+ * Pages whose only relevant save is in the other language, next to pages from
+ * the same fields that nothing in the library answers, with the cross-language
+ * rule off and on. The pages were written before the rule was tried; its floor
+ * was then picked with these and `contexts.json` in view, so read the result as
+ * a tuned number, not a blind one.
+ */
+async function crossLanguage(engine, library) {
+  const pages = JSON.parse(await readFile(join(ROOT, "eval", "cross-language.json"), "utf8"));
+  for (const item of library) {
+    const { item: stored } = await engine.capture(toCapture(item));
+    idOf.set(stored.id, item.id);
+  }
+  console.log(`\ncross-language pages · ${useModel ? "multilingual-e5-small" : "hashing encoder"}${titlesOnly ? " · saves are titles only" : ""}`);
+  const floor = engine.config.crossLanguageFloor;
+  const runs = {};
+  for (const [name, value] of [["rule off", Infinity], ["rule on", floor]]) {
+    engine.config.crossLanguageFloor = value;
+    const rows = runs[name] = [];
+    for (const page of pages) {
+      const context = { source: "web", sourceId: "", title: page.title, author: "", description: page.description, tags: [] };
+      const { hits } = await engine.relate(context);
+      rows.push({ ...page, top: hits.length ? idOf.get(hits[0].item.id) : null, confidence: hits.length ? hits[0].confidence : 0 });
+    }
+    const should = rows.filter((r) => r.relevant.length);
+    const quiet = rows.filter((r) => !r.relevant.length);
+    const right = should.filter((r) => r.relevant.includes(r.top));
+    const wrong = should.filter((r) => r.top && !r.relevant.includes(r.top));
+    const pops = quiet.filter((r) => r.top);
+    console.log(`  ${name.padEnd(9)} right save ${right.length}/${should.length} · wrong save ${wrong.length} · false popups ${pops.length}/${quiet.length}`);
+  }
+  runs["rule on"].forEach((row, i) => {
+    if (row.top && row.top !== runs["rule off"][i].top && !row.relevant.includes(row.top)) {
+      console.log(`    added by the rule, not right: ${row.confidence.toFixed(2)} ${row.title} -> ${row.top}`);
+    }
+  });
+  if (jsonOut) await writeFile(jsonOut, JSON.stringify(runs, null, 1));
 }
 
 /**

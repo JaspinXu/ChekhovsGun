@@ -33,7 +33,7 @@ from ..models import Context, Hit, ItemHit
 from ..sites import platform_of
 from .embeddings import Embedder
 from .store import Store
-from .text import script_of, tokenize
+from .text import language_of, script_of, tokenize
 
 log = logging.getLogger(__name__)
 
@@ -353,6 +353,76 @@ class Retriever:
         ``sources`` keeps it to saves from those platforms; the card passes
         the page's own.
         """
+        hits = self._relate_by_words(
+            context, limit=limit, exclude_items=exclude_items, sources=sources
+        )
+        # Only a page with nothing to show in its own words looks further, so
+        # this can add a card but never change one.
+        return hits or self._relate_across_languages(
+            context, exclude_items=exclude_items, sources=sources
+        )
+
+    def _relate_across_languages(
+        self,
+        context: Context,
+        *,
+        exclude_items: set[str] | None = None,
+        sources: set[str] | None = None,
+    ) -> list[ItemHit]:
+        """The one save in the other language that answers this very page, or none.
+
+        The lead over the runner-up is taken across the whole library, before
+        ``sources``: a save that wins only because its platform has few others
+        has not shown that it is the right one. Mirrors ``_relateAcrossLanguages``.
+        """
+        cfg = self.config
+        if self.embedder.signature.startswith("local-hash"):
+            return []  # hashed vectors share nothing across scripts
+        query = context.as_query()
+        language = language_of(query)
+        if not language:
+            return []
+        exclude: set[str] = set(exclude_items or ())
+        if cfg.exclude_same_video and context.source and context.source_id:
+            exclude.add(f"{context.source}:{context.source_id}")
+        ranked = [
+            row
+            for row in self.store.cross_language_scan(
+                self.embedder.embed_one(query), language, cfg.cross_language_min_items
+            )
+            if row[0] not in exclude
+        ]
+        if len(ranked) < 2:
+            return []
+        (item_id, chunk_ids, best), (_, _, second) = ranked[:2]
+        confidence = min(1.0, best + (best - second))
+        # A bare title says less about its save, so it has to match more clearly.
+        margin = cfg.title_match_margin if self.store.title_only_items([item_id]) else 0.0
+        if confidence < cfg.cross_language_floor + margin:
+            return []
+        item = self.store.get_item(item_id)
+        if item is None or (sources and platform_of(item.source, item.url) not in sources):
+            return []
+        by_id = self.store.get_chunks(chunk_ids[:3])
+        chunks = [by_id[cid] for cid in chunk_ids[:3] if cid in by_id]
+        return [
+            ItemHit(
+                item=item,
+                score=1.0,
+                chunks=chunks,
+                timestamps=[c.start for c in chunks if c.kind == "transcript"],
+                confidence=confidence,
+            )
+        ]
+
+    def _relate_by_words(
+        self,
+        context: Context,
+        *,
+        limit: int | None = None,
+        exclude_items: set[str] | None = None,
+        sources: set[str] | None = None,
+    ) -> list[ItemHit]:
         exclude: set[str] = set(exclude_items or ())
         if self.config.exclude_same_video and context.source and context.source_id:
             exclude.add(f"{context.source}:{context.source_id}")

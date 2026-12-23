@@ -336,9 +336,9 @@ works offline, good at exact terms. What it handles badly is a *paraphrase*: the
 told in different words.
 
 A ~120MB on-device encoder fills that gap. On the [evaluation set](eval/README.md) it lifts
-paraphrased pages from 5/12 to 10/12 and the overall hit rate from 55% to 72%, with a 4.8%
-false-popup rate. It does little for *cross-language* matching (a Chinese page finding an
-English save scores 1/12 in both modes), so don't count on that.
+paraphrased pages from 5/12 to 10/12 and the overall hit rate from 55% to 82%, with a 4.8%
+false-popup rate. It also lets a Chinese page find an English save, and the other way round,
+about half of the time.
 
 The `with-model` zip from Releases already has it; nothing to do. Running from a source
 checkout, the model is not committed to the repo, so fetch it once:
@@ -637,8 +637,8 @@ matter:
   never appear in your saves.
 - **Coverage is computed per writing system.** Chinese query terms can never appear in
   English subtitles; counting them in the denominator would make every cross-language hit
-  look irrelevant. (Cross-language matching is still weak in practice; see
-  [Known limitations](#known-limitations).)
+  look irrelevant. (Matching across languages has a rule of its own that looks only at the
+  vectors; see the [evaluation notes](eval/README.md#跨语言090--cross).)
 - **A single matching term is not evidence.** "How do I braise pork" and a Redis explainer
   both contain "how do I." Coverage decays with saturation over the number of matched
   terms, so one term earns at most about 56% of the score.
@@ -690,7 +690,7 @@ after, and a change that makes the numbers worse doesn't merge:
 | | Hit rate | False popups | Top result right when it pops |
 | --- | --- | --- | --- |
 | Hashed encoder (out of the box) | 55.0% | 2.4% | 94.3% |
-| On-device model | 71.7% | 4.8% | 87.8% |
+| On-device model | 81.7% | 4.8% | 89.1% |
 
 The floors lean conservative: a wrong popup costs more than a missed one. Raising the hashed
 floor from 0.30 to 0.33 gave up 10 points of hit rate and in exchange kept every
@@ -858,8 +858,8 @@ the planned Android app can take the engine unchanged and supply SQLite instead.
 
 `tests/test_relevance.py` is the file worth reading: it pins down concrete examples of
 what *should* fire and what *shouldn't*. Any retrieval change that breaks one of them goes
-red. The cross-language cases are marked strict xfail (expected to fail): the day they start
-passing, the test goes red to tell you to remove the mark.
+red. The cross-language cases run on the hashed encoder, which cannot do them, so they are
+marked strict xfail (expected to fail).
 
 Adding a sync source to the backend (Zhihu, Pocket…) means implementing three methods from
 `chekhovsgun/adapters/base.py`: list saves, fetch content, recognize a URL. The rest of
@@ -920,10 +920,11 @@ by hand once its notes are written.
   recipes' hosts; save them from the extension icon.
 - Until you run `npm run fetch-model`, the extension retrieves with BM25 plus a hashed
   encoder, which has no real semantics, so most paraphrased content goes unmatched.
-- **Cross-language matching barely works.** A Chinese page looking for an English save (or
-  the reverse) scores 1/12 in both modes on the evaluation set: the hashed vectors share no
-  features across the two languages, and at this floor multilingual-e5-small cannot tell
-  "related" from "same field".
+- **Cross-language matching finds about half, and needs the on-device model.** A Chinese page
+  looking for an English save (or the reverse) scores 7/12 on the evaluation set and 15 of 28
+  on a second one; the hashed vectors share no features across the two languages and score
+  1/12. It starts once you have 8 saves in each language, and the card still lists only saves
+  from the platform you are on.
 - Bilibili SESSDATA expires in about a month; YouTube OAuth tokens expire in an hour, so
   long-running syncs need your own refresh.
 - The Whisper fallback needs ffmpeg on the machine and is CPU-bound; the first run
