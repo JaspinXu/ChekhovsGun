@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "zh_CN",
   "minimum_chrome_version": "116",
@@ -134,6 +134,7 @@
       ],
       "js": [
         "recipes.js",
+        "gull.js",
         "content.js"
       ],
       "run_at": "document_idle"

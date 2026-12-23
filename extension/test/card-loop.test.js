@@ -244,7 +244,7 @@ test("the save toast says how many more saves until reminders start", async () =
   const page = boot({ handlers: { capture: () => ({ ok: true, state: "saved", itemCount: 3, minLibraryItems: 15 }) } });
   await sleep(WAIT);
   await new Promise((resolve) => page.log.onMessage({ type: "captureNow", origin: "toolbar" }, {}, resolve));
-  assert.ok(page.log.toasts.some((html) => html.includes("还差 12 条")), page.log.toasts.join("\n"));
+  assert.ok(page.log.toasts.some((html) => html.includes("再来 12 条")), page.log.toasts.join("\n"));
 });
 
 test("a folder scan that breaks half-way says so instead of a progress toast that never ends", async () => {

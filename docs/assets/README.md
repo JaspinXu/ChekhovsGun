@@ -2,15 +2,14 @@
 
 `v2/` holds three figures, each in Chinese (`-zh`) and English (`-en`), all on a light background:
 
-- `hero`: the pitch, with the card the extension draws.
+- `hero`: the demo on the product page (`site/`), filmed as an animated WebP; the same run writes `site/share.png`.
 - `pipeline`: one save's path from capture to "digested", plus where the optional Python backend joins.
 - `retrieval`: why ranking (RRF) and gating (confidence) are separate.
 
 They are rendered from HTML with Playwright:
 
 ```bash
-pip install playwright && playwright install chromium
-python scripts/readme_figures/render.py            # all, or name some: hero pipeline retrieval
+uv run --no-project --with playwright --with pillow python scripts/readme_figures/render.py   # all, or name some: hero pipeline retrieval
 ```
 
 `store/` holds the Edge Add-ons listing images (screenshots 1280x800, the 440x280 tile, the 300x300 logo), in Chinese and English. They frame real screenshots of the extension, taken with a made-up library (`scripts/store_figures/demo.json`):

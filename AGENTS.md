@@ -14,9 +14,9 @@
   链接正文抓取、CLI 和仪表盘。两边各自检索，只在结果层 RRF 融合，不共享向量空间。
 - 可选本地语义模型：multilingual-e5-small（q8，384 维），由 transformers.js 在 offscreen 文档里跑。
 
-## 当前状态（2026-12-15）
+## 当前状态（2026-12-23）
 
-- 已发布 **0.7.0**（0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
+- 已发布 **0.8.0**（0.8.0：小契、新配色、第一次打开只问一件事、落地页、README 重排；0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
   0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
@@ -24,11 +24,13 @@
 - **首次导入**：收藏库页按 recipe 的 `favorites.start` / `named` / `via` / `how` 给每个平台一个导入按钮；后台按标签页 id
   在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
-- **Edge 加载项商店**：0.6.2 于 2026-12-15 上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）；0.7.0 当天提交、审核中
-  （最长 7 个工作日）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
+- **Edge 加载项商店**：0.6.2 于 2026-12-15 上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）；0.7.0 已过审在架，
+  0.8.0 待上传（连同新截图和图标）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
   图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
   Partner Center 用用户的个人 Microsoft 账号（在 Edge 里已登录）。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。
+- **落地页** `site/`（https://jaspinxu.github.io/ChekhovsGun/ ，推到 main 由 `pages.yml` 部署）：中英同页（`lang` 属性切换），
+  首屏是能玩的演示；`gull.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份。按钮按浏览器分流，手机是「把链接发到电脑」。
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok（视频页、推荐流、主页点开的弹层）、GitHub（仓库页和
   列表里的 Star）、掘金、CSDN（这两个先弹选择框，等两分钟）、YouTube（勾选播放列表、「保存到稍后观看」，视频卡片上也行）、
@@ -59,6 +61,8 @@
 | `extension/platform/idb.js` | 唯一的存储实现；以后换平台只换这一个文件 |
 | `extension/background.js` | service worker：消息路由、冷却、静音、模型引导 |
 | `extension/content.js` + `recipes.js` | 站点规则、收藏按钮监听、收藏夹扫描、卡片（closed shadow root） |
+| `extension/gull.js` | 吉祥物小契：一份内联 SVG，六种样子；卡片、扩展页、落地页、README 图、商店图共用 |
+| `site/` | 落地页（无构建、无远程资源） |
 | `extension/popup.*` / `options.*` / `library.*` | 工具栏、设置页、收藏库页；共用 `extension/ui.css`（颜色、字号、组件） |
 | `extension/offscreen.*` | 持有语义模型 |
 | `chekhovsgun/` | Python 后端：`rag/`（检索）、`adapters/`（YouTube、B 站、本地文件）、`server/`（FastAPI 路由 + 仪表盘；`guard.py` 做 Host / Origin 检查）、`cli.py`、`http.py`（SSRF 防护） |
@@ -132,6 +136,9 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 界面只做浅色（`color-scheme: light`，不写深色主题）。颜色、字号、组件在 `extension/ui.css`；
   卡片在 closed shadow root 里、仪表盘由后端提供，各自带一份同样的取值，改一处要三处一起改。
   文字过 WCAG AA，焦点可见，360px 宽和 200% 缩放不出横向滚动；不加载任何远程字体或图片库。
+- 颜色有分工：喙橙（`--accent`）只给「该按的」主按钮和进度，海蓝给链接和次按钮，书签红给「还欠着」。`site/site.css` 是第四份取值。
+- 小契说话用第一人称、一句话，旁边的字必须说清同一件事（图对读屏隐藏）；同一屏只出现一只。图不进 `web_accessible_resources`
+  （网站会借它探测扩展）。动效都写在 `prefers-reduced-motion: no-preference` 里。
 - 状态值保持 `active` / `digested` / `muted`（API 与 CLI 标识符），只改显示文字。
 - 重新同步不能覆盖用户标记：`upsert` 不碰 `status` / `user_tags` / `note`。
 
@@ -142,8 +149,11 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 浏览器支持：Chromium 116+（`minimum_chrome_version`，`runtime.getContexts` 要 116）；Firefox / Safari 不支持。
   安装步骤里 Chrome 和 Edge 的按钮名不同，改之前从本机浏览器的 `Locales/zh-CN.pak` 里 grep 核对原文。
 - 配图由 `scripts/readme_figures/` 从 HTML 渲染：只做浅色、不加角落小标注、能合并就合并。
-  现在只有 hero / pipeline / retrieval 三张，每张中英各一，放在 `docs/assets/v2/`。
-- 宣传片（75 秒，英文旁白）由 `promo/` 渲染，卡片样式直接读 `extension/content.js`；卡片、功能或 README 的说法变了，
+  现在只有 hero / pipeline / retrieval 三张，每张中英各一，放在 `docs/assets/v2/`。hero 是把 `site/` 的演示录成动态 WebP，
+  改了落地页就重跑 `render.py hero`。Playwright 报缺浏览器时固定成本机有的版本（`--with playwright==1.66.0`）。
+- 图标的源文件是 `packaging/icon.svg`（16、20、24 px 用去掉描边的简化版），改了要同步 `extension/icons/`、`packaging/`、
+  `chekhovsgun/server/static/icon.png`。
+- 宣传片（75 秒，英文旁白）还是 0.7 的配色和卡片，0.8 之后没重渲。由 `promo/` 渲染，卡片样式直接读 `extension/content.js`；卡片、功能或 README 的说法变了，
   要核对台词并重渲。README 的封面链到 jsDelivr 上的 mp4（GitHub 文件页不能播放视频），中文版链烧了中文字幕的那个。
   另有给抖音、小红书、B 站的中文配音竖屏版（`render.mjs --cut zh`，台词在 `promo/voice/zh/`），用户看过觉得一般、暂不发
   （问题见 `docs/history.md`）；成片和封面不进仓库；

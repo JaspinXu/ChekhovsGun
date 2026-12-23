@@ -68,7 +68,7 @@ test("onInstalled injects the content script into already-open matching tabs", a
   assert.equal(installed.length, 1);
   await installed[0]({ reason: "update" });
   assert.deepEqual(injected.map((o) => o.target.tabId), [5, 6], "one failing tab must not stop the rest");
-  assert.deepEqual(injected[0].files, ["recipes.js", "content.js"]);
+  assert.deepEqual(injected[0].files, ["recipes.js", "gull.js", "content.js"]);
 });
 
 // ---- orphaned content script (extension reloaded under an open tab) ----

@@ -1,0 +1,34 @@
+name: Site
+
+# The product page on GitHub Pages: https://jaspinxu.github.io/ChekhovsGun/
+# site/ plus two files it shares with the extension, so the gull is drawn in one place only.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'extension/gull.js', 'extension/icons/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp extension/gull.js extension/icons/icon128.png site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

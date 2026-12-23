@@ -1,4 +1,4 @@
-from style import DOWN, mark, svg_defs
+from style import DOWN, gull, svg_defs
 
 
 def L(lang, zh, en):
@@ -11,14 +11,14 @@ def pipeline(lang):
         return L(lang, z, e)
     cw,gap,x0,py,ph=212,35,40,56,522
     xs=[x0+i*(cw+gap) for i in range(5)]
-    def head(n,z,e,en):
-        return f'<div class="ph"><div class="num">{n}</div><div><div class="pt">{t(z,e)}</div><div class="pe">{en if lang=="zh" else "stage 0"+str(n)}</div></div></div>'
+    def head(n,z,e):
+        return f'<div class="ph"><div class="num">{n}</div><div><div class="pt">{t(z,e)}</div></div></div>'
     def blk(b,s="",cls=""):
         return f'<div class="blk {cls}"><b>{b}</b>' + (f'<span>{s}</span>' if s else '') + '</div>'
     p=[]
     # 1 capture
     p.append(f'''<div class="panel s1" style="left:{xs[0]}px;top:{py}px;width:{cw}px;height:{ph}px">
-{head(1,"收进来","Capture","capture")}
+{head(1,"收进来","Capture")}
 {blk(t("点网站自己的收藏按钮","Click the site's own save"),t("13 个站点内置规则","13 built-in site recipes"))}
 {blk(t("收藏夹一键扫描","One-click folder scan"),t("自动翻完，存量一次收齐","Auto-scrolls the whole backlog"))}
 {blk(t("工具栏 · 任意页面","Toolbar · any page"),t("activeTab：只在点击时授权","activeTab: granted per click"))}
@@ -28,7 +28,7 @@ def pipeline(lang):
 </div>''')
     # 2 index
     p.append(f'''<div class="panel s2" style="left:{xs[1]}px;top:{py}px;width:{cw}px;height:{ph}px">
-{head(2,"建索引","Index","index")}
+{head(2,"建索引","Index")}
 {blk(t("分块","Chunk"),t("视频按时间戳 · 帖子按自然段","Videos by timestamp · posts by paragraph"))}
 {DOWN}
 {blk(t("分词","Tokenize"),t("CJK 一元 + 二元组 · 拉丁词","CJK uni+bigrams · Latin words"))}
@@ -41,7 +41,7 @@ def pipeline(lang):
 </div>''')
     # 3 retrieve
     p.append(f'''<div class="panel s3" style="left:{xs[2]}px;top:{py}px;width:{cw}px;height:{ph}px">
-{head(3,"检索","Retrieve","retrieve")}
+{head(3,"检索","Retrieve")}
 {blk(t("查询 = 当前页面","Query = current page"),t("标题 · 作者 · 标签 · 简介","title · author · tags · desc"))}
 <div class="row">{blk("BM25",t("精确术语","exact terms"))}{blk("Dense",t("同义改写","paraphrase"))}</div>
 {DOWN}
@@ -53,17 +53,17 @@ def pipeline(lang):
 </div>''')
     # 4 surface
     p.append(f'''<div class="panel s4" style="left:{xs[3]}px;top:{py}px;width:{cw}px;height:{ph}px">
-{head(4,"提醒","Surface","surface")}
-<div style="flex:none;background:var(--card);border:1px solid var(--k4);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)">
-<div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line)">{mark(14)}<span style="font-size:11.5px;font-weight:600">你收藏过 1 条相关的</span><span style="font-size:12px;color:var(--faint);margin-left:auto">×</span></div>
+{head(4,"提醒","Surface")}
+<div style="flex:none;position:relative;margin-top:26px;background:var(--card);border:1px solid var(--k4);border-radius:14px;box-shadow:var(--shadow)">
+{gull("carry",44,"position:absolute;right:14px;top:-40px")}
+<div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line)"><span style="font-size:11.5px;font-weight:600">你收藏过 1 条相关的</span><span style="font-size:12px;color:var(--faint);margin-left:auto">×</span></div>
 <div style="padding:8px 10px">
 <div style="font-weight:600;font-size:13px;line-height:1.3">How Vector Databases Actually Work</div>
 <div style="font-size:11px;color:var(--muted);margin-top:3px">YouTube · 3 个月前收藏</div>
-<div style="font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.4;border-left:2px solid var(--line);padding-left:7px">The real failure mode of pure vector search is <span style="color:var(--ink);background:var(--t4);font-weight:600">exact terminology</span>…</div>
-<div style="margin-top:8px;font-size:11px"><span style="display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:3px 8px;font-weight:600">跳到 16:40 →</span></div>
-<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;white-space:nowrap">
-<span style="border:1px solid var(--line);border-radius:6px;padding:2px 7px">✓ 学完了</span>
-<span style="color:var(--muted)">不相关</span></div></div>
+<div style="font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.4;border-left:2px solid var(--beak);padding-left:7px">The real failure mode of pure vector search is <span style="color:var(--ink);background:var(--hl);font-weight:600">exact terminology</span>…</div>
+<div style="display:flex;align-items:center;gap:7px;margin:9px 0 3px;font-size:11px;white-space:nowrap">
+<span style="background:var(--beak);color:#2B1700;border:1px solid var(--lip);box-shadow:0 2px 0 var(--lip);border-radius:8px;padding:2px 8px;font-weight:700">跳到 16:40</span>
+<span style="border:1px solid var(--faint);box-shadow:0 2px 0 var(--line);border-radius:8px;padding:2px 8px;font-weight:600">学完了</span></div></div>
 <div style="display:flex;padding:6px 10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)">这个页面不再提醒<span style="margin-left:auto">收藏库</span></div>
 </div>
 {blk(t("视频 → 跳到那一秒","Video → the exact second"),t("深链带 t= 时间戳","deep link with t= timestamp"))}
@@ -71,7 +71,7 @@ def pipeline(lang):
 </div>''')
     # 5 close
     p.append(f'''<div class="panel s5" style="left:{xs[4]}px;top:{py}px;width:{cw}px;height:{ph}px">
-{head(5,"收口","Close the loop","close")}
+{head(5,"收口","Close the loop")}
 <div class="blk" style="text-align:center"><b>{t("还欠着","Active")}</b><span>{t("默认 · 会弹","default · may fire")}</span></div>
 <div style="position:relative;height:26px"><svg width="{cw-28}" height="26" viewBox="0 0 {cw-28} 26"><path d="M{(cw-28)/2} 0 L{(cw-28)/2} 8 M{(cw-28)/2} 8 Q{(cw-28)/2} 14 {(cw-28)*0.27} 14 L{(cw-28)*0.25} 22 M{(cw-28)/2} 8 Q{(cw-28)/2} 14 {(cw-28)*0.73} 14 L{(cw-28)*0.75} 22" style="fill:none;stroke:var(--d5);stroke-width:1.5"></path></svg></div>
 <div class="row">{blk(t("已学完","Digested"),t("卡片一键","one click"),"hl")}{blk(t("不相关","Not relevant"),t("只在这一页不提","quiet on this page"))}</div>
@@ -144,7 +144,7 @@ def retrieval(lang):
     # ranking lane
     lx,lw=320,610
     o.append(f'''<div class="panel s3" style="left:{lx}px;top:84px;width:{lw}px;height:262px;padding:16px 18px">
-<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="pt">{t("排序","Ranking")}<span class="pe" style="margin-left:10px">{t("决定先后","who goes first")}</span></div></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="pt">{t("排序","Ranking")}<span style="margin-left:10px;font-size:14px;font-weight:400;color:var(--muted)">{t("决定先后","who goes first")}</span></div></div>
 <div style="display:flex;gap:14px;align-items:stretch;margin-top:6px">
 <div style="display:flex;flex-direction:column;gap:8px;width:150px">
  <div class="blk"><b>BM25</b><div class="mono" style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6">#1 A<br>#2 C<br>#3 B</div></div>
@@ -159,7 +159,7 @@ def retrieval(lang):
     # gating lane
     gy=378
     o.append(f'''<div class="panel s4" style="left:{lx}px;top:{gy}px;width:{lw}px;height:286px;padding:16px 18px">
-<div class="pt">{t("门控","Gating")}<span class="pe" style="margin-left:10px">{t("决定要不要开口","speak up at all?")}</span></div>
+<div class="pt">{t("门控","Gating")}<span style="margin-left:10px;font-size:14px;font-weight:400;color:var(--muted)">{t("决定要不要开口","speak up at all?")}</span></div>
 <div style="display:flex;gap:10px;align-items:center;margin-top:6px">
  <div class="blk" style="flex:1.45"><b>{t("IDF 加权覆盖率 cov","IDF-weighted coverage cov")}</b>
  <span>· {t("按书写系统分开算，跨语言不吃亏","per writing system: cross-language isn't penalised")}</span>
@@ -182,8 +182,8 @@ def retrieval(lang):
     o.append(f'''<div class="abs" style="left:{mx}px;top:262px;width:272px;height:150px">
 <svg width="272" height="150" viewBox="0 0 272 150"><path d="M136 4 L266 75 L136 146 L6 75 Z" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"></path></svg>
 <div class="abs" style="left:46px;top:30px;width:180px;text-align:center;font-size:13px;line-height:1.4"><b>conf ≥ 0.33</b><br><span style="font-size:11.5px;color:var(--muted)">{t("模型 0.40","model 0.40")}</span><br>score ⁄ top ≥ 0.45<br>{t("收藏 ≥ 15 条 ?","library ≥ 15 ?")}</div></div>''')
-    o.append(f'''<div class="abs s4" style="left:{mx}px;top:452px;width:128px;height:118px;border-radius:12px;background:var(--accent);color:var(--accent-ink);padding:12px;display:flex;flex-direction:column;justify-content:space-between">
-<div class="tag" style="font-size:10px;opacity:.85">{t("是","yes")}</div><div><div class="serif" style="font-size:20px;font-weight:600;line-height:1.1">{t("开火","Fire")}</div><div style="font-size:12px;margin-top:3px;opacity:.9">{t("弹卡片 · 跳到 16:40","card · jump to 16:40")}</div></div></div>
+    o.append(f'''<div class="abs s4" style="left:{mx}px;top:452px;width:128px;height:118px;border-radius:14px;background:var(--beak);color:#2B1700;box-shadow:0 4px 0 var(--lip);padding:12px;display:flex;flex-direction:column;justify-content:space-between">
+<div class="tag" style="font-size:10px;opacity:.85">{t("是","yes")}</div><div><div class="serif" style="font-size:20px;font-weight:600;line-height:1.1">{t("提醒你","Speak up")}</div><div style="font-size:12px;margin-top:3px;opacity:.9">{t("弹卡片 · 跳到 16:40","card · jump to 16:40")}</div></div></div>
 <div class="abs" style="left:{mx+144}px;top:452px;width:128px;height:118px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:12px;display:flex;flex-direction:column;justify-content:space-between">
 <div class="tag" style="font-size:10px;color:var(--muted)">{t("否","no")}</div><div><div class="serif" style="font-size:20px;font-weight:600;line-height:1.1">{t("保持安静","Stay quiet")}</div><div style="font-size:12px;margin-top:3px;color:var(--muted)">{t("主动搜索仍可用","search still works")}</div></div></div>''')
     o.append(f'''<div class="abs" style="left:{mx}px;top:586px;width:272px;font-size:12.5px;color:var(--muted);line-height:1.45">
@@ -202,69 +202,4 @@ def retrieval(lang):
     o.append(f'''<div class="abs cap" style="left:40px;top:{H-40}px;width:880px"><b>{t("图 2","Figure 2")}.</b> {t("排序与门控分离。RRF 只负责先后；一个独立的置信度决定是否打扰你，最终排序再用它做软加权。","Ranking ≠ gating. RRF only orders results; an independent confidence decides whether to interrupt at all.")}</div>''')
     return W,H-up,f'<div class="abs" style="inset:0;top:-{up}px">'+"".join(o)+'</div>'
 
-# ---------------------------------------------------------------- HERO
-def hero(lang):
-    W,H=1280,620
-    def t(z, e):
-        return L(lang, z, e)
-    o=[]
-    o.append('<div class="abs" style="inset:0;background:radial-gradient(ellipse 640px 460px at 78% 44%,rgba(200,69,42,.10),rgba(200,69,42,0) 70%)"></div>')
-    o.append(f'''<div class="abs" style="left:72px;top:56px;display:flex;align-items:center;gap:12px">{mark(34)}<span class="serif" style="font-size:24px;font-weight:600;letter-spacing:-.01em">ChekhovsGun</span><span style="font-size:15px;color:var(--muted);font-family:var(--serif)">契诃夫的枪</span></div>''')
-    title = t('你只需要<span style="color:var(--accent)">收藏</span>。','Just <span style="color:var(--accent);font-style:italic">save</span> it.')
-    sub2 = t("剩下的，交给第三幕。","It goes off in Act III.")
-    chips = "".join(f'<span class="chip mono" style="font-size:12px;background:transparent;border-color:var(--line)">{c}</span>'
-                    for c in (t("100% 本地","100% local"), t("零 API key","zero API keys"), t("13 个站点内置","13 built-in sites")))
-    o.append(f'''<div class="abs" style="left:72px;top:150px;width:560px">
-<div class="tag" style="color:var(--accent);font-size:12px">{t("第一幕挂上墙的枪 · 第三幕必须开火","a gun on the wall in act i must fire in act iii")}</div>
-<div class="serif" style="font-size:{72 if lang=='zh' else 80}px;font-weight:{700 if lang=='zh' else 600};line-height:1.05;margin-top:18px;letter-spacing:-.02em">{title}</div>
-<div class="serif" style="font-size:{34 if lang=='zh' else 36}px;font-weight:400;color:var(--muted);margin-top:10px;line-height:1.2">{sub2}</div>
-<div style="font-size:17px;line-height:1.6;color:var(--muted);margin-top:26px;width:500px">{t("当你刷到相关内容，你收藏过的那一条会自己跳出来——视频直接跳到讲这件事的那一秒，帖子高亮讲这件事的那一段。","When you scroll onto something related, the thing you saved speaks up — jumping to the exact second of the video, or highlighting the exact passage of the post.")}</div>
-<div style="display:flex;gap:8px;margin-top:28px;flex-wrap:wrap">{chips}</div></div>''')
-    # browser mock: a light page around a dark video player, as on the real site
-    bx,by,bw,bh=680,70,540,392
-    o.append(f'''<div class="abs" style="left:{bx}px;top:{by}px;width:{bw}px;height:{bh}px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 40px 80px -36px rgba(60,40,20,.45);overflow:hidden">
-<div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line);background:#FBF9F4">
-<span style="width:10px;height:10px;border-radius:50%;background:var(--line)"></span><span style="width:10px;height:10px;border-radius:50%;background:var(--line)"></span><span style="width:10px;height:10px;border-radius:50%;background:var(--line)"></span>
-<span class="mono" style="margin-left:14px;flex:1;height:22px;border-radius:6px;background:#F1ECE2;color:var(--muted);font-size:11px;display:flex;align-items:center;padding:0 10px">youtube.com/watch?v=…</span></div>
-<div style="padding:16px">
-<div style="height:218px;border-radius:10px;background:linear-gradient(135deg,#2A2C31,#1D1F23);position:relative;overflow:hidden">
-<div class="abs" style="left:22px;top:22px;right:22px"><div class="mono" style="font-size:11px;color:#9A958B;letter-spacing:.1em">{t("你正在看","NOW WATCHING")}</div><div style="font-size:23px;font-weight:600;color:#F3EFE7;line-height:1.25;margin-top:8px">Why is my retrieval so bad?<br><span style="color:#B3AEA4;font-weight:400">Chunking &amp; hybrid search, explained</span></div></div>
-<div class="abs" style="left:22px;right:22px;bottom:18px;height:4px;border-radius:2px;background:#45484F"><div style="width:38%;height:4px;border-radius:2px;background:#F3EFE7"></div></div>
-<div class="abs" style="left:calc(22px + 38% - 7px);bottom:13px;width:14px;height:14px;border-radius:50%;background:#F3EFE7"></div>
-</div>
-<div style="margin-top:14px;height:12px;width:70%;border-radius:6px;background:#ECE6DA"></div>
-<div style="margin-top:9px;height:10px;width:42%;border-radius:5px;background:#F1ECE2"></div>
-<div style="margin-top:16px;display:flex;gap:10px"><div style="width:30px;height:30px;border-radius:50%;background:#ECE6DA"></div><div style="flex:1"><div style="height:9px;width:55%;border-radius:5px;background:#ECE6DA"></div><div style="height:8px;width:35%;border-radius:5px;background:#F1ECE2;margin-top:7px"></div></div></div>
-</div></div>''')
-    # the card as the extension draws it
-    cx,cy,cwid=884,250,356
-    o.append(f'''<div class="abs" style="left:{cx}px;top:{cy}px;width:{cwid}px;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 30px 60px -24px rgba(60,40,20,.5),0 0 0 1px rgba(200,69,42,.45);overflow:hidden">
-<div style="display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--line)">{mark(18)}<span style="font-size:14px;font-weight:600">你收藏过 1 条相关的</span><span style="margin-left:auto;color:var(--faint);font-size:16px">×</span></div>
-<div style="padding:12px 16px 14px">
-<div style="font-size:17px;font-weight:600;line-height:1.3">How Vector Databases Actually Work</div>
-<div style="font-size:12.5px;color:var(--muted);margin-top:3px">YouTube · Engineering Deep Dives · 3 个月前收藏</div>
-<div style="margin-top:10px;padding:2px 0 2px 12px;border-left:2px solid var(--line);font-size:13px;line-height:1.55;color:var(--muted)">The real failure mode of pure vector search is <b style="background:var(--t4);color:var(--ink);font-weight:600">exact terminology</b>: an embedding smooths “KV cache” into a generic phrase…</div>
-<div style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px">
-<span style="background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:6px 12px;font-weight:600">跳到 16:40 →</span>
-<span style="border-radius:8px;border:1px solid var(--line);padding:5px 11px">✓ 学完了</span>
-<span style="color:var(--muted)">不相关</span></div>
-</div>
-<div style="display:flex;align-items:center;padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)">这个页面不再提醒<span style="margin-left:auto">收藏库</span></div>
-</div>''')
-    # spark near card
-    o.append(f'''<svg class="ov" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><g style="stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;fill:none"><path d="M{cx-14} {cy+18} l-14 -8"></path><path d="M{cx-16} {cy+36} l-18 0"></path><path d="M{cx-14} {cy+54} l-14 8"></path></g></svg>''')
-    # act timeline
-    ty=556
-    o.append(f'''<svg class="ov" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
-<path d="M84 {ty} L1196 {ty}" style="stroke:var(--line);stroke-width:1.5"></path>
-<path d="M84 {ty} L1196 {ty}" style="stroke:var(--accent);stroke-width:1.5;stroke-dasharray:2 7;opacity:.6"></path>
-<circle cx="84" cy="{ty}" r="6" style="fill:var(--bg);stroke:var(--muted);stroke-width:1.8"></circle>
-<circle cx="640" cy="{ty}" r="3" style="fill:var(--faint)"></circle>
-<circle cx="1196" cy="{ty}" r="7" style="fill:var(--accent)"></circle><circle cx="1196" cy="{ty}" r="13" style="fill:none;stroke:var(--accent);stroke-width:1.2;opacity:.5"></circle>
-</svg>
-<div class="abs" style="left:72px;top:{ty+14}px"><div class="tag" style="color:var(--muted);font-size:10.5px">{t("第一幕","act i")}</div><div style="font-size:14px;margin-top:3px">{t("你点了收藏，然后忘了它","You hit save — and forgot")}</div></div>
-<div class="abs" style="left:540px;top:{ty+14}px;width:200px;text-align:center"><div class="tag" style="color:var(--faint);font-size:10.5px">{t("第二幕","act ii")}</div><div style="font-size:14px;margin-top:3px;color:var(--muted)">{t("它在本地安静地建好索引","It indexes quietly, locally")}</div></div>
-<div class="abs" style="right:72px;top:{ty+14}px;text-align:right"><div class="tag" style="color:var(--accent);font-size:10.5px">{t("第三幕","act iii")}</div><div style="font-size:14px;margin-top:3px">{t("在你需要的那一刻，开火","The moment it matters, it fires")}</div></div>''')
-    return W,H,"".join(o)
-
-FIGS={"hero":hero,"pipeline":pipeline,"retrieval":retrieval}
+FIGS={"pipeline":pipeline,"retrieval":retrieval}

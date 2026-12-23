@@ -19,7 +19,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | CRX ID（商店版的扩展 ID） | ooppfjehdnakmggegiljfjnpeohedkgg |
 | 商店地址 | <https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg> |
 | 上线 | 0.6.2，2026-12-10 提交，2026-12-15 上线 |
-| 当前审核 | 0.7.0，2026-12-15 提交 |
+| 在架版本 | 0.7.0（2026-12-15 提交，2026-12-23 核对已上线）；0.8.0 待上传 |
 
 更新版本：Extension overview 点「Update」→ Packages 上传新包 → Store listings 改文字和截图 → Publish 页重填审核说明再提交。审核期间旧版本照常在线。
 
@@ -37,7 +37,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | 字段 | 填写 |
 | --- | --- |
 | Category | Productivity |
-| Website | https://github.com/JaspinXu/ChekhovsGun |
+| Website | https://jaspinxu.github.io/ChekhovsGun/ |
 | Support contact | https://github.com/JaspinXu/ChekhovsGun/issues |
 | Mature content | 不勾 |
 

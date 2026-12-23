@@ -289,6 +289,10 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
     def script() -> FileResponse:
         return FileResponse(STATIC_DIR / "app.js", media_type="application/javascript")
 
+    @app.get("/icon.png", include_in_schema=False)
+    def icon() -> FileResponse:
+        return FileResponse(STATIC_DIR / "icon.png", media_type="image/png")
+
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, Any]:
         return {"ok": True, "version": app.version}

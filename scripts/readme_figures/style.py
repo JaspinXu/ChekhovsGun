@@ -1,8 +1,6 @@
+from pathlib import Path
+
 FONTS = [
- ("Fraunces",400,"normal","fraunces-latin-400-normal.woff2"),
- ("Fraunces",400,"italic","fraunces-latin-400-italic.woff2"),
- ("Fraunces",600,"normal","fraunces-latin-600-normal.woff2"),
- ("Fraunces",700,"normal","fraunces-latin-700-normal.woff2"),
  ("IBM Plex Sans",400,"normal","ibm-plex-sans-latin-400-normal.woff2"),
  ("IBM Plex Sans",500,"normal","ibm-plex-sans-latin-500-normal.woff2"),
  ("IBM Plex Sans",600,"normal","ibm-plex-sans-latin-600-normal.woff2"),
@@ -14,14 +12,15 @@ def fontface(urlmap):
 
 CSS = r"""
 body{margin:0}
-.fig{--sans:'IBM Plex Sans','Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif;
---serif:'Fraunces','Noto Serif CJK SC','Songti SC',serif;--mono:'JetBrains Mono','Noto Sans Mono CJK SC',ui-monospace,monospace;
---bg:#F6F3EC;--card:#FFFFFF;--ink:#1C1B18;--muted:#6A655B;--faint:#A39D90;--line:#DDD6C8;--accent:#C8452A;--accent-ink:#FFFFFF;
---t1:#FBF0DA;--k1:#E2BE78;--d1:#8A5E0E;--t2:#E8F0E4;--k2:#A9C4A2;--d2:#3F6B3A;--t3:#E4EDF8;--k3:#A6BFE0;--d3:#2F5A92;
---t4:#FBE5DC;--k4:#EBAE98;--d4:#B23E22;--t5:#EEE8F6;--k5:#C3B4DE;--d5:#5E4A8C;--shadow:0 18px 40px -18px rgba(60,40,20,.35);
+.fig{--k:#A4CFE9;--sans:'IBM Plex Sans','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
+--mono:'JetBrains Mono','HarmonyOS Sans SC','Microsoft YaHei',ui-monospace,monospace;
+--bg:#EDF5FA;--card:#FFFFFF;--ink:#12283B;--muted:#4F677A;--faint:#8FA5B4;--line:#CFDFE9;--accent:#9A5600;--accent-ink:#FFFFFF;
+--beak:#FFAB2E;--lip:#CF7405;--hl:#FFE2A3;
+--t1:#DEF0FB;--k1:#A4CFE9;--d1:#0B5A8A;--t2:#E2F5E9;--k2:#A9DBBD;--d2:#1D6B3F;--t3:#E8EAFB;--k3:#BCC3EE;--d3:#434FA0;
+--t4:#FFF1D8;--k4:#F2CF93;--d4:#9A5600;--t5:#FDEAE7;--k5:#EFB7B0;--d5:#A8302A;--shadow:0 18px 40px -18px rgba(18,40,59,.35);
 position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;box-sizing:border-box}
 .fig *{box-sizing:border-box}
-.mono{font-family:var(--mono)}.serif{font-family:var(--serif)}
+.mono{font-family:var(--mono)}.serif{font-weight:600}
 .abs{position:absolute}
 .ov{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .s1{--t:var(--t1);--k:var(--k1);--d:var(--d1)}.s2{--t:var(--t2);--k:var(--k2);--d:var(--d2)}.s3{--t:var(--t3);--k:var(--k3);--d:var(--d3)}
@@ -29,19 +28,18 @@ position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-fam
 .panel{position:absolute;background:var(--t);border:1px solid var(--k);border-radius:16px;padding:16px 14px 14px;display:flex;flex-direction:column;gap:8px}
 .ph{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .num{width:28px;height:28px;border-radius:50%;background:var(--d);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:500;font-size:14px;flex:none}
-.pt{font-family:var(--serif);font-weight:600;font-size:20px;line-height:1.1;color:var(--ink)}
-.pe{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--d);margin-top:3px}
+.pt{font-weight:700;font-size:20px;line-height:1.1;color:var(--ink)}
 .blk{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .blk b{display:block;font-weight:600;font-size:14px;line-height:1.3}
 .blk span{display:block;color:var(--muted);font-size:12.5px;line-height:1.35;margin-top:2px}
 .blk.hl{border:1.5px solid var(--d);box-shadow:0 0 0 3px color-mix(in srgb,var(--d) 14%,transparent)}
 .row{display:flex;gap:6px}.row>*{flex:1;min-width:0}
-.lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lbl{font-size:12.5px;color:var(--muted)}
 .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--k);background:var(--card);border-radius:999px;padding:3px 9px;font-size:12.5px;white-space:nowrap}
 .chip.dash{border-style:dashed;background:transparent;color:var(--muted)}
 .dn{display:flex;justify-content:center;height:14px;color:var(--d)}
 .cap{font-size:13.5px;color:var(--muted);line-height:1.5}.cap b{color:var(--ink);font-weight:600}
-.tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.tag{font-size:12.5px}
 """
 
 def svg_defs():
@@ -54,6 +52,9 @@ def svg_defs():
 
 DOWN = '<div class="dn"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 1v10M2 8l4 4 4-4" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"></path></svg></div>'
 
-# original mark: a bookmark ribbon whose notch throws three sparks
-def mark(size=32, color="var(--accent)", spark="var(--accent)"):
-    return f'''<svg width="{size}" height="{size}" viewBox="0 0 32 32"><path d="M8 3h13a2 2 0 0 1 2 2v19l-8.5-5.5L6 24V5a2 2 0 0 1 2-2z" style="fill:none;stroke:{color};stroke-width:2.2;stroke-linejoin:round"></path><path d="M14.5 22.5v6.5M10 21.5l-3.2 5M19 21.5l3.2 5" style="fill:none;stroke:{spark};stroke-width:2.2;stroke-linecap:round"></path></svg>'''
+# The gull, straight from the extension's own drawing: a slot in the figure, filled by GULL_SCRIPT.
+GULL_SCRIPT = ("<script>" + (Path(__file__).resolve().parents[2] / "extension" / "gull.js").read_text(encoding="utf-8")
+               + 'for (const e of document.querySelectorAll("[data-gull]")) e.innerHTML = ChekhovsGunGull(e.dataset.gull);</script>')
+
+def gull(mood="calm", size=40, style=""):
+    return f'<span data-gull="{mood}" style="display:block;flex:none;width:{size}px;{style}"></span>'

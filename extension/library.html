@@ -11,55 +11,83 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   header { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
-  h1 { display: flex; align-items: center; gap: 12px; }
-  #summary { margin: 4px 0 0 22px; font-size: var(--fs-sm); color: var(--ink-2); }
+  h1 { display: flex; align-items: center; gap: 14px; }
+  h1 .perch { width: 52px; }
+  #summary { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .tools { display: flex; gap: 4px; }
 
-  /* first run: what happens, how far along, and the three things to do */
-  .welcome { margin: 24px 0 8px; padding: 24px 28px 26px; border-radius: var(--r-lg);
-             background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1);
-             display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 8px 32px; }
-  .welcome .intro h2 { font-size: var(--fs-xl); }
-  .welcome .intro > p { margin-top: 8px; color: var(--ink-2); max-width: 30em; }
-  .goal { margin-top: 18px; max-width: 28em; }
-  .goal .bar { height: 8px; }
-  .goal.ready .bar i { background: var(--good); }
-  .goal .legend { font-size: var(--fs-sm); }
-  #welcome-done { margin-top: 14px; }
-  .steps { grid-column: 1 / -1; list-style: none; counter-reset: step; margin: 18px 0 0; padding: 0; }
-  .steps > li { counter-increment: step; position: relative; padding: 16px 0 0 40px; margin-top: 16px; border-top: 1px solid var(--line); }
-  .steps > li::before { content: counter(step); position: absolute; left: 0; top: 15px; width: 26px; height: 26px; border-radius: 50%;
-                        display: grid; place-items: center; font-size: var(--fs-sm); font-weight: 700;
-                        color: var(--on-accent); background: var(--accent); }
-  .steps h3 { font-size: var(--fs-md); }
-  .steps p { margin-top: 4px; color: var(--ink-2); font-size: var(--fs-sm); max-width: 44em; }
-  .imports { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .imports button { min-height: 36px; padding: 6px 14px; }
-  .imports button .count { color: var(--good); font-weight: 650; }
+  /* First run. The gull stands on the bar at however far you have got, and says what comes next;
+     under it one question: where are your saves? Everything else can wait. */
+  .welcome { margin: 20px 0 32px; padding: 32px 36px 36px; border-radius: 28px; background: var(--surface); border: 1px solid var(--line); }
+  .shore { --at: 0; display: flex; align-items: center; gap: 20px; padding-left: calc((100% - 132px) * var(--at)); }
+  .shore.far { flex-direction: row-reverse; padding: 0 calc((100% - 132px) * (1 - var(--at))) 0 0; }
+  .shore .perch { width: 132px; margin-bottom: -5px; align-self: flex-end; }
+  .shore .says { max-width: 24em; font-size: 20px; line-height: 1.45; padding: 14px 20px; margin-bottom: 26px; }
+  .shore .says h2 { font-size: inherit; line-height: inherit; text-wrap: wrap; }
+  .shore.far .says::before { left: auto; right: -11px; border-width: 8px 0 8px 11px; border-color: transparent; border-left-color: var(--line); }
+  .shore.far .says::after { left: auto; right: -8px; border-width: 6px 0 6px 9px; border-color: transparent; border-left-color: var(--surface); }
+  .goal .bar { height: 16px; }
+  .goal.ready .bar i { background: #45b36b; }
+  .goal .legend { font-size: var(--fs-sm); margin-top: 8px; }
+  #welcome-done { margin-top: 18px; }
 
-  /* what the card will look like: a still of it, drawn with the same tokens */
-  .preview { margin: 4px 0 0; align-self: start; }
-  .preview figcaption { margin-top: 8px; font-size: var(--fs-xs); color: var(--ink-3); text-align: center; }
-  .mini { border: 1px solid #cfc7b4; border-radius: 14px; background: var(--surface); overflow: hidden;
-          box-shadow: 0 14px 34px rgba(35,25,10,.20); font-size: 12.5px; line-height: 1.5; }
-  .mini header { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 650; }
-  .mini .body { padding: 10px 12px 12px; }
-  .mini .t { font-weight: 650; font-size: 13px; }
+  .ask { margin-top: 32px; }
+  .ask h3 { font-size: var(--fs-xl); text-align: center; }
+  .ask > p { margin: 6px auto 0; max-width: 38em; text-align: center; color: var(--ink-2); font-size: var(--fs-sm); text-wrap: balance; }
+  .imports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+  .imports button { flex-direction: column; gap: 6px; min-height: 128px; padding: 16px 8px 14px; border-radius: 18px; border-color: var(--line); font-size: 15px; color: var(--ink); --lip: var(--line); }
+  .imports button:hover { border-color: var(--accent-tint-line); --lip: var(--accent-tint-line); }
+  .imports .logo { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; font-weight: 800; color: #fff; background: var(--tint, var(--ink)); }
+  .imports small { font-size: var(--fs-xs); font-weight: 500; color: var(--ink-3); }
+  .imports .has small { color: var(--good); font-weight: 700; }
+
+  .later { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .later ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+  .later h3 { font-size: 16px; }
+  .later li p { margin-top: 3px; color: var(--ink-2); font-size: var(--fs-sm); }
+
+  /* what the card will look like, drawn with the same tokens; "再看一次" plays its entrance */
+  .preview { margin: 0; padding: 62px 18px 16px; border-radius: 18px; background: var(--bg); overflow: hidden; }
+  .preview figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: var(--fs-xs); color: var(--ink-2); }
+  .mini { position: relative; border: 1px solid var(--line); border-radius: 18px; background: var(--surface);
+          box-shadow: 0 14px 34px rgba(18, 40, 59, .16); font-size: 12.5px; line-height: 1.5; }
+  .mini .perch { position: absolute; left: 14px; top: -52px; width: 58px; }
+  .mini header { display: block; padding: 9px 14px; border-bottom: 1px solid var(--line); font-weight: 700; }
+  .mini .body { padding: 10px 14px 14px; }
+  .mini .t { font-weight: 700; font-size: 13px; }
   .mini .meta { margin-top: 3px; }
   .mini .quote { margin-top: 6px; font-size: 12px; }
-  .mini mark { background: #f5dca8; color: inherit; border-radius: 3px; padding: 0 1px; }
-  .mini .acts { display: flex; gap: 6px; margin-top: 9px; }
-  .mini .acts span { padding: 2px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--line-strong); color: var(--accent-ink); }
-  .mini .acts span.go { background: var(--accent); border-color: var(--accent-border); color: var(--on-accent); }
-  @media (max-width: 720px) { .welcome { grid-template-columns: minmax(0, 1fr); padding: 20px; } .preview { max-width: 320px; } }
+  .mini mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 1px; }
+  .mini .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .mini .acts span { padding: 3px 11px; border-radius: 9px; font-size: 11.5px; font-weight: 700; border: 1.5px solid var(--line-strong); box-shadow: 0 2px 0 #b9cfdd; color: var(--accent-ink); }
+  .mini .acts span.go { background: var(--accent); border-color: var(--accent-border); box-shadow: 0 2px 0 var(--accent-border); color: var(--on-accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .mini.play { animation: rise .45s var(--ease) backwards; }
+    .mini.play .perch { animation: land .7s .3s cubic-bezier(.3, .7, .3, 1) backwards; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+  @keyframes land { from { opacity: 0; transform: translate(170px, -70px) rotate(14deg); } 80% { opacity: 1; transform: translate(0, 0); } 90% { transform: scaleY(.93); } }
+  @media (max-width: 720px) {
+    .welcome { padding: 24px 18px; }
+    .shore .perch { width: 92px; }
+    .shore { padding-left: calc((100% - 92px) * var(--at)); gap: 12px; }
+    .shore.far { padding: 0 calc((100% - 92px) * (1 - var(--at))) 0 0; }
+    .shore .says { font-size: 16px; padding: 10px 14px; }
+    .imports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .later { grid-template-columns: minmax(0, 1fr); }
+  }
 
   .toolbar { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin: 24px 0 4px; }
-  .toolbar input[type=search] { flex: 1 1 180px; width: auto; min-width: 0; }
+  .toolbar input[type=search] { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 52px; padding: 10px 22px; font-size: 16px; border-radius: var(--r-pill); border-color: var(--line); box-shadow: var(--shadow-2); }
   .toolbar select { max-width: 100%; }
-  #notice { margin: 8px 0 0; min-height: 1.6em; font-size: var(--fs-sm); color: var(--ink-2); }
+  #notice { margin: 10px 0; min-height: 1.6em; font-size: var(--fs-sm); color: var(--ink-2); }
 
-  .item { padding: 14px 2px; content-visibility: auto; contain-intrinsic-size: auto 90px; }
-  .title { font-size: 15px; }
+  #list { padding: 0 24px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+  #list:empty { display: none; }
+  #list > li:first-child { border-top: 0; }
+  #list > li:last-child { border-bottom: 0; }
+  .item { padding: 18px 0; content-visibility: auto; contain-intrinsic-size: auto 90px; }
+  .title { font-size: 16px; }
   .meta { gap: 2px 10px; }
   .meta .thin { cursor: help; }
   .actions { display: flex; gap: 4px 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -71,12 +99,13 @@
   .passages .ts { color: var(--accent-ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 8px; }
   .passages .kind { font-size: var(--fs-xs); color: var(--ink-3); margin-right: 8px; }
   .item .quote { max-width: 46em; }
-  .item mark { background: #f5dca8; color: inherit; border-radius: 3px; padding: 0 1px; }
-  li.group { padding: 18px 2px 6px; border-top: 1px solid var(--line); }
+  .item mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 1px; }
+  li.group { padding: 20px 0 6px; border-top: 1px solid var(--line); }
   li.group h2 { margin: 0; font-size: var(--fs-sm); font-weight: 650; color: var(--ink-2); }
   li.group + li.item { border-top: 0; }
   li.item.empty { padding: var(--s-6) var(--s-4); content-visibility: visible; }
   li.item.empty p { margin: 0 0 var(--s-3); }
+  @media (max-width: 520px) { body { padding-inline: 14px; } #list { padding: 0 16px; } }
   #more { display: flex; margin: 16px auto 0; }
 
   footer { margin-top: 40px; font-size: var(--fs-xs); color: var(--ink-3); text-align: center; }
@@ -86,8 +115,7 @@
 <body>
   <header>
     <div>
-      <h1><span class="mark" aria-hidden="true"></span>收藏库</h1>
-      <p id="summary">正在读取…</p>
+      <h1><span class="perch" id="gull" hidden></span><span>收藏库<span id="summary" style="display:block;font-weight:400">正在读取…</span></span></h1>
     </div>
     <div class="tools">
       <button class="quiet" id="export">导出</button>
@@ -98,42 +126,45 @@
 
   <main>
   <section class="welcome" id="welcome" aria-labelledby="welcome-title" hidden>
-    <div class="intro">
-      <h2 id="welcome-title">你只需要收藏</h2>
-      <p>以后刷到相关的内容，右下角会弹出你收藏过的那一条，一键跳到讲这件事的那一秒、那一段。</p>
-      <div class="goal" id="goal">
-        <div class="bar" role="progressbar" aria-labelledby="goal-text" aria-valuemin="0" id="goal-bar-wrap"><i id="goal-bar" style="width:0%"></i></div>
-        <p class="legend"><span id="goal-text">还没有收藏</span><span id="goal-hint"></span></p>
+    <div class="goal" id="goal">
+      <div class="shore" id="shore">
+        <div class="perch" id="welcome-gull"></div>
+        <div class="says"><h2 id="welcome-title">我是小契。你只管收藏，该看的时候我叼回来给你。</h2></div>
       </div>
-      <button type="button" class="small" id="welcome-done" hidden>知道了，收起</button>
+      <div class="bar" role="progressbar" aria-labelledby="goal-text" aria-valuemin="0" id="goal-bar-wrap"><i id="goal-bar" style="width:0%"></i></div>
+      <p class="legend"><span id="goal-text">还没有收藏</span><span id="goal-hint"></span></p>
+      <button type="button" class="primary" id="welcome-done" hidden>去看我的收藏</button>
     </div>
-    <figure class="preview" aria-hidden="true">
-      <div class="mini">
-        <header><span class="mark"></span>你收藏过 1 条相关的</header>
-        <div class="body">
-          <div class="t">注意力机制图解：Q、K、V 是怎么算出来的</div>
-          <div class="meta"><span class="src">B站</span><span>3 个月前收藏</span></div>
-          <p class="quote"><mark>注意力</mark>分数就是 <mark>Query</mark> 和每个 <mark>Key</mark> 做点积，所以要除以根号 d……</p>
-          <div class="acts"><span class="go">跳到 12:20</span><span>学完了</span></div>
+    <section class="ask" aria-labelledby="ask-title">
+      <h3 id="ask-title">你的收藏主要在哪？</h3>
+      <p>点一个，会在新标签页打开你在那里的收藏，自动往下翻着收。先登录那个网站，扫完之前别切走那个标签页。</p>
+      <div class="imports" id="imports"></div>
+    </section>
+    <div class="later" id="later">
+      <figure class="preview">
+        <div class="mini play" id="mini" aria-hidden="true">
+          <div class="perch" id="mini-gull"></div>
+          <header>你收藏过 1 条相关的</header>
+          <div class="body">
+            <div class="t">注意力机制图解：Q、K、V 是怎么算出来的</div>
+            <div class="meta"><span class="src">B站</span><span>3 个月前收藏</span></div>
+            <p class="quote"><mark>注意力</mark>分数就是 <mark>Query</mark> 和每个 <mark>Key</mark> 做点积，所以要除以根号 d……</p>
+            <div class="acts"><span class="go">跳到 12:20</span><span>学完了</span></div>
+          </div>
         </div>
-      </div>
-      <figcaption>刷到讲注意力机制的视频时，它会这样提醒你</figcaption>
-    </figure>
-    <ol class="steps">
-      <li>
-        <h3>把已有的收藏一次收进来</h3>
-        <p>点一个平台，会在新标签页打开你在那里的收藏，自动往下翻着收。要先在那个网站登录；扫完之前别切走那个标签页。</p>
-        <div class="imports" id="imports"></div>
-      </li>
-      <li>
-        <h3>以后照常点网站自己的「收藏」</h3>
-        <p>在上面这些平台，以及掘金、CSDN，点收藏就会自动收进来：帖子连正文一起，视频先收标题和简介。别的网站，点工具栏上的 ChekhovsGun 图标收。点了没反应的话，刷新一下那个页面。</p>
-      </li>
-      <li>
-        <h3>把图标固定到工具栏</h3>
-        <p>点地址栏右边的拼图图标（Edge 里叫「扩展」），在 ChekhovsGun 那一行点图钉。点开它可以搜你的收藏、收下当前页。</p>
-      </li>
-    </ol>
+        <figcaption>刷到相关视频时，它这样出现 <button type="button" class="small" id="replay">再看一次</button></figcaption>
+      </figure>
+      <ul>
+        <li>
+          <h3>以后照常点网站自己的「收藏」</h3>
+          <p>在上面这些平台，以及掘金、CSDN，点收藏就会自动收进来。别的网站，点工具栏上的小契收。点了没反应的话，刷新一下那个页面。</p>
+        </li>
+        <li>
+          <h3>把小契固定到工具栏</h3>
+          <p>点地址栏右边的拼图图标（Edge 里叫「扩展」），在 ChekhovsGun 那一行点图钉。点开它可以搜你的收藏、收下当前页。</p>
+        </li>
+      </ul>
+    </div>
   </section>
 
   <div class="toolbar" id="toolbar" hidden>
@@ -156,6 +187,7 @@
 
   <footer><a href="https://github.com/JaspinXu/ChekhovsGun#遇到问题" target="_blank" rel="noopener noreferrer">遇到问题？</a></footer>
 <script src="recipes.js"></script>
+<script src="gull.js"></script>
 <script src="library.js"></script>
 </body>
 </html>

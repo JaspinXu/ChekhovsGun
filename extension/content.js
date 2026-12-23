@@ -186,16 +186,16 @@
 
   // ------------------------------------------------------------------- styles
   const CSS = `
-    /* The card is always a light paper card, on light and dark sites alike:
-       it reads as its own object through the surface, a border and a shadow. */
+    /* The card is always light, on light and dark sites alike: it reads as its own object
+       through the surface, a border, a shadow, and the gull that lands on its top edge. */
     :host { all: initial; }
     .root, .toast, .scan {
       color-scheme: light;
-      --surface: #fffdf8; --ink: #231f18; --ink-2: #554e41; --ink-3: #6a6252;
-      --line: #ddd6c7; --edge: #cfc7b4; --line-strong: #8c8472;
-      --accent: #e0a458; --accent-hover: #d99a45; --accent-border: #b97d26;
-      --on-accent: #2a1c06; --accent-ink: #7d4a0a; --accent-tint: #fbefd8; --accent-line: #e6c58c;
-      --hl: #f5dca8; --good: #2c6a3c; --good-tint: #e8f3ea; --focus: #2458c4;
+      --surface: #fff; --ink: #12283b; --ink-2: #3c5468; --ink-3: #4f677a;
+      --line: #cfdfe9; --edge: #b9cfdd; --line-strong: #6f8a9c;
+      --accent: #ffab2e; --accent-hover: #ffb84f; --accent-border: #cf7405;
+      --on-accent: #2b1700; --accent-ink: #0b5a8a; --accent-tint: #def0fb; --accent-line: #a4cfe9;
+      --hl: #ffe2a3; --good: #1d6b3f; --good-tint: #e2f5e9; --good-line: #a9dbbd; --focus: #2458c4;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
               "Microsoft YaHei", Roboto, sans-serif;
       font: 14px/1.55 var(--font); color: var(--ink); text-align: left;
@@ -208,37 +208,41 @@
     .root {
       position: fixed; right: 20px; bottom: 20px; width: 372px; max-width: calc(100vw - 32px);
       z-index: 2147483000;
-      background: var(--surface); border: 1px solid var(--edge); border-radius: 16px;
-      box-shadow: 0 18px 48px rgba(35,25,10,.28), 0 0 0 1px rgba(35,25,10,.04);
-      overflow: hidden;
+      background: var(--surface); border: 1px solid var(--edge); border-radius: 20px;
+      box-shadow: 0 18px 48px rgba(10,28,44,.28), 0 0 0 1px rgba(10,28,44,.04);
     }
+    /* A white rim keeps the navy outline readable on dark pages. */
+    .gull { display: block; width: 100%; height: auto; overflow: visible; }
+    .perch { position: absolute; left: 16px; top: -61px; width: 68px; pointer-events: none;
+             filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff); }
     @media (prefers-reduced-motion: no-preference) {
       .root { animation: rise .3s cubic-bezier(.2,.9,.3,1); }
       .toast { animation: rise .26s cubic-bezier(.2,.9,.3,1); }
-      .toast.busy .mark { animation: pulse 1.4s ease-in-out infinite; }
-      .go, .btn, .scan, .iconbtn { transition: background-color .18s, border-color .18s; }
+      .perch { animation: land .6s .18s cubic-bezier(.3,.7,.3,1) backwards; }
+      .perch.hop, .toast.done .small-gull { animation: hop .5s cubic-bezier(.2,.8,.3,1); }
+      .go, .btn, .scan, .iconbtn { transition: background-color .18s, border-color .18s, translate .1s ease-out, box-shadow .1s ease-out; }
+      .toast .way i { transition: width .5s; }
     }
+    @keyframes land { from { opacity: 0; transform: translate(150px, -60px) rotate(14deg); } 78% { opacity: 1; transform: none; } 90% { transform: scaleY(.93); } }
+    @keyframes hop { 30% { transform: translateY(-12px) rotate(-4deg); } 60% { transform: scaleY(.95); } }
     @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    @keyframes pulse { 50% { opacity: .35; } }
     @media (max-width: 420px) { .root { right: 16px; } .toast, .scan { right: 16px; } }
 
-    header { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 14px;
+    header { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px;
              border-bottom: 1px solid var(--line); user-select: none; }
     .toggle { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 32px;
               display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 8px; }
     .toggle:focus-visible, .iconbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-    .mark { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none;
-            box-shadow: 0 0 0 4px var(--accent-tint); }
-    .brand { font-weight: 650; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+    .brand { font-weight: 700; font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
     .iconbtn { flex: none; min-width: 28px; min-height: 28px; border: 0; background: transparent;
                color: var(--ink-2); cursor: pointer; font-size: 18px; line-height: 1; padding: 0;
                border-radius: 8px; }
     .iconbtn:hover { color: var(--ink); background: var(--accent-tint); }
 
     .body { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
-    .item { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    .item { padding: 14px 16px; border-bottom: 1px solid var(--line); }
     .item:last-child { border-bottom: 0; }
-    .t { font-weight: 650; font-size: 14px; line-height: 1.45; margin: 0 0 4px; color: var(--ink);
+    .t { font-weight: 700; font-size: 14.5px; line-height: 1.45; margin: 0 0 4px; color: var(--ink);
          overflow-wrap: anywhere;
          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .t a { color: inherit; text-decoration: none; }
@@ -247,22 +251,24 @@
     .item.done .t { color: var(--ink-3); }
     .meta { font-size: 12px; color: var(--ink-3); display: flex; gap: 4px 8px; flex-wrap: wrap;
             align-items: center; overflow-wrap: anywhere; }
-    .src { padding: 0 8px; border-radius: 999px; background: #ece7db; border: 1px solid var(--line);
+    .src { padding: 0 8px; border-radius: 999px; background: #e1ecf3; border: 1px solid var(--line);
            color: var(--ink-2); font-size: 11.5px; line-height: 20px; }
     .quote { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.65;
-             border-left: 3px solid var(--accent-line); padding-left: 10px; overflow-wrap: anywhere; }
+             border-left: 3px solid var(--accent); padding-left: 10px; overflow-wrap: anywhere; }
     .ts { color: var(--accent-ink); font-variant-numeric: tabular-nums; margin-right: 6px; }
     mark { background: var(--hl); color: var(--ink); border-radius: 3px; padding: 0 1px; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
-    .go, .btn { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 12px;
-                border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.3; cursor: pointer; }
-    .go { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent-border);
-          text-decoration: none; }
+    .go, .btn { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 14px;
+                border-radius: 11px; font-size: 13px; font-weight: 700; line-height: 1.3; cursor: pointer; }
+    .go { background: var(--accent); color: var(--on-accent); border: 1.5px solid var(--accent-border);
+          box-shadow: 0 3px 0 var(--accent-border); text-decoration: none; }
     .go:hover { background: var(--accent-hover); }
-    .btn { background: var(--surface); color: var(--accent-ink); border: 1px solid var(--line-strong); }
-    .btn:hover { background: var(--accent-tint); border-color: var(--accent-border); }
-    .btn:disabled { cursor: default; color: var(--good); background: var(--good-tint); border-color: #b5d6bd; }
+    .btn { background: var(--surface); color: var(--accent-ink); border: 1.5px solid var(--line-strong);
+           box-shadow: 0 3px 0 var(--edge); }
+    .btn:hover { background: var(--accent-tint); }
+    .go:active, .btn:active:not(:disabled) { translate: 0 3px; box-shadow: 0 0 0 var(--edge); }
+    .btn:disabled { cursor: default; color: var(--good); background: var(--good-tint); border-color: var(--good-line); box-shadow: none; }
     .linkish { display: inline-flex; align-items: center; min-height: 28px; background: none; border: 0;
                padding: 0 2px; color: var(--ink-3); cursor: pointer; font-size: 12px;
                text-decoration: underline; text-underline-offset: 3px; }
@@ -271,7 +277,7 @@
     .actions .linkish { margin-left: auto; }
 
     /* the AI explanation: first in the card, on the accent's tint */
-    .explain { padding: 10px 14px 12px; border-bottom: 1px solid var(--line); background: var(--accent-tint); }
+    .explain { padding: 12px 16px 14px; border-bottom: 1px solid var(--line); background: var(--accent-tint); }
     .explain .who { margin: 0 0 2px; font-size: 12px; color: var(--ink-3); }
     .explain .say { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--ink);
                     white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -279,7 +285,7 @@
     .explain .err { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2);
                     display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-    .foot { display: flex; gap: 10px; align-items: center; padding: 4px 14px;
+    .foot { display: flex; gap: 10px; align-items: center; padding: 5px 16px;
             font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); }
     .foot .spacer { margin-left: auto; }
     .root.collapsed .body, .root.collapsed .foot { display: none; }
@@ -289,24 +295,30 @@
     .toast {
       position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
       display: flex; align-items: center; gap: 12px;
-      padding: 12px 16px; border-radius: 14px; max-width: min(340px, calc(100vw - 32px));
+      padding: 12px 18px 12px 14px; border-radius: 18px; max-width: min(360px, calc(100vw - 32px));
       font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
       background: var(--surface); border: 1px solid var(--edge);
-      box-shadow: 0 14px 36px rgba(35,25,10,.26);
+      box-shadow: 0 14px 36px rgba(10,28,44,.26);
     }
-    .toast .head { font-weight: 600; }
+    .small-gull { flex: none; width: 44px; }
+    .toast .head { font-weight: 700; font-size: 14px; }
+    .toast .way { height: 8px; margin-top: 7px; border-radius: 999px; background: #e1ecf3; overflow: hidden; }
+    .toast .way i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
     .toast .lede { font-size: 12px; color: var(--ink-3); }
 
     /* scan launcher: only on a favourites page */
     .scan {
       position: fixed; right: 20px; bottom: 20px; z-index: 2147482000;
       min-height: 40px; max-width: calc(100vw - 32px); padding: 9px 18px; border-radius: 999px; cursor: pointer;
-      border: 1px solid var(--accent-border); background: var(--accent); color: var(--on-accent);
-      font: 650 13px/1.3 var(--font);
-      box-shadow: 0 12px 30px rgba(35,25,10,.28), 0 0 0 3px rgba(255,253,248,.85);
+      border: 1.5px solid var(--accent-border); background: var(--accent); color: var(--on-accent);
+      font: 700 13.5px/1.3 var(--font);
+      box-shadow: 0 3px 0 var(--accent-border), 0 14px 30px rgba(10,28,44,.28);
     }
     .scan:hover { background: var(--accent-hover); }
   `;
+
+  // The gull travels as inline SVG (see gull.js); without it the words still say everything.
+  const gull = (mood) => (self.ChekhovsGunGull ? self.ChekhovsGunGull(mood) : "");
 
   // --------------------------------------------------------------- card shell
   // Closed shadow roots: the card lists what you saved elsewhere, and the page
@@ -339,22 +351,24 @@
 
   /**
    * A transient message, on its own host so a save confirmation never wipes
-   * the card. `sticky` keeps it until the next toast replaces it.
+   * the card. `sticky` keeps it until the next toast replaces it; `way` (0-1)
+   * draws how far the library is from its first reminder.
    */
-  function toast(title, detail = "", { sticky = false, ms = 3200 } = {}) {
+  function toast(title, detail = "", { sticky = false, ms = 3200, mood = sticky ? "fly" : "calm", way = null } = {}) {
     if (!toastHost || !document.documentElement.contains(toastHost.element)) {
       toastHost = mountHost("chekhovsgun-toast", 2147483001);
     }
     const token = ++toastToken;
     // Stack above the card rather than on top of it.
     const panel = card && card.root.querySelector(".root");
-    const lift = panel ? Math.round(panel.getBoundingClientRect().height) + 32 : 20;
+    const lift = panel ? Math.round(panel.getBoundingClientRect().height) + 96 : 20; // 64 of it is the gull
     toastHost.root.innerHTML = `
       <style>${CSS}</style>
-      <div class="toast${sticky ? " busy" : ""}" role="status" style="bottom:${lift}px">
-        <span class="mark"></span>
+      <div class="toast${sticky ? " busy" : mood === "happy" ? " done" : ""}" role="status" style="bottom:${lift}px">
+        <span class="small-gull">${gull(mood)}</span>
         <div><div class="head">${escapeHtml(title)}</div>
-             ${detail ? `<div class="lede">${escapeHtml(detail)}</div>` : ""}</div>
+             ${detail ? `<div class="lede">${escapeHtml(detail)}</div>` : ""}
+             ${way === null ? "" : `<div class="way"><i style="width:${Math.round(Math.min(1, way) * 100)}%"></i></div>`}</div>
       </div>`;
     if (!sticky) {
       setTimeout(() => {
@@ -419,8 +433,9 @@
     } else {
       const left = (result.minLibraryItems || 0) - (result.itemCount || 0);
       toast("已收进 ChekhovsGun", left > 0
-        ? `${page.title.slice(0, 36)} · 还差 ${left} 条才开始提醒`
-        : `${page.title.slice(0, 44)} · 之后刷到相关内容会提醒你`);
+        ? `再来 ${left} 条，我就开始提醒你`
+        : "刷到相关的，我就叼回来给你",
+      { mood: "happy", way: left > 0 ? result.itemCount / result.minLibraryItems : null });
     }
     return result;
   }
@@ -781,9 +796,9 @@
       <style>${CSS}</style>
       <section class="root${settings.autoCollapse ? " collapsed" : ""}" role="complementary"
                aria-label="ChekhovsGun：你收藏过相关的">
+        <div class="perch">${gull("carry")}</div>
         <header>
           <button class="toggle" id="head" aria-expanded="${settings.autoCollapse ? "false" : "true"}" title="点击折叠 / 展开">
-            <span class="mark"></span>
             <span class="brand">你收藏过 ${hits.length} 条相关的</span>
           </button>
           <button class="iconbtn" id="close" title="关闭" aria-label="关闭">×</button>
@@ -819,7 +834,7 @@
 
     const settle = (row) => {
       row.classList.add("done");
-      if (!root.querySelectorAll(".item:not(.done)").length) setTimeout(dismiss, 700);
+      if (!root.querySelectorAll(".item:not(.done)").length) setTimeout(dismiss, 1100);
     };
     // Marking something learned is the only action here that means the product
     // worked, so it gets a real button and immediate feedback.
@@ -828,7 +843,12 @@
       row.querySelector(".digest").addEventListener("click", async (event) => {
         const button = event.currentTarget;
         button.disabled = true;
-        button.textContent = "已学完";
+        button.textContent = "✓ 学完了";
+        const perch = root.querySelector(".perch");
+        if (perch) {
+          perch.innerHTML = gull("happy");
+          perch.classList.add("hop");
+        }
         await send({ type: "mark", itemId, status: "digested" });
         settle(row);
       });

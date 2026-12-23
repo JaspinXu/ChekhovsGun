@@ -2,70 +2,157 @@
 
 # ChekhovsGun
 
-**The things you saved come find you — right when you're scrolling past something related.**
+**Just hit save. It comes back when it matters.**
 
 [简体中文](README.md) · **English**
 
-<img src="docs/assets/v2/hero-en.png" alt="ChekhovsGun: just save it. The thing you saved speaks up when you scroll onto something related" width="100%">
-
-<p>
-<img src="https://img.shields.io/badge/Chrome%20%2F%20Edge-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome / Edge extension">
-<img src="https://img.shields.io/badge/Retrieval%20core-JavaScript-F7DF1E?logo=javascript&logoColor=black" alt="JavaScript">
-<img src="https://img.shields.io/badge/Local%20storage-IndexedDB-5A29E4" alt="IndexedDB">
-<img src="https://img.shields.io/badge/Optional%20backend-Python%203.10+-3776AB?logo=python&logoColor=white" alt="Python">
-<img src="https://img.shields.io/badge/Backend%20index-SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
-<img src="https://img.shields.io/badge/License-MIT-blue" alt="License">
-</p>
+<a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en"><img src="docs/assets/v2/hero-en.webp" alt="Press save and the gull carries it off; three months later you open a related video, and it lands with that save, one click from the second that explains it" width="100%"></a>
 
 <h3>
-<a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg">Get it for Edge</a> ·
-<a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest">Download</a> ·
-<a href="https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-en.mp4">▶ The film</a> ·
-<a href="#install-it-in-30-seconds">Install in 30 s</a> ·
-<a href="#supported-platforms">Supported platforms</a> ·
-<a href="#let-ai-walk-you-through-it-optional">AI explanations</a> ·
-<a href="#how-it-works">How it works</a> ·
-<a href="#how-retrieval-works-and-why">Retrieval</a> ·
-<a href="#known-limitations">Limitations</a>
+<a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg">Add to Edge</a>&emsp;
+<a href="#chrome">Add to Chrome</a>&emsp;
+<a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en">Try it on the web first</a>
 </h3>
 
-<a href="https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-en.mp4"><img src="docs/assets/film/poster-en.jpg" alt="Watch the 75-second ChekhovsGun film" width="640"></a>
+Free and open source. Your data stays on your computer. No account, no API key.
+The interface is in Chinese for now; it reads and matches English pages.
 
 </div>
 
+## Install it in 30 seconds
+
+### Edge
+
+Open [ChekhovsGun in the Edge store](https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg), press "Get", then "Add extension". It updates itself.
+
+### Chrome
+
+It is not in the Chrome store yet, so it takes about two minutes by hand:
+
+1. Download the `with-model` zip (about 86 MB) from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases/latest) and unzip it into a folder you will keep, such as `Documents/ChekhovsGun`
+2. Open `chrome://extensions` from the address bar and turn on "Developer mode", top right
+3. Click "Load unpacked" and pick that folder
+
+### Then
+
+Your library opens by itself and the gull walks you through the first step: **press the site you use most and import what you already saved**. Reminders start at 15 saves; until then it stays quiet, and search works from the first one. After that, just press each site's own save button as usual.
+
+<details>
+<summary><b>Supported browsers, upgrading, and moving to the store build</b></summary>
+
 <br>
+
+**Supported browsers:** desktop Chrome and Edge, version 116 or later (anything updated since
+August 2023). Brave, Opera, Vivaldi, Arc and other Chromium-based browsers share the same
+extension APIs and should work, but have not been tested; browsers that ship an older Chromium,
+such as 360 or QQ Browser, should be checked on their About page first: below 116 the extension
+will not install. Firefox, Safari and phone browsers are not supported; see
+[Known limitations](#known-limitations).
+
+**Two packages:** `with-model` (about 86 MB) carries the on-device semantic model and finds more;
+the store build is this one. `lite` (about 100 KB) runs on keyword retrieval only. You can also clone
+this repo and load its `extension/` directory. To get a new version first on Edge, load the unpacked
+build there too (`edge://extensions`, "Developer mode" is in the left sidebar); the store waits for
+review and is usually a few days behind.
+
+Pages that were already open are picked up automatically; if one does not react, refresh it.
+
+> [!WARNING]
+> **Don't press "Remove" to upgrade**: that deletes the library with it. An unpacked
+> extension's identity comes from where it lives, so a different directory is a different
+> extension and your saves stay behind.
+
+**Keep the unzipped folder somewhere permanent** (e.g. `Documents/ChekhovsGun`), not in
+Downloads: cleaning up Downloads would delete the extension.
+
+**Upgrade steps** (the release zips have their files at the archive root, no outer folder):
+
+1. In the extension's library page, press "Export" (导出) to keep a backup.
+2. On the extensions page, the "Loaded from" line (加载来源 in Chinese Chrome, 加载位置 in Edge)
+   is the folder it runs from; if the card does not show it, open the extension's details page.
+3. Put the new package's contents into **that folder**, replacing the old files:
+   - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
+     choose Replace.
+   - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
+     `chekhovsgun-0.6.0-lite`, or one ending in "2") and never overwrites the old one. Open it
+     in Finder, select all the files inside, drag them into the old folder and choose Replace.
+4. Back on the extensions page, press the extension's reload button; without it the browser may
+   keep running the old background code. Pages that were already open switch to the new
+   version by themselves; if one ignores your save click, refresh that page.
+
+Switching from lite to with-model works the same way, and existing saves are converted to
+semantic vectors in the background.
+
+**Moving from the unpacked build to the store build:** they are two different extensions with
+separate libraries, and with both installed every card shows up twice. Switch in this order:
+press "Export" (导出) in the unpacked build's library → install the store build → press "Import"
+(导入) in its library and pick that file → check the counts match → only then remove the
+unpacked build on the extensions page.
+
+</details>
+
+## Day to day
+
+- **Click a site's own 收藏 / save / bookmark button** and the page comes in; which button
+  counts on which platform is in the [platform table](#supported-platforms). Where saving opens
+  a folder picker (Bilibili, Juejin, CSDN) it counts once you press 确定, not when you close it;
+  un-saving never brings anything in.
+- **To bring in what you already saved**, the library page that opens after installing has a
+  button per platform (Bilibili favourites, Xiaohongshu saves, GitHub Stars…): press yours and
+  the extension opens your saved items and scans them by itself. Or open a favourites page
+  yourself and press *把这个收藏夹收进 ChekhovsGun* in the corner. The scan scrolls and turns
+  pages until it has every link — this is how you bring in the backlog you already have.
+  Which folders it reads is in the [platform table](#supported-platforms) too.
+- **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`:
+  on sites outside the built-in recipes, access is granted for that one click only. On the
+  recipe sites the extension reads the item pages you open, locally, to decide whether to
+  pop up.
+- **When you land on something related**, a card pops up in the corner listing what you saved
+  on this platform; to look across platforms, use *搜索你的收藏* under the extension icon.
+- **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
+  there, searchable by title, author, folder or a line said inside it (videos come with the
+  moment, one click jumps there), and filterable by state and source. Until you have 15 saves,
+  the page opens with a getting-started guide: the one-click imports and how many saves to go.
+- **To have AI walk you through it** (optional, off by default), see
+  [Let AI walk you through it](#let-ai-walk-you-through-it-optional).
+
+> [!IMPORTANT]
+> The card stays quiet until your library holds 15 saves. That is deliberate, not a bug —
+> see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
+> The popup tells you how many more you need. Open the extension icon and use the search box to search from save one.
+
+> [!NOTE]
+> Some sites use one button for both saving and un-saving. Where the control exposes its
+> state we read it; where it doesn't, a click is treated as a save.
+
+Adding a site: one recipe in `extension/recipes.js`, its domains in the `content_scripts.matches`
+of `manifest.json` (without them only the toolbar button works there), and a switch in `LABELS`
+in `options.js`; if it needs its own URL identity, change `extension/core/sites.js` and
+`chekhovsgun/sites.py` together. A site with no recipe still works
+through the toolbar button: the generic reader picks out the element carrying the most
+text that isn't inside links, which is the article on nearly any page.
+
+---
+
+## Why it exists
 
 > If a gun hangs on the wall in the first act, it must go off in the third.
 > Everything you bookmark deserves the same.
 
-We've all done it: you stumble onto a genuinely great tutorial or a great answer, hit
-save, tell yourself you'll read it later, and it stays in that folder forever.
-ChekhovsGun inverts the problem. Instead of hoping you'll remember to dig through your
-bookmarks, it waits until you're **actually looking** at something related and tells you
-"you already saved this" — then reads you the relevant passage from what you saved.
+We have all done it: you find a genuinely great tutorial, hit save, tell yourself you will watch it
+later, and it stays in that folder forever. ChekhovsGun turns that around. Instead of hoping you
+remember to dig, it waits until you are **actually looking** at something related, tells you "you
+already saved this", and hands you the passage. Videos and posts both.
 
-The whole promise is: **just bookmark things.** You don't export anything, you don't
-file anything, you don't come back to a reading list. You click the save button you were
-already going to click, and the thing comes back to you when it is useful.
-
-Videos and posts both, from platforms with an API and platforms without one. Everything
-runs locally by default; optional backend integrations are described below.
-
-> [!TIP]
-> The extension is the whole product: no Python, no server, no API key, and capture,
-> indexing and retrieval all happen inside the browser. To have AI walk you through a save,
-> add your own key (off by default). The optional Python backend only
-> adds local Whisper transcription, bulk sync through platform APIs, and body fetching
-> for scanned links. Cards stay quiet until the library holds 15 saves,
-> which is deliberate; searching on purpose works from the very first one.
+[Watch the 75-second film](https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-en.mp4).
 
 <details>
 <summary><b>Contents</b></summary>
 
+- [Day to day](#day-to-day)
 - [Supported platforms](#supported-platforms)
 - [Highlights](#highlights)
 - [How it works](#how-it-works)
-- [Install it in 30 seconds](#install-it-in-30-seconds)
 - [Let AI walk you through it (optional)](#let-ai-walk-you-through-it-optional)
 - [Turn on semantic search](#turn-on-semantic-search)
 - [The optional Python backend](#the-optional-python-backend)
@@ -173,110 +260,6 @@ The division of labour:
 | Semantic model | Optional local multilingual-e5-small (int8), run in-browser by transformers.js |
 | Optional backend | Python 3.10+, FastAPI, SQLite; bound to `127.0.0.1` only |
 | What the backend adds | faster-whisper local transcription, YouTube Data API and Bilibili favourites sync |
-
----
-
-## Install it in 30 seconds
-
-Nothing to install but the extension itself. No Python, no server, no API keys.
-
-**Supported browsers:** desktop Chrome and Edge, version 116 or later (anything updated since
-August 2023). Brave, Opera, Vivaldi, Arc and other Chromium-based browsers share the same
-extension APIs and should work, but have not been tested; browsers that ship an older Chromium,
-such as 360 or QQ Browser, should be checked on their About page first — below 116 the extension
-will not install. Firefox, Safari and phone browsers are not supported; see
-[Known limitations](#known-limitations).
-
-**Edge:** open [ChekhovsGun on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg), press "Get", then "Add extension"
-in the dialog. That is it, and it updates itself. The store build is the `with-model` package;
-new versions wait for store review, so they reach the store a few days after [Releases](https://github.com/JaspinXu/ChekhovsGun/releases).
-
-**Chrome, or to get a new version first:** install the unpacked build from Releases.
-
-1. Download the latest extension zip from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases)
-   and unzip it: `with-model` (~86MB) carries the on-device semantic model and finds more,
-   so start there; `lite` (~100KB) runs on keyword retrieval only. Or clone this repo and
-   use its `extension/` directory
-2. Open the extensions page: `chrome://extensions` in Chrome, `edge://extensions` in Edge
-3. Turn on "Developer mode" (top right in Chrome, in the left sidebar in Edge)
-4. Click "Load unpacked" and pick that directory
-
-That is the whole setup. Capture, indexing and retrieval all run inside the browser,
-against a local IndexedDB that never leaves your machine. Pages that were already open
-are picked up automatically; if one does not react, refresh that page.
-
-> [!WARNING]
-> **Don't press "Remove" to upgrade**: that deletes the library with it. An unpacked
-> extension's identity comes from where it lives, so a different directory is a different
-> extension and your saves stay behind.
-
-**Keep the unzipped folder somewhere permanent** (e.g. `Documents/ChekhovsGun`), not in
-Downloads: cleaning up Downloads would delete the extension.
-
-**Upgrade steps** (the release zips have their files at the archive root, no outer folder):
-
-1. In the extension's library page, press "Export" (导出) to keep a backup.
-2. On the extensions page, the "Loaded from" line (加载来源 in Chinese Chrome, 加载位置 in Edge)
-   is the folder it runs from; if the card does not show it, open the extension's details page.
-3. Put the new package's contents into **that folder**, replacing the old files:
-   - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
-     choose Replace.
-   - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
-     `chekhovsgun-0.6.0-lite`, or one ending in "2") and never overwrites the old one. Open it
-     in Finder, select all the files inside, drag them into the old folder and choose Replace.
-4. Back on the extensions page, press the extension's reload button; without it the browser may
-   keep running the old background code. Pages that were already open switch to the new
-   version by themselves; if one ignores your save click, refresh that page.
-
-Switching from lite to with-model works the same way, and existing saves are converted to
-semantic vectors in the background.
-
-**Moving from the unpacked build to the store build:** they are two different extensions with
-separate libraries, and with both installed every card shows up twice. Switch in this order:
-press "Export" (导出) in the unpacked build's library → install the store build → press "Import"
-(导入) in its library and pick that file → check the counts match → only then remove the
-unpacked build on the extensions page.
-
-### Then just use the web normally
-
-- **Click a site's own 收藏 / save / bookmark button** and the page comes in; which button
-  counts on which platform is in the [platform table](#supported-platforms). Where saving opens
-  a folder picker (Bilibili, Juejin, CSDN) it counts once you press 确定, not when you close it;
-  un-saving never brings anything in.
-- **To bring in what you already saved**, the library page that opens after installing has a
-  button per platform (Bilibili favourites, Xiaohongshu saves, GitHub Stars…): press yours and
-  the extension opens your saved items and scans them by itself. Or open a favourites page
-  yourself and press *把这个收藏夹收进 ChekhovsGun* in the corner. The scan scrolls and turns
-  pages until it has every link — this is how you bring in the backlog you already have.
-  Which folders it reads is in the [platform table](#supported-platforms) too.
-- **Anywhere else**, click the extension icon and press *收进 ChekhovsGun*. That uses `activeTab`:
-  on sites outside the built-in recipes, access is granted for that one click only. On the
-  recipe sites the extension reads the item pages you open, locally, to decide whether to
-  pop up.
-- **When you land on something related**, a card pops up in the corner listing what you saved
-  on this platform; to look across platforms, use *搜索你的收藏* under the extension icon.
-- **To see what you have**, open 收藏库 (the library) from the extension icon: every save is
-  there, searchable by title, author, folder or a line said inside it (videos come with the
-  moment, one click jumps there), and filterable by state and source. Until you have 15 saves,
-  the page opens with a getting-started guide: the one-click imports and how many saves to go.
-- **To have AI walk you through it** (optional, off by default), see the next section,
-  [Let AI walk you through it](#let-ai-walk-you-through-it-optional).
-
-> [!IMPORTANT]
-> The card stays quiet until your library holds 15 saves. That is deliberate, not a bug —
-> see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
-> The popup tells you how many more you need. Open the extension icon and use the search box to search from save one.
-
-> [!NOTE]
-> Some sites use one button for both saving and un-saving. Where the control exposes its
-> state we read it; where it doesn't, a click is treated as a save.
-
-Adding a site: one recipe in `extension/recipes.js`, its domains in the `content_scripts.matches`
-of `manifest.json` (without them only the toolbar button works there), and a switch in `LABELS`
-in `options.js`; if it needs its own URL identity, change `extension/core/sites.js` and
-`chekhovsgun/sites.py` together. A site with no recipe still works
-through the toolbar button: the generic reader picks out the element carrying the most
-text that isn't inside links, which is the article on nearly any page.
 
 ---
 

@@ -19,6 +19,7 @@ import threading
 import time
 import webbrowser
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from . import __version__
@@ -88,12 +89,12 @@ def port_advice(exc: PortInUse, port: int, config_file: Any) -> str:
 
 def _import_pillow():
     try:
-        from PIL import Image, ImageDraw  # type: ignore
+        from PIL import Image  # type: ignore
     except ImportError as exc:  # pragma: no cover - depends on the environment
         raise TrayUnavailable(
             'the tray icon needs Pillow — run: pip install -e ".[tray]"'
         ) from exc
-    return Image, ImageDraw
+    return Image
 
 
 def _import_pystray():
@@ -119,35 +120,10 @@ def _import_pystray():
 
 
 def build_icon_image(size: int = 64):
-    """The bookmark-with-a-spark mark, drawn at runtime.
-
-    Drawn rather than loaded so a PyInstaller one-file build has no data
-    dependency to resolve at startup.
-    """
-    Image, ImageDraw = _import_pillow()
-    scale = 8
-    s = size * scale
-    image = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    accent = (224, 164, 88, 255)
-    plate = (20, 23, 31, 255)
-    draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.23), fill=plate)
-    left, right = int(s * 0.30), int(s * 0.70)
-    top, bottom = int(s * 0.20), int(s * 0.80)
-    notch = int(s * 0.14)
-    draw.polygon(
-        [(left, top), (right, top), (right, bottom), (s // 2, bottom - notch), (left, bottom)],
-        fill=accent,
-    )
-    draw.ellipse(
-        [int(s * 0.60), int(s * 0.12), int(s * 0.60) + int(s * 0.20), int(s * 0.12) + int(s * 0.20)],
-        fill=plate,
-    )
-    draw.ellipse(
-        [int(s * 0.635), int(s * 0.155), int(s * 0.635) + int(s * 0.13), int(s * 0.155) + int(s * 0.13)],
-        fill=(255, 226, 176, 255),
-    )
-    return image.resize((size, size), Image.LANCZOS)
+    """The gull. It ships next to the dashboard, which every install already carries."""
+    Image = _import_pillow()
+    with Image.open(Path(__file__).parent / "server" / "static" / "icon.png") as image:
+        return image.convert("RGBA").resize((size, size), Image.LANCZOS)
 
 
 def _port_error(host: str, port: int) -> OSError | None:

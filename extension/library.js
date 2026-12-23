@@ -61,6 +61,12 @@
   // them; each button opens your own favourites there and the scan starts
   // by itself (content.js, followImport).
   const IMPORT_ORDER = ["bilibili", "xiaohongshu", "douyin", "zhihu", "youtube", "github", "x", "tiktok"];
+  // A plain letter on the site's own colour: enough to find yours at a glance, and no logo to ship.
+  const TILE = {
+    bilibili: ["B", "#0a86b8"], xiaohongshu: ["书", "#e0213b"], douyin: ["抖", "#161823"], zhihu: ["知", "#0a67d3"],
+    youtube: ["▶", "#d92b20"], github: ["G", "#24292f"], x: ["X", "#111"], tiktok: ["T", "#161823"],
+  };
+  const gull = self.ChekhovsGunGull;
   const importable = (self.ChekhovsGunRecipes?.RECIPES || [])
     .filter((recipe) => recipe.favorites && recipe.favorites.start)
     .sort((a, b) => IMPORT_ORDER.indexOf(a.name) - IMPORT_ORDER.indexOf(b.name));
@@ -74,8 +80,11 @@
       .filter((recipe) => sitesOff[recipe.name] !== false)
       .map((recipe) => {
         const have = counts[recipe.name] || 0;
-        const button = el("button", { type: "button" }, recipe.favorites.named || recipe.label,
-          have ? el("span", { className: "count", textContent: ` · ${have} 条` }) : null);
+        const [letter, tint] = TILE[recipe.name] || [recipe.label.slice(0, 1), "var(--ink)"];
+        const logo = el("span", { className: "logo", textContent: letter, ariaHidden: "true" });
+        logo.style.setProperty("--tint", tint);
+        const button = el("button", { type: "button", className: have ? "has" : "" }, logo, recipe.label,
+          el("small", { textContent: have ? `✓ 已收 ${have} 条` : "导入收藏" }));
         button.dataset.recipe = recipe.name;
         button.addEventListener("click", async () => {
           button.disabled = true;
@@ -93,11 +102,19 @@
     const pct = Math.min(100, Math.round((items.length / Math.max(1, minItems)) * 100));
     $("goal").classList.toggle("ready", ready);
     $("goal-bar").style.width = `${pct}%`;
+    // The gull stands where the bar ends; past halfway its words move to the side with room.
+    $("shore").style.setProperty("--at", String(pct / 100));
+    $("shore").classList.toggle("far", pct > 50);
+    $("welcome-gull").innerHTML = gull(ready ? "carry" : items.length ? "calm" : "hello");
+    $("welcome-title").textContent = ready
+      ? "可以了！以后刷到相关的，我就叼着它出现在右下角。"
+      : items.length ? `收好\u00a0${items.length}\u00a0条了！再来\u00a0${minItems - items.length}\u00a0条，我就开始提醒你。`
+        : "我是小契。你只管收藏，该看的时候我叼回来给你。";
     $("goal-bar-wrap").setAttribute("aria-valuemax", String(minItems));
     $("goal-bar-wrap").setAttribute("aria-valuenow", String(Math.min(items.length, minItems)));
     $("goal-text").textContent = ready
       ? `已收 ${items.length} 条，提醒已经开始了`
-      : items.length ? `已收 ${items.length} 条，再收 ${minItems - items.length} 条开始提醒` : "还没有收藏";
+      : items.length ? `已收 ${items.length} 条` : "还没有收藏";
     $("goal-hint").textContent = ready ? "" : `满 ${minItems} 条开始提醒`;
     $("welcome-done").hidden = !ready;
   }
@@ -105,8 +122,29 @@
   $("welcome-done").addEventListener("click", () => {
     history.replaceState(null, "", location.pathname);
     $("welcome").hidden = true;
+    $("gull").hidden = false;
     $("filter").focus();
   });
+
+  $("gull").innerHTML = gull("calm");
+  $("mini-gull").innerHTML = gull("carry");
+  $("replay").addEventListener("click", () => {
+    $("mini").classList.remove("play");
+    void $("mini").offsetWidth; // restart the animation
+    $("mini").classList.add("play");
+  });
+
+  /** Something got learned: the one moment here worth a little fuss. */
+  let cheer = 0;
+  function celebrate(total) {
+    notice(`又学完一条，一共 ${total} 条了！`);
+    $("gull").innerHTML = gull("happy");
+    $("gull").classList.remove("hop");
+    void $("gull").offsetWidth;
+    $("gull").classList.add("hop");
+    clearTimeout(cheer);
+    cheer = setTimeout(() => { $("gull").innerHTML = gull("calm"); }, 2600);
+  }
 
   let loadToken = 0;
   async function load() {
@@ -127,6 +165,8 @@
     // The welcome stays until reminders start; afterwards only on request.
     const welcome = new URLSearchParams(location.search).has("welcome");
     $("welcome").hidden = !(welcome || items.length < minItems);
+    $("gull").hidden = !$("welcome").hidden; // one gull at a time
+    $("later").hidden = !welcome && items.length > 0; // read once, on the way in
     if (!$("welcome").hidden) {
       renderGoal();
       renderImports((settings && settings.sites) || {});
@@ -292,6 +332,8 @@
       toggle.disabled = true;
       await send({ type: "mark", itemId: item.id, status: done ? "active" : "digested" });
       await load();
+      if (!done) celebrate(items.filter((i) => i.status === "digested").length);
+      else notice("");
     });
 
     const peek = el("button", { type: "button", className: "quiet small", textContent: "看收进了什么" });

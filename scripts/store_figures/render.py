@@ -27,7 +27,13 @@ OUT = ROOT / "docs" / "assets" / "store"
 FIGS = HERE.parent / "readme_figures"
 sys.path.insert(0, str(FIGS))
 
-from style import CSS, FONTS, fontface  # (needs FIGS on the path; E402 is off for scripts/)
+from style import (  # (needs FIGS on the path; E402 is off for scripts/)
+    CSS,
+    FONTS,
+    GULL_SCRIPT,
+    fontface,
+    gull,
+)
 
 FONT_URLS = {file: (FIGS / "fonts" / file).as_uri() for *_, file in FONTS}
 DEMO = json.loads((HERE / "demo.json").read_text(encoding="utf-8"))
@@ -174,16 +180,14 @@ async def photograph(playwright, raw: Path) -> None:
         await popup.screenshot(path=str(raw / "popup.png"), clip={
             "x": 0, "y": box["top"] - 8, "width": 372, "height": box["bottom"] - box["top"] + 20})
 
-        # The options page's AI section, below the line that separates it.
+        # The options page's AI section.
         options = await ctx.new_page()
         await options.set_viewport_size({"width": 600, "height": 1000})
         await options.goto(f"chrome-extension://{ext}/options.html")
         await options.wait_for_timeout(1200)
         box = await options.locator("fieldset", has_text="AI 讲解").first.bounding_box()
-        margin = min(box["x"], 22)
         await options.screenshot(path=str(raw / "ai.png"), full_page=True, clip={
-            "x": box["x"] - margin, "y": box["y"] + 4,
-            "width": box["width"] + 2 * margin, "height": box["height"] + 4})
+            "x": box["x"] + 1, "y": box["y"] + 1, "width": box["width"] - 2, "height": box["height"] - 2})
     finally:
         await ctx.close()
         shutil.rmtree(profile, ignore_errors=True)
@@ -191,38 +195,41 @@ async def photograph(playwright, raw: Path) -> None:
 
 # ---------------------------------------------------------------- the frames
 
-def brand(lang, x=64, y=48):
+def brand(x=64, y=48):
     return (f'<div class="abs" style="left:{x}px;top:{y}px;display:flex;align-items:center;gap:10px">'
-            f'<img src="{ICON}" width="30" height="30" style="border-radius:7px">'
-            '<span class="serif" style="font-size:21px;font-weight:600;letter-spacing:-.01em">ChekhovsGun</span>'
-            f'<span style="font-size:14px;color:var(--muted);font-family:var(--serif)">{L(lang, "契诃夫的枪", "")}</span></div>')
+            f'<img src="{ICON}" width="34" height="34" style="border-radius:9px">'
+            '<span style="font-size:21px;font-weight:600">ChekhovsGun</span></div>')
 
 
-def glow(x="78%", y="40%"):
-    return (f'<div class="abs" style="inset:0;background:radial-gradient(ellipse 620px 440px at {x} {y},'
-            'rgba(200,69,42,.10),rgba(200,69,42,0) 70%)"></div>')
+def sea(height=230):
+    """Sky above, three swells below: the product page's horizon."""
+    return ('<div class="abs" style="inset:0;background:linear-gradient(#E3F1FA,#F4F9FC 60%,#E3F1FA)"></div>'
+            f'<svg class="abs" style="left:0;bottom:0;width:100%;height:{height}px" viewBox="0 0 1440 320" preserveAspectRatio="none">'
+            '<path d="M0 70c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v250H0z" fill="#8ccbee"/>'
+            '<path d="M0 120c120 30 240 30 360 0s240-30 360 0 240 30 360 0 240-30 360 0v200H0z" fill="#4aa6d9"/>'
+            '<path d="M0 180c120-26 240-26 360 0s240 26 360 0 240-26 360 0 240 26 360 0v140H0z" fill="#1f8ac4"/></svg>')
 
 
 def heading(lang, title, sub, x=64, y=100, width=1150):
     size = 40 if lang == "zh" else 38
     return (f'<div class="abs" style="left:{x}px;top:{y}px;width:{width}px">'
-            f'<div class="serif" style="font-size:{size}px;font-weight:{700 if lang == "zh" else 600};line-height:1.15;letter-spacing:-.01em">{title}</div>'
+            f'<div class="serif" style="font-size:{size}px;font-weight:{700 if lang == "zh" else 600};line-height:1.15">{title}</div>'
             f'<div style="font-size:18px;line-height:1.55;color:var(--muted);margin-top:10px">{sub}</div></div>')
 
 
 def browser(shot: Path, address: str, x=80, y=FRAME_TOP):
     return (f'<div class="abs" style="left:{x}px;top:{y}px;width:{PAGE_W}px;border-radius:14px 14px 0 0;'
             'background:var(--card);border:1px solid var(--line);border-bottom:none;'
-            'box-shadow:0 40px 80px -36px rgba(60,40,20,.45);overflow:hidden">'
-            '<div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line);background:#FBF9F4">'
+            'box-shadow:0 40px 80px -36px rgba(11,60,92,.55);overflow:hidden">'
+            '<div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line);background:#fff">'
             + '<span style="width:10px;height:10px;border-radius:50%;background:var(--line)"></span>' * 3
-            + f'<span class="mono" style="margin-left:14px;flex:1;height:22px;border-radius:6px;background:#F1ECE2;color:var(--muted);font-size:11px;display:flex;align-items:center;padding:0 10px">{address}</span></div>'
+            + f'<span class="mono" style="margin-left:14px;flex:1;height:22px;border-radius:6px;background:var(--bg);color:var(--muted);font-size:11px;display:flex;align-items:center;padding:0 10px">{address}</span></div>'
             f'<img src="{shot.as_uri()}" width="{PAGE_W}" height="{PAGE_H}" style="display:block"></div>')
 
 
 def card_shot(lang, raw):
     return 1280, 800, "".join([
-        glow("80%", "70%"), brand(lang),
+        sea(), brand(),
         heading(lang,
                 L(lang, "刷到相关内容，你收藏过的那一条自己跳出来",
                   "Scroll onto something related, and your save speaks up"),
@@ -234,7 +241,7 @@ def card_shot(lang, raw):
 
 def library_shot(lang, raw):
     return 1280, 800, "".join([
-        glow("20%", "80%"), brand(lang),
+        sea(), brand(),
         heading(lang,
                 L(lang, "收藏过的，都在收藏库里", "Everything you saved, in one library"),
                 L(lang, "B 站、YouTube、知乎、小红书、GitHub……按标题、作者、收藏夹搜，按待看和已学完筛，随时导出备份。",
@@ -243,19 +250,20 @@ def library_shot(lang, raw):
     ])
 
 
-def side_by_side(lang, title, points, shot: Path, width, glow_at):
+def side_by_side(lang, title, points, shot: Path, width, mood):
     """Text on the left, one real piece of UI on the right, both centred."""
     items = "".join(
-        f'<div style="display:flex;gap:12px;align-items:flex-start;margin-top:18px"><span style="flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:11px"></span>'
+        f'<div style="display:flex;gap:12px;align-items:flex-start;margin-top:18px"><span style="flex:none;width:8px;height:8px;border-radius:50%;background:var(--beak);margin-top:11px"></span>'
         f'<span style="font-size:19px;line-height:1.55">{p}</span></div>' for p in points)
     return 1280, 800, "".join([
-        glow(*glow_at), brand(lang),
+        sea(150), brand(),
         '<div class="abs" style="left:64px;top:110px;bottom:40px;width:1152px;display:flex;align-items:center;gap:56px">'
         f'<div style="flex:1;min-width:0"><div class="serif" style="font-size:42px;font-weight:{700 if lang == "zh" else 600};line-height:1.18">{title}</div>'
         f'<div style="margin-top:12px">{items}</div></div>'
-        f'<div style="flex:none;width:{width}px;border-radius:14px;background:var(--card);border:1px solid var(--line);'
-        'box-shadow:0 40px 80px -30px rgba(60,40,20,.45);overflow:hidden">'
-        f'<img src="{shot.as_uri()}" style="display:block;width:100%"></div></div>',
+        f'<div style="flex:none;position:relative;width:{width}px">{gull(mood, 104, "position:absolute;left:26px;top:-97px")}'
+        f'<div style="border-radius:20px;background:var(--card);border:1px solid var(--line);'
+        'box-shadow:0 40px 80px -30px rgba(11,60,92,.55);overflow:hidden">'
+        f'<img src="{shot.as_uri()}" style="display:block;width:100%"></div></div></div>',
     ])
 
 
@@ -264,7 +272,7 @@ def search_shot(lang, raw):
         L(lang, "所有平台的收藏一起搜，从第一条收藏起就能用", "Searches every platform at once, from your very first save"),
         L(lang, "自带本地语义模型：换个说法也找得到", "An on-device semantic model finds it even when you phrase it differently"),
         L(lang, "每条结果都带着匹配到的那一段", "Every result shows the passage that matched"),
-    ], raw / "popup.png", 420, ("75%", "45%"))
+    ], raw / "popup.png", 420, "carry")
 
 
 def privacy_shot(lang, raw):
@@ -275,20 +283,19 @@ def privacy_shot(lang, raw):
           "AI explanations are optional: they go online only with your own key, once you switch them on"),
         L(lang, "发给 AI 的只有标题、简介和匹配到的段落，不发网址",
           "Only titles, descriptions and the matched passages are sent, never addresses"),
-    ], raw / "ai.png", 560, ("78%", "55%"))
+    ], raw / "ai.png", 540, "calm")
 
 
 def small_tile(lang, raw):
-    title = L(lang, '你只需要<span style="color:var(--accent)">收藏</span>。',
-              'Just <span style="color:var(--accent);font-style:italic">save</span> it.')
+    title = L(lang, "你只管收藏。", "Just hit save.")
     return 440, 280, "".join([
-        glow("85%", "30%"),
-        f'<div class="abs" style="left:36px;top:40px;display:flex;align-items:center;gap:12px">'
+        sea(84), gull("carry", 118, "position:absolute;right:28px;bottom:36px"),
+        f'<div class="abs" style="left:32px;top:30px;display:flex;align-items:center;gap:12px">'
         f'<img src="{ICON}" width="44" height="44" style="border-radius:10px">'
-        '<span class="serif" style="font-size:28px;font-weight:600;letter-spacing:-.01em">ChekhovsGun</span></div>',
-        f'<div class="abs serif" style="left:36px;top:118px;font-size:40px;font-weight:{700 if lang == "zh" else 600};line-height:1.1">{title}</div>',
-        f'<div class="abs" style="left:36px;top:190px;width:370px;font-size:15px;line-height:1.5;color:var(--muted)">'
-        f'{L(lang, "刷到相关内容时，收藏过的那一条自己跳出来。", "What you saved comes back when you scroll onto something related.")}</div>',
+        '<span style="font-size:26px;font-weight:600">ChekhovsGun</span></div>',
+        f'<div class="abs serif" style="left:32px;top:92px;font-size:42px;font-weight:{700 if lang == "zh" else 600};line-height:1.1">{title}</div>',
+        f'<div class="abs" style="left:32px;top:152px;width:250px;font-size:15px;line-height:1.5;color:var(--muted)">'
+        f'{L(lang, "该看的时候，它自己回来。", "It comes back when it matters.")}</div>',
     ])
 
 
@@ -299,7 +306,7 @@ SHOTS = {"card": card_shot, "search": search_shot, "library": library_shot, "pri
 async def frame(tab, width, height, body, target, lang):
     html = (f'<!doctype html><html lang="{"zh-CN" if lang == "zh" else "en"}"><head><meta charset="utf-8">'
             f"<style>{fontface(FONT_URLS)}{CSS}</style></head><body>"
-            f'<div id="fig" class="fig" style="width:{width}px;height:{height}px">{body}</div></body></html>')
+            f'<div id="fig" class="fig" style="width:{width}px;height:{height}px">{body}</div>{GULL_SCRIPT}</body></html>')
     source = Path(tempfile.mkdtemp(prefix="cg-store-frame-")) / "frame.html"
     source.write_text(html, encoding="utf-8")
     await tab.set_viewport_size({"width": width, "height": height})

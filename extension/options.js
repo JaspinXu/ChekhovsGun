@@ -5,6 +5,7 @@
 (async () => {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  if (globalThis.ChekhovsGunGull) $("gull").innerHTML = globalThis.ChekhovsGunGull("calm");
 
   const DEFAULT_SITES = {
     youtube: true, bilibili: true, zhihu: true, xiaohongshu: true, wechat: true,

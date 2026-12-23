@@ -31,10 +31,18 @@
       });
     });
 
-  const note = (text, kind = "") => {
-    $("note").className = `note ${kind}`.trim();
+  // What the gull says, and how it looks saying it.
+  const note = (text, mood = "calm", bad = false) => {
+    $("note").classList.toggle("bad", bad);
     $("note").textContent = text;
+    $("gull").innerHTML = self.ChekhovsGunGull(mood);
   };
+  const hop = () => {
+    $("gull").classList.remove("hop");
+    void $("gull").offsetWidth; // restart the animation
+    $("gull").classList.add("hop");
+  };
+  $("gull").innerHTML = self.ChekhovsGunGull("calm");
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const settings = await send({ type: "settings" });
@@ -116,14 +124,14 @@
     if (!current?.page?.url) {
       button.textContent = IDLE_LABEL;
       button.disabled = false;
-      note("读不到这个页面的内容，浏览器自带的页面收不了", "bad");
+      note("读不到这个页面的内容，浏览器自带的页面收不了。", "calm", true);
       return;
     }
     const saved = await send({ type: "capture", payload: { ...current.page, origin: "toolbar" } });
     if (saved.ok === false) {
       button.textContent = IDLE_LABEL;
       button.disabled = false;
-      note(saved.error || "没能收进来，再试一次", "bad");
+      note(saved.error || "没能收进来，再试一次。", "calm", true);
       return;
     }
     button.textContent = saved.state === "updated" ? "已更新 ✓" : "已收进 ChekhovsGun ✓";
@@ -136,7 +144,10 @@
     } else {
       $("known").hidden = true;
     }
-    refresh();
+    await refresh();
+    const left = (saved.minLibraryItems || 0) - (saved.itemCount || 0);
+    note(left > 0 ? `收好了！再来\u00a0${left}\u00a0条，我就开始提醒你。` : "收好了！刷到相关的，我就叼回来。", "happy");
+    hop();
   });
 
   // ------------------------------------------------------------- state
@@ -185,7 +196,7 @@
   async function refresh() {
     const result = await send({ type: "status" });
     if (!result.ok) {
-      note(result.error || "本地索引打不开了，试试重新加载扩展", "bad");
+      note(result.error || "收藏库打不开了，试试重新加载扩展。", "calm", true);
       return;
     }
     const stats = result.status;
@@ -200,10 +211,13 @@
       $("bar").style.width = `${Math.round((stats.items / min) * 100)}%`;
       $("count").textContent = stats.items ? `已收 ${stats.items} 条` : "还没有收藏";
       $("rate").textContent = `满 ${min} 条开始提醒`;
-      note(stats.items
-        ? `再收 ${left} 条就开始提醒：收藏太少时判断不准，先不打扰你。搜索现在就能用。`
-        : "照常点网站自己的「收藏」就会收进来；已有的收藏可以一键导入。", "plain");
+      if (stats.items) note(`再收\u00a0${left}\u00a0条，我就开始提醒你。`, "calm");
+      else note("我是小契。你只管收藏，该看的时候我叼回来。", "hello");
+      $("tech").textContent = stats.items
+        ? "收藏太少时判断不准，先不打扰你。搜索现在就能用。"
+        : "照常点网站自己的「收藏」就会收进来。";
       $("start").hidden = false;
+      $("start").classList.toggle("primary", $("capture").disabled); // nothing to save here: importing is the next step
       return;
     }
     $("progress").classList.remove("goal");
@@ -217,7 +231,9 @@
     // The encoder is the one piece that can be "working, but not at full
     // strength", and that is worth saying out loud rather than leaving the user
     // to wonder why results feel shallow.
-    const parts = [settings.enabled === false ? "提醒已关闭" : "提醒已开启"];
+    if (settings.enabled === false) note("提醒关着，我先睡会儿。", "asleep");
+    else note("在听着呢，刷到相关的就叼给你。", "carry");
+    const parts = [];
     if (stats.model) {
       const pct = Math.round((stats.vectorCoverage || 0) * 100);
       parts.push(pct >= 100 ? "语义模型已就绪" : `语义模型建索引中 ${pct}%`);
@@ -231,7 +247,7 @@
       parts.push("轻量版：按关键词匹配");
     }
     if (stats.backend) parts.push("已接上本地服务");
-    note(parts.join(" · "), "plain");
+    $("tech").textContent = parts.join("，");
   }
 
   refresh();

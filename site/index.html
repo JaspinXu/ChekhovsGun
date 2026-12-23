@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChekhovsGun：你只管收藏，该看的时候它自己回来</title>
+<meta name="description" content="Chrome 和 Edge 扩展。你照常点收藏，刷到相关内容时，收藏过的那一条自己跳出来，直接带你到讲这件事的那一秒。免费、开源，数据只在你的电脑上。">
+<meta property="og:title" content="ChekhovsGun：你只管收藏，该看的时候它自己回来">
+<meta property="og:description" content="刷到相关内容时，收藏过的那一条自己跳出来。Chrome 和 Edge 扩展，免费、开源、只在本机运行。">
+<meta property="og:image" content="https://jaspinxu.github.io/ChekhovsGun/share.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jaspinxu.github.io/ChekhovsGun/">
+<link rel="icon" href="icon128.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main"><span lang="zh-CN">跳到正文</span><span lang="en">Skip to content</span></a>
+<header class="nav">
+  <a class="home" href="./"><img src="icon128.png" width="34" height="34" alt=""><b>ChekhovsGun</b></a>
+  <nav>
+    <a href="https://github.com/JaspinXu/ChekhovsGun">GitHub</a>
+    <button type="button" class="flat" id="lang" aria-label="Switch to English">English</button>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <h1><span lang="zh-CN">你只管收藏。<br>该看的时候，它自己回来。</span><span lang="en">Just hit save.<br>It comes back when it matters.</span></h1>
+    <p class="lede"><span lang="zh-CN">刷到相关内容时，你收藏过的那一条自己跳出来，带你到讲这件事的那一秒。</span><span lang="en">Scroll onto something related and the thing you once saved shows up, at the exact second that explains it.</span></p>
+    <div class="cta">
+      <a class="button primary" id="get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a>
+      <a class="button" href="https://github.com/JaspinXu/ChekhovsGun"><span lang="zh-CN">看源码</span><span lang="en">See the source</span></a>
+    </div>
+    <p class="fine" id="get-note" role="status"><span lang="zh-CN">电脑上的 Edge 和 Chrome。不用注册。</span><span lang="en">For Edge and Chrome on a computer. No account. The interface is in Chinese for now.</span></p>
+
+    <div class="stage" id="stage">
+      <div class="gull-spot" id="bird" aria-hidden="true"></div>
+      <p class="bubble" id="bubble" role="status" aria-live="polite"></p>
+      <div class="window" id="window" role="group" aria-label="演示 / Demo">
+        <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span id="when"></span></div>
+        <div class="page">
+          <div class="watch">
+            <div class="player" id="player">
+              <svg viewBox="0 0 640 330" aria-hidden="true">
+                <g class="scene-a" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <g stroke="#8fd0f5"><rect x="70" y="60" width="86" height="54" rx="12"/><rect x="70" y="138" width="86" height="54" rx="12"/><rect x="70" y="216" width="86" height="54" rx="12"/></g>
+                  <path d="M160 87c60 0 70 34 116 40M160 165c50 0 70-10 116-26M400 134h54M160 243c150 0 230-30 300-84" stroke="#5f87a3"/>
+                  <circle cx="338" cy="134" r="60" stroke="#ffab2e"/><rect x="458" y="104" width="112" height="60" rx="14" stroke="#fff"/>
+                  <g fill="#fff" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="26" text-anchor="middle"><text x="113" y="96">Q</text><text x="113" y="174">K</text><text x="113" y="252">V</text><text x="338" y="143">Q · K</text><text x="514" y="143" font-size="22">softmax</text></g>
+                </g>
+                <g class="scene-b" fill="none" stroke-width="3" stroke-linejoin="round">
+                  <g fill="#1d4766" stroke="#8fd0f5"><rect x="210" y="226" width="220" height="40" rx="12"/><rect x="210" y="172" width="220" height="40" rx="12"/><rect x="210" y="118" width="220" height="40" rx="12" fill="#5c4110" stroke="#ffab2e"/><rect x="210" y="64" width="220" height="40" rx="12"/></g>
+                  <path d="M320 300v-30M320 60V30" stroke="#5f87a3" stroke-linecap="round"/>
+                  <g fill="#fff" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="17" text-anchor="middle"><text x="320" y="252">Embedding</text><text x="320" y="198">Feed forward</text><text x="320" y="144">Self-attention</text><text x="320" y="90">Softmax</text></g>
+                </g>
+              </svg>
+              <p class="caption" id="caption"></p>
+              <div class="track"><i id="track"></i></div>
+              <span class="time" id="time"></span>
+            </div>
+            <h2 id="video"></h2>
+            <div class="acts">
+              <span class="act" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8c2 0 3 1 2.6 3L13 9h5.5c1.5 0 2.3 1.2 2 2.5l-1.7 7c-.3 1-1 1.5-2 1.5H7"/></svg><span lang="zh-CN">2.4 万</span><span lang="en">24K</span></span>
+              <button type="button" class="act save" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg><b><span lang="zh-CN">收藏</span><span lang="en">Save</span></b></button>
+            </div>
+          </div>
+          <div class="rail" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <section class="card" id="card" aria-label="ChekhovsGun" hidden>
+          <h3><span lang="zh-CN">你收藏过 1 条相关的</span><span lang="en">You saved 1 related thing</span></h3>
+          <div class="body">
+            <b><span lang="zh-CN">注意力机制图解：Q、K、V 是怎么算出来的</span><span lang="en">Attention, drawn: where Q, K and V come from</span></b>
+            <small><span lang="zh-CN">3 个月前收藏</span><span lang="en">saved 3 months ago</span></small>
+            <blockquote><span lang="zh-CN"><mark>注意力</mark>分数就是 <mark>Query</mark> 和每个 <mark>Key</mark> 做点积，所以要除以根号 d……</span><span lang="en">The <mark>attention</mark> score is the dot product of the <mark>query</mark> with every <mark>key</mark>, hence the square root of d…</span></blockquote>
+            <div class="row">
+              <button type="button" class="small primary" id="jump"><span lang="zh-CN">跳到 12:20</span><span lang="en">Jump to 12:20</span></button>
+              <button type="button" class="small" id="done"><span lang="zh-CN">学完了</span><span lang="en">Got it</span></button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <button type="button" class="small" id="again" hidden><span lang="zh-CN">再玩一次</span><span lang="en">Play it again</span></button>
+    </div>
+    <svg class="sea" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 70c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v250H0z" fill="#8ccbee"/>
+      <path d="M0 120c120 30 240 30 360 0s240-30 360 0 240 30 360 0 240-30 360 0v200H0z" fill="#4aa6d9"/>
+      <path d="M0 180c120-26 240-26 360 0s240 26 360 0 240-26 360 0 240 26 360 0v140H0z" fill="#1f8ac4"/>
+    </svg>
+  </section>
+
+  <section class="sites">
+    <h2><span lang="zh-CN">就在你本来逛的网站上。</span><span lang="en">On the sites you already use.</span></h2>
+    <p class="lede"><span lang="zh-CN">点它们自己的收藏按钮，就收进来了。以前攒下的，也能一键导入。</span><span lang="en">Press their own save button and it is in. What you piled up before can be imported in one go.</span></p>
+    <ul class="tiles" id="tiles"></ul>
+    <p class="fine"><span lang="zh-CN">公众号、微博、Reddit、Medium 这些，还有别的任何网页：点一下工具栏上的小契就能收。</span><span lang="en">Reddit, Medium, Stack Overflow and any other page: press the gull in your toolbar.</span></p>
+  </section>
+
+  <section class="why">
+    <div>
+      <div class="pose" data-gull="carry"></div>
+      <p><span lang="zh-CN"><b>带你到那一秒。</b>视频直接跳到讲这件事的时间点，帖子滚到那一段并高亮。不用从头再看一遍。</span><span lang="en"><b>Straight to the second.</b> Videos open at the moment that explains it, posts scroll to the passage and highlight it.</span></p>
+    </div>
+    <div>
+      <div class="pose" data-gull="asleep"></div>
+      <p><span lang="zh-CN"><b>拿不准，就不出声。</b>收藏满 15 条才开始提醒。点一下「不相关」，它在这一页就不再说话。</span><span lang="en"><b>Quiet unless it is sure.</b> It waits until you have 15 saves. Say “not related” and it stays silent on that page.</span></p>
+    </div>
+    <div>
+      <div class="pose" data-gull="calm"></div>
+      <p><span lang="zh-CN"><b>只在你的电脑上。</b>收藏、索引、搜索都在浏览器里完成，没有账号，没有遥测，代码全部公开。</span><span lang="en"><b>Only on your computer.</b> Saving, indexing and search all run in the browser. No account, no telemetry, open source.</span></p>
+    </div>
+  </section>
+
+  <section class="install" id="install">
+    <h2><span lang="zh-CN">装上它</span><span lang="en">Install it</span></h2>
+    <div class="tabs" role="tablist" aria-label="浏览器 / Browser">
+      <button type="button" role="tab" id="tab-edge" aria-controls="pane-edge" aria-selected="true">Edge</button>
+      <button type="button" role="tab" id="tab-chrome" aria-controls="pane-chrome" aria-selected="false" tabindex="-1">Chrome</button>
+    </div>
+    <div class="pane" role="tabpanel" id="pane-edge" aria-labelledby="tab-edge">
+      <p class="big"><span lang="zh-CN">在商店页点「获取」，再点「添加扩展」。以后自动更新。</span><span lang="en">Press “Get” in the store, then “Add extension”. It updates itself.</span></p>
+      <a class="button primary" href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg"><span lang="zh-CN">打开 Edge 商店</span><span lang="en">Open the Edge store</span></a>
+    </div>
+    <div class="pane" role="tabpanel" id="pane-chrome" aria-labelledby="tab-chrome" hidden>
+      <p class="big"><span lang="zh-CN">Chrome 商店还没上架，要手动装一次，大约两分钟。</span><span lang="en">Not in the Chrome store yet, so it takes two minutes by hand.</span></p>
+      <ol>
+        <li><div><b><span lang="zh-CN">下载，解压到一个不会删的文件夹</span><span lang="en">Download it and unzip it into a folder you will keep</span></b>
+          <span lang="zh-CN">比如「文档」里。以后删了这个文件夹，扩展就没了。</span><span lang="en">Your Documents, say. Delete the folder and the extension goes with it.</span></div>
+          <a class="button small primary" id="zip" href="https://github.com/JaspinXu/ChekhovsGun/releases/latest"><span lang="zh-CN">下载（86 MB）</span><span lang="en">Download (86 MB)</span></a></li>
+        <li><div><b><span lang="zh-CN">在地址栏打开扩展管理页</span><span lang="en">Open the extensions page from the address bar</span></b>
+          <code>chrome://extensions</code></div>
+          <button type="button" class="small" id="copy"><span lang="zh-CN">复制地址</span><span lang="en">Copy address</span></button></li>
+        <li><div><b><span lang="zh-CN">打开右上角的「开发者模式」</span><span lang="en">Turn on “Developer mode”, top right</span></b>
+          <span lang="zh-CN">Chrome 只在这个模式下允许从文件夹安装。</span><span lang="en">Chrome only installs from a folder in this mode.</span></div></li>
+        <li><div><b><span lang="zh-CN">点「加载未打包的扩展程序」，选刚才的文件夹</span><span lang="en">Press “Load unpacked” and pick that folder</span></b>
+          <span lang="zh-CN">装好会自动打开收藏库，小契带你导入第一批收藏。</span><span lang="en">Your library opens and the gull helps you import your first saves.</span></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2><span lang="zh-CN">你可能想问</span><span lang="en">You might ask</span></h2>
+    <details><summary><span lang="zh-CN">要钱吗？</span><span lang="en">Does it cost anything?</span></summary><p><span lang="zh-CN">免费，MIT 开源。想让 AI 把收藏讲一遍的话，可以填你自己的密钥，费用由你和那家服务商结算；默认是关的。</span><span lang="en">It is free and MIT licensed. If you want an AI to explain a save, you can add your own key and pay that provider directly. This is off by default.</span></p></details>
+    <details><summary><span lang="zh-CN">它会把我看过的东西传出去吗？</span><span lang="en">Does it send what I read anywhere?</span></summary><p><span lang="zh-CN">不会。它在本机读你打开的页面，用来判断要不要提醒，结果存在浏览器里。只有你自己打开 AI 讲解后，才会把当前页面的标题、简介和最多 5 条候选收藏的标题、段落发给你选的服务商。</span><span lang="en">No. Pages are read on your machine to decide whether to speak up, and everything is stored in your browser. Only if you switch on AI explanations does it send the page’s title and description, plus the titles and passages of up to 5 candidate saves, to the provider you chose.</span> <a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md"><span lang="zh-CN">隐私政策</span><span lang="en">Privacy policy</span></a></p></details>
+    <details><summary><span lang="zh-CN">装好了，怎么没有提醒？</span><span lang="en">I installed it. Why is nothing happening?</span></summary><p><span lang="zh-CN">收藏满 15 条才会开始，太少的时候容易乱提醒。在收藏库里点一下你常用的平台，一次就能导入够数。它也只在同一个平台里提醒：刷 B 站时，只提醒你在 B 站收藏过的。</span><span lang="en">It starts at 15 saves, because with fewer it would guess badly. Import from a site you use and you will be past that in one go. It also stays within a site: on YouTube it only brings back YouTube saves.</span></p></details>
+    <details><summary><span lang="zh-CN">手机上能用吗？</span><span lang="en">Does it work on a phone?</span></summary><p><span lang="zh-CN">不能，手机浏览器装不了这类扩展。但你在手机上收藏的，回到电脑上一键导入就有了。</span><span lang="en">No, phone browsers cannot run this kind of extension. Things you save on your phone can still be imported on your computer.</span></p></details>
+    <details><summary><span lang="zh-CN">为什么叫这个名字？</span><span lang="en">Why the name?</span></summary><p><span lang="zh-CN">契诃夫说过，第一幕挂在墙上的枪，后面就一定要开火。你收藏的东西也该这样。小契是只海鸥，因为他还写过一部《海鸥》。</span><span lang="en">Chekhov held that a gun on the wall in the first act has to go off later. Your saves should too. The mascot is a gull because he also wrote The Seagull.</span></p></details>
+  </section>
+</main>
+
+<footer>
+  <div class="pose" data-gull="hello"></div>
+  <p><a href="https://github.com/JaspinXu/ChekhovsGun">GitHub</a><a href="https://github.com/JaspinXu/ChekhovsGun/issues"><span lang="zh-CN">提建议</span><span lang="en">Feedback</span></a><a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md"><span lang="zh-CN">隐私</span><span lang="en">Privacy</span></a></p>
+</footer>
+<script src="gull.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
