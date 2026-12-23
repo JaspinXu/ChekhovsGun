@@ -1,12 +1,12 @@
 # ChekhovsGun 隐私政策 / Privacy Policy
 
-更新日期 / Last updated: 2026-12-10
+更新日期 / Last updated: 2026-12-23
 
 [中文](#中文) · [English](#english)
 
 ## 中文
 
-ChekhovsGun 是一个浏览器扩展（Microsoft Edge 等）。它把你在网站上收藏过的内容存在你自己的电脑上，在你之后看到相关内容时提醒你。开发者不运营任何服务器，**收不到你的任何数据**。
+ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。它把你在网站上收藏过的内容存在你自己的电脑上，在你之后看到相关内容时提醒你。开发者不运营任何服务器，**收不到你的任何数据**。
 
 ### 存在你电脑上的内容
 
@@ -39,6 +39,7 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge 等）。它把你在网�
 - 没有遥测、统计、崩溃上报和广告。
 - 不出售、不出租、不转让任何数据；开发者收不到你的数据。
 - 不用你的数据做与这个扩展的功能无关的任何事。
+- 对用户数据的使用遵守 [Chrome 应用商店用户数据政策](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)，包括其中的「有限使用」（Limited Use）要求。
 
 ### 删除你的数据
 
@@ -51,7 +52,7 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge 等）。它把你在网�
 
 ## English
 
-ChekhovsGun is a browser extension (for Microsoft Edge and others). It keeps what you save on websites on your own computer and reminds you of it when you later come across something related. The developer runs no servers and **receives none of your data**.
+ChekhovsGun is a browser extension (for Microsoft Edge, Google Chrome and others). It keeps what you save on websites on your own computer and reminds you of it when you later come across something related. The developer runs no servers and **receives none of your data**.
 
 ### What is stored on your computer
 
@@ -84,6 +85,7 @@ By default the extension sends your data to no server. Only the two cases below 
 - No telemetry, analytics, crash reporting or ads.
 - No data is sold, rented or transferred; the developer receives none.
 - Your data is not used for anything unrelated to the extension's features.
+- The use of user data complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
 
 ### Deleting your data
 

@@ -143,3 +143,30 @@ ChekhovsGun reminds users of pages they saved earlier. The interface is in Simpl
 
 Bundled, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm come from npm @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT) from Hugging Face Xenova/multilingual-e5-small@761b726dd34fb83930e26aab4e9ac3899aa1fa78. License texts: vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
+
+## Chrome 应用商店（还没上架）
+
+后台：<https://chrome.google.com/webstore/devconsole>。开发者账号要用户本人注册（一次性 5 美元、两步验证）。上传同一个 with-model 包；
+描述、单一用途、权限理由、隐私政策网址都用上面的，下面只写不一样的。
+
+| 项 | 填写 |
+| --- | --- |
+| Store icon | `extension/icons/icon128.png`（要 128×128，不是上面的 `logo.png`） |
+| Screenshots | 各语言四张，按 `card`、`search`、`library`、`privacy` 的顺序（1280×800） |
+| Small promo tile | 不分语言，只能放一张：`tile-zh.png` |
+| Homepage / Support URL | https://jaspinxu.github.io/ChekhovsGun/ 、 https://github.com/JaspinXu/ChekhovsGun/issues |
+| Data usage | Website content、Web history、Authentication information。Chrome 的说明写明只在本机处理的也要披露：收藏库里有网址和时间，AI 讲解的密钥存在本机 |
+| Trader | 免费、个人开源时按 Non-trader；开始收费前要重新判断（Trader 的姓名、地址、电话会公开） |
+
+**Test instructions**
+
+```text
+Interface is in Simplified Chinese. No login needed.
+1. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json
+2. Toolbar icon > 收藏库 (Library) > 导入 (Import), choose the file: 17 items added.
+3. Wait about 1 minute for local indexing.
+4. Open https://github.com/huggingface/transformers.js : a reminder card appears at the bottom right.
+AI explanations are optional and need the user's own key. No remote code; the WebAssembly is bundled.
+```
+
+上架后要做：README 和落地页的 Chrome 按钮改指商店；写清解压版用户怎么换过去（导出 → 装商店版 → 导入 → 核对条数 → 再移除解压版）。
