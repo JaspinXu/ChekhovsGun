@@ -16,9 +16,10 @@
 </head>
 <body>
 <a class="skip" href="#main"><span lang="zh-CN">跳到正文</span><span lang="en">Skip to content</span></a>
-<header class="nav">
+<header class="nav" id="nav">
   <a class="home" href="./"><img src="icon128.png" width="34" height="34" alt=""><b>ChekhovsGun</b></a>
   <nav>
+    <a class="button small primary get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a>
     <a href="https://github.com/JaspinXu/ChekhovsGun">GitHub</a>
     <button type="button" class="flat" id="lang" aria-label="Switch to English">English</button>
   </nav>
@@ -29,7 +30,7 @@
     <h1><span lang="zh-CN">你只管收藏。<br>该看的时候，它自己回来。</span><span lang="en">Just hit save.<br>It comes back when it matters.</span></h1>
     <p class="lede"><span lang="zh-CN">刷到相关内容时，你收藏过的那一条自己跳出来，带你到讲这件事的那一秒。</span><span lang="en">Scroll onto something related and the thing you once saved shows up, at the exact second that explains it.</span></p>
     <div class="cta">
-      <a class="button primary" id="get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a>
+      <a class="button primary get" id="get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a>
       <a class="button" href="https://github.com/JaspinXu/ChekhovsGun"><span lang="zh-CN">看源码</span><span lang="en">See the source</span></a>
     </div>
     <p class="fine" id="get-note" role="status"><span lang="zh-CN">电脑上的 Edge 和 Chrome。不用注册。</span><span lang="en">For Edge and Chrome on a computer. No account. The interface is in Chinese for now.</span></p>
@@ -151,7 +152,7 @@
 
   <section class="again">
     <h2><span lang="zh-CN">放心收藏，小契替你记着。</span><span lang="en">Save away. The gull remembers.</span></h2>
-    <div class="cta"><a class="button primary" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a></div>
+    <div class="cta"><a class="button primary get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a></div>
     <div class="flight">
       <video id="flight" src="fly.mp4" poster="fly.webp" width="1280" height="720" muted loop playsinline preload="none" loading="lazy" aria-hidden="true" tabindex="-1"></video>
       <button type="button" id="flight-toggle" aria-pressed="false"><span class="sr"><span lang="zh-CN">播放动画</span><span lang="en">Play animation</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="stop" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>

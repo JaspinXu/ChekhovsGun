@@ -159,7 +159,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button:hover { background: var(--pick); }
 .seg button[aria-pressed=true] { background: var(--pick); color: var(--pick-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
-.seg .n { min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--sunken); color: var(--ink-2); font-size: 11.5px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
+.seg .n { min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--sunken); color: var(--ink-2); font-size: 12px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
 .seg .n.owe { background: var(--accent); color: var(--on-accent); }
 
 /* notes: info (default, neutral), warm, bad, good. Tint + text, never colour alone */
@@ -190,7 +190,7 @@ a.title:hover { color: var(--accent-ink); text-decoration: underline; text-under
 
 /* badges and pills: always carry text */
 .badge, .src {
-  display: inline-block; padding: 0 8px; border-radius: var(--r-pill); font-size: 11.5px; line-height: 20px;
+  display: inline-block; padding: 0 8px; border-radius: var(--r-pill); font-size: 12px; line-height: 20px;
   color: var(--ink-2); background: var(--sunken); border: 1px solid var(--line);
 }
 /* where it came from, in that site's own colour (same values in content.js and the dashboard's app.css) */
@@ -214,6 +214,14 @@ a.title:hover { color: var(--accent-ink); text-decoration: underline; text-under
 .src[data-src] { color: var(--c, var(--ink-2)); background: color-mix(in srgb, var(--c, var(--ink-2)) 10%, #fff); border-color: color-mix(in srgb, var(--c, var(--ink-2)) 30%, #fff); font-weight: 600; }
 .badge.done, .badge.good { color: var(--good); background: var(--good-tint); border-color: var(--good-line); }
 .badge.warm { color: var(--accent-ink); background: var(--accent-tint); border-color: var(--accent-tint-line); }
+
+/* a fold: what most people never need, one click away */
+.fold { margin-top: var(--s-3); border-top: 1px solid var(--line); }
+.fold > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--fs-sm); font-weight: 650; color: var(--accent-ink); cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ""; flex: none; width: 7px; height: 7px; margin-left: 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate var(--dur) var(--ease); }
+.fold[open] > summary::before { rotate: 45deg; }
+.fold > summary:hover { color: var(--ink); }
 
 /* empty state: one sentence of why, one next step */
 .empty { padding: var(--s-6) var(--s-4); text-align: center; color: var(--ink-2); }

@@ -274,7 +274,8 @@ makes one model call as it pops up, which does two things:
    rewatching. The text streams onto the card, capped at about 300 characters. Songs and sketches
    still pop up, without an explanation.
 
-**To turn it on:** extension settings → 「AI 讲解（可选）」. Pressing 「DeepSeek」 or 「Claude」 fills in
+**To turn it on:** extension settings → 「AI 讲解（可选）」 → unfold 「选服务商，填密钥」 (provider
+and key). Pressing 「DeepSeek」 or 「Claude」 fills in
 the provider, address and model and links to where you get a key; for anything else press
 「其他」 and fill it in as below. Paste your key, press 「测试一下」
 (test), then tick 「卡片弹出时，让 AI 把相关的收藏讲一遍」. The browser asks for access to the

@@ -205,6 +205,8 @@
     $("llmBaseRow").hidden = llm.provider === "anthropic";
   }
   paintLlm();
+  // Folded away until it is wanted: ticking the box, or a setup already begun, opens it.
+  $("llmSetup").open = isOn() || Boolean(presetOf());
 
   async function saveLlm() {
     await localArea.set({ llmReview: { ...llm } });
@@ -254,8 +256,10 @@
     if ($("llmExplain").checked) {
       if (!complete()) {
         $("llmExplain").checked = false;
-        $("llmState").textContent = llm.provider === "anthropic"
-          ? "先填好密钥，再打开。" : "先填好接口地址、模型和密钥，再打开。";
+        $("llmSetup").open = true;
+        $("llmState").textContent = !presetOf() ? "先选一家服务商，填好密钥，再勾上。"
+          : llm.provider === "anthropic" || (llm.baseUrl && llm.model) ? "先填好密钥，再勾上。" : "先填好接口地址、模型和密钥，再勾上。";
+        if (presetOf()) $("llmKey").focus();
         return;
       }
       if (!(await allowProvider())) {
@@ -379,6 +383,7 @@
     $("unmute").hidden = !parts.length;
     $("unmute").disabled = false;
 
+    $("serverRow").hidden = !$("useBackend").checked;
     const waiting = $("useBackend").checked && !status.backend;
     $("backendHelp").hidden = !waiting;
     if ($("useBackend").checked) {
@@ -388,7 +393,7 @@
     } else {
       $("backendState").textContent = permissionLost
         ? "这台电脑还没授权访问本机地址，已先关掉。要用就重新勾选，并在弹出的提示里允许。"
-        : "默认地址 http://127.0.0.1:8700。";
+        : "";
     }
     if (waiting && !document.hidden) backendPoll = setTimeout(refreshState, 3000);
   }

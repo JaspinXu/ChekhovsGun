@@ -182,27 +182,34 @@
 
   // One tap from here to installed: Edge goes to its store, Chrome to the steps, a phone sends the link home.
   const ua = navigator.userAgent;
-  const get = $("get");
-  const label = (zh, english) => get.replaceChildren(
+  const gets = document.querySelectorAll(".get");
+  const label = (zh, english) => gets.forEach((get) => get.replaceChildren(
     Object.assign(document.createElement("span"), { lang: "zh-CN", textContent: zh }),
-    Object.assign(document.createElement("span"), { lang: "en", textContent: english }));
+    Object.assign(document.createElement("span"), { lang: "en", textContent: english })));
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
   if (/Android|iPhone|iPad|Mobile/i.test(ua)) {
+    $("install").hidden = true; // nothing here can be installed on a phone
     label("把链接发到电脑", "Send the link to my computer");
-    get.setAttribute("role", "button");
-    get.addEventListener("click", async (event) => {
-      event.preventDefault();
-      const url = "https://jaspinxu.github.io/ChekhovsGun/";
-      if (navigator.share) return navigator.share({ title: "ChekhovsGun", url }).catch(() => {});
-      $("get-note").textContent = (await copy(url)) ? say("链接复制好了，发给电脑上的自己吧。", "Copied. Send it to yourself.") : url;
+    gets.forEach((get) => {
+      get.setAttribute("role", "button");
+      get.addEventListener("click", async (event) => {
+        event.preventDefault();
+        const url = "https://jaspinxu.github.io/ChekhovsGun/";
+        if (navigator.share) return navigator.share({ title: "ChekhovsGun", url }).catch(() => {});
+        const done = (await copy(url)) ? say("链接复制好了，发给电脑上的自己吧。", "Copied. Send it to yourself.") : url;
+        $("get-note").textContent = done;
+        if (get.id !== "get") get.textContent = done === url ? url : say("链接复制好了", "Link copied");
+      });
     });
   } else if (/Edg\//.test(ua)) {
     label("免费装到 Edge", "Add to Edge, free");
-    get.href = document.querySelector("#pane-edge a").href;
+    gets.forEach((get) => { get.href = document.querySelector("#pane-edge a").href; });
   } else if (/Chrome\//.test(ua)) {
     label("免费装到 Chrome", "Add to Chrome, free");
     choose($("tab-chrome"));
   }
+
+  new IntersectionObserver(([e]) => $("nav").classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0)).observe($("get"));
 
   $("copy").addEventListener("click", async () => {
     const ok = await copy("chrome://extensions");

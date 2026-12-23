@@ -34,6 +34,15 @@
     const d = new Date(seconds * 1000);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
+  /** "3 个月前收藏", in the card's own words (content.js); the exact day is in the tooltip. */
+  const savedAgo = (seconds) => {
+    const days = (Date.now() / 1000 - seconds) / 86400;
+    if (days < 1) return "今天收藏";
+    if (days < 2) return "昨天收藏";
+    if (days < 30) return `${Math.floor(days)} 天前收藏`;
+    if (days < 365) return `${Math.floor(days / 30)} 个月前收藏`;
+    return `${Math.floor(days / 365)} 年前收藏`;
+  };
   const stamp = (seconds) => {
     const total = Math.max(0, Math.floor(seconds || 0));
     const m = Math.floor(total / 60);
@@ -326,7 +335,7 @@
       from,
       item.author ? el("span", { textContent: item.author }) : null,
       item.folder ? el("span", { textContent: item.folder }) : null,
-      item.savedAt ? el("span", { textContent: `${day(item.savedAt)} 收藏` }) : null,
+      item.savedAt ? el("time", { dateTime: day(item.savedAt), title: day(item.savedAt), textContent: savedAgo(item.savedAt) }) : null,
       done ? el("span", { className: "badge done", textContent: "已学完" }) : null,
       item.hasTranscript ? null : el("span", thin(item)));
 

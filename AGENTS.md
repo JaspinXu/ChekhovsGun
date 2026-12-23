@@ -16,7 +16,7 @@
 
 ## 当前状态（2026-12-23）
 
-- 已发布 **0.8.1**（0.8.1：日出配色、平台颜色；0.8.0：小契、第一次打开只问一件事、落地页、README 重排；0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
+- 已发布 **0.8.2**（0.8.2：收藏库一屏多看几条、AI 设置收起；0.8.1：日出配色、平台颜色；0.8.0：小契、第一次打开只问一件事、落地页、README 重排；0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
   0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
@@ -25,7 +25,7 @@
   在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
 - **Edge 加载项商店**：0.6.2 于 2026-12-15 上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）；0.7.0 已过审在架，
-  0.8.0 跳过不传，直接传 0.8.1（连同新截图和图标）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
+  0.8.0、0.8.1 跳过不传，直接传 0.8.2（连同新截图和图标）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
   图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
   Partner Center 用用户的个人 Microsoft 账号（在 Edge 里已登录）。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。

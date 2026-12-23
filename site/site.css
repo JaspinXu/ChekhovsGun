@@ -11,7 +11,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html[lang=en] [lang=zh-CN], html[lang=zh-CN] [lang=en] { display: none; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 40px; }
 body { margin: 0; background: var(--sand); color: var(--ink); font: 17px/1.7 var(--font); overflow-x: clip; }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 a { color: var(--sea); text-underline-offset: 4px; text-decoration-thickness: 1px; }
@@ -40,8 +40,14 @@ button:active, .button:active { translate: 0 4px; box-shadow: 0 0 0 var(--lip); 
 .flat { min-height: 38px; padding: 5px 10px; border: 0; box-shadow: none; background: none; font-weight: 500; font-size: 16px; }
 .flat:active { translate: none; box-shadow: none; }
 
-.nav { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 18px clamp(18px, 4vw, 44px); }
+.nav { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 12px clamp(18px, 4vw, 44px); border-bottom: 1px solid transparent; transition: background-color .2s, border-color .2s; }
+/* When the install button has scrolled away, the bar brings it along. */
+.nav.on { background: var(--sand); border-color: var(--rule); }
+.nav .get { visibility: hidden; opacity: 0; translate: 0 -8px; transition: opacity .15s, translate .15s, visibility .15s, background-color .18s, box-shadow .1s; }
+.nav.on .get { visibility: visible; opacity: 1; translate: 0 0; transition-duration: .22s, .22s, .22s, .18s, .1s; }
+.nav.on .get:active { translate: 0 3px; transition-duration: .1s; }
 .home { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-size: 18px; }
+.nav .button { flex: none; white-space: nowrap; }
 .nav nav { display: flex; align-items: center; gap: 14px; font-size: 16px; }
 .nav nav a { text-decoration: none; }
 
@@ -159,7 +165,9 @@ footer a { color: #fff; }
 
 @media (max-width: 760px) {
   body { font-size: 16px; }
-  .hero { padding: 92px 14px 120px; }
+  .nav nav { gap: 6px; }
+  .nav:not(.on) .get, .nav.on nav a:not(.get), .nav.on .home b { display: none; }
+  .hero { padding: 86px 14px 120px; }
   .lede { font-size: 17px; }
   .stage { margin-top: 100px; }
   .gull-spot { width: 88px; }

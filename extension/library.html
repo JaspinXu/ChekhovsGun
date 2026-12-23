@@ -82,8 +82,11 @@
   }
 
   /* The search box floats where the water meets the sand. */
-  .toolbar { display: flex; gap: 14px 12px; align-items: center; flex-wrap: wrap; margin: -26px 0 4px; }
-  .welcome:not([hidden]) + .toolbar { margin-top: 24px; }
+  .toolbar { position: sticky; top: 0; z-index: 2; container-type: scroll-state; display: flex; gap: 14px 12px; align-items: center; flex-wrap: wrap; margin: -38px 0 0; padding: 12px 0; }
+  /* Once it sticks it gets the sand behind it, and the rows go under. Browsers without the query just let them show through the gaps. */
+  .toolbar::before { content: ""; position: absolute; z-index: -1; inset: 0 -24px; background: var(--bg); box-shadow: 0 1px 0 var(--line), 0 10px 20px -16px rgba(18, 40, 59, .35); opacity: 0; transition: opacity .15s; }
+  @container scroll-state(stuck: top) { .toolbar::before { opacity: 1; } }
+  .welcome:not([hidden]) + .toolbar { margin-top: 12px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 52px; padding: 10px 22px; font-size: 16px; border-radius: var(--r-pill); border-color: var(--line); box-shadow: var(--shadow-2); }
   .toolbar select { max-width: 100%; }
   #notice { margin: 10px 0; min-height: 1.6em; font-size: var(--fs-sm); color: var(--ink-2); }
@@ -92,11 +95,11 @@
   #list:empty { display: none; }
   #list > li:first-child { border-top: 0; }
   #list > li:last-child { border-bottom: 0; }
-  #list > .item { position: relative; padding: 18px 0 18px 30px; content-visibility: auto; contain-intrinsic-size: auto 90px; }
+  #list > .item { position: relative; padding: 18px 0 18px 30px; content-visibility: auto; contain-intrinsic-size: auto 76px; }
   /* Still owed: the bookmark hangs from the top of the row until you have learned it. */
   #list > .item:not(.done, .empty)::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 34px; background: var(--ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
   .title { font-size: 16px; }
-  .meta { gap: 2px 10px; }
+  .meta { gap: 2px 10px; font-size: var(--fs-sm); }
   .meta .thin { cursor: help; }
   .actions { display: flex; gap: 4px 8px; flex-wrap: wrap; margin-top: 8px; }
   .actions .quiet.remove:hover { color: var(--bad); background: var(--bad-tint); }
@@ -107,6 +110,14 @@
   .passages .ts { color: var(--accent-ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 8px; }
   .passages .kind { font-size: var(--fs-xs); color: var(--ink-3); margin-right: 8px; }
   .item .quote { max-width: 46em; }
+  /* Wide enough: what it is on the left, what to do with it on the right, so twice as many fit. */
+  @media (min-width: 721px) {
+    #list > .item:not(.empty) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; padding-block: 15px; }
+    #list > .item:not(.empty) > * { grid-column: 1; }
+    #list > .item > .title { justify-self: start; }
+    #list > .item > .actions { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin-top: 0; flex-wrap: nowrap; }
+    #list > .item > .passages { grid-column: 1 / -1; }
+  }
   .item mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 1px; }
   li.group { padding: 20px 0 6px; border-top: 1px solid var(--line); }
   li.group h2 { margin: 0; font-size: var(--fs-sm); font-weight: 650; color: var(--ink-2); }
@@ -119,12 +130,14 @@
     .top { flex-wrap: wrap; gap: 0 14px; }
     .top .perch { width: 76px; order: 1; } .top .name { order: 2; } .tools { flex: 1 0 100%; justify-content: flex-end; }
     .top .name { padding-bottom: 26px; }
+    .toolbar { position: relative; }
+    .toolbar::before { display: none; }
     #list { padding: 0 14px; } #list > .item { padding-left: 24px; }
   }
   #more { display: flex; margin: 16px auto 0; }
 
   footer { margin-top: 40px; font-size: var(--fs-xs); color: var(--ink-3); text-align: center; }
-  footer a { display: inline-block; padding: 4px 6px; }
+  footer a { display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 10px; font-size: var(--fs-sm); }
 </style>
 </head>
 <body>

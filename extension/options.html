@@ -13,7 +13,7 @@
   .top .perch { width: 92px; margin-bottom: -16px; }
   .top .name { flex: 1; min-width: 0; padding-bottom: 30px; }
   h1 { font-size: 28px; font-weight: 800; }
-  .help { align-self: flex-start; color: var(--ink); font-size: var(--fs-sm); }
+  .help { align-self: flex-start; display: inline-flex; align-items: center; min-height: 28px; color: var(--ink); font-size: var(--fs-sm); }
   .lede { margin-top: 2px; color: var(--ink-2); font-size: var(--fs-sm); text-wrap: balance; }
 
   fieldset { margin: var(--s-4) 0 0; padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); min-width: 0; }
@@ -28,6 +28,7 @@
   .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); column-gap: var(--s-3); }
   .row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-3); }
   .row .hint { margin: 0; }
+  #llmState:not(:empty), #backendState:not(:empty) { margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--ink); }
   #backendHelp { margin-top: var(--s-3); line-height: 1.7; }
 
   #saved { position: fixed; top: var(--s-4); right: var(--s-4); z-index: 10; padding: 5px 14px; border-radius: var(--r-pill);
@@ -87,8 +88,11 @@
   <fieldset>
     <legend>AI 讲解（可选）</legend>
     <label class="check"><input type="checkbox" id="llmExplain" />卡片弹出时，让 AI 把相关的收藏讲一遍</label>
-    <p class="hint">AI 先挑掉不相关的，再讲能学到东西的那几条；搞笑、音乐这类照常提醒，只是不讲。只存了标题的收藏（扫描收藏夹收来的），会先去 B 站取它的简介和字幕、去小红书取笔记正文，存在本机。AI 讲的细节可能有出入，以原视频、原帖为准。</p>
-    <p class="hint">发给服务商的只有：当前页面的标题、简介，和最多 5 条候选收藏的标题、匹配到的原文段落；不发网址，不发别的收藏。密钥只存在这台电脑上，不同步；不打开就不会联网。选不带推理的模型（如 deepseek-chat）会快很多。</p>
+    <p class="hint">AI 先挑掉不相关的，再讲能学到东西的那几条。用你自己的密钥，只存在这台电脑上；不打开就不会联网。</p>
+    <details class="fold" id="llmSetup">
+    <summary>选服务商，填密钥</summary>
+    <p class="hint">发给服务商的只有：当前页面的标题、简介，和最多 5 条候选收藏的标题、匹配到的原文段落；不发网址，不发别的收藏。只存了标题的收藏（扫描收藏夹收来的），会先去 B 站取它的简介和字幕、去小红书取笔记正文，存在本机。</p>
+    <p class="hint">搞笑、音乐这类照常提醒，只是不讲。讲的细节可能有出入，以原视频、原帖为准。选不带推理的模型（如 deepseek-chat）会快很多。</p>
     <p class="field" id="presetLabel">选一家，地址和模型自动填好</p>
     <div class="presets" role="group" aria-labelledby="presetLabel">
       <button type="button" class="small" data-preset="deepseek">DeepSeek（推荐，最快）</button>
@@ -111,17 +115,20 @@
     <input type="password" id="llmKey" autocomplete="off" spellcheck="false" />
     <div class="row">
       <button type="button" class="small" id="llmTest">测试一下</button>
-      <span class="hint" id="llmState" role="status" aria-live="polite"></span>
     </div>
+    </details>
+    <p class="hint" id="llmState" role="status" aria-live="polite"></p>
   </fieldset>
 
   <fieldset>
     <legend>本地服务（可选）</legend>
     <label class="check"><input type="checkbox" id="useBackend" />同时使用本机的 ChekhovsGun 服务</label>
     <p class="hint">不开也完全能用。开了之后多出：给扫描到的链接补正文、Whisper 本地转写、YouTube 播放列表和 B 站收藏夹批量同步，两边的结果合并去重。</p>
-    <label class="field" for="serverUrl">服务地址</label>
-    <input type="text" id="serverUrl" autocomplete="off" inputmode="url" placeholder="http://127.0.0.1:8700" spellcheck="false" />
-    <p class="hint" id="backendState" role="status" aria-live="polite">默认地址 http://127.0.0.1:8700。</p>
+    <div id="serverRow" hidden>
+      <label class="field" for="serverUrl">服务地址</label>
+      <input type="text" id="serverUrl" autocomplete="off" inputmode="url" placeholder="http://127.0.0.1:8700" spellcheck="false" />
+    </div>
+    <p class="hint" id="backendState" role="status" aria-live="polite"></p>
     <p class="note warm" id="backendHelp" hidden>它是一个单独的程序，扩展没法替你启动。到
       <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest" target="_blank" rel="noopener">Releases</a>
       下载你系统的包（Windows 是 <code>ChekhovsGun-windows.zip</code>），解压后双击 <code>ChekhovsGun.exe</code>，
