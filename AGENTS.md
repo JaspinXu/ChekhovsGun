@@ -27,7 +27,7 @@
 - **Edge 加载项商店**：0.6.2 于 2026-12-15 上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）；0.7.0 已过审在架，
   0.8.0、0.8.1 跳过不传，直接传 0.8.2（连同新截图和图标）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
   图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
-  Partner Center 用用户的个人 Microsoft 账号（在 Edge 里已登录）。
+  Partner Center 要用当初发布的那个账号；2026-12-23 试过 Edge 里已登录的三个账号，都没有 Edge 工作区，等用户确认是哪个。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。
 - **落地页** `site/`（https://jaspinxu.github.io/ChekhovsGun/ ，推到 main 由 `pages.yml` 部署）：中英同页（`lang` 属性切换），
   首屏是能玩的演示；`gull.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份。三段卖点的插画（`scene-*.webp`）由 Codex 以 `gull.js` 的六种样子为参考画的，
