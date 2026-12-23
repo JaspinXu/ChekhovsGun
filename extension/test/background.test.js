@@ -346,6 +346,42 @@ test("explicit search works regardless of the min-library gate", async () => {
   assert.ok(result.hits[0].item.title.includes("PostgreSQL"));
 });
 
+test("a repository is matched on what it says it is, not on its README's sponsors", async () => {
+  const added = await send({ type: "captureBatch", payload: { origin: "scan", items: [{
+    url: "https://github.com/someone/leetcode-book", source: "github", media_kind: "post",
+    title: "someone/leetcode-book: 剑指 Offer 与 LeetCode 题解，Python Java 解题代码",
+  }] } });
+  assert.equal(added.added, 1, JSON.stringify(added));
+  const page = {
+    source: "github", source_id: "other/leetcode", url: "https://github.com/other/leetcode", author: "other",
+    title: "other/leetcode: LeetCode 题解，多种编程语言实现剑指 Offer",
+    tags: ["leetcode", "java"],
+    // Words the library knows, from other saves: noise the matching can count.
+    description: "赞助商提供稳定的虚拟 IP、消息队列的投递保证和向量检索服务。安装：Docker 镜像分层，"
+      + "Kubernetes 集群，PostgreSQL 索引，缓存策略，客户端和服务端协商密钥，提交历史，编译器，线程执行字节码。",
+  };
+  try {
+    const buried = await send({ type: "relate", context: page });
+    const plain = await send({ type: "relate", context: { ...page, title_alone: true } });
+    assert.equal(plain.fired, true);
+    assert.equal(plain.hits[0].item.id, "github:someone/leetcode-book");
+    assert.ok(!buried.fired || buried.hits[0].confidence < plain.hits[0].confidence, "the README only got in the way");
+  } finally {
+    await send({ type: "remove", itemId: "github:someone/leetcode-book" });
+  }
+});
+
+test("a search nothing answers for sure offers the closest saves, marked as such", async () => {
+  const sure = await send({ type: "search", query: "GIN 索引 全文检索" });
+  assert.equal(sure.loose, false, "a confident answer is not marked");
+  const near = await send({ type: "search", query: "PostgreSQL 主从复制延迟怎么排查" });
+  assert.equal(near.loose, true);
+  assert.ok(near.hits[0].item.title.includes("PostgreSQL"), JSON.stringify(near.hits.map((hit) => hit.item.title)));
+  assert.ok(near.hits.length <= 5, "a few, not a list of everything");
+  const none = await send({ type: "search", query: "zzqx 完全无关的火星土豆" });
+  assert.deepEqual([none.hits.length, none.loose], [0, false], "noise stays out");
+});
+
 test("disabling the extension silences it without erroring", async () => {
   await chrome.storage.sync.set({ enabled: false });
   const result = await send({
@@ -496,6 +532,8 @@ test("disabling the model during warmup cannot be undone by its stale completion
     assert.ok(!alarms.includes("chekhovsgun-reembed"));
   } finally {
     globalThis.fetch = originalFetch;
+    // A real worker never sees its package lose the model; the next tests do.
+    (await import("../engine/embed-proxy.js")).ModelEmbedder._installed = null;
     chrome.runtime.sendMessage = originalSend;
     chrome.runtime.getContexts = originalContexts;
     chrome.alarms.create = originalCreate;

@@ -212,7 +212,8 @@
   // the body (a term the video explains, a line from the post) need the search
   // engine: it runs when typing pauses, and what it finds that the titles did
   // not is listed under them, each with the passage that matched.
-  let found = { query: "", hits: new Map() };
+  // `loose`: nothing matched for sure, these are the closest.
+  let found = { query: "", hits: new Map(), loose: false };
   let searchTimer = 0;
   let searchToken = 0;
   const searchPending = () => {
@@ -224,7 +225,7 @@
     const query = $("filter").value.trim();
     const token = ++searchToken;
     if (query.length < 2) {
-      found = { query: "", hits: new Map() };
+      found = { query: "", hits: new Map(), loose: false };
       render();
       return;
     }
@@ -234,13 +235,15 @@
     for (const hit of (result.ok && result.hits) || []) {
       if (hit.item?.id && !hits.has(hit.item.id)) hits.set(hit.item.id, hit);
     }
-    found = { query, hits };
+    found = { query, hits, loose: Boolean(result.loose) };
     render();
     // Say what the search found: the list changed without a page load.
     const titled = new Set(visible().map((item) => item.id));
-    const inText = items.filter((item) => hits.has(item.id) && !titled.has(item.id) && passes(item)).length;
+    const inText = found.loose && titled.size ? 0
+      : items.filter((item) => hits.has(item.id) && !titled.has(item.id) && passes(item)).length;
     $("announce").textContent = titled.size || inText
-      ? `标题里 ${titled.size} 条${inText ? `，正文里还有 ${inText} 条` : ""}`
+      ? found.loose && inText ? `没有完全对得上的，${inText} 条可能相关`
+        : `标题里 ${titled.size} 条${inText ? `，正文里还有 ${inText} 条` : ""}`
       : "没有符合的收藏";
   }
 
@@ -285,12 +288,14 @@
     const hits = found.query && found.query === query ? found.hits : new Map();
     const listed = new Set(rows.map((item) => item.id));
     const byId = new Map(items.map((item) => [item.id, item]));
-    const more = [...hits.keys()].map((id) => byId.get(id))
+    // Guesses are for when there is nothing better: a title that holds the words is.
+    const more = found.loose && rows.length ? [] : [...hits.keys()].map((id) => byId.get(id))
       .filter((item) => item && !listed.has(item.id) && passes(item));
     const nodes = rows.slice(0, shown).map((item) => row(item, hits.get(item.id)));
     if (more.length) {
       nodes.push(el("li", { className: "group" },
-        el("h2", { textContent: rows.length ? `正文里讲到「${query}」的` : `标题里没有「${query}」，正文里讲到的` })),
+        el("h2", { textContent: found.loose ? `可能和「${query}」相关的`
+          : rows.length ? `正文里讲到「${query}」的` : `标题里没有「${query}」，正文里讲到的` })),
         ...more.map((item) => row(item, hits.get(item.id))));
     }
     $("list").replaceChildren(...nodes);

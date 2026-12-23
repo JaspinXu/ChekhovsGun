@@ -149,10 +149,11 @@ export class LocalEngine {
     return { vectors, signature };
   }
 
-  async search(query, { limit = null } = {}) {
+  /** `minScore` replaces the confidence floor (see `handleSearch`). */
+  async search(query, { limit = null, minScore = null } = {}) {
     if (!(query || "").trim()) return [];
     const retriever = await this._retrieverFor(query);
-    return retriever.searchItems(query, { limit });
+    return retriever.searchItems(query, { limit, minScore });
   }
 
   /**

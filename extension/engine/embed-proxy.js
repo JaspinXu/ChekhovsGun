@@ -102,10 +102,23 @@ export class ModelEmbedder {
    * Does this build ship the model at all? The lite zip does not, and asking
    * the extension's own files is far cheaper than an offscreen round trip.
    */
-  static async installed() {
+  static installed() {
+    // A yes holds for this worker's life: a package changes only with a
+    // reload, which starts a new worker. A no is cheap to ask again.
+    ModelEmbedder._installed ||= ModelEmbedder._lookForFiles().then((found) => {
+      if (!found) ModelEmbedder._installed = null;
+      return found;
+    });
+    return ModelEmbedder._installed;
+  }
+
+  static async _lookForFiles() {
     try {
       for (const file of [MODEL_FILE, MODEL_WEIGHTS]) {
-        const response = await fetch(chrome.runtime.getURL(file), { method: "HEAD" });
+        // One byte, not HEAD: chrome-extension:// ignores HEAD and reads the
+        // whole file, and 118 MB of weights stayed in memory on every call.
+        const response = await fetch(chrome.runtime.getURL(file), { headers: { Range: "bytes=0-0" } });
+        await response.body?.cancel();
         if (!response.ok) return false;
       }
       return true;

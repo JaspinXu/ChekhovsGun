@@ -174,7 +174,8 @@
       return;
     }
     const hits = result.hits || [];
-    $("search-state").textContent = hits.length ? `找到 ${hits.length} 条` : "没找到相关的收藏，换个更具体的词试试";
+    $("search-state").textContent = !hits.length ? "没找到相关的收藏，换个更具体的词试试"
+      : result.loose ? `没有完全对得上的，这 ${hits.length} 条可能相关` : `找到 ${hits.length} 条`;
     for (const hit of hits) {
       const article = document.createElement("article");
       article.className = "result";

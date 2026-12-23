@@ -179,6 +179,7 @@
       // The live side matches on text, so a post sends its body here. The
       // server never stores this — it is the query, not a save.
       description: (page.text || page.excerpt || "").slice(0, 1500),
+      title_alone: Boolean(recipe.titleAlone && recipe.titleAlone()),
       tags: page.tags || [],
       url: page.url || location.href,
     };

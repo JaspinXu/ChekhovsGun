@@ -16,7 +16,7 @@
 
 ## 当前状态（2026-12-23）
 
-- 已发布 **0.8.2**（0.8.2：收藏库一屏多看几条、AI 设置收起；0.8.1：日出配色、平台颜色；0.8.0：小契、第一次打开只问一件事、落地页、README 重排；0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
+- 已发布 **0.8.3**（0.8.3：修掉装了模型就一直涨内存的问题、GitHub 仓库按简介匹配、搜索给「可能相关」；0.8.2：收藏库一屏多看几条、AI 设置收起；0.8.1：日出配色、平台颜色；0.8.0：小契、第一次打开只问一件事、落地页、README 重排；0.7.0：收藏库页一键导入各平台收藏、上手引导和进度、收藏库搜正文、AI 讲解预设、适配 X 新前端；
   0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
@@ -25,9 +25,9 @@
   在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
 - **Edge 加载项商店**：0.6.2 于 2026-12-15 上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）；0.7.0 已过审在架，
-  0.8.0、0.8.1 跳过不传，直接传 0.8.2（连同新截图和图标）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
+  0.8.0 到 0.8.2 跳过不传，直接传 0.8.3（连同新截图和图标）。README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
   图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
-  Partner Center 要用当初发布的那个账号；2026-12-23 试过 Edge 里已登录的三个账号，都没有 Edge 工作区，等用户确认是哪个。
+  Partner Center 要用当初发布的那个微软账号；它在 2026-12-20 换过主邮箱，账号选择页上看到的名字和当初不一样，别因此选错。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。
 - **落地页** `site/`（https://jaspinxu.github.io/ChekhovsGun/ ，推到 main 由 `pages.yml` 部署）：中英同页（`lang` 属性切换），
   首屏是能玩的演示；`gull.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份。三段卖点的插画（`scene-*.webp`）由 Codex 以 `gull.js` 的六种样子为参考画的，
@@ -162,6 +162,7 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   （问题见 `docs/history.md`）；成片和封面不进仓库；
   片子里不出现这三个平台的名字（防站外引流）。改了 `lib.js`/`film.js` 要抽帧核对英文片没变。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
+- 扩展页和 worker 里不要对包内大文件发 `HEAD` 或整个 `fetch`：`chrome-extension://` 不认 HEAD，会把整个文件读进内存（0.8.3）。
 
 ### 发布
 

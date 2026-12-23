@@ -861,6 +861,10 @@
         return repo ? `https://github.com/${repo.owner}/${repo.repo}` : "";
       },
       title: () => (githubThread() ? githubThreadTitle() : githubDocTitle()),
+      // "owner/repo: what it is" plus the topics say what a repository is about.
+      // Its README opens with badges, sponsors and install steps, and matching
+      // on those buried the subject (see `title_alone` in background.js).
+      titleAlone: () => Boolean(githubRepo()) && /: \S/.test(githubDocTitle()),
       author: () => (githubThread()
         ? text("[data-testid='issue-body-header-author'], a.author")
         : githubRepo()?.owner || ""),

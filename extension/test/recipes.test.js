@@ -686,6 +686,9 @@ test("GitHub: a repository is its README, filed under the repository's own addre
   assert.equal(github.author(), "simonw");
   assert.match(github.body(), /CLI tool/);
   assert.deepEqual(Array.from(github.tags()), ["ai", "llms"]);
+  assert.equal(github.titleAlone(), true, "the title says what the repository is");
+  assert.equal(load({ host: "github.com", path: "/simonw/llm", title: "GitHub - simonw/llm" })
+    .recipeFor("github.com").titleAlone(), false, "no description: the README has to say it");
   // The button names what a click would do.
   assert.equal(github.saved(), false);
   label = "Unstar simonw/llm";
