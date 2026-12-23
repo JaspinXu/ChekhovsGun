@@ -124,7 +124,6 @@ button:active, .button:active { translate: 0 4px; box-shadow: 0 0 0 var(--lip); 
 .pane li b { display: block; color: var(--ink); font-size: 18px; }
 code { font: 600 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--sea); }
 
-.faq { padding-bottom: 150px; }
 .faq h2 { margin-bottom: 26px; }
 .faq details { max-width: 720px; margin: 0 auto; border-top: 1px solid var(--rule); text-align: left; }
 .faq details:last-child { border-bottom: 1px solid var(--rule); }
@@ -134,8 +133,17 @@ code { font: 600 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; co
 .faq details[open] summary::after { rotate: 225deg; top: 32px; }
 .faq p { padding: 0 40px 22px 0; color: #3c5468; }
 
-footer { background: var(--deep); color: #fff; text-align: center; padding: 0 20px 40px; }
-footer .pose { width: 128px; margin: 0 auto; translate: 0 -98px; margin-bottom: -70px; }
+.again { padding-top: 120px; text-align: center; }
+.again h2 { padding: 0 20px; }
+/* The sky fades out of the sand, and the sea runs on into the footer. */
+.flight { position: relative; margin-top: 8px; }
+.flight video { display: block; width: 100%; height: clamp(320px, 52vw, 680px); object-fit: cover; object-position: 35% 100%; -webkit-mask: linear-gradient(transparent, #000 20%); mask: linear-gradient(transparent, #000 20%); }
+#flight-toggle { position: absolute; right: 20px; bottom: 16px; width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: #0b5a8a; box-shadow: none; color: #fff; }
+#flight-toggle svg { width: 20px; height: 20px; fill: currentColor; }
+#flight-toggle[aria-pressed=true] .go, #flight-toggle[aria-pressed=false] .stop { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+footer { background: linear-gradient(#0d81c6, var(--deep) 90px); color: #fff; text-align: center; padding: 96px 20px 40px; }
 footer p { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 30px; }
 footer a { color: #fff; }
 
@@ -162,14 +170,13 @@ footer a { color: #fff; }
   .watch h2 { font-size: 17px; }
   .card { right: 8px; bottom: -70px; }
   #again { bottom: -118px; }
-  .sites, .install, .faq { padding-top: 84px; }
+  .sites, .install, .faq, .again { padding-top: 84px; }
   .tiles { gap: 22px 8px; }
   .tiles li { width: 78px; font-size: 13.5px; }
   .tiles b { width: 56px; height: 56px; font-size: 25px; }
   .why { padding-top: 84px; gap: 52px; }
   .why > div, .why > div:nth-child(2) { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .why > div:nth-child(2) .scene { order: 0; }
-  .pose { width: 130px; }
   .pane li { flex-wrap: wrap; gap: 12px 14px; }
   .pane li div { flex-basis: calc(100% - 60px); }
   .pane li .small { margin-left: 54px; }

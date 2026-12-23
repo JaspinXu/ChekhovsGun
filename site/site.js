@@ -143,7 +143,16 @@
   addEventListener("resize", () => sit(at));
 
   // ---------------------------------------------------------------- the rest of the page
-  for (const el of document.querySelectorAll("[data-gull]")) el.innerHTML = gull(el.dataset.gull);
+  // The closing loop plays only while it is on screen, and not at all until asked if the system wants less motion.
+  const flight = $("flight"), toggle = $("flight-toggle");
+  let wanted = !calm, seen = false;
+  function fly() {
+    toggle.setAttribute("aria-pressed", String(wanted));
+    if (wanted && seen) flight.play().catch(() => { /* autoplay refused: the still picture stays */ });
+    else flight.pause();
+  }
+  toggle.addEventListener("click", () => { wanted = !wanted; fly(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; fly(); }, { rootMargin: "100px" }).observe(flight);
 
   const SITES = [
     ["B", "#c02d64", "B 站", "Bilibili"], ["书", "#cb1f37", "小红书", "Xiaohongshu"], ["抖", "#161823", "抖音", "Douyin"], ["知", "#0a62c9", "知乎", "Zhihu"], ["▶", "#c4281c", "YouTube"],
