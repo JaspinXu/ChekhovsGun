@@ -750,6 +750,9 @@
           Array.from(document.querySelectorAll(".vui_pagenation--btn-side, .be-pager-next"))
             .find((node) => /下一页/.test(node.textContent || "") && !node.disabled &&
               !/disabled/.test(node.className)) || null,
+        back: () =>
+          Array.from(document.querySelectorAll(".vui_pagenation--btn-num"))
+            .find((node) => (node.textContent || "").trim() === "1" && !/active/.test(node.className)) || null,
       },
     },
     {
@@ -910,6 +913,8 @@
         folder: () => "GitHub Stars",
         next: () => Array.from(document.querySelectorAll("#user-starred-repos a"))
           .find((node) => (node.textContent || "").trim() === "Next") || null,
+        back: () => Array.from(document.querySelectorAll("#user-starred-repos a"))
+          .find((node) => (node.textContent || "").trim() === "Previous") || null,
       },
     },
     {
@@ -979,6 +984,9 @@
         next: () =>
           Array.from(document.querySelectorAll(".PaginationButton-next, .Pagination button"))
             .find((node) => /下一页/.test(node.textContent || "") && !node.disabled) || null,
+        back: () =>
+          Array.from(document.querySelectorAll(".Pagination button"))
+            .find((node) => (node.textContent || "").trim() === "1" && !node.disabled) || null,
       },
     },
     {
@@ -1454,6 +1462,10 @@
    * for the list to change; a page that does not turn ends the scan rather
    * than looping on it. Some apps (Douyin) never scroll the window at all and
    * grow a panel inside it instead; the scan then walks that panel.
+   *
+   * It takes the whole folder wherever you were in it: first back to page one
+   * (`back` is the button that leads there, or one page closer), then up to
+   * the top, since a virtual list has dropped the cards above you.
    */
   async function scanFolder(spec, options = {}) {
     const {
@@ -1519,6 +1531,35 @@
     };
     const viewport = () => panel()?.clientHeight || window.innerHeight;
 
+    /** Press a paging button and wait for the list to change; false if it never does. */
+    const turn = async (button) => {
+      const was = firstHref();
+      // Some lists empty themselves while the next page loads; an empty list
+      // has not turned yet, and pressing again then would skip a page.
+      const turned = () => {
+        const now = firstHref();
+        return Boolean(now) && now !== was;
+      };
+      button.click();
+      const deadline = Date.now() + pageTimeoutMs;
+      while (Date.now() < deadline && !turned()) await sleep(200);
+      if (!turned()) return false;
+      await sleep(stepMs);
+      return true;
+    };
+    for (let hop = 0; hop < maxRounds; hop += 1) {
+      const back = typeof spec.back === "function" ? spec.back() : null;
+      if (!back) break;
+      onProgress(0, 1);
+      if (!(await turn(back))) break;
+    }
+    const box = panel();
+    if (box ? box.scrollTop > 0 : window.scrollY > 0) {
+      if (box) box.scrollTop = 0;
+      else window.scrollTo(0, 0);
+      await sleep(stepMs);
+    }
+
     let idle = 0;
     let pages = 1;
     for (let round = 0; round < maxRounds; round += 1) {
@@ -1546,19 +1587,7 @@
         scrollToEnd();
         continue;
       }
-      if (!next) break;
-      const was = firstHref();
-      // Some lists empty themselves while the next page loads; an empty list
-      // has not turned yet, and pressing again then would skip a page.
-      const turned = () => {
-        const now = firstHref();
-        return Boolean(now) && now !== was;
-      };
-      next.click();
-      const deadline = Date.now() + pageTimeoutMs;
-      while (Date.now() < deadline && !turned()) await sleep(200);
-      if (!turned()) break;
-      await sleep(stepMs);
+      if (!next || !(await turn(next))) break;
       pages += 1;
       idle = 0;
     }

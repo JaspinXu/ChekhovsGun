@@ -758,6 +758,51 @@ test("GitHub: the Stars tab turns its pages and keeps each description", async (
   assert.equal(items[0].folder, "GitHub Stars");
 });
 
+test("a scan started in the middle of a folder goes back to its first page", async () => {
+  // Zhihu numbers its pages (markup checked 2026-12); GitHub has only Previous and Next.
+  const card = (n) => {
+    const anchor = { href: `https://www.zhihu.com/question/1/answer/${n}`, textContent: `回答 ${n}` };
+    return { querySelector: (s) => (s.startsWith("a[") ? anchor : s === ".ContentItem-title" ? anchor : null) };
+  };
+  const pages = [[card(1), card(2)], [card(3)], [card(4)]];
+  let page = 2;
+  const go = (to) => () => { page = to; };
+  const buttons = () => [
+    { textContent: "上一页", disabled: page === 0, className: "PaginationButton", click: go(page - 1) },
+    ...pages.map((_, i) => ({ textContent: String(i + 1), disabled: i === page, className: "PaginationButton", click: go(i) })),
+    ...(page < 2 ? [{ textContent: "下一页", disabled: false, className: "PaginationButton-next", click: go(page + 1) }] : []),
+  ];
+  const zhihu = load({
+    host: "www.zhihu.com", path: "/collection/722259049",
+    find: (s) => (s === ".ContentItem" ? pages[page][0] : null),
+    findAll: (s) => (s === ".ContentItem" ? pages[page] : /Pagination/.test(s) ? buttons() : []),
+  });
+  const found = await zhihu.scanFolder(zhihu.recipeFor("www.zhihu.com").favorites, { stepMs: 0, settleMs: 0, pageTimeoutMs: 50 });
+  assert.deepEqual(Array.from(found.items, (item) => item.title), ["回答 1", "回答 2", "回答 3", "回答 4"]);
+  assert.equal(found.pages, 3);
+
+  const row = (name) => {
+    const anchor = { href: `https://github.com/${name}`, textContent: name };
+    return { querySelector: (s) => (s === "h3 a[href]" ? anchor : null) };
+  };
+  const stars = [[row("a/one")], [row("b/two")], [row("c/three")]];
+  let at = 2;
+  const list = {
+    querySelector: (s) => (s === "div.col-12" ? stars[at][0] : null),
+    querySelectorAll: (s) => (s === "div.col-12" ? stars[at] : []),
+  };
+  const github = load({
+    host: "github.com", path: "/JaspinXu", search: "?tab=stars",
+    find: (s) => (s === "#user-starred-repos" ? list : null),
+    findAll: (s) => (s === "#user-starred-repos a" ? [
+      ...(at > 0 ? [{ textContent: "Previous", click: () => { at -= 1; } }] : []),
+      ...(at < 2 ? [{ textContent: "Next", click: () => { at += 1; } }] : []),
+    ] : []),
+  });
+  const starred = await github.scanFolder(github.recipeFor("github.com").favorites, { stepMs: 0, settleMs: 0, pageTimeoutMs: 50 });
+  assert.deepEqual(Array.from(starred.items, (item) => item.title), ["a/one", "b/two", "c/three"]);
+});
+
 test("Jianshu: the author is the first named profile link after the title", () => {
   const heading = { compareDocumentPosition: (node) => node.position };
   const links = [
