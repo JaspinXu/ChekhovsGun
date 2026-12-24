@@ -20,7 +20,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | CRX ID（商店版的扩展 ID） | ooppfjehdnakmggegiljfjnpeohedkgg |
 | 商店地址 | <https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg> |
 | 上线 | 0.6.2，2026-12-10 提交，2026-12-15 上线 |
-| 在架版本 | 0.7.0（2026-12-15 提交，2026-12-23 核对已上线）；之后只提交了 0.9.0（2026-12-24，审核中，最多 7 个工作日；同一天先提交的 0.8.3 撤回换成了它） |
+| 在架版本 | 0.7.0（2026-12-15 提交，2026-12-23 核对已上线）；审核中的是 0.9.1（2026-12-24 提交，最多 7 个工作日；同一天先后提交过 0.8.3、0.9.0，都撤回换成了新的） |
 
 更新版本：Extension overview 点「Update」→ Packages 上传新包 → Store listings 改文字和截图 → Publish 页重填审核说明再提交。审核期间旧版本照常在线。
 
@@ -31,7 +31,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 - 每次提交都要重新填 Notes for certification（不到 2000 字符），下面那段是 1916 个字符，加内容要先删别的。
 - 搜索词输入框第一次点击偶尔没拿到焦点，填完核对一遍是不是 7 个。
 - 刚上线时商店搜索搜不到（2026-12-15 上线当天，搜名字、中英文搜索词在各市场都是 0 条），详情页链接照常能打开。索引要等一阵，社区说法约两周，官方没给时间。核对用接口 `https://microsoftedge.microsoft.com/addons/v4/getfilteredorderedsearch?hl=zh-CN&gl=SG&filteredCategories=Edge-Extensions&sortBy=Relevance&pgNo=1&Query=ChekhovsGun`，看 `extensionList` 里有没有本扩展的 CRX ID。在这之前推广一律给详情页链接。
-- 一个版本在审核时不能再发新的（「Your extension is in-review」）：先在 Extension overview 点「Cancel submission」，等 5–10 分钟刷新，再发新版本。新版本的包、文字和截图可以先存成草稿，撤回不影响它。
+- 一个版本在审核时不能再发新的（「Your extension is in-review」）：先在 Extension overview 点「Cancel submission」，等 5–10 分钟刷新，再发新版本。新版本的包、文字和截图可以先存成草稿，撤回不影响它：先传包，再撤回，空档最短（2026-12-24 实际约 4 分钟就能提交）。语言没变的包不用重填商店页。
 - 截图不能原地替换：删掉（悬停后点垃圾桶，再 Confirm）再「Add Image」，新图排在最后。换中间几张时，把它们和后面的都删掉，按顺序重新加。
 
 ## Properties
@@ -146,10 +146,10 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
 Bundled, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm come from npm @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT) from Hugging Face Xenova/multilingual-e5-small@761b726dd34fb83930e26aab4e9ac3899aa1fa78. License texts: vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
 
-## Chrome 应用商店（0.9.0 于 2026-12-24 提交，待审核）
+## Chrome 应用商店（0.9.1 于 2026-12-24 提交，待审核）
 
 0.8.3 于 2026-12-24 提交，当天被退回：违规代码 Yellow Argon，「产品说明中有过多关键字」，引用的是介绍里那串网站名（中英文各一句）。
-只有这一条，代码、权限和账号都没问题。上面的介绍已改成不列网站名，名单留给项目主页；同一天连同 0.9.0 的包重新提交。通过后自动公开。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`（通过后的商店地址是 <https://chromewebstore.google.com/detail/gbhalclhhjeddoiflkfkijlhafihgcfp>）。因为用了多个网站的主机权限，后台提示可能要深入审核，最长几个星期。
+只有这一条，代码、权限和账号都没问题。上面的介绍已改成不列网站名，名单留给项目主页；同一天连同 0.9.0 的包重新提交，之后又撤回换成 0.9.1。通过后自动公开。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`（通过后的商店地址是 <https://chromewebstore.google.com/detail/gbhalclhhjeddoiflkfkijlhafihgcfp>）。因为用了多个网站的主机权限，后台提示可能要深入审核，最长几个星期。
 
 后台：<https://chrome.google.com/webstore/devconsole>。开发者账号要用户本人注册（一次性 5 美元、两步验证）。上传同一个 with-model 包；
 描述、单一用途、权限理由、隐私政策网址都用上面的，下面只写不一样的。
@@ -162,6 +162,8 @@ Bundled, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threade
 | Homepage / Support URL | https://jaspinxu.github.io/ChekhovsGun/ 、 https://github.com/JaspinXu/ChekhovsGun/issues |
 | Data usage | Website content、Web history、Authentication information。Chrome 的说明写明只在本机处理的也要披露：收藏库里有网址和时间，AI 讲解的密钥存在本机 |
 | Trader | 免费、个人开源时按 Non-trader；开始收费前要重新判断（Trader 的姓名、地址、电话会公开） |
+
+审核中要换包：商品详情页右上角「⋮」→「取消审核」（变回草稿，填过的都在）→ 文件包页「上传新的软件包」→ 刷新到显示新版本号 → 商品详情页「提请审核」。
 
 后台的坑：Test instructions 最多 500 字符，点了「修改」才能输入；上传包后可能报「这个应用已在等待上传」，刷新一下，包其实已经传上了；
 删截图有一个「移除」确认框；图片一张一张传，传完核对顺序和张数。
