@@ -14,6 +14,7 @@ flowchart LR
     Page[站点页面 / 收藏夹] --> Reader[recipes.js + content.js]
     Popup[工具栏保存 / 搜索] --> Worker[background.js]
     Reader --> Worker
+    Lists[lists.js：B 站、知乎、GitHub 自己的收藏列表] --> Worker
     Worker --> Local[LocalEngine]
     Local --> Core[纯 JavaScript 检索核心]
     Local --> DB[(IndexedDB)]
@@ -37,6 +38,7 @@ flowchart LR
 | `extension/engine/` | 异步编码、存储与检索装配，后端失败降级，以及结果融合；AI 讲解（`explain.js`、`llm.js`）和补原文（`enrich.js`） |
 | `extension/background.js` | 消息路由、页面身份补全、提醒冷却、配置和模型重建调度 |
 | `extension/recipes.js` / `content.js` | 已登录页面的 DOM 抽取、收藏按钮、收藏夹扫描、提醒卡片 |
+| `extension/lists.js` | 直接读 B 站、知乎、GitHub 自己的收藏列表：全部收藏夹，带简介或全文、作者和收藏时间；收藏库页和站内的扫描按钮共用 |
 | `extension/popup.*` / `options.*` | 手动采集、主动搜索、状态解释和设置 |
 | `extension/library.*` | 收藏库页：浏览、筛选、标记已学完、导入导出；空库时由小契带着选一个网站一键导入 |
 | `extension/i18n.js` | 界面的中英文，所有页面、卡片和提示共用 |
@@ -55,7 +57,8 @@ flowchart LR
 - 每次编码结果携带实际编码器签名。并发模型失败、开关切换或批量重建不能把神经向量
   标成哈希向量。不同空间的片段仍参与 BM25，第一次失败的查询也必须可降级。
 - 模型加载跨越异步操作，启动代次确保旧加载任务不会覆盖用户后来关闭模型的选择。
-- 收藏夹扫描默认只保存链接和标题（X 的列表带正文、TikTok 带文案，一起存）。后端启用时通过 `/api/capture/batch` 尝试转发并补正文；
+- B 站、知乎、GitHub 的收藏先读站点自己的列表（`lists.js`），读不到就和其余站点一样滚动扫描；滚动扫描默认只有链接和标题（X 的列表带正文、TikTok 带文案，一起存），
+  也不知道是哪天收藏的，这样的条目标 `imported`，界面写「今天导入」而不是「今天收藏」。以后列表里读到更全的，再补到同一条上。后端启用时通过 `/api/capture/batch` 尝试转发并补正文；
   后端不可用时保留本地结果，当前没有持久化转发重试队列。
 - `npm run build` 和 Release 共用打包脚本，只压缩过滤后的文件集合，每次生成全新的 ZIP。
 

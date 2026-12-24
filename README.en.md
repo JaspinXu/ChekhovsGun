@@ -67,7 +67,7 @@ Downloads: cleaning up Downloads would delete the extension.
 
 **Upgrade steps** (the release zips have their files at the archive root, no outer folder):
 
-1. In the extension's library page, press "Export" to keep a backup.
+1. In the extension's library page, press "Export backup" ("Export" in 0.9.1 and before) to keep a copy.
 2. On the extensions page, the "Loaded from" line (加载来源 in Chinese Chrome, 加载位置 in Edge)
    is the folder it runs from; if the card does not show it, open the extension's details page.
 3. Put the new package's contents into **that folder**, replacing the old files:
@@ -85,7 +85,7 @@ semantic vectors in the background.
 
 **Moving from the unpacked build to the store build:** they are two different extensions with
 separate libraries, and with both installed every card shows up twice. Switch in this order:
-press "Export" in the unpacked build's library → install the store build → press "Import"
+press "Export backup" in the unpacked build's library → install the store build → press "Import backup"
 in its library and pick that file → check the counts match → only then remove the
 unpacked build on the extensions page.
 
@@ -98,10 +98,12 @@ unpacked build on the extensions page.
   a folder picker (Bilibili, Juejin, CSDN) it counts once you press 确定, not when you close it;
   un-saving never brings anything in.
 - **To bring in what you already saved**, the library page that opens after installing has a
-  button per platform (Bilibili favourites, Xiaohongshu saves, GitHub Stars…): press yours and
-  the extension opens your saved items and scans them by itself. Or open a favourites page
-  yourself and press *Save this whole list to ChekhovsGun* in the corner. The scan scrolls and turns
-  pages until it has every link — this is how you bring in the backlog you already have.
+  button per platform. Bilibili, Zhihu and GitHub come in right there, every folder at once, with
+  the description (the whole text on Zhihu), the author and the day you saved each one; the others
+  open your saved items and scroll to the end by themselves. It then tells you what arrived (how
+  many are new, already there, or gone from the site) and picks two related ones, so you can see a
+  reminder right away — this is how you bring in the backlog you already have. Or open a
+  favourites page yourself and press *Save this whole list to ChekhovsGun* in the corner.
   Which folders it reads is in the [platform table](#supported-platforms) too.
 - **Anywhere else**, click the extension icon and press *Save to ChekhovsGun*. That uses `activeTab`:
   on sites outside the built-in recipes, access is granted for that one click only. On the
@@ -183,14 +185,14 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 
 | Platform | Support | Its own save button saves here | One-click folder scan | Card while you browse, and where it opens | Original text fetched for the AI |
 | --- | --- | --- | --- | --- | --- |
-| **Bilibili** | 🟢 Full | ✅ 收藏 (counts once you press 确定 in the picker) | ✅ Favourite folders | ✅ The second that covers it, when there are subtitles | ✅ Description and subtitles |
+| **Bilibili** | 🟢 Full | ✅ 收藏 (counts once you press 确定 in the picker) | ✅ All favourite folders, with descriptions | ✅ The second that covers it, when there are subtitles | ✅ Description and subtitles |
 | **Xiaohongshu / rednote** | 🟢 Full | ✅ 收藏 | ✅ The profile's 收藏 tab | ✅ Opens the note | ✅ The note's text |
 | **Douyin** | 🟢 Full | ✅ 收藏, with the video's 章节要点 | ✅ 我的 > 收藏 (tab in front) | ✅ Opens the video | — |
 | **YouTube** | 🟢 Full | ✅ Ticking a playlist under *Save*, or *Save to Watch later*; also from video cards on Home, search and the sidebar | ✅ Playlists | ✅ The second that covers it, when there are subtitles | ✅ Description |
 | **X** | 🟢 Full | ✅ Bookmark (on the post's page or in a timeline, Articles too) | ✅ Bookmarks | ✅ Scrolls to and highlights the passage | Not needed: the scan keeps each post's text |
-| **GitHub** | 🟢 Full | ✅ Star (a repository's page, and the lists on Trending, search and Stars) | ✅ Stars page | ✅ Highlights the passage in the README | ✅ README |
+| **GitHub** | 🟢 Full | ✅ Star (a repository's page, and the lists on Trending, search and Stars) | ✅ Stars, with descriptions | ✅ Highlights the passage in the README | ✅ README |
 | **TikTok** | 🟢 Full | ✅ Favorites (a video's page, the For You feed, a video opened from a profile) | ✅ Favorites (tab in front) | ✅ Opens the video | Not needed: the caption is the whole text |
-| **Zhihu** | 🔵 Main features | ✅ 收藏 (on a question page, saves that answer) | ✅ Collections | ✅ Scrolls to and highlights the passage | — |
+| **Zhihu** | 🔵 Main features | ✅ 收藏 (on a question page, saves that answer) | ✅ All collections, with the full text | ✅ Scrolls to and highlights the passage | — |
 | **Juejin, CSDN** | 🔵 Main features | ✅ 收藏 (pick a folder in the picker) | — | ✅ Scrolls to and highlights the passage | — |
 | **WeChat articles, Weibo, Jianshu, Reddit, Stack Overflow, Medium** | ⚪ Basic | Save from the extension icon | — | ✅ Scrolls to and highlights the passage | — |
 | **Any other site** | ⚪ Basic | Save from the extension icon (access for that one click) | — | No card; searchable | — |
@@ -198,7 +200,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 - 🟢 **Full**: every feature used on real accounts, platform separation included. Two gaps: TikTok's favourites scan has not been tried on a list with anything in it, and AI explanations were tested mostly on Bilibili, Douyin and Xiaohongshu.
 - 🔵 **Main features**: the save button and the scan clicked for real in a logged-in browser in 2026-12, checked and undone.
 - ⚪ **Basic**: a reading recipe, no save-button hook (WeChat's favourites live in the app, for one). WeChat articles and Medium publications on their own domains are not checked yet.
-- **AI explanations** work wherever a card pops. Fetching the original text only matters for saves scanned in as a bare title: Bilibili and Xiaohongshu fetch it first, YouTube its description, GitHub the README; X and TikTok scans already carry each post's text or caption; on Douyin the AI works from the title.
+- **AI explanations** work wherever a card pops. Fetching the original text only matters for imported saves: the subtitles from Bilibili, the text from Xiaohongshu, the description from YouTube, the README from GitHub; Zhihu, X and TikTok imports already carry the text or caption; on Douyin the AI works from the title.
 - Site redesigns break recipes; if one stops working, please [open an issue](https://github.com/JaspinXu/ChekhovsGun/issues).
 
 ---
@@ -209,7 +211,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 <tr>
 <td width="33%" valign="top"><b>Bookmarking is the only step</b><br>Click the site's own save button and that page is in. Nothing to export, nothing to file, no reading list to revisit.</td>
 <td width="33%" valign="top"><b>It finds you while you scroll</b><br>The extension recognizes the page you're on, looks through what you saved on <b>this platform</b>, and pops a card on a hit — a video seeks to the second that covers it, a post scrolls to and highlights the passage that does.</td>
-<td width="33%" valign="top"><b>Take in the backlog at once</b><br>A one-click scan scrolls and pages through a whole favourites folder and collects every link. Standalone mode initially stores titles and links.</td>
+<td width="33%" valign="top"><b>Take in the backlog at once</b><br>Press a platform and everything you piled up there comes in: Bilibili, Zhihu and GitHub with the description or full text and the day you saved it; the others are scrolled to the end, titles and links first.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><b>Hybrid retrieval, built for Chinese</b><br>A BM25 inverted index and vector recall run side by side, fused by rank with RRF, with a separate confidence score deciding whether this is worth interrupting you at all. Chinese is split into character unigrams + bigrams; counters such as 一个 or 三次 do not count as evidence.</td>
@@ -295,8 +297,7 @@ The key stays on this computer and is not synced with your browser profile. Any 
 key, a timeout, an unreadable reply) keeps the plain retrieval result; the card still pops up,
 says what went wrong and offers *Try again*.
 
-**A save that holds only its title** (as a folder scan brings in) is filled in first: its
-description and subtitles from Bilibili, its text from Xiaohongshu, and its description from
+**An imported save** is filled in first: its subtitles from Bilibili, its text from Xiaohongshu, and its description from
 YouTube using your own login, and its README from GitHub's public API, all kept on this machine.
 The filled-in text stays out of the search index, because long subtitles in the index would
 dilute every other save's matches.
@@ -806,8 +807,8 @@ environment: without your explicit setting, no page content goes to any provider
   on the card. With no reason given, the save was judged a song, sketch or the like, which pops up
   without an explanation.
 - **Library is empty after an upgrade:** most likely you loaded the new package from a
-  different folder, which is a different extension. Load the old folder again, press Export
-  there, then Import in the new one. Exporting before an upgrade is the safe way.
+  different folder, which is a different extension. Load the old folder again, press Export backup
+  there, then Import backup in the new one. Exporting before an upgrade is the safe way.
 - **New backend will not start / says an older version is still running:** quit the old one first
   (right-click its tray icon, Quit), then open the new one. If the message says the port is reserved
   by the system (not taken by another program), set `port` under `[server]` in `config.toml` to another

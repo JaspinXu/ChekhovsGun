@@ -10,7 +10,7 @@ import { canEnrich, fetchBilibili, parseSubtitle, pickTrack } from "../engine/en
 
 const titleOnly = (source, sourceId) => ({ item: { source, sourceId, title: "t" }, chunks: [{ kind: "title", text: "t" }] });
 
-test("only a title-only video with its site's id qualifies", () => {
+test("only a video without its words, with its site's id, qualifies", () => {
   assert.equal(canEnrich(titleOnly("bilibili", "BV11M4y1k7de")), true);
   assert.equal(canEnrich(titleOnly("bilibili", "4d5bb53259ed2cfb")), false, "a hashed address is not a video");
   assert.equal(canEnrich(titleOnly("youtube", "dQw4w9WgXcQ")), true);
@@ -18,6 +18,8 @@ test("only a title-only video with its site's id qualifies", () => {
   assert.equal(canEnrich(titleOnly("douyin", "7300000000000000000")), false, "抖音 wants signed requests");
   const filled = titleOnly("bilibili", "BV11M4y1k7de");
   filled.chunks.push({ kind: "description", text: "简介" });
+  assert.equal(canEnrich(filled), true, "an intro came with the import, what is said in it did not");
+  filled.chunks.push({ kind: "transcript", text: "字幕" });
   assert.equal(canEnrich(filled), false, "it already has something to say");
 });
 

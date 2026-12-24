@@ -11,6 +11,8 @@
  * id instead of appearing twice.
  */
 
+import { savedDay } from "../core/ids.js";
+
 const DB_NAME = "chekhovsgun";
 const DB_VERSION = 1;
 
@@ -342,7 +344,7 @@ function mergeRecapture(existing, incoming) {
     folder: incoming.folder || existing.folder || "",
     description: incoming.description || existing.description || "",
     author: incoming.author || existing.author || "",
-    savedAt: existing.savedAt || incoming.savedAt,
+    ...savedDay(existing, incoming),
   };
 }
 
@@ -359,6 +361,7 @@ function normalizeItem(item) {
     duration: item.duration || 0,
     publishedAt: item.publishedAt || 0,
     savedAt: item.savedAt || Date.now() / 1000,
+    imported: Boolean(item.imported),
     folder: item.folder || "",
     lang: item.lang || "",
     tags: item.tags || [],

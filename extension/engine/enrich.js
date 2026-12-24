@@ -56,11 +56,14 @@ const githubRepo = (item) => {
   return REPO.test(id) && !id.split("/").some((part) => /^\.+$/.test(part)) ? id : "";
 };
 
+const hasWords = (hit) => (hit.chunks || []).some((chunk) => chunk.kind === "transcript" || chunk.kind === "body");
+
 /** Whether this shortlisted save can be filled in from its site. */
 export function canEnrich(hit) {
   const item = hit.item || {};
+  // A Bilibili intro came with the import; what the video says is still missing.
+  if (item.source === "bilibili") return BVID.test(item.sourceId || "") && !hasWords(hit);
   if (!titleOnly(hit)) return false;
-  if (item.source === "bilibili") return BVID.test(item.sourceId || "");
   if (item.source === "xiaohongshu") return Boolean(xiaohongshuUrl(item));
   if (item.source === "youtube") return VIDEO_ID.test(item.sourceId || "");
   if (item.source === "github") return Boolean(githubRepo(item));

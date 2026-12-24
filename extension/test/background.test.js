@@ -1409,6 +1409,62 @@ test("content scripts on domain aliases can save their platform's canonical doma
   assert.equal(xhsSave.item.source, "xiaohongshu");
 });
 
+test("the page offered to try really brings the promised save, whatever cooldown is running", async () => {
+  const add = (n, title, author, day) => send({ type: "captureBatch", payload: { origin: "scan", items: [{
+    url: `https://www.bilibili.com/video/BV1demo0000${n}`, title, author, saved_at: day }] } });
+  try {
+    await add(1, "显微镜下的水熊虫为什么冻不死", "甲", 1600000000);
+    await add(2, "水熊虫冻不死的秘密，显微镜实拍", "乙", 1700000000);
+    const found = await send({ type: "demoFind", source: "bilibili" });
+    assert.deepEqual([found.page, found.brings, found.savedAt], ["水熊虫冻不死的秘密，显微镜实拍", "显微镜下的水熊虫为什么冻不死", 1600000000]);
+    const told = await sendFrom(CONTENT_SCRIPT, { type: "demoFind", source: "bilibili" });
+    assert.deepEqual(told, { ok: true, found: true }, "a site is not told your titles");
+
+    const context = { source: "bilibili", source_id: "BV1demo00002", url: "https://www.bilibili.com/video/BV1demo00002", title: "页面上写的是另一回事" };
+    storage.session.lastCardAt = Date.now();
+    storage.session.shownItems = { "bilibili:BV1demo00001": Date.now() };
+    assert.equal((await send({ type: "relate", context })).fired, false, "browsing there is not the demo");
+    const opened = [];
+    globalThis.chrome.tabs = { create: async ({ url }) => opened.push(url) };
+    assert.equal((await send({ type: "demoOpen" })).ok, true);
+    assert.deepEqual(opened, [context.url]);
+    const card = await send({ type: "relate", context });
+    assert.deepEqual(card.hits.map((hit) => hit.item.id), ["bilibili:BV1demo00001"]);
+  } finally {
+    delete globalThis.chrome.tabs;
+    delete storage.session.lastCardAt;
+    delete storage.session.shownItems;
+    for (const n of [1, 2]) await send({ type: "remove", itemId: `bilibili:BV1demo0000${n}` });
+  }
+});
+
+test("a list fills in what an earlier scan took as a title, and says when it was saved", async () => {
+  const url = "https://www.bilibili.com/video/BV1fill00001";
+  const id = "bilibili:BV1fill00001";
+  const page = { id: "test-extension", tab: { id: 3 }, url: "https://space.bilibili.com/7/favlist" };
+  const batch = (row) => sendFrom(page, { type: "captureBatch", payload: { origin: "scan", items: [{ url, title: "只有标题的收藏", ...row }] } });
+  const stored = async () => (await send({ type: "library" })).items.find((item) => item.id === id);
+  try {
+    assert.equal((await batch({})).added, 1);
+    const scanned = await stored();
+    assert.equal(scanned.imported, true, "the list did not say when: the day is the import's");
+    assert.equal((await batch({})).skipped, 1);
+
+    const day = 1600000000;
+    const filled = await batch({ author: "某人", excerpt: "简介里讲了三件事", saved_at: day });
+    assert.deepEqual([filled.added, filled.updated, filled.skipped], [0, 1, 0]);
+    const item = await stored();
+    assert.deepEqual([item.savedAt, item.imported, item.author, item.description], [day, false, "某人", "简介里讲了三件事"]);
+    assert.equal((await batch({ author: "某人", excerpt: "简介里讲了三件事", saved_at: day })).skipped, 1, "nothing new the next time");
+
+    // A page's word on the day is only taken when it can be true.
+    await batch({ author: "某人", excerpt: "简介里讲了三件事", saved_at: Date.now() / 1000 + 1e6 });
+    assert.equal((await stored()).savedAt, day);
+  } finally {
+    await send({ type: "remove", itemId: id });
+  }
+});
+
 test("content-script captureBatch enforces batch cap and same-platform URL checks", async () => {
   const tooMany = Array.from({ length: 201 }, (_, i) => ({
     url: `https://www.zhihu.com/p/${50000 + i}`, title: `Item ${i}`,

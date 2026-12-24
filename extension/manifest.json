@@ -135,6 +135,7 @@
       "js": [
         "i18n.js",
         "recipes.js",
+        "lists.js",
         "gull.js",
         "content.js"
       ],

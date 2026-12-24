@@ -64,3 +64,14 @@ function sha1Hex(message) {
     .map((n) => (n >>> 0).toString(16).padStart(8, "0"))
     .join("");
 }
+
+/**
+ * When a save was made, out of what two reads of it say. A list that does not
+ * tell gives the day it came in (`imported`), which yields to a real one; of
+ * two real ones the first save counts.
+ */
+export function savedDay(before, now) {
+  const known = [before, now].filter((one) => one.savedAt && !one.imported).map((one) => one.savedAt);
+  return known.length ? { savedAt: Math.min(...known), imported: false }
+    : { savedAt: before.savedAt || now.savedAt, imported: true };
+}

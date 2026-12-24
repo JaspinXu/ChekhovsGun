@@ -1625,7 +1625,7 @@
 
   self.ChekhovsGunRecipes = {
     staleRead,
-    RECIPES, GENERIC, recipeFor, readPage, readSaved, readGeneric, blockText, scanFolder,
+    RECIPES, GENERIC, recipeFor, readPage, readSaved, readGeneric, blockText, cut, scanFolder,
     ariaState, savedState, clickSaved,
   };
 })();

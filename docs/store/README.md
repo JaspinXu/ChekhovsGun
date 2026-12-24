@@ -59,7 +59,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | scripting | Injecting the content script into tabs that were already open when the extension was installed or updated, and reading the current page when the user saves it from the toolbar. |
 | offscreen | Runs the bundled on-device sentence-embedding model (ONNX Runtime WebAssembly) in an offscreen document, because the service worker cannot keep it loaded. |
 | alarms | Periodic local re-indexing of the library after an import or once the model has loaded. |
-| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, decides locally whether to show the reminder card, and reads a favourites list when the user asks to import it. By default nothing is sent anywhere. The two exceptions are the optional features in the next row, both off until the user turns them on; with AI explanations on, the text of a save that has only a title is first fetched from the site it was saved on. |
+| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, decides locally whether to show the reminder card, and, when the user asks to import a favourites list, reads it from the page or asks the site for it with the user's own signed-in session. By default nothing is sent anywhere. The two exceptions are the optional features in the next row, both off until the user turns them on; with AI explanations on, the text of a save that has only a title is first fetched from the site it was saved on. |
 | Optional host permissions | `http://127.0.0.1/*`, `http://localhost/*`: only if the user turns on the optional companion program running on their own computer. `https://*/*`: requested at runtime for the single AI provider origin the user enters when they turn on optional AI explanations, and released when they turn it off. |
 
 **Remote code**：No, I am not using remote code.
@@ -83,7 +83,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 
 【主要功能】
 • 不用换习惯：在支持的视频、问答、社区和代码网站上，照常按网站自己的按钮，这一页就存到本机；其他网页点工具栏图标存。支持哪些网站，见项目主页。
-• 把以前攒下的也带进来：在收藏库页选一个网站，它会打开你在那里的列表，自动往下翻，一条条存好（有的网站要你先点开收藏夹）。
+• 把以前攒下的也带进来：在收藏库页选一个网站，以前存的一次收完，告诉你进来几条，再从里面挑两条相关的，让你马上看一次提醒长什么样（有的网站会打开你的列表，自己往下翻）。
 • 提醒不打扰：卡片只列当前网站的内容；看完点「学完了」，它就不再出现。
 • 想找时能找到：标题、作者、正文里讲过的一句话都能搜，不分网站。
 • 自己掌握数据：按待看 / 已学完筛选，随时导出备份、导入恢复。
@@ -111,7 +111,7 @@ You find a great video or a brilliant answer, hit save, and never open it again.
 
 Features
 • No new habit: on supported video, Q&A, community and code sites you press the site's own button as usual, and the page is kept on your computer. Anywhere else, use the toolbar icon. The project page lists the supported sites.
-• Start with what you already have: pick a site on the library page and it opens your list there and works through it for you (some sites need you to open the folder first).
+• Start with what you already have: pick a site on the library page and everything you saved there comes in at once. It tells you how many arrived, then picks two related ones so you can see a reminder right away (some sites open your list and scroll through it).
 • Quiet reminders: a card shows only items from the site you are on; mark one as done and it stops coming back.
 • Find it when you need it: search titles, authors or any sentence in the text, across all sites.
 • Your data stays yours: filter by status, export a backup, import it again.
@@ -135,7 +135,7 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
 
 1. Reminder card. It appears only once the library holds 15 saves, so we provide a test library:
    a. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json (17 public GitHub repos).
-   b. Click the toolbar icon, then "Library", then "Import", and choose the file. It reports "17 added".
+   b. Click the toolbar icon, then "Library", then "Import backup", and choose the file. It reports "17 added".
    c. Wait about a minute while the on-device model indexes them.
    d. Open https://github.com/huggingface/transformers.js . Within a few seconds a card appears at the bottom right: "You saved N related things", with the saved repository and passage. "Got it" = done, "Not related" and "Not on this page" = stop reminding here.
 2. Saving: on any article page, click the toolbar icon, then "Save to ChekhovsGun".
@@ -173,10 +173,10 @@ Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm a
 ```text
 The interface follows the browser's language (English or Chinese). No login needed.
 1. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json
-2. Toolbar icon > Library > Import, choose the file: 17 added.
+2. Toolbar icon > Library > Import backup, choose the file: 17 added.
 3. Wait about 1 minute for local indexing.
 4. Open https://github.com/huggingface/transformers.js : a reminder card appears at the bottom right.
 AI explanations are optional and need the user's own key. No remote code; the WebAssembly is bundled.
 ```
 
-上架后要做：README 和落地页的 Chrome 按钮改指商店；写清解压版用户怎么换过去（导出 → 装商店版 → 导入 → 核对条数 → 再移除解压版）。
+上架后要做：README 和落地页的 Chrome 按钮改指商店；写清解压版用户怎么换过去（导出备份 → 装商店版 → 导入备份 → 核对条数 → 再移除解压版）。

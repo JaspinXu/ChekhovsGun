@@ -34,6 +34,8 @@ test("every sentence the interface shows has an English one", () => {
     for (const [, text] of code(read(name)).matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) {
       if (HAN.test(text) && !/[<>]|\$\{/.test(text)) need(literal(text));
     }
+  }
+  for (const name of [...SCRIPTS, "i18n.js"]) {
     for (const [, text] of code(read(name)).matchAll(/\bt\("((?:[^"\\\n]|\\.)*)"/g)) need(literal(text));
   }
   for (const name of PAGES) {

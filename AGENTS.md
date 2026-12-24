@@ -24,9 +24,12 @@
 - 商店审核期间的修复先进 main（2026-12-24 又攒了几条：旧备份盖正文、导出错位、讲解标题带链接、Stack Exchange 同号），写在 `docs/history.md` 最上面的「未发布」；要不要撤回换包由用户定。
 - **本地**：`G:\ChekhovsGun` 有 clone（2026-12-12 拉回来做 0.7.0）；没有的话从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
   Edge 和 Chrome 里加载的解压版 2026-12-24 应用户要求都移除了（收藏已先导出备份），等商店版过审再装、再导入。
-- **首次导入**：收藏库页按 recipe 的 `favorites.start` / `named` / `via` / `how` 给每个平台一个导入按钮；后台按标签页 id
+- **首次导入**：收藏库页给每个平台一个导入按钮。B 站、知乎、GitHub 直接读站点自己的收藏列表（`extension/lists.js`）：一次收完全部收藏夹，带简介或全文、作者、真实收藏时间；
+  站内的扫描按钮也先走它，读不到再滚动。其余平台按 recipe 的 `favorites.start` / `named` / `via` / `how` 打开列表页，后台按标签页 id
   在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
+  收完给对账（新收 / 补全 / 早就有 / 已失效），再用 `LocalEngine.pair` 从收藏里挑两条相关的，让用户当场看一次提醒（`demoFind` / `demoOpen`）。
+  滚动扫来的不知道哪天收藏的，标 `imported`，界面写「今天导入」。
 - **Edge 加载项商店**：0.6.2 于 2026-12-15 上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）；0.7.0 在架，
   0.9.1 于 2026-12-24 提交（当天先交的 0.9.0 撤回换成了它），审核中。**Chrome 商店**同一天也换成了 0.9.1，在审核（介绍里不能列网站名：0.8.3 因此被退回）。过审前 README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
   图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
@@ -63,6 +66,7 @@
 | `extension/engine/` | `local.js`（IndexedDB + 核心）、`remote.js`（后端）、`federate.js`（结果融合）、`embed-proxy.js`、`explain.js` + `llm.js`（AI 讲解）、`enrich.js`（给只有标题的收藏补原文） |
 | `extension/platform/idb.js` | 唯一的存储实现；以后换平台只换这一个文件 |
 | `extension/background.js` | service worker：消息路由、冷却、静音、模型引导 |
+| `extension/lists.js` | B 站、知乎、GitHub 自己的收藏列表；只在用户点导入 / 扫描时读，一次一个请求、间隔 250 ms |
 | `extension/content.js` + `recipes.js` | 站点规则、收藏按钮监听、收藏夹扫描、卡片（closed shadow root） |
 | `extension/i18n.js` | 界面的中英文：中文原句当键，一份英文词典，`t(句子, {n})`；弹窗、收藏库、设置、卡片、网页上的提示共用 |
 | `extension/gull.js` | 吉祥物小契：一份内联 SVG，六种样子；卡片、扩展页、落地页、README 图、商店图共用 |
@@ -204,7 +208,7 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
   Stack Overflow（CSP）不能这样做，就直接跑选择器；不要想办法绕过站点的安全策略。
 - SPA 的标签页标题常比内容先出现：内容没画出来之前用 recipe 的 `drawn()` 让 `readPage` 返回空标题，content.js 会等着
   重读，别让标签页标题顶替（X 推文页）。地址不变的标签切换（TikTok 的「收藏」）靠轮询 `favorites.isPage()` 发现。
-- 默认只读 DOM。真点收藏 / 书签 / 勾选播放列表要用户当次授权：挑没收藏过的内容，点完核对、立刻撤销。
+- 平时只读 DOM；只有用户点了导入 / 扫描，才用 `lists.js` 读他自己的收藏列表（要签名或 token 的站点不碰）。真点收藏 / 书签 / 勾选播放列表要用户当次授权：挑没收藏过的内容，点完核对、立刻撤销。
   打开选择框看结构可以，看完关掉。点击判断（`savedState` / `clickSaved`）有 `recipes.test.js` 盯着，
   新站点的收藏按钮要先在真实页面上看清「点之前 / 点之后 / 取消」三种状态各长什么样。
 - 扫描结果要和站点自己的数字对账：分页看页数，虚拟列表一屏一屏滚，带标签页的页面用 `scope` 只看可见面板。

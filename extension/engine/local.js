@@ -11,10 +11,11 @@
 
 import { RETRIEVAL_DEFAULTS } from "../core/config.js";
 import { chunkItem } from "../core/chunker.js";
+import { dot } from "../core/embed-hash.js";
 import { MemoryIndex } from "../core/index-memory.js";
 import { Retriever, contextAsQuery, contextTitleQuery } from "../core/retrieve.js";
 import { strip, tokenize, wellFormed } from "../core/text.js";
-import { makeChunkId, makeItemId, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
+import { makeChunkId, makeItemId, savedDay, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
 import { identifyUrl, platformOf, withoutTracking } from "../core/sites.js";
 
 // How long a page's query vectors are shared between calls (see _queryVectors).
@@ -28,6 +29,12 @@ const THINNER = 0.5;
  * with this. The card never does: unasked for, a guess is an interruption.
  */
 export const NEAR = Object.freeze({ limit: 5, minScore: 0.2 });
+
+// `pair`: how many of a platform's newest saves are compared, how many of the
+// closest pairs are tried for real, and when two titles are one series.
+const PAIR_POOL = 300;
+const PAIR_TRIES = 8;
+const PAIR_ALIKE = 0.7;
 
 export class LocalEngine {
   /**
@@ -215,6 +222,54 @@ export class LocalEngine {
     });
   }
 
+  /**
+   * Two of your own saves from one platform that belong together, to show what
+   * this does with your own things: open `page`, and the card brings back
+   * `brings`, the older of the two. The closest titles are the candidates;
+   * which of them is offered is `relate`'s word, so the card that was promised
+   * is the card that comes. `context` is what it was asked with. Null when the
+   * library has no such pair. `prefer` is a platform to look at first.
+   */
+  async pair(prefer = "") {
+    const index = (await this.index()).refresh();
+    if (index.itemCount < this.config.minLibraryItems) return null;
+    const pools = new Map();
+    index.vectorIds.forEach((id, at) => {
+      const { kind, itemId } = index.chunks.get(id);
+      const item = index.items.get(itemId);
+      if (kind !== "title" || !item || item.status !== STATUS_ACTIVE || [...item.title].length < 6) return;
+      const platform = platformOf(item.source, item.url);
+      if (!pools.has(platform)) pools.set(platform, []);
+      pools.get(platform).push({ item, vector: index.vectors[at], words: new Set(tokenize(item.title).filter((word) => word.length > 1)) });
+    });
+    const platforms = [...pools.keys()].filter((name) => name && name !== "web")
+      .sort((a, b) => (b === prefer) - (a === prefer) || pools.get(b).length - pools.get(a).length);
+    for (const platform of platforms) {
+      const pool = pools.get(platform).sort((a, b) => b.item.savedAt - a.item.savedAt).slice(0, PAIR_POOL);
+      const close = [];
+      pool.forEach((one, i) => {
+        for (const other of pool.slice(i + 1)) {
+          // Part 2 of the same series, or the same author again, shows little.
+          if (one.item.author && one.item.author === other.item.author) continue;
+          const shared = [...one.words].filter((word) => other.words.has(word)).length;
+          if (shared > PAIR_ALIKE * Math.max(one.words.size, other.words.size)) continue;
+          close.push({ page: one.item, brings: other.item, near: dot(one.vector, other.vector) });
+        }
+      });
+      close.sort((a, b) => b.near - a.near);
+      let best = null;
+      for (const { page, brings } of close.slice(0, PAIR_TRIES)) {
+        const context = { source: page.source, sourceId: page.sourceId, url: page.url, title: page.title, author: page.author, tags: page.tags, description: page.description };
+        const { hits } = await this.relate(context, { limit: 1, excludeItems: [page.id], samePlatform: true });
+        if (hits[0]?.item.id === brings.id && hits[0].confidence > (best?.confidence || 0)) {
+          best = { page, brings, context, confidence: hits[0].confidence };
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+
   // ----------------------------------------------------------------- ingest
 
   /**
@@ -249,6 +304,7 @@ export class LocalEngine {
           thumbnail: item.thumbnail || prev.thumbnail,
           folder: item.folder || prev.folder,
           tags: item.tags.length ? item.tags : prev.tags,
+          ...savedDay(prev, item),
         })),
         (index, next) => next && index.setItem(next)
       );
@@ -312,6 +368,7 @@ export class LocalEngine {
           folder: prev.folder || item.folder,
           thumbnail: prev.thumbnail || item.thumbnail,
           tags: prev.tags && prev.tags.length ? prev.tags : item.tags,
+          ...savedDay(prev, item),
         })),
         (index, next) => next && index.setItem(next)
       );
@@ -371,6 +428,22 @@ export class LocalEngine {
     const identity = await identifyUrl(url);
     if (await this.store.getItem(makeItemId(identity.source, identity.sourceId))) return true;
     return Boolean(await this.store.findItemByUrl(withoutTracking(url))); // saved when its site had another id
+  }
+
+  /**
+   * Whether a list says something the library does not have of a save it
+   * already holds: its words, its author, or the day it was really saved.
+   * Importing again fills these in for what earlier versions took as a title.
+   */
+  async lacks(row) {
+    const { source, sourceId } = await identifyUrl(row.url);
+    const item = await this.store.getItem(makeItemId(source, sourceId));
+    if (!item) return false;
+    const says = (value) => Boolean(String(value || "").trim());
+    return (says(row.text) && !item.hasTranscript)
+      || (says(row.excerpt) && !item.description)
+      || (says(row.author) && !item.author)
+      || (row.saved_at > 0 && (item.imported || row.saved_at < item.savedAt - 86400));
   }
 
   async stats() {
@@ -484,6 +557,8 @@ async function normalizeCapture(capture) {
     duration: capture.duration || 0,
     publishedAt: capture.publishedAt || capture.published_at || 0,
     savedAt: capture.savedAt || capture.saved_at || Date.now() / 1000,
+    // From a list that does not say when: `savedAt` is the day it came in.
+    imported: Boolean(capture.imported),
     folder: capture.folder || "",
     lang: capture.lang || "",
     tags: capture.tags || [],

@@ -96,7 +96,7 @@
   };
 
   // Both languages (i18n.js); read when something is shown, so a switch applies to the next card.
-  const { t, folderName, language } = globalThis.ChekhovsGunI18n;
+  const { t, folderName, savedAgo, language } = globalThis.ChekhovsGunI18n;
 
   const SOURCE_LABEL = {
     youtube: "YouTube", bilibili: "B站", douyin: "抖音", tiktok: "TikTok", zhihu: "知乎", xiaohongshu: "小红书",
@@ -114,17 +114,6 @@
     } catch {
       return "";
     }
-  };
-
-  /** "3 个月前收藏": the whole premise is that you saved it and moved on. */
-  const savedAgo = (seconds) => {
-    if (!seconds) return "";
-    const days = (Date.now() / 1000 - seconds) / 86400;
-    if (days < 1) return t("今天收藏");
-    if (days < 2) return t("昨天收藏");
-    if (days < 30) return t("{n} 天前收藏", { n: Math.floor(days) });
-    if (days < 365) return t("{n} 个月前收藏", { n: Math.floor(days / 30) });
-    return t("{n} 年前收藏", { n: Math.floor(days / 365) });
   };
 
   const termPattern = (terms) => {
@@ -377,7 +366,8 @@
    * the card. `sticky` keeps it until the next toast replaces it; `way` (0-1)
    * draws how far the library is from its first reminder.
    */
-  function toast(title, detail = "", { sticky = false, ms = 3200, mood = sticky ? "fly" : "calm", way = null } = {}) {
+  /** `action`: one thing to press, `{ label, run }`. */
+  function toast(title, detail = "", { sticky = false, ms = 3200, mood = sticky ? "fly" : "calm", way = null, action = null } = {}) {
     if (!toastHost || !document.documentElement.contains(toastHost.element)) {
       toastHost = mountHost("chekhovsgun-toast", 2147483001);
     }
@@ -391,8 +381,10 @@
         <span class="small-gull">${gull(mood)}</span>
         <div><div class="head">${escapeHtml(title)}</div>
              ${detail ? `<div class="lede">${escapeHtml(detail)}</div>` : ""}
-             ${way === null ? "" : `<div class="way"><i style="width:${Math.round(Math.min(1, way) * 100)}%"></i></div>`}</div>
+             ${way === null ? "" : `<div class="way"><i style="width:${Math.round(Math.min(1, way) * 100)}%"></i></div>`}
+             ${action ? `<button class="btn">${escapeHtml(action.label)}</button>` : ""}</div>
       </div>`;
+    if (action) toastHost.root.querySelector(".btn").addEventListener("click", action.run);
     if (!sticky) {
       setTimeout(() => {
         if (token !== toastToken || !toastHost) return;
@@ -587,6 +579,28 @@
   const SCAN_BATCH = 50;
 
   let scanning = false;
+  const lists = self.ChekhovsGunLists;
+
+  /**
+   * One folder (or, with "", every folder of yours) out of the site's own list
+   * (lists.js): the intro, the author and the day come along, and the tab may
+   * be left. False when the site does not answer; the page is scrolled then.
+   */
+  async function takeList(folder) {
+    const running = (detail) => toast(t("正在收进 ChekhovsGun…"), detail, { sticky: true });
+    try {
+      running("");
+      await report(await lists.collect(recipe.name, {
+        folder,
+        save: (items) => send({ type: "captureBatch", payload: { items, origin: "scan" } }),
+        onProgress: ({ seen, total }) => running(total ? t("{n} / {total} 条", { n: seen, total }) : t("收进来 {n} 条", { n: seen })),
+      }));
+      return true;
+    } catch (error) {
+      if (!error.signedOut) console.warn("[chekhovsgun] the site's list did not answer", error);
+      return false;
+    }
+  }
 
   async function scanFavourites() {
     const spec = recipe.favorites;
@@ -594,7 +608,8 @@
     scanning = true;
     document.getElementById("chekhovsgun-scan")?.remove();
     try {
-      await scanAndSave(spec);
+      const folder = lists.here(recipe.name);
+      if (!folder || !(await takeList(folder))) await scanAndSave(spec);
     } catch (error) {
       // A sticky progress toast would otherwise stay up forever.
       console.warn("[chekhovsgun] folder scan failed", error);
@@ -627,8 +642,7 @@
       toast(t("没找到可以收的条目"), t("这个收藏夹可能是空的，也可能是网站改版了"), { ms: 4200 });
       return;
     }
-    const total = { added: 0, skipped: 0, updated: 0, failed: 0, backend: false };
-    let last = {};
+    const total = { added: 0, skipped: 0, updated: 0, failed: 0, gone: 0, last: {} };
     for (let start = 0; start < rows.length; start += SCAN_BATCH) {
       toast(t("正在收进 ChekhovsGun…"), t("{n} / {total} 条", { n: start, total: rows.length }), { sticky: true });
       const result = await send({
@@ -641,25 +655,29 @@
         return;
       }
       for (const key of ["added", "skipped", "updated", "failed"]) total[key] += result[key] || 0;
-      total.backend = total.backend || Boolean(result.backend);
-      last = result;
+      total.last = result;
     }
     if (cut) {
       toast(t("没扫完：你中途离开了收藏夹"),
         t("已经收进 {n} 条，", { n: total.added }) + t("回到收藏夹再扫一次就能收全，已经有的不会重复。"), { ms: 8000 });
       return;
     }
-    const known = total.skipped + total.updated;
-    // What the user wants to know next: does it start working now?
+    await report(total);
+  }
+
+  /** What a scan or a list brought, and what the user wants to know next: does it start working now? */
+  async function report({ added, updated, skipped, failed, gone, last }) {
     const left = (last.minLibraryItems || 0) - (last.itemCount || 0);
     const next = left > 0
       ? t("收藏库共 {n} 条，再收 {left} 条开始提醒", { n: last.itemCount, left })
       : t("收藏库共 {n} 条，刷到相关内容会提醒你", { n: last.itemCount ?? t("很多") });
+    const { found } = left > 0 || !added ? {} : (await send({ type: "demoFind", source: recipe.name })) || {};
     toast(
-      t("收进来 {n} 条", { n: total.added }),
-      (known ? t("{n} 条已经有了 · ", { n: known }) : "") + (total.failed ? t("{n} 条未能保存 · ", { n: total.failed }) : "") + next +
-        (total.backend ? t(" · 已交给本地服务补正文") : ""),
-      { ms: 8000 }
+      t("收进来 {n} 条", { n: added }),
+      (updated ? t("{n} 条补全了 · ", { n: updated }) : "") + (skipped ? t("{n} 条已经有了 · ", { n: skipped }) : "")
+        + (gone ? t("{n} 条已失效 · ", { n: gone }) : "") + (failed ? t("{n} 条未能保存 · ", { n: failed }) : "") + next
+        + (last.backend ? t(" · 已交给本地服务补正文") : ""),
+      found ? { ms: 30000, action: { label: t("现在就试一下"), run: () => send({ type: "demoOpen" }) } } : { ms: 8000 }
     );
   }
 
@@ -745,6 +763,17 @@
       sessionStorage.removeItem(ARRIVED);
       return send({ type: "importIntent", recipe: recipe.name, done: true });
     };
+    // Where the site's list answers there is no page to walk to. Signed out,
+    // it does not: the page after the sign-in asks again.
+    if (lists.has(recipe.name) && !scanning) {
+      scanning = true;
+      const taken = await takeList("");
+      scanning = false;
+      if (taken) {
+        await finish();
+        return;
+      }
+    }
     // Keep watching after the first 15 seconds: picking a collection (Zhihu)
     // or the 收藏 tab (TikTok) happens inside the same document, and a slow
     // list can still arrive. The worker's intent outlives a quiet tab by
@@ -813,7 +842,7 @@
         const title = href
           ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>`
           : escapeHtml(item.title);
-        const when = savedAgo(item.saved_at);
+        const when = savedAgo(item.saved_at, item.imported);
         return `
           <div class="item" data-item="${escapeHtml(item.id)}">
             <p class="t">${title}</p>

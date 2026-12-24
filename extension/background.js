@@ -297,10 +297,12 @@ async function filledShortlist(shortlist, context) {
   return shortlist.map((hit) => {
     const filled = stored[filledKey(hit.item.id)];
     if (!filled || !canEnrich(hit)) return hit;
+    const own = hit.chunks || [];
+    const told = own.some((chunk) => chunk.kind === "description"); // the intro, once
     return {
       ...hit,
       item: hit.item.author || !filled.author ? hit.item : { ...hit.item, author: filled.author },
-      chunks: [...(hit.chunks || []), ...closestPassages(filled.passages, context)],
+      chunks: [...own, ...closestPassages(told ? filled.passages.filter((p) => p.kind !== "description") : filled.passages, context)],
     };
   });
 }
@@ -666,6 +668,7 @@ function toWire(hit) {
       status: item.status || "active",
       media_kind: item.mediaKind || "video",
       saved_at: item.savedAt || item.saved_at || 0,
+      imported: Boolean(item.imported),
     },
     chunks: (hit.chunks || []).map((chunk) => ({
       id: chunk.id,
@@ -680,6 +683,36 @@ function toWire(hit) {
 
 // ----------------------------------------------------------------- handlers
 
+/**
+ * "现在就试一下": a page of yours that brings back another save of yours. It is
+ * found (`LocalEngine.pair`) before anything is promised, and on that page the
+ * card is asked for in the words the pair was found with, whatever cooldown is
+ * running, so what was promised is what comes. For this browser session only.
+ */
+const DEMO_TTL_MS = 10 * 60 * 1000;
+
+async function findDemo(source, { titles = true } = {}) {
+  const pair = await local.pair(source);
+  if (!pair) return { ok: true, found: false };
+  const { page, brings, context } = pair;
+  await chrome.storage.session.set({ demo: { key: page.id, url: page.url, context, brings: brings.id } });
+  return { ok: true, found: true, ...(titles ? { page: page.title, brings: brings.title, savedAt: brings.savedAt, imported: brings.imported } : {}) };
+}
+
+async function openDemo() {
+  const { demo } = await chrome.storage.session.get("demo");
+  if (!demo) return { ok: false, error: "没能打开那个页面" };
+  await chrome.storage.session.set({ demo: { ...demo, at: Date.now() } });
+  await chrome.tabs.create({ url: demo.url });
+  return { ok: true };
+}
+
+/** The demo this page was opened for, or null. */
+async function demoOn(key) {
+  const { demo } = await chrome.storage.session.get("demo");
+  return demo && demo.key === key && Date.now() - (demo.at || 0) < DEMO_TTL_MS ? demo : null;
+}
+
 async function handleRelate(context, settings) {
   if (context.url && !context.source_id) {
     const identity = await identifyUrl(context.url);
@@ -693,12 +726,13 @@ async function handleRelate(context, settings) {
   const key = `${context.source}:${context.source_id}`;
   const [mutedPages, dismissed] = await Promise.all([recall("mutedPages"), recall("dismissed")]);
   if (mutedPages[key]) return { fired: false, reason: "muted for this page" };
-  if (await isMuted(key, settings.cooldownMinutes)) {
+  const demo = await demoOn(key);
+  if (!demo && await isMuted(key, settings.cooldownMinutes)) {
     return { fired: false, reason: "shown recently" };
   }
   const { lastCardAt = 0, shownItems = {} } = await chrome.storage.session.get(["lastCardAt", "shownItems"]);
   // Never longer than the user's own cooldown: 0 there means "every time".
-  if (Date.now() - lastCardAt < Math.min(CARD_GAP_MS, settings.cooldownMinutes * 60 * 1000)) {
+  if (!demo && Date.now() - lastCardAt < Math.min(CARD_GAP_MS, settings.cooldownMinutes * 60 * 1000)) {
     return { fired: false, reason: "another card was shown a moment ago" };
   }
   const prefix = `${key}|`;
@@ -708,7 +742,7 @@ async function handleRelate(context, settings) {
       .filter((pair) => pair.startsWith(prefix))
       .map((pair) => pair.slice(prefix.length)),
     // An item raised recently is not raised again on the next page.
-    ...Object.keys(shownItems).filter((id) => Date.now() - shownItems[id] < cooldownMs),
+    ...Object.keys(shownItems).filter((id) => Date.now() - shownItems[id] < cooldownMs && id !== demo?.brings),
   ];
   // A page saved before its site had a readable id (GitHub, Douyin and TikTok
   // until 0.4) is filed under its hashed address, or under `web` before the
@@ -721,8 +755,8 @@ async function handleRelate(context, settings) {
   }
 
   const llm = await loadLlm();
-  const explainOn = await explainReady(llm);
-  const cacheKey = JSON.stringify([key, context.title, context.author, context.description, Boolean(context.title_alone),
+  const explainOn = !demo && await explainReady(llm);
+  const cacheKey = JSON.stringify([key, Boolean(demo), context.title, context.author, context.description, Boolean(context.title_alone),
     context.tags, settings.maxItems, settings.useBackend, settings.serverUrl,
     store.revision, embedder.signature, excludeItems,
     explainOn ? [llm.provider, llm.baseUrl, llm.model] : null]);
@@ -744,7 +778,7 @@ async function handleRelate(context, settings) {
   // that is matched on; the AI explanation still reads the description. On a
   // real library of 79 stars and 30 repository pages this ranked the right
   // save first on 10 of 15 related pages instead of 8, with no false pop.
-  const asked = context.title_alone ? { ...normalized, description: "" } : normalized;
+  const asked = demo ? demo.context : context.title_alone ? { ...normalized, description: "" } : normalized;
 
   // Local and remote run together; the remote half is allowed to fail and
   // resolves to [] rather than rejecting, so this never needs a catch.
@@ -868,9 +902,12 @@ function sameCaptureSite(senderUrl, targetUrl) {
 
 function stripOwnedCaptureFields(row) {
   const clean = { ...(row || {}) };
-  for (const key of ["id", "sourceId", "source_id", "savedAt", "saved_at", "status"]) delete clean[key];
+  for (const key of ["id", "sourceId", "source_id", "savedAt", "saved_at", "imported", "status"]) delete clean[key];
   return clean;
 }
+
+/** The day a site's own list says a save was made: a real one, not in the future. */
+const listedDay = (value) => (value > 1e9 && value <= Date.now() / 1000 ? Number(value) : 0);
 
 function fromPagePayload(payload, sender) {
   const clean = stripOwnedCaptureFields(payload);
@@ -924,15 +961,20 @@ async function handleCaptureBatch(payload, settings) {
   let skipped = 0;
   let failed = 0;
   const accepted = [];
-  for (const row of rows) {
+  let updated = 0;
+  for (const listed of rows) {
+    // A list that does not say when each was saved leaves the day it came in.
+    const row = payload.origin === "scan" && !listed.saved_at ? { ...listed, imported: true } : listed;
     try {
-      if (await local.has(row.url)) {
+      const known = await local.has(row.url);
+      if (known && !(await local.lacks(row))) {
         skipped += 1;
         accepted.push(row);
         continue;
       }
       await local.capture(row);
-      added += 1;
+      if (known) updated += 1;
+      else added += 1;
       accepted.push(row);
     } catch (error) {
       failed += 1;
@@ -944,7 +986,7 @@ async function handleCaptureBatch(payload, settings) {
     remote.forwardCapture({ items: accepted, origin: payload?.origin || "scan" }).catch(() => {});
   }
   return {
-    ok: true, added, skipped, failed, updated: 0, backend: settings.useBackend,
+    ok: true, added, skipped, failed, updated, backend: settings.useBackend,
     // As for one capture: how far the library is from the reminder threshold.
     itemCount: (await store.stats()).items,
     minLibraryItems: local.config.minLibraryItems,
@@ -1080,7 +1122,7 @@ async function handleImportBatch(message, settings) {
 /** Messages a content script may send. Everything else needs an extension page. */
 const CONTENT_SCRIPT_TYPES = new Set([
   "relate", "shown", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "openLibrary",
-  "importIntent",
+  "importIntent", "demoFind", "demoOpen",
 ]);
 
 /**
@@ -1172,7 +1214,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const fromPage = !fromExtensionPage(sender);
   (async () => {
     try {
-      if (["relate", "capture", "captureBatch", "search", "import", "importBatch"].includes(message?.type)) {
+      if (["relate", "capture", "captureBatch", "search", "import", "importBatch", "demoFind"].includes(message?.type)) {
         await settled(["relate", "search"].includes(message.type) ? BOOT_GRACE_MS : CAPTURE_GRACE_MS);
       }
       const settings = await getSettings();
@@ -1208,7 +1250,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             const cleanItems = [];
             let rejected = 0;
             for (const row of rawItems) {
-              const clean = stripOwnedCaptureFields(row);
+              const clean = { ...stripOwnedCaptureFields(row), saved_at: listedDay(row?.saved_at) };
               if (!sameCaptureSite(senderUrl, clean.url)) {
                 rejected += 1;
                 continue;
@@ -1285,6 +1327,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           break;
         case "importIntent":
           sendResponse(await importIntent(message, sender));
+          break;
+        case "demoFind":
+          // Titles are for the extension's own pages: a site learns only that there is one.
+          sendResponse(await findDemo(String(message.source || ""), { titles: !fromPage }));
+          break;
+        case "demoOpen":
+          sendResponse(await openDemo());
           break;
         case "has":
           sendResponse({ ok: true, saved: await local.has(String(message.url || "")) });

@@ -95,6 +95,28 @@ test("relate stays silent until the library is big enough", async () => {
   assert.equal(result.itemCount, 1);
 });
 
+test("a pair to try is two people's saves on one thing, the older brought back by the newer", async () => {
+  const engine = freshEngine({ minLibraryItems: 3 });
+  const save = (n, title, author, savedAt) => engine.capture({ ...capture(n, title, ""), author, savedAt });
+  await save(1, "注意力机制里的 Query 和 Key 怎么算", "甲", 1600000000);
+  await save(2, "一次讲清注意力机制：Query、Key、Value", "乙", 1700000000);
+  await save(3, "红烧肉的家常做法", "丙", 1650000000);
+  await save(4, "五花肉怎么炖才软烂", "丁", 1660000000);
+  const pair = await engine.pair();
+  assert.deepEqual([pair.page.id, pair.brings.id], ["zhihu:2", "zhihu:1"]);
+  const card = await engine.relate(pair.context, { limit: 1, excludeItems: [pair.page.id], samePlatform: true });
+  assert.equal(card.hits[0].item.id, "zhihu:1", "the page it names brings that save back");
+});
+
+test("no pair is offered out of one author's series, or a library with nothing alike", async () => {
+  const engine = freshEngine({ minLibraryItems: 3 });
+  await engine.capture({ ...capture(1, "线性代数的本质 第一集 向量", ""), author: "甲" });
+  await engine.capture({ ...capture(2, "线性代数的本质 第二集 矩阵", ""), author: "甲" });
+  await engine.capture({ ...capture(3, "线性代数的本质 第一集 向量 转载", ""), author: "乙" });
+  await engine.capture({ ...capture(4, "红烧肉的家常做法", ""), author: "丙" });
+  assert.equal(await engine.pair(), null);
+});
+
 test("relate fires once the library clears the threshold", async () => {
   const engine = freshEngine({ minLibraryItems: 3 });
   await engine.capture(capture(1, "向量数据库的工作原理", "混合检索把 BM25 和向量召回融合起来解决术语匹配。"));

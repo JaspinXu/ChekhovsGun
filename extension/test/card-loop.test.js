@@ -10,7 +10,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const dir = new URL("..", import.meta.url);
-const RECIPES = fs.readFileSync(new URL("recipes.js", dir), "utf8");
+const RECIPES = ["recipes.js", "lists.js"].map((name) => fs.readFileSync(new URL(name, dir), "utf8")).join("\n");
 const CONTENT = ["i18n.js", "content.js"].map((name) => fs.readFileSync(new URL(name, dir), "utf8")).join("\n");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const SPEED = 50;
@@ -21,7 +21,7 @@ const HIT = { item: { id: "x", title: "t", url: "https://a.com/", source: "web" 
 
 function boot({
   handlers = {}, path = "/video/BV1xx411c7mD", visible = true, host = "www.bilibili.com", previous,
-  search = "", dom = () => null,
+  search = "", dom = () => null, api = () => null,
 } = {}) {
   const view = { visible };
   const loc = {
@@ -142,7 +142,12 @@ function boot({
     setTimeout: (fn, ms, ...rest) => setTimeout(fn, ms / SPEED, ...rest),
     clearTimeout, clearInterval,
     setInterval: (fn, ms) => { const id = setInterval(fn, ms / SPEED); intervals.push(id); return id; },
-    URLSearchParams, URL, Date, Uint8Array, RegExp,
+    URLSearchParams, URL, Date, Uint8Array, RegExp, AbortSignal,
+    // What the site's own list says; by default it does not answer.
+    fetch: async (url) => {
+      const body = api(String(url));
+      return { ok: body !== null, status: body === null ? 500 : 200, json: async () => body };
+    },
   };
   sandbox.window = sandbox;
   Object.assign(sandbox, { innerHeight: 800, scrollY: 0, scrollBy() {}, scrollTo() {} });
@@ -406,6 +411,39 @@ test("on the list itself the import scans by itself, once", async () => {
   const batches = page.log.messages.filter((m) => m.type === "captureBatch");
   assert.equal(batches.length, 1);
   assert.equal(batches[0].payload.items[0].url, "https://github.com/owner/repo");
+});
+
+/** Bilibili's list of one folder, as its own page asks for it. */
+const folder = (signedIn) => (url) => (/web-interface\/nav/.test(url) ? { code: signedIn ? 0 : -101, data: { mid: 7 } }
+  : /created\/list-all/.test(url) ? { code: 0, data: { list: [{ id: 5, media_count: 2 }] } }
+    : { code: 0, data: { info: { title: "学习" }, has_more: false, medias: [
+      { type: 2, attr: 0, bvid: "BV1aa411c7mA", title: "讲注意力的视频", intro: "从点积讲起", upper: { name: "某人" }, fav_time: 1600000000 },
+      { type: 2, attr: 9, bvid: "BV1aa411c7mB", title: "已失效视频", fav_time: 1600000001 }] } });
+
+test("where the site's own list answers, an import takes it from there, days and all", async () => {
+  const page = boot({
+    host: "space.bilibili.com", path: "/", api: folder(true),
+    handlers: { ...intent(true),
+      captureBatch: ({ payload }) => ({ ok: true, added: payload.items.length, itemCount: 40, minLibraryItems: 15 }),
+      demoFind: () => ({ ok: true, found: true }) },
+  });
+  await sleep(3000 / SPEED + 120);
+  assert.equal(page.log.assigned, undefined, "no page to walk to");
+  const [{ payload }] = page.log.messages.filter((m) => m.type === "captureBatch");
+  assert.equal(JSON.stringify(payload.items.map(({ url, author, excerpt, folder: name, saved_at }) => [url, author, excerpt, name, saved_at])),
+    JSON.stringify([["https://www.bilibili.com/video/BV1aa411c7mA", "某人", "从点积讲起", "学习", 1600000000]]));
+  assert.equal(page.log.messages.filter((m) => m.type === "importIntent" && m.done).length, 1);
+  assert.match(page.log.toasts.at(-1), /收进来 1 条[\s\S]*1 条已失效[\s\S]*现在就试一下/);
+  page.log.listeners[".btn:click"].at(-1)();
+  assert.equal(page.count("demoOpen"), 1);
+});
+
+test("signed out, the import waits for you as before", async () => {
+  const page = boot({ host: "space.bilibili.com", path: "/", api: folder(false), handlers: intent(true) });
+  await sleep(16_000 / SPEED + 200);
+  assert.equal(page.count("captureBatch"), 0);
+  assert.equal(page.log.messages.filter((m) => m.type === "importIntent" && m.done).length, 0, "the page after the sign-in asks again");
+  assert.match(page.log.toasts.at(-1), /先登录/);
 });
 
 test("an import keeps watching after its first hint: picking the list happens inside the same page", async () => {

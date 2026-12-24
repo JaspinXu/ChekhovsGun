@@ -35,8 +35,8 @@
     "遇到问题？": "Need help?",
     "https://github.com/JaspinXu/ChekhovsGun#遇到问题": "https://github.com/JaspinXu/ChekhovsGun/blob/main/README.en.md#troubleshooting",
     "收藏库": "Library",
-    "今天收藏": "saved today", "昨天收藏": "saved yesterday", "{n} 天前收藏": "saved {n} days ago",
-    "{n} 个月前收藏": "saved {n|month|months} ago", "{n} 年前收藏": "saved {n|year|years} ago",
+    "今天": "today", "昨天": "yesterday", "{n} 天前": "{n} days ago", "{n} 个月前": "{n|month|months} ago", "{n} 年前": "{n|year|years} ago",
+    "{when}收藏": "saved {when}", "{when}导入": "imported {when}",
     "跳到 {at}": "Jump to {at}", "读那一段": "Read that part", "打开": "Open",
     "评论": "comment", "简介": "description",
     "学完了": "Got it", "未命名收藏": "Untitled",
@@ -93,6 +93,8 @@
     "很多": "Plenty",
     "收进来 {n} 条": "Saved {n}",
     "{n} 条已经有了 · ": "{n} already there · ", "{n} 条未能保存 · ": "{n} could not be saved · ",
+    "{n} 条补全了 · ": "{n} filled in · ", "{n} 条已失效 · ": "{n} no longer there · ",
+    "现在就试一下": "Try it now",
     " · 已交给本地服务补正文": " · the local service is fetching the full text",
     "正在打开你的{what}…": "Opening your {what}…",
     "打开后会自动扫描，扫完之前别切走这个标签页": "The scan starts by itself. Keep this tab in front until it is done",
@@ -141,11 +143,18 @@
     // ---- the library
     "ChekhovsGun 收藏库": "ChekhovsGun Library",
     "正在读取…": "Loading…", "导出": "Export", "导入": "Import",
+    "导入平台收藏": "Import favorites", "导出备份": "Export backup", "导入备份": "Import backup",
     "我是小契。你只管收藏，该看的时候我叼回来给你。": "I'm the gull. You just save; I bring it back when it matters.",
     "去看我的收藏": "Show my saves",
     "你的收藏主要在哪？": "Where do you save things?",
-    "点一个，会在新标签页打开你在那里的收藏，自动往下翻着收。先登录那个网站，扫完之前别切走那个标签页。":
-      "Pick one: I open your favourites there in a new tab and scroll through them for you. Sign in to that site first, and keep its tab in front until it is done.",
+    "点一个就开始收，要先在这个浏览器里登录过。B站、知乎、GitHub 在这里直接收完；别的会打开新标签页自己往下翻，翻完之前别切走。":
+      "Pick one to start; you need to be signed in to it in this browser. Bilibili, Zhihu and GitHub come in right here. The others open in a new tab and scroll by themselves: keep that tab in front until it is done.",
+    "正在收{site}…": "Saving from {site}…",
+    "{site}收好了：": "{site} is done: ", "新收 {n} 条": "{n} new", "补全 {n} 条": "{n} filled in", "{n} 条早就有了": "{n} already there",
+    "{n} 条已失效": "{n} no longer there", "{n} 条没存成": "{n} could not be saved", "。": ".",
+    "{site}没收完，已经收进 {n} 条。过一会儿再点一次，会接着收。": "{site} stopped answering after {n}. Press it again in a while to go on from there.",
+    "现在就试一下，用你自己的收藏": "Try it now, with your own saves",
+    "你打开": "You open", "我叼回": "I bring back", "打开试试": "Open it",
     "你收藏过 1 条相关的": "You saved 1 related thing",
     "注意力机制图解：Q、K、V 是怎么算出来的": "Attention, drawn: where Q, K and V come from",
     "3 个月前收藏": "saved 3 months ago",
@@ -173,14 +182,13 @@
     "没有符合的收藏": "No saves match", "可能和「{q}」相关的": "Might be related to “{q}”",
     "正文里讲到「{q}」的": "“{q}” in the text", "标题里没有「{q}」，正文里讲到的": "No title has “{q}”; these mention it in the text",
     "正在搜正文…": "Searching the text…", "清除筛选": "Clear the filter",
-    "没有字幕": "No subtitles", "视频字幕要靠可选的本地服务同步，扩展自己读不到。": "Subtitles come from the optional local service; the extension cannot read them by itself.",
     "只有标题": "Title only", "收的时候没读到正文。打开原页面再收一次可以补上。": "The text could not be read when it was saved. Open the page and save it again to add it.",
     "恢复提醒": "Remind me again", "看收进了什么": "What was saved", "收起": "Hide",
     "删除": "Delete", "确认删除": "Delete it", "取消": "Cancel", "已删除「{title}」": "Deleted “{title}”",
     "{what}时数据太大或扩展刚被更新，请刷新这个页面后重试。": "{what} failed: too much data, or the extension was just updated. Refresh this page and try again.",
     "{what}失败": "{what} failed",
     "正在导出 {n} / {total}…": "Exporting {n} of {total}…",
-    "已导出 {n} 条收藏。在另一个浏览器的收藏库里点「导入」就能搬过去。": "Exported {n|save|saves}. Press “Import” in another browser's library to move them there.",
+    "已导出 {n} 条收藏。在另一个浏览器的收藏库里点「导入备份」就能搬过去。": "Exported {n|save|saves}. Press “Import backup” in another browser's library to move them there.",
     "这个文件不是有效的 JSON": "This file is not valid JSON", "这不是 ChekhovsGun 导出的收藏库文件": "This is not a library exported by ChekhovsGun",
     "正在导入 {n} / {total}…": "Importing {n} of {total}…",
     "{why}已导入 {n} 条；再选一次同一个文件会从断点继续。": "{why} {n} were imported; choose the same file again to go on from there.",
@@ -307,6 +315,18 @@
   const FOLDERS = new Set(["收藏夹", "B站收藏夹", "YouTube 稍后观看", "抖音收藏", "TikTok 收藏", "知乎收藏夹", "小红书收藏", "X 书签"]);
   const folderName = (name) => (FOLDERS.has(name) ? t(name) : name || "");
 
+  /**
+   * "3 个月前收藏": the whole premise is that you saved it and moved on.
+   * `imported`: the site's list did not say when, only the day it came in is known.
+   */
+  function savedAgo(seconds, imported = false) {
+    if (!seconds) return "";
+    const days = Math.floor((Date.now() / 1000 - seconds) / 86400);
+    const when = days < 1 ? t("今天") : days < 2 ? t("昨天") : days < 30 ? t("{n} 天前", { n: days })
+      : days < 365 ? t("{n} 个月前", { n: Math.floor(days / 30) }) : t("{n} 年前", { n: Math.floor(days / 365) });
+    return imported ? t("{when}导入", { when }) : t("{when}收藏", { when });
+  }
+
   const ATTRIBUTES = ["placeholder", "title", "aria-label", "href"];
   /** Translate a page's own markup. Text that comes from saves is never in the dictionary's place: it is drawn later. */
   function apply(root) {
@@ -350,5 +370,5 @@
   }
 
   if (ownPage) apply(document.documentElement);
-  globalThis.ChekhovsGunI18n = { t, folderName, ready, language: () => language, EN };
+  globalThis.ChekhovsGunI18n = { t, folderName, savedAgo, ready, language: () => language, EN };
 })();

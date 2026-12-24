@@ -16,7 +16,7 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。�
 
 ### 扩展读取哪些页面
 
-- 在内置支持的网站上（B 站、YouTube、知乎、小红书、抖音、TikTok、GitHub、X、微博、公众号文章、掘金、CSDN、简书、Reddit、Stack Overflow、Medium 等），扩展在本机读取你打开的内容页（标题、作者、简介或正文），用来在你点网站自己的「收藏」时收进来，以及判断要不要弹出提醒。收藏夹里的列表只在你要求时才读：在收藏夹页面点「把这个收藏夹收进 ChekhovsGun」（工具栏弹窗里也有），或在收藏库页点某个网站的「导入收藏」，这时它会打开你在那个网站的收藏列表，自动翻完。
+- 在内置支持的网站上（B 站、YouTube、知乎、小红书、抖音、TikTok、GitHub、X、微博、公众号文章、掘金、CSDN、简书、Reddit、Stack Overflow、Medium 等），扩展在本机读取你打开的内容页（标题、作者、简介或正文），用来在你点网站自己的「收藏」时收进来，以及判断要不要弹出提醒。收藏夹里的列表只在你要求时才读：在收藏夹页面点「把这个收藏夹收进 ChekhovsGun」（工具栏弹窗里也有），或在收藏库页点某个网站的「导入收藏」。B 站、知乎、GitHub 会用你自己的登录状态向这个网站取你的收藏列表（标题、作者、简介或正文、收藏时间，和收藏夹页面上看到的是同一份）；其他网站会打开你的收藏列表，自动翻完。取到的内容只存在这台电脑上。
 - 在其他网站上，只有你点工具栏的「收进 ChekhovsGun」时，才读取当前这一页。
 - 这些读取和检索都在你的浏览器里完成，不会发给开发者或任何第三方。
 
@@ -43,7 +43,7 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。�
 
 ### 删除你的数据
 
-- 在扩展的「收藏库」页可以删除单条收藏，也可以先「导出」一份备份。
+- 在扩展的「收藏库」页可以删除单条收藏，也可以先「导出备份」。
 - 卸载扩展会删除它存在这台电脑上的全部数据。
 
 ### 联系
@@ -62,7 +62,7 @@ ChekhovsGun is a browser extension (for Microsoft Edge, Google Chrome and others
 
 ### Which pages the extension reads
 
-- On the sites it supports out of the box (Bilibili, YouTube, Zhihu, Xiaohongshu, Douyin, TikTok, GitHub, X, Weibo, WeChat articles, Juejin, CSDN, Jianshu, Reddit, Stack Overflow, Medium and others), the extension reads the item page you open (title, author, description or body) on your computer, to save it when you press the site's own save button and to decide whether to show a reminder. It reads a favourites list only when you ask: by pressing "Save this whole list to ChekhovsGun" on that page (the toolbar popup has the same button), or a site's "Import" button on the library page, which opens your list on that site and goes through it.
+- On the sites it supports out of the box (Bilibili, YouTube, Zhihu, Xiaohongshu, Douyin, TikTok, GitHub, X, Weibo, WeChat articles, Juejin, CSDN, Jianshu, Reddit, Stack Overflow, Medium and others), the extension reads the item page you open (title, author, description or body) on your computer, to save it when you press the site's own save button and to decide whether to show a reminder. It reads a favourites list only when you ask: by pressing "Save this whole list to ChekhovsGun" on that page (the toolbar popup has the same button), or a site's "Import" button on the library page. For Bilibili, Zhihu and GitHub it asks that site for your lists with your own signed-in session (title, author, description or text, and when you saved it: the same list its favourites page shows); on the others it opens your list there and goes through it. What it reads is kept on this computer.
 - On any other site it reads the current page only when you press the save button in the toolbar popup.
 - Reading and searching happen inside your browser and nothing is sent to the developer or to any third party.
 
@@ -89,7 +89,7 @@ By default the extension sends your data to no server. Only the two cases below 
 
 ### Deleting your data
 
-- The extension's library page deletes single saves, and "导出" (export) makes a backup first.
+- The extension's library page deletes single saves, and "Export backup" keeps a copy first.
 - Uninstalling the extension deletes everything it stored on this computer.
 
 ### Contact

@@ -6,7 +6,7 @@
  * page, because "nothing pops up yet" needs explaining before it happens. */
 (async () => {
   "use strict";
-  const { t, folderName, ready, language } = self.ChekhovsGunI18n;
+  const { t, folderName, savedAgo, ready, language } = self.ChekhovsGunI18n;
   await ready;
   const $ = (id) => document.getElementById(id);
   const PAGE = 100;
@@ -36,15 +36,6 @@
     const d = new Date(seconds * 1000);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
-  /** "3 个月前收藏", in the card's own words (content.js); the exact day is in the tooltip. */
-  const savedAgo = (seconds) => {
-    const days = (Date.now() / 1000 - seconds) / 86400;
-    if (days < 1) return t("今天收藏");
-    if (days < 2) return t("昨天收藏");
-    if (days < 30) return t("{n} 天前收藏", { n: Math.floor(days) });
-    if (days < 365) return t("{n} 个月前收藏", { n: Math.floor(days / 30) });
-    return t("{n} 年前收藏", { n: Math.floor(days / 365) });
-  };
   const stamp = (seconds) => {
     const total = Math.max(0, Math.floor(seconds || 0));
     const m = Math.floor(total / 60);
@@ -63,20 +54,25 @@
 
   let items = [];
   let status = "all";
+  const firstRun = new URLSearchParams(location.search).has("welcome");
+  let welcoming = firstRun; // the welcome is showing
   let shown = PAGE;
   let minItems = 15;
   const notice = (text) => { $("notice").textContent = text; };
 
   // ------------------------------------------------------------ first run
-  // The sites whose favourites can be scanned, in the order most users of that
-  // language have them; each button opens your own favourites there and the
-  // scan starts by itself (content.js, followImport).
+  // The sites whose favourites can be taken in, in the order most users of that
+  // language have them. Where a site's own list answers (lists.js) it all comes
+  // in right here; the other buttons open your favourites there in a new tab
+  // and the scan starts by itself (content.js, followImport).
   const IMPORT_ORDER = language() === "en"
     ? ["youtube", "x", "github", "tiktok", "bilibili", "xiaohongshu", "douyin", "zhihu"]
     : ["bilibili", "xiaohongshu", "douyin", "zhihu", "youtube", "github", "x", "tiktok"];
   // A plain letter on the site's own colour (ui.css): enough to find yours at a glance, and no logo to ship.
   const LETTER = { bilibili: "B", xiaohongshu: "书", douyin: "抖", zhihu: "知", youtube: "▶", github: "G", x: "X", tiktok: "T" };
   const gull = self.ChekhovsGunGull;
+  const lists = self.ChekhovsGunLists;
+  const coming = new Map(); // recipe name -> { seen, total } of a list on its way in
   const importable = (self.ChekhovsGunRecipes?.RECIPES || [])
     .filter((recipe) => recipe.favorites && recipe.favorites.start)
     .sort((a, b) => IMPORT_ORDER.indexOf(a.name) - IMPORT_ORDER.indexOf(b.name));
@@ -90,21 +86,99 @@
       .filter((recipe) => sitesOff[recipe.name] !== false)
       .map((recipe) => {
         const have = counts[recipe.name] || 0;
+        const now = coming.get(recipe.name);
         const logo = el("span", { className: "logo", textContent: t(LETTER[recipe.name] || recipe.label.slice(0, 1)), ariaHidden: "true" });
         logo.dataset.src = recipe.name;
         const button = el("button", { type: "button", className: have ? "has" : "" }, logo, t(recipe.label),
           el("small", { textContent: have ? t("✓ 已收 {n} 条", { n: have }) : t("导入收藏") }));
         button.dataset.recipe = recipe.name;
-        button.addEventListener("click", async () => {
-          button.disabled = true;
-          const result = await send({ type: "importStart", recipe: recipe.name, url: recipe.favorites.start });
-          button.disabled = false;
-          if (!result.ok) notice(t(result.error || "没能打开那个页面"));
-        });
+        if (now) fill(button, now);
+        button.addEventListener("click", () => (lists.has(recipe.name) ? takeList(recipe) : openFavourites(recipe)));
         return button;
       }));
     if (focused) $("imports").querySelector(`[data-recipe="${focused}"]`)?.focus();
   }
+
+  /** While its list comes in, the button says how far it is. */
+  function fill(button, { seen, total }) {
+    button.ariaBusy = "true";
+    button.style.setProperty("--p", `${total ? Math.min(100, (seen / total) * 100) : 0}%`);
+    button.querySelector("small").textContent = total ? `${seen} / ${total}` : String(seen || "…");
+  }
+  /** What came of an import, under the buttons. */
+  const receipt = (text, kind = "") => {
+    $("receipt").hidden = false;
+    $("receipt").className = `note ${kind}`;
+    $("receipt").textContent = text;
+  };
+
+  async function openFavourites(recipe) {
+    const result = await send({ type: "importStart", recipe: recipe.name, url: recipe.favorites.start });
+    if (!result.ok) receipt(t(result.error || "没能打开那个页面"), "bad");
+  }
+
+  /** Every folder of yours on that site, straight from its own list. */
+  async function takeList(recipe) {
+    if (coming.has(recipe.name)) return;
+    const site = label(recipe.name);
+    const show = ({ seen, total }) => {
+      coming.set(recipe.name, { seen, total });
+      const button = $("imports").querySelector(`[data-recipe="${recipe.name}"]`);
+      if (button) fill(button, coming.get(recipe.name));
+      if (items.length < minItems) catchUp(); // the gull walks along until reminders start
+    };
+    show({ seen: 0, total: 0 });
+    receipt(t("正在收{site}…", { site }));
+    try {
+      const count = await lists.collect(recipe.name, {
+        save: (items) => send({ type: "captureBatch", payload: { items, origin: "scan" } }), onProgress: show,
+      });
+      const { added, updated, skipped, gone, failed } = count;
+      receipt(t("{site}收好了：", { site }) + [
+        (added || !(updated || skipped)) && t("新收 {n} 条", { n: added }),
+        updated && t("补全 {n} 条", { n: updated }),
+        skipped && t("{n} 条早就有了", { n: skipped }),
+        gone && t("{n} 条已失效", { n: gone }),
+        failed && t("{n} 条没存成", { n: failed }),
+      ].filter(Boolean).join(t("，")) + t("。"), "good");
+      demo = null; // the new saves may hold a better pair
+      demoSource = recipe.name;
+    } catch (error) {
+      const { added = 0, updated = 0 } = error.count || {};
+      console.warn("[chekhovsgun] the list did not come in", error);
+      if (added + updated) receipt(t("{site}没收完，已经收进 {n} 条。过一会儿再点一次，会接着收。", { site, n: added + updated }), "warm");
+      else {
+        // Not signed in, or the site keeps its list to itself today: go there.
+        $("receipt").hidden = true;
+        await openFavourites(recipe);
+      }
+    } finally {
+      coming.delete(recipe.name);
+      await load();
+    }
+  }
+
+  // Two of your own saves that belong together (`LocalEngine.pair`): the first
+  // card, without waiting to come across one.
+  let demo = null;
+  let demoSource = "";
+  async function renderDemo() {
+    if (demo === null) {
+      demo = false;
+      const result = await send({ type: "demoFind", source: demoSource });
+      demo = result.found ? result : false;
+    }
+    $("try").hidden = !demo;
+    $("welcome-done").classList.toggle("primary", !demo);
+    if (!demo) return;
+    $("try-page").textContent = demo.page;
+    $("try-brings").textContent = demo.brings;
+    $("try-brings").append(el("span", { className: "muted", textContent: ` · ${savedAgo(demo.savedAt, demo.imported)}` }));
+  }
+  $("try-go").addEventListener("click", async () => {
+    const result = await send({ type: "demoOpen" });
+    if (!result.ok) receipt(t(result.error || "没能打开那个页面"), "bad");
+  });
 
   function renderGoal() {
     const ready = items.length >= minItems;
@@ -126,14 +200,27 @@
       : items.length ? t("已收 {n} 条", { n: items.length }) : t("还没有收藏");
     $("goal-hint").textContent = ready ? "" : t("满 {n} 条开始提醒", { n: minItems });
     $("welcome-done").hidden = !ready;
+    if (ready && !coming.size) renderDemo();
   }
 
   $("welcome-done").addEventListener("click", () => {
     history.replaceState(null, "", location.pathname);
-    $("welcome").hidden = true;
-    $("gull").hidden = false;
+    welcoming = false;
+    showWelcome(false);
     $("filter").focus();
   });
+  $("bring").addEventListener("click", async () => {
+    welcoming = true;
+    await load();
+    scrollTo({ top: 0 });
+    $("imports").querySelector("button")?.focus({ preventScroll: true });
+  });
+
+  function showWelcome(on) {
+    $("welcome").hidden = !on;
+    $("gull").hidden = on; // one gull at a time
+    $("bring").hidden = on;
+  }
 
   $("gull").innerHTML = gull("calm");
   $("mini-gull").innerHTML = gull("carry");
@@ -178,12 +265,12 @@
     $("n-digested").textContent = String(digested);
     // The more you have learned, the higher the sun; the line above says it in words.
     $("horizon").style.setProperty("--rise", String(items.length ? digested / items.length : 0));
-    // The welcome stays until reminders start; afterwards only on request.
-    const welcome = new URLSearchParams(location.search).has("welcome");
-    $("welcome").hidden = !(welcome || items.length < minItems);
-    $("gull").hidden = !$("welcome").hidden; // one gull at a time
-    $("later").hidden = !welcome && items.length > 0; // read once, on the way in
-    if (!$("welcome").hidden) {
+    // Until reminders start, and from then on when asked for. Once here it
+    // stays put: what an import brought is said in it.
+    if (items.length < minItems) welcoming = true;
+    showWelcome(welcoming);
+    $("later").hidden = !firstRun && items.length > 0; // read once, on the way in
+    if (welcoming) {
       renderGoal();
       renderImports((settings && settings.sites) || {});
     }
@@ -326,13 +413,7 @@
     }
   }
 
-  // A video page shows no subtitles to read, so a video saved in the browser
-  // has its title and description only; saving it again changes nothing.
-  function thin(item) {
-    return item.mediaKind === "video"
-      ? { className: "thin", textContent: t("没有字幕"), title: t("视频字幕要靠可选的本地服务同步，扩展自己读不到。") }
-      : { className: "thin", textContent: t("只有标题"), title: t("收的时候没读到正文。打开原页面再收一次可以补上。") };
-  }
+  const titleOnly = (item) => !item.hasTranscript && !item.description;
 
   function row(item, hit = null) {
     const done = item.status === "digested";
@@ -348,10 +429,10 @@
       from,
       item.author ? el("span", { textContent: item.author }) : null,
       item.folder ? el("span", { textContent: folderName(item.folder) }) : null,
-      item.savedAt ? el("time", { dateTime: day(item.savedAt), title: day(item.savedAt), textContent: savedAgo(item.savedAt) }) : null,
+      item.savedAt ? el("time", { dateTime: day(item.savedAt), title: day(item.savedAt), textContent: savedAgo(item.savedAt, item.imported) }) : null,
       done ? el("span", { className: "badge done", textContent: t("已学完") })
         : muted ? el("span", { className: "badge", textContent: t("不再提醒") }) : null,
-      item.hasTranscript ? null : el("span", thin(item)));
+      titleOnly(item) ? el("span", { className: "thin", textContent: t("只有标题"), title: t("收的时候没读到正文。打开原页面再收一次可以补上。") }) : null);
 
     const toggle = el("button", { type: "button", className: "small", textContent: paused ? t("恢复提醒") : t("学完了") });
     toggle.addEventListener("click", async () => {
@@ -381,7 +462,7 @@
           c.kind === "comment" ? el("span", { className: "kind", textContent: t("评论") }) : null,
           c.kind === "description" ? el("span", { className: "kind", textContent: t("简介") }) : null,
           c.text)));
-      if (!box.childElementCount) box.append(el("p", { textContent: thin(item).title }));
+      if (!box.childElementCount) box.append(el("p", { textContent: t("收的时候没读到正文。打开原页面再收一次可以补上。") }));
       li.append(box);
       peek.disabled = false;
       peek.textContent = t("收起");
@@ -463,7 +544,7 @@
       const link = el("a", { href: URL.createObjectURL(blob), download: `chekhovsgun-${day(Date.now() / 1000)}.json` });
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
-      notice(t("已导出 {n} 条收藏。在另一个浏览器的收藏库里点「导入」就能搬过去。", { n: count }));
+      notice(t("已导出 {n} 条收藏。在另一个浏览器的收藏库里点「导入备份」就能搬过去。", { n: count }));
     } finally {
       $("export").disabled = false;
     }
@@ -538,7 +619,7 @@
     }
   }
   document.addEventListener("visibilitychange", catchUp);
-  setInterval(() => { if (!$("welcome").hidden) catchUp(); }, 3000);
+  setInterval(() => { if (welcoming) catchUp(); }, 3000);
 
   await load();
   known = items.length;

@@ -18,7 +18,7 @@
   .top .name { flex: 1; min-width: 0; padding-bottom: 34px; }
   h1 { font-size: 32px; font-weight: 800; }
   #summary { margin: 2px 0 0; font-size: 15px; color: var(--ink-2); }
-  .tools { display: flex; gap: 8px; align-self: flex-start; }
+  .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-self: flex-start; }
 
   /* First run. The gull stands on the bar at however far you have got, and says what comes next;
      under it one question: where are your saves? Everything else can wait. */
@@ -44,6 +44,17 @@
   .imports .logo { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; font-weight: 800; color: #fff; background: var(--c, var(--ink)); }
   .imports small { font-size: var(--fs-xs); font-weight: 500; color: var(--ink-3); }
   .imports .has small { color: var(--good); font-weight: 700; }
+  /* While its list comes in, the button is its own progress bar. */
+  .imports [aria-busy=true] { --p: 0%; border-color: var(--accent); --lip: var(--accent-border); background: linear-gradient(90deg, var(--pick) var(--p), var(--surface) var(--p)); }
+  .imports [aria-busy=true] small { color: var(--pick-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+  #receipt { margin-top: 18px; font-size: var(--fs-sm); }
+
+  /* Two of your own saves: open one, the gull brings the other. */
+  .try { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; margin-top: 20px; padding: 16px 20px; border-radius: 18px; background: var(--pick); }
+  .try h3 { grid-column: 1 / -1; font-size: 16px; }
+  .try dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
+  .try dt { color: var(--pick-ink); font-weight: 700; white-space: nowrap; }
+  .try dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .later { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
   .later ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
@@ -78,6 +89,8 @@
     .shore.far { padding: 0 calc((100% - 92px) * (1 - var(--at))) 0 0; }
     .shore .says { font-size: 16px; padding: 10px 14px; }
     .imports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .try { grid-template-columns: minmax(0, 1fr); }
+    .try dd { white-space: normal; }
     .later { grid-template-columns: minmax(0, 1fr); }
   }
 
@@ -149,8 +162,9 @@
         <p id="summary">正在读取…</p>
       </div>
       <div class="tools">
-        <button class="small" id="export">导出</button>
-        <button class="small" id="import">导入</button>
+        <button class="small" id="bring" hidden>导入平台收藏</button>
+        <button class="small" id="export">导出备份</button>
+        <button class="small" id="import">导入备份</button>
       </div>
     </div>
     <input type="file" id="file" accept="application/json,.json" hidden />
@@ -165,12 +179,18 @@
       </div>
       <div class="bar" role="progressbar" aria-labelledby="goal-text" aria-valuemin="0" id="goal-bar-wrap"><i id="goal-bar" style="width:0%"></i></div>
       <p class="legend"><span id="goal-text">还没有收藏</span><span id="goal-hint"></span></p>
+      <div class="try" id="try" hidden>
+        <h3>现在就试一下，用你自己的收藏</h3>
+        <dl><dt>你打开</dt><dd id="try-page"></dd><dt>我叼回</dt><dd id="try-brings"></dd></dl>
+        <button type="button" class="primary" id="try-go">打开试试</button>
+      </div>
       <button type="button" class="primary" id="welcome-done" hidden>去看我的收藏</button>
     </div>
     <section class="ask" aria-labelledby="ask-title">
       <h3 id="ask-title">你的收藏主要在哪？</h3>
-      <p>点一个，会在新标签页打开你在那里的收藏，自动往下翻着收。先登录那个网站，扫完之前别切走那个标签页。</p>
+      <p>点一个就开始收，要先在这个浏览器里登录过。B站、知乎、GitHub 在这里直接收完；别的会打开新标签页自己往下翻，翻完之前别切走。</p>
       <div class="imports" id="imports"></div>
+      <p class="note" id="receipt" role="status" hidden></p>
     </section>
     <div class="later" id="later">
       <figure class="preview">
@@ -220,6 +240,7 @@
   <footer><a href="https://github.com/JaspinXu/ChekhovsGun#遇到问题" target="_blank" rel="noopener noreferrer">遇到问题？</a> <a id="lang" href="#">English</a></footer>
 <script src="i18n.js"></script>
 <script src="recipes.js"></script>
+<script src="lists.js"></script>
 <script src="gull.js"></script>
 <script src="library.js"></script>
 </body>
