@@ -42,6 +42,10 @@
 
   const page = (html) => new DOMParser().parseFromString(html, "text/html");
   const seconds = (iso) => Math.floor(Date.parse(iso) / 1000) || 0;
+  /** Deleted ones are still counted on the folder and left out of its list. */
+  function* missing(n, total) {
+    if (n > 0) yield { rows: [], seen: n, gone: n, total };
+  }
 
   // ------------------------------------------------------------------- B 站
   const BILI = "https://api.bilibili.com/x";
@@ -62,6 +66,8 @@
       yield { rows: [], seen: 0, gone: 0, total };
     }
     for (const { id } of folders) {
+      let listed = 0;
+      let count = 0;
       for (let number = 1, more = true; more; number += 1) {
         const data = await json(`/v3/fav/resource/list?media_id=${id}&pn=${number}&ps=40&platform=web`);
         const medias = data?.medias || [];
@@ -77,9 +83,12 @@
             folder: data.info?.title || "",
             saved_at: one.fav_time || 0,
           }));
-        yield { rows, seen: medias.length, gone: medias.length - rows.length, total: total || data?.info?.media_count || 0 };
+        listed += medias.length;
+        count = data?.info?.media_count || 0;
+        yield { rows, seen: medias.length, gone: medias.length - rows.length, total: total || count };
         more = Boolean(data?.has_more);
       }
+      yield* missing(count - listed, total || count);
     }
   }
 
@@ -122,9 +131,7 @@
         listed += entries.length;
         yield { rows, seen: entries.length, gone: entries.length - rows.length, total };
       }
-      // Deleted answers are counted on the folder and left out of its list.
-      const missing = Math.max(0, (count || 0) - listed);
-      if (missing) yield { rows: [], seen: missing, gone: missing, total };
+      yield* missing((count || 0) - listed, total);
     }
   }
 

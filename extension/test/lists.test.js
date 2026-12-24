@@ -60,9 +60,10 @@ test("Bilibili: every folder and page, each video once, what is gone counted", a
   };
   const { count, rows, asked } = await collect("bilibili", (url) => {
     if (url.includes("/nav")) return { code: 0, data: { mid: 7 } };
-    if (url.includes("list-all")) return { code: 0, data: { list: [{ id: 1, media_count: 4 }, { id: 2, media_count: 2 }, { id: 3, media_count: 0 }] } };
+    if (url.includes("list-all")) return { code: 0, data: { list: [{ id: 1, media_count: 4 }, { id: 2, media_count: 3 }, { id: 3, media_count: 0 }] } };
     const query = new URL(url).searchParams;
-    return { code: 0, data: { info: { title: `夹 ${query.get("media_id")}` }, ...pages[`${query.get("media_id")}:${query.get("pn")}`] } };
+    const id = query.get("media_id");
+    return { code: 0, data: { info: { title: `夹 ${id}`, media_count: [0, 4, 3, 0][id] }, ...pages[`${query.get("media_id")}:${query.get("pn")}`] } };
   });
   assert.deepEqual(rows.map((row) => row.url.split("/").pop()), ["BV1", "BV2", "BV3"]);
   assert.deepEqual(rows[0], {
@@ -70,7 +71,8 @@ test("Bilibili: every folder and page, each video once, what is gone counted", a
     thumbnail: "https://i0.hdslb.com/a.jpg", folder: "夹 1", saved_at: 1700000001,
   });
   assert.equal(rows[1].excerpt, "", "a dash is an intro left empty");
-  assert.deepEqual([count.added, count.seen, count.gone, count.total], [3, 6, 2, 6]);
+  // Folder 2 counts three and lists two: the third is gone from the site.
+  assert.deepEqual([count.added, count.seen, count.gone, count.total], [3, 7, 3, 7]);
   assert.ok(asked.every(([, init]) => init.credentials === "include"));
 });
 
