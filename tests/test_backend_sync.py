@@ -208,28 +208,38 @@ def test_tray_does_not_start_beside_a_running_sync(config):
     assert "已有同步" in tray._last_sync
 
 
-def test_dashboard_sync_waits_for_tray_sync(engine):
+def test_dashboard_sync_waits_for_tray_sync(engine, monkeypatch):
     pytest.importorskip("fastapi.testclient")
     import time
 
     from fastapi.testclient import TestClient
 
+    from chekhovsgun.adapters.bilibili import BilibiliAdapter
     from chekhovsgun.server.app import create_app
 
+    started = threading.Event()
+
+    def fake_list_saved(self, *, limit=None):
+        started.set()
+        return iter(())
+
+    monkeypatch.setattr(BilibiliAdapter, "list_saved", fake_list_saved)
     engine.config.bilibili.sessdata = "x"
     with TestClient(create_app(engine.config, engine), base_url="http://127.0.0.1:8700") as c:
         engine.sync_lock.acquire()
         try:
             job = c.post("/api/ingest", json={"source": "bilibili", "limit": 1}).json()
-            time.sleep(0.4)
+            time.sleep(0.3)
+            assert not started.is_set(), "dashboard sync must wait while sync_lock is held"
             assert c.get(f"/api/jobs/{job['job_id']}").json()["state"] == "running"
         finally:
             engine.sync_lock.release()
         for _ in range(50):
             if c.get(f"/api/jobs/{job['job_id']}").json()["state"] != "running":
                 break
-            time.sleep(0.1)
-        assert c.get(f"/api/jobs/{job['job_id']}").json()["state"] != "running"
+            time.sleep(0.05)
+        assert started.is_set()
+        assert c.get(f"/api/jobs/{job['job_id']}").json()["state"] == "done"
 
 
 # ------------------------------------------------------------------ M13
@@ -367,19 +377,20 @@ def test_a_del_character_does_not_brick_config_toml(config):
 
 
 def test_a_failed_write_leaves_the_running_config_alone(config, monkeypatch):
-    from pathlib import Path
+    import os
 
     from chekhovsgun.config import save_settings
 
     config.youtube.api_key = "old-key"
 
-    def disk_full(self, *_args, **_kwargs):
+    def disk_full(*_args, **_kwargs):
         raise OSError("No space left on device")
 
-    monkeypatch.setattr(Path, "write_text", disk_full)
+    monkeypatch.setattr(os, "replace", disk_full)
     with pytest.raises(OSError):
         save_settings(config, {"youtube": {"api_key": "new-key"}})
     assert config.youtube.api_key == "old-key"
+    assert not list(config.home.glob(".config.*.tmp")), "failed write must clean up its temp file"
 
 
 def test_only_the_dashboard_itself_can_change_credentials(engine):

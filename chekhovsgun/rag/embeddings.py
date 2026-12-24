@@ -13,6 +13,8 @@ from __future__ import annotations
 import hashlib
 import logging
 import math
+import random
+import time
 from abc import ABC, abstractmethod
 from collections import Counter
 
@@ -36,6 +38,9 @@ class Embedder(ABC):
 
     def embed_one(self, text: str) -> np.ndarray:
         return self.embed([text])[0]
+
+    def close(self) -> None:  # noqa: B027 - optional hook, not every embedder has one
+        """Release any resources (HTTP pools, sessions) held by the embedder."""
 
     @property
     def signature(self) -> str:
@@ -92,6 +97,7 @@ class OpenAIEmbedder(Embedder):
     """
 
     name = "openai"
+    MAX_RETRIES = 3
 
     def __init__(self, config: EmbeddingConfig) -> None:
         import httpx  # imported lazily so the local backend needs no network stack
@@ -116,6 +122,33 @@ class OpenAIEmbedder(Embedder):
         )
         self.dimensions = self.requested_dimensions or 0
 
+    def close(self) -> None:
+        self._client.close()
+
+    def _post_with_retry(self, payload: dict) -> dict:
+        import httpx
+
+        for attempt in range(self.MAX_RETRIES + 1):
+            try:
+                response = self._client.post(self._url, json=payload)
+            except httpx.TransportError:
+                if attempt >= self.MAX_RETRIES:
+                    raise
+                time.sleep(min(8.0, (2**attempt) * 0.5) + random.uniform(0, 0.25))
+                continue
+            if response.status_code == 429 or response.status_code >= 500:
+                if attempt >= self.MAX_RETRIES:
+                    response.raise_for_status()
+                retry_after = response.headers.get("Retry-After")
+                if retry_after and retry_after.isdigit():
+                    time.sleep(min(30.0, float(retry_after)))
+                else:
+                    time.sleep(min(8.0, (2**attempt) * 0.5) + random.uniform(0, 0.25))
+                continue
+            response.raise_for_status()
+            return response.json()
+        raise RuntimeError("unreachable")  # pragma: no cover
+
     @property
     def signature(self) -> str:
         # Must be known before the first request and must not change after
@@ -135,9 +168,7 @@ class OpenAIEmbedder(Embedder):
             payload: dict = {"model": self.model, "input": batch}
             if self.requested_dimensions:
                 payload["dimensions"] = self.requested_dimensions
-            response = self._client.post(self._url, json=payload)
-            response.raise_for_status()
-            data = response.json()["data"]
+            data = self._post_with_retry(payload)["data"]
             data.sort(key=lambda row: row.get("index", 0))
             vectors.extend(row["embedding"] for row in data)
         matrix = np.asarray(vectors, dtype=np.float32)

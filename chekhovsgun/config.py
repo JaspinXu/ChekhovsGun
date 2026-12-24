@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import tempfile
+import threading
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
@@ -488,41 +490,63 @@ def _dump_toml(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+_SAVE_LOCK = threading.Lock()
+
+
 def save_settings(cfg: Config, updates: dict[str, dict[str, Any]]) -> None:
     """Merge ``updates`` ({section: {key: value}}) into config.toml and the live config.
 
     The file is rewritten from its parsed form, so comments in it are lost;
     keeping the user's own values and sections is the part that matters.
     """
-    existing: dict[str, Any] = {}
-    path = cfg.config_file
-    if path.is_file() and tomllib is not None:
-        try:
-            existing = tomllib.loads(_decode_config(path.read_bytes()))
-        except Exception as exc:
-            # Rewriting from only the new values would silently drop every other setting.
-            raise OSError(f"config.toml 解析不了（{exc}），为免丢掉你的其他设置，没有改它。请先修好或删掉它。") from exc
     for name, value in updates.get("bilibili", {}).items():
         if _bad_cookie_value(name, str(value)):
             raise ValueError(f"哔哩哔哩的 {name} 里有不能用的字符（中文、全角符号或空格？）。请重新从浏览器复制。")
-    for section, values in updates.items():
-        existing.setdefault(section, {}).update(values)
-    text = _dump_toml(existing)
-    if tomllib is not None:
-        tomllib.loads(text)  # never replace a good file with one the next load would drop
-    cfg.ensure_home()
-    tmp = path.with_suffix(".toml.tmp")
-    tmp.write_text(text, encoding="utf-8")
-    tmp.replace(path)
-    # Only now: a failed write must not leave syncs running on an unsaved value.
-    for section, values in updates.items():
-        target = getattr(cfg, section)
-        for key, value in values.items():
-            setattr(target, key, value)
-    try:
-        path.chmod(0o600)
-    except OSError:  # pragma: no cover - not supported everywhere (Windows)
-        pass
+
+    with _SAVE_LOCK:
+        existing: dict[str, Any] = {}
+        path = cfg.config_file
+        if path.is_file() and tomllib is not None:
+            try:
+                existing = tomllib.loads(_decode_config(path.read_bytes()))
+            except Exception as exc:
+                # Rewriting from only the new values would silently drop every other setting.
+                raise OSError(f"config.toml 解析不了（{exc}），为免丢掉你的其他设置，没有改它。请先修好或删掉它。") from exc
+        for section, values in updates.items():
+            existing.setdefault(section, {}).update(values)
+        text = _dump_toml(existing)
+        if tomllib is not None:
+            tomllib.loads(text)  # never replace a good file with one the next load would drop
+        cfg.ensure_home()
+        tmp_path: str | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=path.parent,
+                prefix=".config.",
+                suffix=".tmp",
+                delete=False,
+            ) as tmp_file:
+                tmp_path = tmp_file.name
+                tmp_file.write(text)
+            try:
+                os.chmod(tmp_path, 0o600)
+            except OSError:  # pragma: no cover - not supported everywhere (Windows)
+                pass
+            os.replace(tmp_path, path)
+            tmp_path = None
+        finally:
+            if tmp_path is not None:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+        # Only now: a failed write must not leave syncs running on an unsaved value.
+        for section, values in updates.items():
+            target = getattr(cfg, section)
+            for key, value in values.items():
+                setattr(target, key, value)
 
 
 def load_config(home: str | Path | None = None) -> Config:

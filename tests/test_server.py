@@ -386,3 +386,60 @@ def test_relate_keeps_to_the_page_platform(client):
         "source": "zhihu", "source_id": "10-10",
     }).json()
     assert [hit["item"]["id"] for hit in zhihu["hits"]] == [saved]
+
+
+def test_events_endpoint_batches_item_lookups_and_hides_deleted(client, seeded, monkeypatch):
+    kept = client.post("/api/capture", json={
+        "url": "https://zhuanlan.zhihu.com/p/401", "title": "保留条目", "text": POST_BODY,
+    }).json()["item_id"]
+    deleted = client.post("/api/capture", json={
+        "url": "https://zhuanlan.zhihu.com/p/402", "title": "删除条目", "text": POST_BODY,
+    }).json()["item_id"]
+    client.delete(f"/api/items/{deleted}")
+
+    monkeypatch.setattr(
+        seeded.store,
+        "get_item",
+        lambda *_a, **_k: pytest.fail("/api/events must batch-load items instead of N+1 get_item"),
+    )
+    events = client.get("/api/events").json()["events"]
+    ids = {row["item_id"] for row in events}
+    assert kept in ids and deleted not in ids
+
+
+def test_capture_batch_enforces_max_length(client):
+    too_many = [{"url": f"https://example.com/{i}"} for i in range(1001)]
+    assert client.post("/api/capture/batch", json={"items": too_many, "hydrate": False}).status_code == 422
+
+
+def test_job_board_bounds_history_and_returns_copies():
+    from chekhovsgun.server.app import JobBoard
+
+    board = JobBoard()
+    ids = []
+    for i in range(JobBoard.MAX_FINISHED + 15):
+        jid = board.create("ingest", {"n": i})
+        board.update(jid, state="done", finished_at=float(i + 1))
+        ids.append(jid)
+    assert len(board._jobs) == JobBoard.MAX_FINISHED
+    assert board.get(ids[0]) is None
+    latest = board.get(ids[-1])
+    assert latest is not None
+    latest["state"] = "mutated"
+    assert board.get(ids[-1])["state"] == "done"
+
+
+def test_create_app_lifespan_closes_owned_engine(config, monkeypatch):
+    closed = []
+    from chekhovsgun.engine import Engine
+
+    orig_close = Engine.close
+
+    def track_close(self):
+        closed.append(self)
+        orig_close(self)
+
+    monkeypatch.setattr(Engine, "close", track_close)
+    with TestClient(create_app(config), base_url=BASE) as c:
+        assert c.get("/healthz").status_code == 200
+    assert len(closed) == 1

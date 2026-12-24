@@ -343,3 +343,51 @@ def test_tokenless_chunks_do_not_break_the_index(tmp_path):
         store.upsert_item(item)
         store.replace_chunks(item.id, [Chunk(item_id=item.id, ordinal=0, text="!!! ...")], None)
         assert store.lexical_search("react", 5) == []
+
+
+def test_fire_rate_never_exceeds_one_after_deleting_fired_items(tmp_path):
+    with Store(tmp_path / "x.db") as store:
+        for n in range(3):
+            item = _item(n)
+            store.upsert_item(item)
+            store.log_event("fired", source=item.source, item_id=item.id, payload={"matched": 1})
+        store.delete_item("youtube:vid0")
+        store.delete_item("youtube:vid1")
+        stats = store.stats()
+        assert stats["items"] == 1
+        assert stats["items_fired"] == 1
+        assert stats["fire_rate"] == 1.0
+
+
+def test_reindex_all_snapshots_ids_against_concurrent_changes(tmp_path):
+    from chekhovsgun.config import Config
+    from chekhovsgun.ingest import Indexer
+    from chekhovsgun.rag.embeddings import HashingEmbedder
+
+    cfg = Config(home=tmp_path)
+    with Store(cfg.db_path) as store:
+        for n in range(5):
+            item = _item(n)
+            store.upsert_item(item)
+            store.replace_chunks(
+                item.id,
+                [Chunk(item_id=item.id, ordinal=0, text=f"chunk body {n}")],
+                np.ones((1, 64), dtype=np.float32),
+            )
+        embedder = HashingEmbedder(128)
+        indexer = Indexer(cfg, store, embedder)
+        seen = []
+
+        def on_progress(_stage, payload):
+            seen.append(payload["item"])
+            if len(seen) == 1:
+                # Insert a newer item mid-reindex: an OFFSET loop would drift and re-read items.
+                extra = _item(99)
+                store.upsert_item(extra)
+                store.replace_chunks(
+                    extra.id, [Chunk(item_id=extra.id, ordinal=0, text="new")], None
+                )
+
+        total = indexer.reindex_all(progress=on_progress)
+        assert total == 5
+        assert len(seen) == 5 and len(set(seen)) == 5

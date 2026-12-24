@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import re
 from typing import Any, Iterable, Iterator
+from urllib.parse import urlsplit
 
 from ..config import Config
 from ..http import HttpClient, HttpError
@@ -49,6 +50,25 @@ def _https(url: str) -> str:
     return url
 
 
+def _safe_subtitle_url(raw: str) -> str:
+    """Allow only HTTPS subtitle files on Bilibili's own hosts (mirrors ``enrich.js``)."""
+    url = _https((raw or "").strip())
+    if not url:
+        return ""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
+    host = (parts.hostname or "").lower()
+    allowed = (
+        host == "hdslb.com"
+        or host.endswith(".hdslb.com")
+        or host == "bilibili.com"
+        or host.endswith(".bilibili.com")
+    )
+    return url if parts.scheme == "https" and allowed else ""
+
+
 class BilibiliAdapter(SourceAdapter):
     name = "bilibili"
     label = "哔哩哔哩"
@@ -69,11 +89,22 @@ class BilibiliAdapter(SourceAdapter):
             timeout=config.request_timeout,
             min_interval=0.4,  # Bilibili is quick to throttle; stay under ~3 req/s
         )
+        # Subtitle JSON lives on public CDN hosts that need no session cookie;
+        # keep SESSDATA/bili_jct off those requests.
+        self._cdn_client = HttpClient(
+            headers={
+                "User-Agent": config.user_agent,
+                "Accept": "application/json, text/plain, */*",
+            },
+            timeout=config.request_timeout,
+            min_interval=0.1,
+        )
         self._signer = WbiSigner(self._fetch_nav)
         self._uid: str = self.settings.dedeuserid
 
     def close(self) -> None:
         self._client.close()
+        self._cdn_client.close()
 
     # ------------------------------------------------------------- capability
     @property
@@ -291,11 +322,14 @@ class BilibiliAdapter(SourceAdapter):
             raise ContentUnavailable("no subtitle track (neither CC nor AI) for this video")
 
         track = self._pick_track(tracks)
-        url = _https(track.get("subtitle_url") or track.get("subtitle_url_v2") or "")
-        if not url:
+        raw_url = track.get("subtitle_url") or track.get("subtitle_url_v2") or ""
+        if not raw_url:
             raise AdapterError("subtitle track has no url")
+        url = _safe_subtitle_url(raw_url)
+        if not url:
+            raise AdapterError(f"subtitle url not on a bilibili host: {raw_url}")
 
-        payload = self._client.get_json(url)
+        payload = self._cdn_client.get_json(url)
         return iter(self._parse_body(payload))
 
     @staticmethod

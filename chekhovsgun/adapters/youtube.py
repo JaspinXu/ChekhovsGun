@@ -41,7 +41,6 @@ _URL_PATTERNS = (
 _ISO_DURATION = re.compile(
     r"P(?:(?P<days>\d+)D)?T?(?:(?P<hours>\d+)H)?(?:(?P<minutes>\d+)M)?(?:(?P<seconds>\d+)S)?"
 )
-_PLAYER_RESPONSE = re.compile(r"ytInitialPlayerResponse\s*=\s*(\{.+?\})\s*;\s*(?:var|</script>)", re.S)
 
 
 def parse_iso_duration(value: str) -> int:
@@ -332,11 +331,10 @@ class YouTubeAdapter(SourceAdapter):
             raise AdapterError(f"watch page {response.status_code} for {video_id}")
         html = response.text
 
-        marker = "ytInitialPlayerResponse"
-        position = html.find(marker)
-        if position < 0:
+        match = re.search(r"ytInitialPlayerResponse\s*=\s*\{", html)
+        if not match:
             raise AdapterError("no player response on the watch page (age-gated or blocked?)")
-        brace = html.find("{", position)
+        brace = match.end() - 1
         try:
             player = json.loads(_extract_json_object(html, brace))
         except Exception as exc:
@@ -358,7 +356,15 @@ class YouTubeAdapter(SourceAdapter):
         payload = self._web.get(f"{base_url}{separator}fmt=json3")
         if payload.status_code >= 400:
             raise AdapterError(f"caption fetch {payload.status_code}")
-        return self._parse_json3(payload.json())
+        if not payload.text or not payload.text.strip():
+            raise AdapterError("empty caption payload")
+        try:
+            data = payload.json()
+        except ValueError as exc:
+            raise AdapterError(f"invalid caption payload: {exc}") from exc
+        if not isinstance(data, dict):
+            raise AdapterError("unexpected caption payload shape")
+        return self._parse_json3(data)
 
     def _pick_track(self, tracks: list[dict]) -> dict:
         """Prefer a human track in a preferred language; fall back to anything."""

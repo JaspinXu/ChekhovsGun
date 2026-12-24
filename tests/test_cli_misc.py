@@ -160,3 +160,31 @@ def test_tray_explains_a_taken_port_instead_of_a_traceback(engine, monkeypatch, 
     assert cli.cmd_tray(engine, _tray_args()) == 2
     err = capsys.readouterr().err
     assert "被别的程序占用" in err
+
+
+def test_cli_allows_non_video_sources_for_search_and_items():
+    parser = cli.build_parser()
+    assert parser.parse_args(["search", "rag", "--source", "zhihu"]).source == "zhihu"
+    assert parser.parse_args(["items", "--source", "github"]).source == "github"
+    with pytest.raises(SystemExit):
+        parser.parse_args(["ingest", "--source", "zhihu"])
+
+
+def test_tray_quit_closes_engine(config):
+    from chekhovsgun.tray import TrayApp
+
+    app = TrayApp(config)
+    closed = []
+    orig = app.engine.close
+    app.engine.close = lambda: (closed.append(1), orig())
+
+    class Icon:
+        def __init__(self):
+            self.stopped = False
+
+        def stop(self):
+            self.stopped = True
+
+    icon = Icon()
+    app.quit(icon)
+    assert closed == [1] and icon.stopped is True

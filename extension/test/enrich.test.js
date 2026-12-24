@@ -233,8 +233,35 @@ test("fetchYoutube sends the user's cookie to the watch page and keeps the uploa
   assert.equal(await fetchYoutube(YT_ID, { fetchImpl: page(null) }), null, "gone or private");
   assert.equal(await fetchYoutube(YT_ID, { fetchImpl: page({ ...DETAILS, videoId: "dQw4w9WgXcQ" }) }), null, "another video's page is not this one");
   const refused = async () => ({ ok: false, status: 429, text: async () => "" });
-  assert.equal(await fetchYoutube(YT_ID, { fetchImpl: refused }), null);
+  await assert.rejects(fetchYoutube(YT_ID, { fetchImpl: refused }), (error) => error.retry === true);
+  const missing = async () => ({ ok: false, status: 404, text: async () => "" });
+  assert.equal(await fetchYoutube(YT_ID, { fetchImpl: missing }), null);
   assert.equal(await fetchYoutube("x/../watch", { fetchImpl: () => assert.fail("no request for a bad id") }), null);
+});
+
+test("transient HTTP errors (412/429/5xx) and network errors are marked retryable across sites", async () => {
+  const { fetchFill } = await import("../engine/enrich.js");
+  const targets = [
+    { source: "bilibili", sourceId: "BV11M4y1k7de", url: "https://www.bilibili.com/video/BV11M4y1k7de" },
+    xhsSave(TOKEN_URL).item,
+    { source: "youtube", sourceId: YT_ID, url: `https://youtu.be/${YT_ID}` },
+  ];
+  for (const item of targets) {
+    for (const status of [412, 429, 500, 503]) {
+      const fetchImpl = async () => ({ ok: false, status, text: async () => "", json: async () => ({}) });
+      await assert.rejects(
+        fetchFill(item, { fetchImpl }),
+        (error) => error.retry === true,
+        `${item.source} HTTP ${status} must be retryable`
+      );
+    }
+    const offline = async () => { throw new TypeError("Failed to fetch"); };
+    await assert.rejects(
+      fetchFill(item, { fetchImpl: offline }),
+      (error) => error.retry === true,
+      `${item.source} network error must be retryable`
+    );
+  }
 });
 
 test("fetchFill picks the site; anything else is not fetched", async () => {

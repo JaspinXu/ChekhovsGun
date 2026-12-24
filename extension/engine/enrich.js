@@ -38,6 +38,18 @@ const NOTE_HOSTS = new Set(["www.xiaohongshu.com", "www.rednote.com"]);
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
+const isRetryableStatus = (status) => status === 412 || status === 429 || status >= 500;
+const retryable = (error) => Object.assign(error instanceof Error ? error : new Error(String(error)), { retry: true });
+
+async function fetchOrRetry(fetchImpl, url, init) {
+  try {
+    return await fetchImpl(url, init);
+  } catch (error) {
+    if ((init && init.signal && init.signal.aborted) || error?.name === "AbortError") throw error;
+    throw retryable(error);
+  }
+}
+
 /** `owner/repo` for a GitHub repository save (not an issue or a file), else "". */
 const githubRepo = (item) => {
   const id = String(item.sourceId || "");
@@ -109,8 +121,11 @@ export function parseSubtitle(payload) {
 export async function fetchBilibili(bvid, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
   if (!BVID.test(bvid)) return null;
   const json = async (url, init) => {
-    const response = await fetchImpl(url, { signal, ...init });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const response = await fetchOrRetry(fetchImpl, url, { signal, ...init });
+    if (!response.ok) {
+      const error = new Error(`HTTP ${response.status}`);
+      throw isRetryableStatus(response.status) ? retryable(error) : error;
+    }
     return response.json();
   };
   const view = await json(`${API}/x/web-interface/view?bvid=${bvid}`, { credentials: "include" });
@@ -191,7 +206,8 @@ const noteText = (desc) => String(desc || "")
 export async function fetchXiaohongshu(item, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
   const url = xiaohongshuUrl(item);
   if (!url) return null;
-  const response = await fetchImpl(url, { signal, credentials: "include" });
+  const response = await fetchOrRetry(fetchImpl, url, { signal, credentials: "include" });
+  if (isRetryableStatus(response.status)) throw retryable(new Error(`HTTP ${response.status}`));
   if (!response.ok) return null;
   const note = noteFromHtml(await response.text(), item.sourceId);
   if (!note) return null;
@@ -244,7 +260,8 @@ export function playerResponseFromHtml(html) {
  */
 export async function fetchYoutube(videoId, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
   if (!VIDEO_ID.test(videoId || "")) return null;
-  const response = await fetchImpl(`https://www.youtube.com/watch?v=${videoId}`, { signal, credentials: "include" });
+  const response = await fetchOrRetry(fetchImpl, `https://www.youtube.com/watch?v=${videoId}`, { signal, credentials: "include" });
+  if (isRetryableStatus(response.status)) throw retryable(new Error(`HTTP ${response.status}`));
   if (!response.ok) return null;
   const details = playerResponseFromHtml(await response.text())?.videoDetails;
   if (!details || details.videoId !== videoId) return null;
@@ -286,11 +303,11 @@ export function readmeText(markdown) {
  */
 export async function fetchGithub(repo, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
   if (!githubRepo({ sourceId: repo })) return null;
-  const response = await fetchImpl(`https://api.github.com/repos/${repo}/readme`, {
+  const response = await fetchOrRetry(fetchImpl, `https://api.github.com/repos/${repo}/readme`, {
     signal, credentials: "omit", headers: { Accept: "application/vnd.github.raw+json" },
   });
-  if (response.status === 403 || response.status === 429) {
-    throw Object.assign(new Error(`HTTP ${response.status}`), { retry: true });
+  if (response.status === 403 || isRetryableStatus(response.status)) {
+    throw retryable(new Error(`HTTP ${response.status}`));
   }
   if (!response.ok) return null;
   const body = readmeText(await response.text());

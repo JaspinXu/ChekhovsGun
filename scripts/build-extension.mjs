@@ -75,7 +75,7 @@ async function main() {
     if (process.platform === "win32") {
       const quote = (value) => `'${value.replaceAll("'", "''")}'`;
       await run("powershell", ["-NoProfile", "-Command",
-        `Compress-Archive -Path ${quote(join(payload, "*"))} -DestinationPath ${quote(archive)}`]);
+        `$ErrorActionPreference = 'Stop'; Compress-Archive -Path ${quote(join(payload, "*"))} -DestinationPath ${quote(archive)}`]);
     } else {
       await run("zip", ["-r", "-q", archive, "."], { cwd: payload });
     }

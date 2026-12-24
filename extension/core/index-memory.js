@@ -51,13 +51,14 @@ export class MemoryIndex {
     // through BM25 — it just cannot be compared against this query vector.
     this.vectorIds = [];
     this.vectors = [];
+    this._vectorPos = new Map();
     for (const chunk of chunks) {
       if (!chunk.vector || !chunk.vector.length) continue;
       if (this.embedderSignature && chunk.embedder !== this.embedderSignature) continue;
+      this._vectorPos.set(chunk.id, this.vectorIds.length);
       this.vectorIds.push(chunk.id);
       this.vectors.push(chunk.vector);
     }
-    this._vectorIdSet = new Set(this.vectorIds);
     this._byLanguage = null;
   }
 
@@ -67,6 +68,7 @@ export class MemoryIndex {
 
   /** True when the item was saved as a title and nothing else (a scanned folder entry). */
   isTitleOnly(itemId) {
+    this.refresh();
     return this.chunksPerItem.get(itemId) === 1;
   }
 
@@ -104,19 +106,40 @@ export class MemoryIndex {
   setVectors(updates, signature) {
     this.refresh();
     this._byLanguage = null;
+    const matchesSpace = !this.embedderSignature || signature === this.embedderSignature;
     for (const { id, vector } of updates) {
       const chunk = this.chunks.get(id);
       if (!chunk) continue;
       chunk.vector = vector;
       chunk.embedder = signature;
-      if (signature === this.embedderSignature && !this._vectorIdSet.has(id)) {
-        this.vectorIds.push(id);
-        this.vectors.push(vector);
-        this._vectorIdSet.add(id);
-      } else if (this._vectorIdSet.has(id)) {
-        this.vectors[this.vectorIds.indexOf(id)] = vector;
+      const pos = this._vectorPos.get(id);
+      if (matchesSpace && vector && vector.length) {
+        if (pos === undefined) {
+          this._vectorPos.set(id, this.vectorIds.length);
+          this.vectorIds.push(id);
+          this.vectors.push(vector);
+        } else {
+          this.vectors[pos] = vector;
+        }
+      } else if (pos !== undefined) {
+        // Evict vectors that no longer belong to the active embedder space.
+        this._removeVectorAt(pos);
       }
     }
+  }
+
+  _removeVectorAt(pos) {
+    const removedId = this.vectorIds[pos];
+    const last = this.vectorIds.length - 1;
+    if (pos !== last) {
+      const movedId = this.vectorIds[last];
+      this.vectorIds[pos] = movedId;
+      this.vectors[pos] = this.vectors[last];
+      this._vectorPos.set(movedId, pos);
+    }
+    this.vectorIds.pop();
+    this.vectors.pop();
+    this._vectorPos.delete(removedId);
   }
 
   _dropChunks(itemId) {
@@ -229,6 +252,7 @@ export class MemoryIndex {
 
   /** BM25 hits; `sources` as in `denseScan`. */
   lexicalSearch(query, limit, sources = null) {
+    this.refresh();
     const tokens = tokenize(query);
     if (!tokens.length) return [];
     const keep = sources ? (index) => sources.has(this.sourceOfChunk(this.chunkIds[index])) : null;
@@ -255,6 +279,7 @@ export class MemoryIndex {
   }
 
   idfWeights(tokens) {
+    this.refresh();
     return this.bm25.idfWeights(tokens);
   }
 
@@ -265,10 +290,12 @@ export class MemoryIndex {
    * `confidenceLexicalOnly` in `retrieve.js`.
    */
   hasVector(chunkId) {
-    return this._vectorIdSet.has(chunkId);
+    this.refresh();
+    return this._vectorPos.has(chunkId);
   }
 
   tokensOf(chunkId) {
+    this.refresh();
     return this.tokenSets.get(chunkId) || new Set();
   }
 }

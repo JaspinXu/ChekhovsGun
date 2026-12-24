@@ -681,6 +681,12 @@ class Store:
             rows = self._conn.execute(sql, params).fetchall()
         return [_row_to_item(row) for row in rows]
 
+    def all_item_ids(self) -> list[str]:
+        """Every stored item id, snapshot-friendly for full scans like ``reindex``."""
+        with self._lock:
+            rows = self._conn.execute("SELECT id FROM items ORDER BY rowid").fetchall()
+        return [row["id"] for row in rows]
+
     def delete_item(self, item_id: str) -> None:
         with self._lock:
             self._conn.execute("DELETE FROM chunks WHERE item_id=?", (item_id,))
@@ -975,7 +981,8 @@ class Store:
                 ).fetchall()
             }
             fired = self._conn.execute(
-                "SELECT COUNT(DISTINCT item_id) c FROM events WHERE kind='fired'"
+                "SELECT COUNT(DISTINCT e.item_id) c FROM events e "
+                "INNER JOIN items i ON i.id = e.item_id WHERE e.kind='fired'"
             ).fetchone()["c"]
             by_status = {
                 row["status"]: row["c"]

@@ -250,9 +250,13 @@ class Engine:
 
     def close(self) -> None:
         with self._lock:
+            if self._embedder is not None:
+                self._embedder.close()
+                self._embedder = None
             if self._store is not None:
                 self._store.close()
                 self._store = None
+            self._retriever = None
             self._pipeline = None
 
     # ------------------------------------------------------------------ cache

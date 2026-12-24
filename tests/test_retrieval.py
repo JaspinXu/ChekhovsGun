@@ -390,3 +390,24 @@ class TestOtherLanguage:
     def test_a_hashing_encoder_never_tries(self, shelf):
         hashed = Retriever(shelf.store, HashingEmbedder(), shelf.config.retrieval)
         assert hashed.relate(Context(title="间隔重复的原理：为什么有效", source="web")) == []
+
+    def test_relate_reuses_query_embedding_and_avoids_duplicate_scans(self, shelf, monkeypatch):
+        embed_calls = []
+        scan_calls = []
+        orig_embed = shelf.embedder.embed_one
+        orig_scan = shelf.retriever.search_chunks
+
+        def track_embed(text):
+            embed_calls.append(text)
+            return orig_embed(text)
+
+        def track_scan(query, **kwargs):
+            scan_calls.append(query)
+            return orig_scan(query, **kwargs)
+
+        monkeypatch.setattr(shelf.embedder, "embed_one", track_embed)
+        monkeypatch.setattr(shelf.retriever, "search_chunks", track_scan)
+        hits = self.relate(shelf, "间隔重复的原理：为什么有效")
+        assert len(hits) == 1
+        assert len(embed_calls) == 1, f"embed_one called {len(embed_calls)} times"
+        assert len(scan_calls) == 1, f"search_chunks called {len(scan_calls)} times"

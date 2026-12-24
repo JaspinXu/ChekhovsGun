@@ -51,3 +51,34 @@ def test_bad_values_and_unknown_keys_are_reported_not_applied(tmp_path, caplog, 
     assert "server.port ignored" in caplog.text
     assert "unknown key server.prot" in caplog.text
     assert "unknown section [nope]" in caplog.text
+
+
+def test_save_settings_is_safe_under_concurrent_writes(tmp_path):
+    import threading
+
+    from chekhovsgun.config import Config, save_settings, tomllib
+
+    cfg = Config(home=tmp_path)
+    errors: list[Exception] = []
+
+    def writer(section: str, key: str, value: str) -> None:
+        try:
+            for i in range(15):
+                save_settings(cfg, {section: {key: f"{value}-{i}"}})
+        except Exception as exc:
+            errors.append(exc)
+
+    threads = [
+        threading.Thread(target=writer, args=("youtube", "api_key", "yt")),
+        threading.Thread(target=writer, args=("bilibili", "sessdata", "bili")),
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+
+    assert not errors, errors
+    data = tomllib.loads(cfg.config_file.read_text(encoding="utf-8"))
+    assert data["youtube"]["api_key"] == "yt-14"
+    assert data["bilibili"]["sessdata"] == "bili-14"
+    assert not list(tmp_path.glob(".config.*.tmp"))

@@ -542,7 +542,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("search", help="search your saved library")
     p.add_argument("query")
     p.add_argument("--limit", type=int, default=5)
-    p.add_argument("--source", choices=sorted(REGISTRY))
+    p.add_argument("--source")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_search)
 
@@ -555,7 +555,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_relate)
 
     p = sub.add_parser("items", help="list indexed items")
-    p.add_argument("--source", choices=sorted(REGISTRY), default="")
+    p.add_argument("--source", default="")
     p.add_argument("--query", default="")
     p.add_argument("--status", choices=["active", "digested", "muted"], default="")
     p.add_argument("--tag", default="")

@@ -1324,3 +1324,60 @@ test("a scan batch says how far the library is from the reminder threshold", asy
   assert.equal(typeof result.itemCount, "number");
   assert.equal(result.minLibraryItems, 15);
 });
+
+test("content scripts on domain aliases can save their platform's canonical domain", async () => {
+  const twitterSender = { id: "test-extension", url: "https://twitter.com/someone/status/1234567890", tab: { id: 31 } };
+  const xSave = await sendFrom(twitterSender, {
+    type: "capture",
+    payload: {
+      url: "https://x.com/someone/status/1234567890",
+      title: "Twitter bookmark saved as x.com",
+      text: "A thread about hybrid retrieval.",
+      origin: "save-click",
+    },
+  });
+  assert.equal(xSave.ok, true);
+  assert.equal(xSave.item.source, "x");
+
+  const rednoteSender = { id: "test-extension", url: "https://www.rednote.com/explore/65a1b2c3d4e5f6a7b8c9d0e1", tab: { id: 32 } };
+  const xhsSave = await sendFrom(rednoteSender, {
+    type: "capture",
+    payload: {
+      url: "https://www.xiaohongshu.com/explore/65a1b2c3d4e5f6a7b8c9d0e1",
+      title: "RedNote alias note",
+      text: "手冲咖啡笔记正文。",
+      origin: "save-click",
+    },
+  });
+  assert.equal(xhsSave.ok, true);
+  assert.equal(xhsSave.item.source, "xiaohongshu");
+});
+
+test("content-script captureBatch enforces batch cap and same-platform URL checks", async () => {
+  const tooMany = Array.from({ length: 201 }, (_, i) => ({
+    url: `https://www.zhihu.com/p/${50000 + i}`, title: `Item ${i}`,
+  }));
+  const rejected = await sendFrom(CONTENT_SCRIPT, {
+    type: "captureBatch",
+    payload: { items: tooMany, origin: "scan" },
+  });
+  assert.equal(rejected.ok, false);
+  assert.match(rejected.error, /200/);
+
+  const mixed = await sendFrom(CONTENT_SCRIPT, {
+    type: "captureBatch",
+    payload: {
+      origin: "scan",
+      items: [
+        { url: "https://zhuanlan.zhihu.com/p/776655", title: "同站点子域" },
+        { url: "https://www.youtube.com/watch?v=evilBatchId1", title: "跨站注入" },
+      ],
+    },
+  });
+  assert.equal(mixed.ok, true);
+  assert.equal(mixed.added, 1);
+  assert.equal(mixed.failed, 1);
+  const { items } = await send({ type: "library" });
+  assert.ok(items.some((item) => item.id === "zhihu:776655"));
+  assert.ok(!items.some((item) => item.id === "youtube:evilBatchId1"));
+});

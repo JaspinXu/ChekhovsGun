@@ -266,11 +266,8 @@ export class Retriever {
       .sort((a, b) => b.score - a.score);
   }
 
-  /** Aggregate chunk hits up to the item the user actually saved. */
-  searchItems(
-    query,
-    { limit = null, excludeItems = null, sources = null, minScore = null } = {}
-  ) {
+  /** Score and rank candidate items before applying confidence / score-ratio cuts. */
+  _scoreItems(query, { limit = null, excludeItems = null, sources = null } = {}) {
     const cfg = this.config;
     limit = limit || cfg.topKItems;
     const hits = this.searchChunks(query, {
@@ -349,18 +346,36 @@ export class Retriever {
     results.sort(
       (a, b) => b.score * (0.2 + 0.8 * b.confidence) - a.score * (0.2 + 0.8 * a.confidence)
     );
+    return results;
+  }
 
+  /** Apply confidence and relative-score cuts without mutating `results`. */
+  _selectItems(results, { limit = null, floor = null } = {}) {
+    if (!results.length) return [];
+    const cfg = this.config;
+    const cap = limit || cfg.topKItems;
+    const cut = floor === null ? this.confidenceFloor() : floor;
     // Two cuts, doing two different jobs. `confidence` is absolute and
     // corpus-independent: it answers "is this the same subject at all?".
     // `minScoreRatio` is relative: once a query has one excellent match, it
     // suppresses the long tail that merely ranked next.
-    const floor = minScore === null ? this.confidenceFloor() : minScore;
     const top = results[0].score || 1.0;
-    const kept = results
-      .filter((r) => r.confidence >= floor && r.score / top >= cfg.minScoreRatio)
-      .slice(0, limit);
-    for (const result of kept) result.score = Number((result.score / top).toFixed(5));
-    return kept;
+    return results
+      .filter((r) => r.confidence >= cut && r.score / top >= cfg.minScoreRatio)
+      .slice(0, cap)
+      .map((result) => ({ ...result, score: Number((result.score / top).toFixed(5)) }));
+  }
+
+  /** Aggregate chunk hits up to the item the user actually saved. */
+  searchItems(
+    query,
+    { limit = null, excludeItems = null, sources = null, minScore = null } = {}
+  ) {
+    const cap = limit || this.config.topKItems;
+    const scored = this._scoreItems(query, { limit: cap, excludeItems, sources });
+    if (!scored.length) return [];
+    const floor = minScore === null ? this.confidenceFloor() : minScore;
+    return this._selectItems(scored, { limit: cap, floor });
   }
 
   /**
@@ -392,25 +407,31 @@ export class Retriever {
    * would lose its card to near misses in the page's own language.
    */
   relateCandidates(context, { limit = 5, excludeItems = null, slack = null, sources = null } = {}) {
-    const near = this._candidatesByWords(context, { limit, excludeItems, slack, sources });
-    if (this._relateByWords(context, { limit, excludeItems, sources }).length) return near;
-    const [across] = this._relateAcrossLanguages(context, { excludeItems, sources });
-    if (!across) return near;
-    return [across, ...near.filter((hit) => hit.item.id !== across.item.id)].slice(0, limit);
-  }
-
-  _candidatesByWords(context, { limit, excludeItems, slack, sources }) {
     const cfg = this.config;
     const exclude = this.relateExclusions(context, excludeItems);
     const margin = slack === null ? cfg.llmReviewSlack : slack;
-    const floor = Math.max(0, this.confidenceFloor() - margin);
+    const nearFloor = Math.max(0, this.confidenceFloor() - margin);
     const query = contextAsQuery(context);
-    const hits = this.searchItems(query, { limit, excludeItems: exclude, sources, minScore: floor });
     const title = contextTitleQuery(context);
-    if (!title || title === query) return hits;
-    const echoes = this.searchItems(title, { limit, excludeItems: exclude, sources, minScore: floor })
-      .filter((hit) => this.index.isTitleOnly(hit.item.id));
-    return echoes.length ? mergeRelated(hits, echoes, limit) : hits;
+    const scoredQuery = this._scoreItems(query, { limit, excludeItems: exclude, sources });
+    const scoredTitle = title && title !== query
+      ? this._scoreItems(title, { limit, excludeItems: exclude, sources })
+      : null;
+
+    const nearHits = this._selectItems(scoredQuery, { limit, floor: nearFloor });
+    const nearEchoes = scoredTitle
+      ? this._selectItems(scoredTitle, { limit, floor: nearFloor })
+        .filter((hit) => this.index.isTitleOnly(hit.item.id))
+      : [];
+    const near = nearEchoes.length ? mergeRelated(nearHits, nearEchoes, limit) : nearHits;
+
+    const plainHits = this._relateByWords(context, {
+      limit, excludeItems, sources, scoredQuery, scoredTitle,
+    });
+    if (plainHits.length) return near;
+    const [across] = this._relateAcrossLanguages(context, { excludeItems, sources });
+    if (!across) return near;
+    return [across, ...near.filter((hit) => hit.item.id !== across.item.id)].slice(0, limit);
   }
 
   /** What a page's own card may never list: itself, and (by config) finished saves. */
@@ -476,11 +497,16 @@ export class Retriever {
     }];
   }
 
-  _relateByWords(context, { limit = null, excludeItems = null, sources = null } = {}) {
+  _relateByWords(
+    context,
+    { limit = null, excludeItems = null, sources = null, scoredQuery = null, scoredTitle = null } = {}
+  ) {
     const cfg = this.config;
+    const cap = limit || cfg.topKItems;
     const exclude = this.relateExclusions(context, excludeItems);
     const query = contextAsQuery(context);
-    const hits = this.searchItems(query, { limit, excludeItems: exclude, sources });
+    const scored = scoredQuery ?? this._scoreItems(query, { limit: cap, excludeItems: exclude, sources });
+    const hits = this._selectItems(scored, { limit: cap });
     // A save scanned from a favourites folder is a title alone. Against a
     // video page's uploader, dozen tags and plug for likes, a twenty-character
     // title cannot cover enough of the query, so even the save the page ranks
@@ -492,14 +518,15 @@ export class Retriever {
     // trap from the real subject.
     const title = contextTitleQuery(context);
     if (!title || title === query) return hits;
-    const [lead] = this.searchItems(query, { limit: 1, excludeItems: exclude, sources, minScore: 0 });
+    const [lead] = scored;
     if (!lead || !this.index.isTitleOnly(lead.item.id)) return hits;
     if (hits.some((hit) => hit.item.id === lead.item.id)) return hits;
     const floor = this.confidenceFloor() + cfg.titleMatchMargin;
-    const echo = this.searchItems(title, { limit, excludeItems: exclude, sources })
+    const titleScored = scoredTitle ?? this._scoreItems(title, { limit: cap, excludeItems: exclude, sources });
+    const echo = this._selectItems(titleScored, { limit: cap })
       .find((hit) => hit.item.id === lead.item.id && hit.confidence >= floor);
     if (!echo) return hits;
-    return mergeRelated(hits, [echo], limit || cfg.topKItems);
+    return mergeRelated(hits, [echo], cap);
   }
 }
 

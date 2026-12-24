@@ -74,7 +74,7 @@ Downloads: cleaning up Downloads would delete the extension.
    - **Windows:** right-click the new zip, Extract All, set the destination to that folder,
      choose Replace.
    - **macOS:** double-clicking the zip extracts to a *new* folder (e.g.
-     `chekhovsgun-0.6.0-lite`, or one ending in "2") and never overwrites the old one. Open it
+     `chekhovsgun-0.9.0-with-model`, or one ending in "2") and never overwrites the old one. Open it
      in Finder, select all the files inside, drag them into the old folder and choose Replace.
 4. Back on the extensions page, press the extension's reload button; without it the browser may
    keep running the old background code. Pages that were already open switch to the new
@@ -289,14 +289,15 @@ provider's address; allow it. Turning AI explanations off hands that access back
 Pick a model without reasoning: a reasoning model thinks before it answers, and the card waits
 several seconds longer.
 
-**All that is sent:** the current page's title, author and description, and the title, author and
+**All that is sent:** the current page's platform, title, author, tags and description, and the title, author and
 matched passages of at most five candidate saves. No addresses, no other saves, no folder names.
 The key stays on this computer and is not synced with your browser profile. Any failure (a wrong
 key, a timeout, an unreadable reply) keeps the plain retrieval result; the card still pops up,
 says what went wrong and offers *Try again*.
 
-**A save that holds only its title** (as a folder scan brings in) is filled in first, with your own
-login: its description and subtitles from Bilibili, its text from Xiaohongshu, kept on this machine.
+**A save that holds only its title** (as a folder scan brings in) is filled in first: its
+description and subtitles from Bilibili, its text from Xiaohongshu, and its description from
+YouTube using your own login, and its README from GitHub's public API, all kept on this machine.
 The filled-in text stays out of the search index, because long subtitles in the index would
 dilute every other save's matches.
 

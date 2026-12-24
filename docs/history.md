@@ -18,6 +18,10 @@ AGENTS.md 只放稳定规则和当前状态；每一版做了什么、为什么�
 - 设置页的语言选项各自用自己的语言写（「中文」「English」），看不懂当前界面的人也能找回来；读屏会用对应的语音念。
 - 一键导入只在第一次跳转时带路：到过收藏列表之后，用户自己点去别处不会再被拉回来。
 - 落地页的中文标题在 360px 的手机上不再单独剩一个「来。」。
+- **全面优化与安全加固**：
+  - 落地页修掉 `site/site.js` 同名 `function fly` 覆盖首屏小契飞行动画的 bug，补齐 `#flight-toggle` 读屏文本切换、移除 `<video>` 无效 `loading="lazy"`，小红书英文名统一为 `RedNote`。
+  - 隐私与安全：B 站适配器字幕下载校验 `https://` + `hdslb.com`/`bilibili.com` 白名单并剥离 `SESSDATA` Cookie；扩展 `background.js` 允许同平台域名别名（`twitter.com` ↔ `x.com`、`xiaohongshu.com` ↔ `rednote.com`）并对 content script 的 `captureBatch` 限制条数上限与同站点校验；仪表盘缩略图校验 `https?://` 且外链统一 `noopener noreferrer`；`config.py` `save_settings` 加锁并用同目录 `NamedTemporaryFile` + `0600` 原子替换；同步补全设置页与双语 README 的 AI 讲解字段及 B 站/小红书/YouTube/GitHub 补全告知。
+  - 性能与稳定性：双引擎重构 `relate` / `relateCandidates` 复用单次检索与查询向量消除重复打分；`MemoryIndex` 用 `O(1)` 位置映射修掉异空间向量误写并补全 `refresh()`；`enrich.js` 对限流/5xx/网络异常标记 `retry: true` 不再拉黑 7 天；双端站点表补齐 `superuser.com` / `serverfault.com`；`idb.js` 字面量 NUL 字节改为 `\u0000`；收藏库页正确区分 `muted` 与「待看」并延长导出对象 URL 回收时间；后端 `/api/events` 批量查库去 N+1、`JobBoard` 限制历史任务数与返回拷贝、`create_app` 托管 `lifespan` 关闭自建 `Engine`、`OpenAIEmbedder` 加重试与资源回收、`reindex_all` 消除翻页漂移、YouTube 字幕解析更健壮、`fire_rate` 不再因删除收藏超过 100%、CLI `search`/`items --source` 解锁全部站点筛选；CI 补齐 `windows-latest` 作业与 JS 重名函数静态检查。
 
 ## v0.9.0：会说英文，也能跨语言提醒（2026-12-24）
 

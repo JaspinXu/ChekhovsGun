@@ -10,11 +10,12 @@
  * Skipping this step is a supported state, not a broken one: the extension runs
  * on its hashed embedder plus BM25 and says so in the popup. What you lose is
  * paraphrase matching — the same idea told in other words — which lifts the hit
- * rate on eval/ from 55% to 72%. Cross-language matching stays weak either way.
+ * rate on eval/ from 55% to 82%, and cross-language matching (about half of
+ * cross-language pages).
  */
 
 import { createWriteStream } from "node:fs";
-import { mkdir, copyFile, stat, rm } from "node:fs/promises";
+import { mkdir, copyFile, rename, stat, rm } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { dirname, join } from "node:path";
@@ -90,6 +91,8 @@ async function vendorRuntime() {
   }
 }
 
+const FETCH_TIMEOUT_MS = 5 * 60 * 1000;
+
 async function download(file) {
   const target = join(MODEL_DIR, file);
   if (await exists(target)) {
@@ -99,18 +102,34 @@ async function download(file) {
   }
   await mkdir(dirname(target), { recursive: true });
   const url = `https://huggingface.co/${REPO}/resolve/${REVISION}/${file}`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText} for ${file}`);
-
-  // Write to a temporary name first: a half-downloaded .onnx that looks
-  // complete would fail at load time with a confusing error, and the popup
-  // would report a broken model rather than a missing one.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   const partial = `${target}.part`;
-  await pipeline(Readable.fromWeb(response.body), createWriteStream(partial));
-  const { size } = await stat(partial);
-  await rm(target, { force: true });
-  await (await import("node:fs/promises")).rename(partial, target);
-  console.log(`  fetched   ${file.padEnd(36)} ${human(size)}`);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText} for ${file}`);
+    const expectedHeader = response.headers.get("content-length");
+    const expectedBytes = expectedHeader && /^\d+$/.test(expectedHeader.trim())
+      ? Number(expectedHeader.trim())
+      : null;
+
+    // Write to a temporary name first: a half-downloaded .onnx that looks
+    // complete would fail at load time with a confusing error, and the popup
+    // would report a broken model rather than a missing one.
+    await pipeline(Readable.fromWeb(response.body), createWriteStream(partial));
+    const { size } = await stat(partial);
+    if (expectedBytes !== null && size !== expectedBytes) {
+      throw new Error(`incomplete download for ${file}: got ${size} bytes, expected ${expectedBytes}`);
+    }
+    await rm(target, { force: true });
+    await rename(partial, target);
+    console.log(`  fetched   ${file.padEnd(36)} ${human(size)}`);
+  } catch (error) {
+    await rm(partial, { force: true }).catch(() => {});
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function main() {

@@ -167,12 +167,14 @@
     }
     if (state.ok && state.status?.minLibraryItems) minItems = state.status.minLibraryItems;
     items = (result.items || []).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    const isActive = (i) => (i.status || "active") === "active";
+    const active = items.filter(isActive).length;
     const digested = items.filter((i) => i.status === "digested").length;
     $("summary").textContent = items.length
       ? t("{n} 条收藏，学完 {done} 条", { n: items.length, done: digested })
       : t("还没有收藏");
     $("n-all").textContent = String(items.length);
-    $("n-active").textContent = String(items.length - digested);
+    $("n-active").textContent = String(active);
     $("n-digested").textContent = String(digested);
     // The more you have learned, the higher the sun; the line above says it in words.
     $("horizon").style.setProperty("--rise", String(items.length ? digested / items.length : 0));
@@ -200,7 +202,7 @@
   /** The status and source filters, without the typed words. */
   function passes(item) {
     const source = $("source").value;
-    if (status === "active" && item.status === "digested") return false;
+    if (status === "active" && (item.status || "active") !== "active") return false;
     if (status === "digested" && item.status !== "digested") return false;
     return !source || item.source === source;
   }
@@ -334,6 +336,8 @@
 
   function row(item, hit = null) {
     const done = item.status === "digested";
+    const muted = item.status === "muted";
+    const paused = done || muted;
     const href = safeUrl(item.url);
     const title = href
       ? el("a", { className: "title", href, target: "_blank", rel: "noopener noreferrer", textContent: item.title || item.url })
@@ -345,15 +349,16 @@
       item.author ? el("span", { textContent: item.author }) : null,
       item.folder ? el("span", { textContent: folderName(item.folder) }) : null,
       item.savedAt ? el("time", { dateTime: day(item.savedAt), title: day(item.savedAt), textContent: savedAgo(item.savedAt) }) : null,
-      done ? el("span", { className: "badge done", textContent: t("已学完") }) : null,
+      done ? el("span", { className: "badge done", textContent: t("已学完") })
+        : muted ? el("span", { className: "badge", textContent: t("不再提醒") }) : null,
       item.hasTranscript ? null : el("span", thin(item)));
 
-    const toggle = el("button", { type: "button", className: "small", textContent: done ? t("恢复提醒") : t("学完了") });
+    const toggle = el("button", { type: "button", className: "small", textContent: paused ? t("恢复提醒") : t("学完了") });
     toggle.addEventListener("click", async () => {
       toggle.disabled = true;
-      await send({ type: "mark", itemId: item.id, status: done ? "active" : "digested" });
+      await send({ type: "mark", itemId: item.id, status: paused ? "active" : "digested" });
       await load();
-      if (!done) celebrate(items.filter((i) => i.status === "digested").length);
+      if (!paused) celebrate(items.filter((i) => i.status === "digested").length);
       else notice("");
     });
 
@@ -401,7 +406,7 @@
     });
 
     const matched = hit ? quoteOf(hit, $("filter").value.trim()) : null;
-    const li = el("li", { className: `item${done ? " done" : ""}` },
+    const li = el("li", { className: `item${paused ? " done" : ""}` },
       title, meta, matched?.quote, el("div", { className: "actions" }, matched?.jump, toggle, peek, remove));
     return li;
   }
@@ -455,7 +460,7 @@
       const blob = new Blob([head.slice(0, -1), ',"items":[', ...parts, "]}"], { type: "application/json" });
       const link = el("a", { href: URL.createObjectURL(blob), download: `chekhovsgun-${day(Date.now() / 1000)}.json` });
       link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
       notice(t("已导出 {n} 条收藏。在另一个浏览器的收藏库里点「导入」就能搬过去。", { n: count }));
     } finally {
       $("export").disabled = false;

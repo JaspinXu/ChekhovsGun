@@ -211,7 +211,7 @@ SITES: tuple[Site, ...] = (
     Site("x", "X / Twitter", ("twitter.com", "x.com"), MEDIA_POST,
          _re_id(r"/status/(\d+)")),
     Site("medium", "Medium", ("medium.com",), MEDIA_POST, _re_id(r"-([0-9a-f]{8,})$")),
-    Site("stackoverflow", "Stack Overflow", ("stackoverflow.com", "stackexchange.com"),
+    Site("stackoverflow", "Stack Overflow", ("stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com"),
          MEDIA_POST, _re_id(r"/questions/(\d+)")),
     Site("github", "GitHub", ("github.com",), MEDIA_POST, _github_id),
     Site("substack", "Substack", ("substack.com",), MEDIA_POST, None),

@@ -296,7 +296,10 @@ class TrayApp:
         if self._server is not None:
             self._server.should_exit = True
         self._stop.set()
-        icon.stop()
+        try:
+            self.engine.close()
+        finally:
+            icon.stop()
 
     # ------------------------------------------------------------------ run
     def run(self, *, open_browser: bool = False, on_ready: Callable[[], None] | None = None) -> None:

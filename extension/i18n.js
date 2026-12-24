@@ -159,7 +159,7 @@
     "点地址栏右边的拼图图标（Edge 里叫「扩展」），在 ChekhovsGun 那一行点图钉。点开它可以搜你的收藏、收下当前页。":
       "Press the puzzle piece to the right of the address bar (“Extensions” in Edge), then the pin next to ChekhovsGun. Open it to search your saves or save the current page.",
     "筛选收藏": "Filter your saves", "搜标题、作者，或者里面讲过的一句话": "Search titles, authors, or something that was said",
-    "按状态筛选": "Filter by status", "全部": "All", "待看": "To revisit", "已学完": "Learned",
+    "按状态筛选": "Filter by status", "全部": "All", "待看": "To revisit", "已学完": "Learned", "不再提醒": "Muted",
     "按来源筛选": "Filter by site", "全部来源": "All sites", "显示更多": "Show more",
     "✓ 已收 {n} 条": "✓ {n} saved", "导入收藏": "Import", "没能打开那个页面": "Could not open that page",
     "可以了！以后刷到相关的，我就叼着它出现在右下角。": "All set! When something related comes up, I turn up at the bottom right with it.",
@@ -207,8 +207,8 @@
     "AI 先挑掉不相关的，再讲能学到东西的那几条。用你自己的密钥，只存在这台电脑上；不打开就不会联网。":
       "The AI drops what is not related, then explains the ones worth learning from. It uses your own key, kept on this computer only; nothing goes online while this is off.",
     "选服务商，填密钥": "Provider and key",
-    "发给服务商的只有：当前页面的标题、简介，和最多 5 条候选收藏的标题、匹配到的原文段落；不发网址，不发别的收藏。只存了标题的收藏（扫描收藏夹收来的），会先去 B 站取它的简介和字幕、去小红书取笔记正文，存在本机。":
-      "The provider gets only this: the page's title and description, and the titles and matching passages of up to 5 saves. No addresses, none of your other saves. For a save that has only a title (from a scanned list), its description and subtitles are first fetched from Bilibili, or its text from RedNote, and kept on this computer.",
+    "发给服务商的只有：当前页面的平台、标题、作者、标签、简介，和最多 5 条候选收藏的标题、作者、匹配到的原文段落；不发网址，不发别的收藏。只存了标题的收藏（扫描收藏夹收来的），会先去 B 站、小红书、YouTube、GitHub 取简介、字幕或正文，存在本机。":
+      "The provider gets only this: the page's platform, title, author, tags and description, and the titles, authors and matching passages of up to 5 saves. No addresses, none of your other saves. For a save that has only a title (from a scanned list), its description, subtitles or text is first fetched from Bilibili, RedNote, YouTube or GitHub, and kept on this computer.",
     "搞笑、音乐这类照常提醒，只是不讲。讲的细节可能有出入，以原视频、原帖为准。选不带推理的模型（如 deepseek-chat）会快很多。":
       "Comedy, music and the like still get a card, just no explanation. Details can be off: the original video or post is right. Models without reasoning (deepseek-chat, for example) are much faster.",
     "选一家，地址和模型自动填好": "Pick one; the address and model fill themselves in",

@@ -250,6 +250,26 @@
   "platform": "stackoverflow"
  },
  {
+  "url": "https://superuser.com/questions/123456/how-to-fix-windows-path",
+  "canonical": "https://superuser.com/questions/123456/how-to-fix-windows-path",
+  "stored": "https://superuser.com/questions/123456/how-to-fix-windows-path",
+  "source": "stackoverflow",
+  "source_id": "123456",
+  "media_kind": "post",
+  "digest": "c0577b49d651701b",
+  "platform": "stackoverflow"
+ },
+ {
+  "url": "https://serverfault.com/questions/654321/nginx-reverse-proxy-timeout",
+  "canonical": "https://serverfault.com/questions/654321/nginx-reverse-proxy-timeout",
+  "stored": "https://serverfault.com/questions/654321/nginx-reverse-proxy-timeout",
+  "source": "stackoverflow",
+  "source_id": "654321",
+  "media_kind": "post",
+  "digest": "512244b5f98d277e",
+  "platform": "stackoverflow"
+ },
+ {
   "url": "https://medium.com/@a/some-title-0123456789ab",
   "canonical": "https://medium.com/@a/some-title-0123456789ab",
   "stored": "https://medium.com/@a/some-title-0123456789ab",

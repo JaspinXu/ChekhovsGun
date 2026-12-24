@@ -800,18 +800,43 @@ async function forget(area, key) {
  * must be on the site the message came from. Otherwise a compromised page
  * could overwrite any saved item by naming its id.
  */
-function fromPagePayload(payload, sender) {
-  const clean = { ...(payload || {}) };
+const MAX_CAPTURE_BATCH = 200;
+
+function registrableSite(url) {
+  try {
+    const parsed = new URL(url);
+    if (!["http:", "https:"].includes(parsed.protocol)) return "";
+    const host = (parsed.hostname || "").toLowerCase();
+    return host.split(".").slice(-2).join(".");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Whether `targetUrl` belongs to the same site or known platform as `senderUrl`.
+ * Accepts same-platform domain aliases (twitter.com ↔ x.com, xiaohongshu.com ↔ rednote.com, etc.).
+ */
+function sameCaptureSite(senderUrl, targetUrl) {
+  const from = registrableSite(senderUrl);
+  const to = registrableSite(targetUrl);
+  if (!from || !to) return false;
+  if (from === to) return true;
+  const fromPlatform = platformOf("", senderUrl);
+  const toPlatform = platformOf("", targetUrl);
+  return Boolean(fromPlatform && fromPlatform !== "web" && fromPlatform === toPlatform);
+}
+
+function stripOwnedCaptureFields(row) {
+  const clean = { ...(row || {}) };
   for (const key of ["id", "sourceId", "source_id", "savedAt", "saved_at", "status"]) delete clean[key];
-  const site = (url) => {
-    try {
-      return new URL(url).hostname.split(".").slice(-2).join(".");
-    } catch {
-      return "";
-    }
-  };
-  const from = site(sender && (sender.url || (sender.tab && sender.tab.url)));
-  if (!from || site(clean.url) !== from) return null;
+  return clean;
+}
+
+function fromPagePayload(payload, sender) {
+  const clean = stripOwnedCaptureFields(payload);
+  const senderUrl = sender && (sender.url || (sender.tab && sender.tab.url));
+  if (!sameCaptureSite(senderUrl, clean.url)) return null;
   return clean;
 }
 
@@ -1134,16 +1159,34 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           break;
         }
         case "captureBatch": {
-          // A folder lists items across the site's subdomains (a Bilibili
-          // space page links to www.bilibili.com), so rows are not checked
-          // against the sender's host; they still cannot name their own ids.
+          // A folder lists items across the site's subdomains or domain aliases
+          // (e.g. space.bilibili.com -> www.bilibili.com, twitter.com -> x.com).
+          // Content-script batches are bounded in size, stripped of owned ids,
+          // and limited to URLs on the sender's own platform/site.
           const payload = { ...(message.payload || {}) };
-          if (fromPage && Array.isArray(payload.items)) {
-            payload.items = payload.items.map((row) => {
-              const clean = { ...row };
-              for (const key of ["id", "sourceId", "source_id", "savedAt", "saved_at", "status"]) delete clean[key];
-              return clean;
-            });
+          if (fromPage) {
+            const rawItems = Array.isArray(payload.items) ? payload.items
+              : Array.isArray(payload.rows) ? payload.rows : [];
+            if (rawItems.length > MAX_CAPTURE_BATCH) {
+              sendResponse({ ok: false, error: `batch exceeds maximum of ${MAX_CAPTURE_BATCH} items` });
+              break;
+            }
+            const senderUrl = sender && (sender.url || (sender.tab && sender.tab.url));
+            const cleanItems = [];
+            let rejected = 0;
+            for (const row of rawItems) {
+              const clean = stripOwnedCaptureFields(row);
+              if (!sameCaptureSite(senderUrl, clean.url)) {
+                rejected += 1;
+                continue;
+              }
+              cleanItems.push(clean);
+            }
+            delete payload.rows;
+            payload.items = cleanItems;
+            const res = await handleCaptureBatch(payload, settings);
+            sendResponse({ ...res, failed: (res.failed || 0) + rejected });
+            break;
           }
           sendResponse(await handleCaptureBatch(payload, settings));
           break;

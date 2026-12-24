@@ -533,3 +533,57 @@ test("the AI's shortlist opens with the save in the other language the plain car
   assert.ok(rest.length > 0 && rest.length <= 2 && !rest.includes("t:9"), "within the limit, and once");
   assert.deepEqual(retriever.relateCandidates(page, { slack: 1, excludeItems: ["t:9"] }).filter((hit) => hit.item.id === "t:9"), []);
 });
+
+test("relate and relateCandidates reuse scored results instead of repeating full scans", () => {
+  const retriever = new Retriever(scannedLibrary(), embedder);
+  const calls = [];
+  const orig = retriever.searchChunks.bind(retriever);
+  retriever.searchChunks = (query, opts) => {
+    calls.push(query);
+    return orig(query, opts);
+  };
+  const hits = retriever.relate(NOISY_PAGE);
+  assert.ok(hits.length > 0);
+  // Once for full query, once for title echo (never twice for the full query).
+  assert.equal(calls.length, 2, `relate called searchChunks ${calls.length} times`);
+  assert.notEqual(calls[0], calls[1]);
+
+  calls.length = 0;
+  const near = retriever.relateCandidates(NOISY_PAGE, { limit: 5 });
+  assert.ok(near.length > 0);
+  // At most once for full query and once for title (down from 4–6 scans).
+  assert.equal(calls.length, 2, `relateCandidates called searchChunks ${calls.length} times`);
+  assert.notEqual(calls[0], calls[1]);
+});
+
+test("MemoryIndex evicts foreign-space vectors on setVectors and refreshes lazily on reads", () => {
+  const index = buildLibrary([
+    video("a", "向量检索基础", "up", ["向量检索与倒排索引的结合方法"]),
+    video("b", "手冲咖啡技巧", "up", ["手冲咖啡水温控制与闷蒸步骤"]),
+  ]);
+  const [c1, c2] = [...index.chunks.values()];
+  assert.equal(index.hasVector(c1.id), true);
+  assert.equal(index.hasVector(c2.id), true);
+
+  // Updating c1 with a vector from a different embedder must not write a foreign-space
+  // vector into the active dense matrix; it must evict c1 while keeping c2 intact.
+  index.setVectors([{ id: c1.id, vector: new Float32Array([1, 2, 3]) }], "foreign-model:3");
+  assert.equal(index.hasVector(c1.id), false);
+  assert.equal(index.hasVector(c2.id), true);
+  assert.equal(index.vectors.every((v) => v.length === embedder.dimensions), true);
+
+  // Promoting c1 back into the active space adds it cleanly in O(1).
+  index.setVectors([{ id: c1.id, vector: embedder.embedOne(c1.text) }], embedder.signature);
+  assert.equal(index.hasVector(c1.id), true);
+
+  // Direct lexical/idf/hasVector/tokensOf reads after replaceItem must refresh automatically.
+  const added = video("c", "独特新词鲸落现象", "up", ["深海里的鲸落现象持续数十年"]);
+  const newChunks = chunkItem(added.item, added.segments).map((c) => ({
+    ...c, tokens: tokenize(c.text), vector: embedder.embedOne(c.text), embedder: embedder.signature,
+  }));
+  index.replaceItem(added.item, newChunks);
+  assert.ok(index.lexicalSearch("鲸落现象", 5).length > 0);
+  assert.ok(index.idfWeights(["鲸落"]).has("鲸落"));
+  assert.equal(index.hasVector(newChunks[0].id), true);
+  assert.ok(index.tokensOf(newChunks[0].id).has("鲸落"));
+});

@@ -265,21 +265,17 @@ class Indexer:
     def reindex_all(self, progress: ProgressFn | None = None) -> int:
         """Re-embed every stored chunk — needed after switching embedding backend."""
         total = 0
-        offset = 0
-        while True:
-            items = self.store.list_items(limit=100, offset=offset)
-            if not items:
-                break
-            offset += len(items)
-            for item in items:
-                chunks = self.store.item_chunks(item.id)
-                if not chunks:
-                    continue
-                vectors = self.embedder.embed([c.text for c in chunks])
-                self.store.replace_chunks(item.id, chunks, vectors)
-                total += len(chunks)
-                if progress:
-                    progress("reindex", {"item": item.title, "chunks": len(chunks)})
+        # Collect all ids up front so concurrent inserts/deletes cannot shift OFFSET pages.
+        for item_id in self.store.all_item_ids():
+            chunks = self.store.item_chunks(item_id)
+            if not chunks:
+                continue
+            vectors = self.embedder.embed([c.text for c in chunks])
+            self.store.replace_chunks(item_id, chunks, vectors)
+            total += len(chunks)
+            if progress:
+                item = self.store.get_item(item_id)
+                progress("reindex", {"item": item.title if item else item_id, "chunks": len(chunks)})
         self.store.set_meta("embedding_signature", self.embedder.signature)
         return total
 

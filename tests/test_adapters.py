@@ -247,3 +247,103 @@ class TestBilibiliListing:
             assert [item.source_id for item in adapter.list_saved()] == ["BV1cc"]
         finally:
             adapter.close()
+
+
+class TestBilibiliSubtitleSecurity:
+    def test_subtitle_fetch_omits_cookies_and_enforces_host_whitelist(self, config, monkeypatch):
+        import pytest
+
+        from chekhovsgun.adapters.base import AdapterError
+        from chekhovsgun.models import SavedItem
+
+        config.bilibili.sessdata = "secret-sessdata"
+        config.bilibili.bili_jct = "secret-jct"
+        adapter = BilibiliAdapter(config)
+        item = SavedItem(
+            source="bilibili",
+            source_id="BV1xx411c7mD",
+            title="t",
+            url="https://www.bilibili.com/video/BV1xx411c7mD",
+            extra={"aid": 1, "cid": 2},
+        )
+        try:
+            assert "Cookie" not in adapter._cdn_client._client.headers
+            assert "SESSDATA=" in adapter._client._client.headers.get("Cookie", "")
+
+            cdn_urls = []
+            monkeypatch.setattr(
+                adapter,
+                "_get",
+                lambda path, params=None, *, sign=False: {
+                    "subtitle": {"subtitles": [{"lan": "zh-CN", "subtitle_url": "//aisubtitle.hdslb.com/bfs/sub.json"}]}
+                },
+            )
+            monkeypatch.setattr(
+                adapter._cdn_client,
+                "get_json",
+                lambda url: cdn_urls.append(url) or {"body": [{"from": 0, "to": 2, "content": "字幕"}]},
+            )
+            monkeypatch.setattr(
+                adapter._client,
+                "get_json",
+                lambda *a, **k: pytest.fail("authenticated client must not fetch subtitle CDN"),
+            )
+            segments = list(adapter.fetch_content(item))
+            assert [s.text for s in segments] == ["字幕"]
+            assert cdn_urls == ["https://aisubtitle.hdslb.com/bfs/sub.json"]
+
+            # Reject non-bilibili/hdslb hosts and plain http:// URLs.
+            for bad_url in ("https://evil.example/sub.json", "http://aisubtitle.hdslb.com/sub.json"):
+                monkeypatch.setattr(
+                    adapter,
+                    "_get",
+                    lambda path, params=None, *, sign=False, u=bad_url: {
+                        "subtitle": {"subtitles": [{"lan": "zh-CN", "subtitle_url": u}]}
+                    },
+                )
+                with pytest.raises(AdapterError):
+                    list(adapter.fetch_content(item))
+        finally:
+            adapter.close()
+
+
+class TestYouTubePlayerResilience:
+    def test_rejects_missing_assignment_and_empty_or_invalid_caption_body(self, config, monkeypatch):
+        import pytest
+
+        from chekhovsgun.adapters.base import AdapterError
+
+        adapter = YouTubeAdapter(config)
+
+        class Resp:
+            def __init__(self, status_code=200, text=""):
+                self.status_code = status_code
+                self.text = text
+
+            def json(self):
+                return json.loads(self.text)
+
+        try:
+            # Plain mention of ytInitialPlayerResponse without `= {` must fail cleanly.
+            monkeypatch.setattr(
+                adapter._web,
+                "get",
+                lambda url: Resp(200, "<html>ytInitialPlayerResponse mentioned here; var x = {};</html>"),
+            )
+            with pytest.raises(AdapterError, match="no player response"):
+                adapter._transcript_via_player("dQw4w9WgXcQ")
+
+            watch_html = (
+                '<script>var ytInitialPlayerResponse = {"captions":{"playerCaptionsTracklistRenderer":'
+                '{"captionTracks":[{"languageCode":"en","baseUrl":"https://www.youtube.com/api/timedtext?v=1"}]}}};</script>'
+            )
+            for bad_body in ("", "   ", "not-json"):
+                monkeypatch.setattr(
+                    adapter._web,
+                    "get",
+                    lambda url, body=bad_body: Resp(200, watch_html if "watch" in url else body),
+                )
+                with pytest.raises(AdapterError):
+                    adapter._transcript_via_player("dQw4w9WgXcQ")
+        finally:
+            adapter.close()

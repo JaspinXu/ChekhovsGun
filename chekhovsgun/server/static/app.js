@@ -75,8 +75,9 @@
       })
       .join("");
 
-    const thumb = item.thumbnail
-      ? `<img class="thumb" width="108" height="61" src="${esc(item.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
+    const thumbUrl = /^https?:\/\//i.test(String(item.thumbnail || "")) ? item.thumbnail : "";
+    const thumb = thumbUrl
+      ? `<img class="thumb" width="108" height="61" src="${esc(thumbUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
       : `<div class="thumb placeholder${isPost ? " post" : ""}">${
           esc((item.title || "?").trim().charAt(0))}</div>`;
 
@@ -99,7 +100,7 @@
       <article class="hit ${item.status && item.status !== "active" ? "is-" + esc(item.status) : ""}">
         ${thumb}
         <div class="body">
-          <p class="title"><a href="${esc(safeHref(link))}" target="_blank" rel="noopener">${esc(item.title)}</a></p>
+          <p class="title"><a href="${esc(safeHref(link))}" target="_blank" rel="noopener noreferrer">${esc(item.title)}</a></p>
           <div class="meta">
             <span class="dot ${esc(item.source)}"></span>
             <span>${esc(sourceLabel(item.source))}</span>

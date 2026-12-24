@@ -229,7 +229,7 @@ export class IdbStore {
       request.onsuccess = () => {
         const cursor = request.result;
         if (!cursor) return resolve();
-        if (cursor.key === signature) return cursor.continue(signature + " ");
+        if (cursor.key === signature) return cursor.continue(signature + "\u0000");
         stale.push(hydrateChunk(cursor.value));
         if (stale.length >= limit) return resolve();
         cursor.continue();

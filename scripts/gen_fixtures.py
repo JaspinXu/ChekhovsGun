@@ -336,6 +336,8 @@ def site_fixtures() -> None:
         "https://www.reddit.com/r/rust/comments/abc123/some_title/",
         "https://x.com/someone/status/1234567890",
         "https://stackoverflow.com/questions/4567/how-do-i",
+        "https://superuser.com/questions/123456/how-to-fix-windows-path",
+        "https://serverfault.com/questions/654321/nginx-reverse-proxy-timeout",
         "https://medium.com/@a/some-title-0123456789ab",
         "https://example.com/some/random/page?a=1&utm_medium=x",
         "https://m.weibo.cn/detail/4899887766",

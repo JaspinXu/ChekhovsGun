@@ -124,3 +124,14 @@ test("Bilibili's overseas locale prefix (/zh-Hans/video/BV…) is still the same
       { source: "bilibili", sourceId: "BV1xx411c7mD", mediaKind: "video" }, url);
   }
 });
+
+test("superuser.com and serverfault.com identify as stackoverflow", async () => {
+  assert.deepEqual(await identifyUrl("https://superuser.com/questions/123456/fix-path"), {
+    source: "stackoverflow", sourceId: "123456", mediaKind: "post",
+  });
+  assert.deepEqual(await identifyUrl("https://serverfault.com/questions/654321/nginx-timeout"), {
+    source: "stackoverflow", sourceId: "654321", mediaKind: "post",
+  });
+  assert.equal(platformOf("web", "https://superuser.com/questions/123456/fix-path"), "stackoverflow");
+  assert.equal(platformOf("web", "https://serverfault.com/questions/654321/nginx-timeout"), "stackoverflow");
+});

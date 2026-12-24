@@ -118,3 +118,38 @@ def test_a_pre_0_3_openai_label_is_relabelled_not_reindexed(tmp_path):
         assert engine.store.get_meta("embedding_signature") == "openai:text-embedding-3-small:512"
     finally:
         engine.close()
+
+
+def test_openai_embedder_retries_429_and_5xx_and_closes_client(monkeypatch):
+    import time
+
+    monkeypatch.setattr(time, "sleep", lambda _s: None)
+    attempts = {"n": 0}
+
+    def handler(request):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            return httpx.Response(429, headers={"Retry-After": "0"})
+        if attempts["n"] == 2:
+            return httpx.Response(503)
+        body = json.loads(request.content)
+        return httpx.Response(200, json={
+            "data": [{"index": i, "embedding": [0.5, 0.5]} for i, _ in enumerate(body["input"])]
+        })
+
+    embedder = OpenAIEmbedder(EmbeddingConfig(backend="openai", api_key="k"))
+    embedder._client = httpx.Client(transport=httpx.MockTransport(handler))
+    vectors = embedder.embed(["hello"])
+    assert attempts["n"] == 3
+    assert vectors.shape == (1, 2)
+    embedder.close()
+    assert embedder._client.is_closed
+
+
+def test_engine_close_closes_embedder(tmp_path):
+    engine = Engine(Config(home=tmp_path / "home"))
+    closed = []
+    orig = engine.embedder.close
+    engine.embedder.close = lambda: (closed.append(1), orig())
+    engine.close()
+    assert closed == [1]

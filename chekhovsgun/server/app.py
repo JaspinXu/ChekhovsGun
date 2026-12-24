@@ -9,11 +9,13 @@ warnings.
 
 from __future__ import annotations
 
+import copy
 import logging
 import re
 import threading
 import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -169,7 +171,7 @@ class CaptureRequest(RequestBody):
 
 
 class CaptureBatchRequest(RequestBody):
-    items: list[CaptureRequest] = Field(default_factory=list)
+    items: list[CaptureRequest] = Field(default_factory=list, max_length=1000)
     origin: str = "scan"
     #: Fetch the bodies of any stubs in this batch as soon as it is stored.
     hydrate: bool = True
@@ -199,9 +201,23 @@ class FeedbackRequest(RequestBody):
 class JobBoard:
     """Ingest can take minutes; the dashboard polls these records for progress."""
 
+    MAX_FINISHED = 100
+
     def __init__(self) -> None:
         self._jobs: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
+
+    def _prune_locked(self) -> None:
+        finished = [
+            (job_id, job.get("finished_at") or job.get("started_at") or 0.0)
+            for job_id, job in self._jobs.items()
+            if job.get("state") != "running"
+        ]
+        if len(finished) <= self.MAX_FINISHED:
+            return
+        finished.sort(key=lambda pair: pair[1])
+        for job_id, _ in finished[: len(finished) - self.MAX_FINISHED]:
+            self._jobs.pop(job_id, None)
 
     def create(self, kind: str, detail: dict[str, Any]) -> str:
         job_id = uuid.uuid4().hex[:12]
@@ -209,7 +225,7 @@ class JobBoard:
             self._jobs[job_id] = {
                 "id": job_id,
                 "kind": kind,
-                "detail": detail,
+                "detail": dict(detail),
                 "state": "running",
                 "started_at": time.time(),
                 "finished_at": 0.0,
@@ -217,6 +233,7 @@ class JobBoard:
                 "result": None,
                 "error": "",
             }
+            self._prune_locked()
         return job_id
 
     def update(self, job_id: str, **fields: Any) -> None:
@@ -224,6 +241,8 @@ class JobBoard:
             job = self._jobs.get(job_id)
             if job:
                 job.update(fields)
+                if job.get("state") != "running":
+                    self._prune_locked()
 
     def progress(self, job_id: str, stage: str, payload: dict) -> None:
         with self._lock:
@@ -233,18 +252,28 @@ class JobBoard:
 
     def get(self, job_id: str) -> dict[str, Any] | None:
         with self._lock:
-            return self._jobs.get(job_id)
+            job = self._jobs.get(job_id)
+            return copy.deepcopy(job) if job is not None else None
 
     def list(self, limit: int = 20) -> list[dict[str, Any]]:
         with self._lock:
-            jobs = sorted(self._jobs.values(), key=lambda j: -j["started_at"])
-        return jobs[:limit]
+            jobs = sorted(self._jobs.values(), key=lambda j: -j["started_at"])[:limit]
+            return [copy.deepcopy(job) for job in jobs]
 
 
 def create_app(config: Config | None = None, engine: Engine | None = None) -> FastAPI:
     config = config or load_config()
+    owns_engine = engine is None
     engine = engine or Engine(config)
     jobs = JobBoard()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        try:
+            yield
+        finally:
+            if owns_engine:
+                engine.close()
 
     app = FastAPI(
         title="ChekhovsGun",
@@ -253,6 +282,7 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
             "Saves come in from platform adapters or straight from the browser."
         ),
         version=__import__("chekhovsgun").__version__,
+        lifespan=lifespan,
     )
     app.state.engine = engine
     app.state.jobs = jobs
@@ -568,7 +598,12 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
     @app.post("/api/hydrate")
     def hydrate(request: HydrateRequest) -> dict[str, Any]:
         job_id, started = _hydrate_job(request.limit, {"reason": "manual"})
-        return {"job_id": job_id, "state": jobs.get(job_id)["state"], "already_running": not started}
+        job = jobs.get(job_id)
+        return {
+            "job_id": job_id,
+            "state": job["state"] if job is not None else "unknown",
+            "already_running": not started,
+        }
 
     @app.get("/api/jobs")
     def list_jobs() -> dict[str, Any]:
@@ -585,11 +620,12 @@ def create_app(config: Config | None = None, engine: Engine | None = None) -> Fa
     def events(limit: int = Query(50, ge=1, le=500)) -> dict[str, Any]:
         rows = engine.store.recent_events(limit)
         # A deleted save should not linger in 最近 as if it were still there.
-        gone = {
+        check_ids = {
             row["item_id"] for row in rows
             if row["kind"] in ("captured", "status") and row["item_id"]
-            and engine.store.get_item(row["item_id"]) is None
         }
+        existing = engine.store.get_items(check_ids) if check_ids else {}
+        gone = check_ids - existing.keys()
         return {"events": [row for row in rows if row["item_id"] not in gone]}
 
     @app.post("/api/feedback")

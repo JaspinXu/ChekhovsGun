@@ -27,6 +27,8 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
+from dataclasses import replace
+from typing import Any
 
 from ..config import RetrievalConfig
 from ..models import Context, Hit, ItemHit
@@ -139,6 +141,7 @@ class Retriever:
         limit: int | None = None,
         exclude_items: set[str] | None = None,
         sources: set[str] | None = None,
+        query_vector: Any = None,
     ) -> list[Hit]:
         cfg = self.config
         limit = limit or cfg.top_k_chunks
@@ -150,7 +153,8 @@ class Retriever:
         # afterwards let a big platform fill all 64 places and starve a small one.
         pool = max(limit * 4, 64)
         sources = sources or None
-        dense, background = self.store.dense_scan(self.embedder.embed_one(query), pool, sources)
+        vector = query_vector if query_vector is not None else self.embedder.embed_one(query)
+        dense, background = self.store.dense_scan(vector, pool, sources)
         lexical = self.store.lexical_search(query, pool, sources)
         if not dense and not lexical:
             return []
@@ -235,16 +239,16 @@ class Retriever:
         return hits
 
     # -------------------------------------------------------------- item level
-    def search_items(
+    def _score_items(
         self,
         query: str,
         *,
         limit: int | None = None,
         exclude_items: set[str] | None = None,
         sources: set[str] | None = None,
-        min_score: float | None = None,
+        query_vector: Any = None,
     ) -> list[ItemHit]:
-        """Aggregate chunk hits up to the item the user actually saved."""
+        """Score and rank candidate items before applying confidence / score-ratio cuts."""
         cfg = self.config
         limit = limit or cfg.top_k_items
         hits = self.search_chunks(
@@ -252,6 +256,7 @@ class Retriever:
             limit=max(cfg.top_k_chunks, limit * 6),
             exclude_items=exclude_items,
             sources=sources,
+            query_vector=query_vector,
         )
         if not hits:
             return []
@@ -315,23 +320,50 @@ class Retriever:
         # measuring both on the golden set put the right answer first in every
         # case only once confidence carried ~80% of the weight.
         results.sort(key=lambda r: -(r.score * (0.2 + 0.8 * r.confidence)))
+        return results
+
+    def _select_items(
+        self,
+        results: list[ItemHit],
+        *,
+        limit: int | None = None,
+        floor: float | None = None,
+    ) -> list[ItemHit]:
+        """Apply confidence and relative-score cuts without mutating ``results``."""
         if not results:
             return []
-
+        cfg = self.config
+        cap = limit or cfg.top_k_items
         # Two cuts, doing two different jobs. ``confidence`` is absolute and
         # corpus-independent: it answers "is this the same subject at all?".
         # ``min_score_ratio`` is relative: once a query has one excellent match,
         # it suppresses the long tail that merely ranked next.
-        floor = self.confidence_floor() if min_score is None else min_score
+        cut = self.confidence_floor() if floor is None else floor
         top = results[0].score or 1.0
-        kept = [
-            result
+        return [
+            replace(result, score=round(result.score / top, 5))
             for result in results
-            if result.confidence >= floor and (result.score / top) >= cfg.min_score_ratio
-        ][:limit]
-        for result in kept:
-            result.score = round(result.score / top, 5)
-        return kept
+            if result.confidence >= cut and (result.score / top) >= cfg.min_score_ratio
+        ][:cap]
+
+    def search_items(
+        self,
+        query: str,
+        *,
+        limit: int | None = None,
+        exclude_items: set[str] | None = None,
+        sources: set[str] | None = None,
+        min_score: float | None = None,
+    ) -> list[ItemHit]:
+        """Aggregate chunk hits up to the item the user actually saved."""
+        cap = limit or self.config.top_k_items
+        scored = self._score_items(
+            query, limit=cap, exclude_items=exclude_items, sources=sources
+        )
+        if not scored:
+            return []
+        floor = self.confidence_floor() if min_score is None else min_score
+        return self._select_items(scored, limit=cap, floor=floor)
 
     def confidence_floor(self) -> float:
         """The hashing encoder's floor, or the stricter one for a neural model."""
@@ -353,13 +385,22 @@ class Retriever:
         ``sources`` keeps it to saves from those platforms; the card passes
         the page's own.
         """
+        query = (context.as_query() or "").strip()
+        query_vector = self.embedder.embed_one(query) if query else None
         hits = self._relate_by_words(
-            context, limit=limit, exclude_items=exclude_items, sources=sources
+            context,
+            limit=limit,
+            exclude_items=exclude_items,
+            sources=sources,
+            query_vector=query_vector,
         )
         # Only a page with nothing to show in its own words looks further, so
         # this can add a card but never change one.
         return hits or self._relate_across_languages(
-            context, exclude_items=exclude_items, sources=sources
+            context,
+            exclude_items=exclude_items,
+            sources=sources,
+            query_vector=query_vector,
         )
 
     def _relate_across_languages(
@@ -368,6 +409,7 @@ class Retriever:
         *,
         exclude_items: set[str] | None = None,
         sources: set[str] | None = None,
+        query_vector: Any = None,
     ) -> list[ItemHit]:
         """The one save in the other language that answers this very page, or none.
 
@@ -385,10 +427,11 @@ class Retriever:
         exclude: set[str] = set(exclude_items or ())
         if cfg.exclude_same_video and context.source and context.source_id:
             exclude.add(f"{context.source}:{context.source_id}")
+        vector = query_vector if query_vector is not None else self.embedder.embed_one(query)
         ranked = [
             row
             for row in self.store.cross_language_scan(
-                self.embedder.embed_one(query), language, cfg.cross_language_min_items
+                vector, language, cfg.cross_language_min_items
             )
             if row[0] not in exclude
         ]
@@ -422,12 +465,21 @@ class Retriever:
         limit: int | None = None,
         exclude_items: set[str] | None = None,
         sources: set[str] | None = None,
+        query_vector: Any = None,
     ) -> list[ItemHit]:
+        cap = limit or self.config.top_k_items
         exclude: set[str] = set(exclude_items or ())
         if self.config.exclude_same_video and context.source and context.source_id:
             exclude.add(f"{context.source}:{context.source_id}")
         query = context.as_query()
-        hits = self.search_items(query, limit=limit, exclude_items=exclude, sources=sources)
+        scored = self._score_items(
+            query,
+            limit=cap,
+            exclude_items=exclude,
+            sources=sources,
+            query_vector=query_vector,
+        )
+        hits = self._select_items(scored, limit=cap)
         # A save scanned from a favourites folder is a title alone. Against a
         # video page's uploader, dozen tags and plug for likes, a twenty-character
         # title cannot cover enough of the query, so even the save the page
@@ -440,21 +492,22 @@ class Retriever:
         title = context.title_query()
         if not title or title == query:
             return hits
-        lead = self.search_items(
-            query, limit=1, exclude_items=exclude, sources=sources, min_score=0.0
-        )
-        if not lead or not self.store.title_only_items([lead[0].item.id]):
+        if not scored:
             return hits
-        lead_id = lead[0].item.id
+        lead_id = scored[0].item.id
+        if not self.store.title_only_items([lead_id]):
+            return hits
         if any(hit.item.id == lead_id for hit in hits):
             return hits
         floor = self.confidence_floor() + self.config.title_match_margin
+        title_scored = self._score_items(
+            title, limit=cap, exclude_items=exclude, sources=sources
+        )
         echo = next(
-            (hit for hit in self.search_items(
-                title, limit=limit, exclude_items=exclude, sources=sources)
+            (hit for hit in self._select_items(title_scored, limit=cap)
              if hit.item.id == lead_id and hit.confidence >= floor),
             None,
         )
         if echo is None:
             return hits
-        return _merge_related(hits, [echo], limit or self.config.top_k_items)
+        return _merge_related(hits, [echo], cap)

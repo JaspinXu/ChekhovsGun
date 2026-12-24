@@ -145,17 +145,21 @@
   // ---------------------------------------------------------------- the rest of the page
   // The closing loop plays only while it is on screen, and not at all until asked if the system wants less motion.
   const flight = $("flight"), toggle = $("flight-toggle");
+  const flightSrZh = toggle.querySelector('.sr [lang="zh-CN"]');
+  const flightSrEn = toggle.querySelector('.sr [lang="en"]');
   let wanted = !calm, seen = false;
-  function fly() {
+  function syncFlight() {
     toggle.setAttribute("aria-pressed", String(wanted));
+    if (flightSrZh) flightSrZh.textContent = wanted ? "暂停动画" : "播放动画";
+    if (flightSrEn) flightSrEn.textContent = wanted ? "Pause animation" : "Play animation";
     if (wanted && seen) flight.play().catch(() => { /* autoplay refused: the still picture stays */ });
     else flight.pause();
   }
-  toggle.addEventListener("click", () => { wanted = !wanted; fly(); });
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; fly(); }, { rootMargin: "100px" }).observe(flight);
+  toggle.addEventListener("click", () => { wanted = !wanted; syncFlight(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; syncFlight(); }, { rootMargin: "100px" }).observe(flight);
 
   const SITES = [
-    ["B", "#c02d64", "B 站", "Bilibili"], ["书", "#cb1f37", "小红书", "Xiaohongshu"], ["抖", "#161823", "抖音", "Douyin"], ["知", "#0a62c9", "知乎", "Zhihu"], ["▶", "#c4281c", "YouTube"],
+    ["B", "#c02d64", "B 站", "Bilibili"], ["书", "#cb1f37", "小红书", "RedNote"], ["抖", "#161823", "抖音", "Douyin"], ["知", "#0a62c9", "知乎", "Zhihu"], ["▶", "#c4281c", "YouTube"],
     ["X", "#1b1b1b", "X"], ["G", "#24292f", "GitHub"], ["T", "#0b7377", "TikTok"], ["掘", "#1a60dc", "掘金", "Juejin"], ["C", "#c23a1d", "CSDN"],
   ];
   $("tiles").append(...SITES.map(([letter, tint, zh, english = zh]) => {

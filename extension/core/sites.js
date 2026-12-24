@@ -240,7 +240,7 @@ const SITES = [
     id: reId("/status/(\\d+)") },
   { name: "medium", label: "Medium", hosts: ["medium.com"], id: reId("-([0-9a-f]{8,})$") },
   { name: "stackoverflow", label: "Stack Overflow",
-    hosts: ["stackoverflow.com", "stackexchange.com"], id: reId("/questions/(\\d+)") },
+    hosts: ["stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com"], id: reId("/questions/(\\d+)") },
   { name: "github", label: "GitHub", hosts: ["github.com"], id: githubId },
   { name: "substack", label: "Substack", hosts: ["substack.com"], id: null },
   // Short-video sites without an adapter: the id is the aweme / item id in the
