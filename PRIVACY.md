@@ -16,7 +16,7 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。�
 
 ### 扩展读取哪些页面
 
-- 在内置支持的网站上（B 站、YouTube、知乎、小红书、抖音、TikTok、GitHub、X、微博、公众号文章、掘金、CSDN、简书、Reddit、Stack Overflow、Medium 等），扩展在本机读取你打开的内容页（标题、作者、简介或正文），用来在你点网站自己的「收藏」时收进来，以及判断要不要弹出提醒。收藏夹里的列表只在你要求时才读：在收藏夹页面点「把这个收藏夹收进 ChekhovsGun」（工具栏弹窗里也有），或在收藏库页点某个网站的「导入收藏」。B 站、知乎、GitHub 会用你自己的登录状态向这个网站取你的收藏列表（标题、作者、简介或正文、收藏时间，和收藏夹页面上看到的是同一份）；其他网站会打开你的收藏列表，自动翻完。取到的内容只存在这台电脑上。
+- 在内置支持的网站上（B 站、YouTube、知乎、小红书、抖音、TikTok、GitHub、X、微博、公众号文章、掘金、CSDN、简书、Reddit、Stack Overflow、Medium 等），扩展在本机读取你打开的内容页（标题、作者、简介或正文），用来在你点网站自己的「收藏」时收进来，以及判断要不要弹出提醒。你在这些网站自己的搜索框里搜东西时，扩展从结果页的网址里读出你搜的词，在本机和收藏比对，已经收藏过就提醒你；为了不重复提醒，弹过卡片的词会记到你关掉浏览器为止，你点了「搜这个不再提醒」或「不相关」的会记在这台电脑上，在设置里可以清掉。收藏夹里的列表只在你要求时才读：在收藏夹页面点「把这个收藏夹收进 ChekhovsGun」（工具栏弹窗里也有），或在收藏库页点某个网站的「导入收藏」。B 站、知乎、GitHub 会用你自己的登录状态向这个网站取你的收藏列表（标题、作者、简介或正文、收藏时间，和收藏夹页面上看到的是同一份）；其他网站会打开你的收藏列表，自动翻完。取到的内容只存在这台电脑上。
 - 在其他网站上，只有你点工具栏的「收进 ChekhovsGun」时，才读取当前这一页。
 - 这些读取和检索都在你的浏览器里完成，不会发给开发者或任何第三方。
 
@@ -32,7 +32,7 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。�
 
    为了讲解只存了标题的收藏，扩展会在讲解前用你自己在这些网站上的登录状态，向 B 站、小红书、YouTube 的页面或接口取这一条的简介、字幕或正文，GitHub 走公开接口取 README。取回的内容存在这台电脑上，其中匹配到的段落按上面的限制发给你选的服务商。
 
-2. **本机后端（可选）**。如果你自己在电脑上运行了 ChekhovsGun 的配套程序，并在设置里打开「同时使用本机的 ChekhovsGun 服务」，扩展会把收藏发给 `127.0.0.1` 上的这个程序。到这一步数据仍然不离开这台电脑；只有你又在那个程序的配置里填了远程的向量或 AI 服务，它才会把文字发给你填的服务商。
+2. **本机后端（可选）**。如果你自己在电脑上运行了 ChekhovsGun 的配套程序，并在设置里打开「同时使用本机的 ChekhovsGun 服务」，扩展会把收藏，和用来找相关收藏的页面内容、搜索词发给 `127.0.0.1` 上的这个程序。到这一步数据仍然不离开这台电脑；只有你又在那个程序的配置里填了远程的向量或 AI 服务，它才会把文字发给你填的服务商。
 
 ### 不做的事
 
@@ -62,7 +62,7 @@ ChekhovsGun is a browser extension (for Microsoft Edge, Google Chrome and others
 
 ### Which pages the extension reads
 
-- On the sites it supports out of the box (Bilibili, YouTube, Zhihu, Xiaohongshu, Douyin, TikTok, GitHub, X, Weibo, WeChat articles, Juejin, CSDN, Jianshu, Reddit, Stack Overflow, Medium and others), the extension reads the item page you open (title, author, description or body) on your computer, to save it when you press the site's own save button and to decide whether to show a reminder. It reads a favourites list only when you ask: by pressing "Save this whole list to ChekhovsGun" on that page (the toolbar popup has the same button), or a site's "Import" button on the library page. For Bilibili, Zhihu and GitHub it asks that site for your lists with your own signed-in session (title, author, description or text, and when you saved it: the same list its favourites page shows); on the others it opens your list there and goes through it. What it reads is kept on this computer.
+- On the sites it supports out of the box (Bilibili, YouTube, Zhihu, Xiaohongshu, Douyin, TikTok, GitHub, X, Weibo, WeChat articles, Juejin, CSDN, Jianshu, Reddit, Stack Overflow, Medium and others), the extension reads the item page you open (title, author, description or body) on your computer, to save it when you press the site's own save button and to decide whether to show a reminder. When you use one of these sites' own search, the extension reads what you searched for from the address of the results page and compares it with your library on this computer, to tell you if you already saved it; so as not to repeat itself, it remembers a search it showed a card for until you close the browser, and one you marked "Not for this search" or "Not related" stays on this computer until you clear it in the settings. It reads a favourites list only when you ask: by pressing "Save this whole list to ChekhovsGun" on that page (the toolbar popup has the same button), or a site's "Import" button on the library page. For Bilibili, Zhihu and GitHub it asks that site for your lists with your own signed-in session (title, author, description or text, and when you saved it: the same list its favourites page shows); on the others it opens your list there and goes through it. What it reads is kept on this computer.
 - On any other site it reads the current page only when you press the save button in the toolbar popup.
 - Reading and searching happen inside your browser and nothing is sent to the developer or to any third party.
 
@@ -78,7 +78,7 @@ By default the extension sends your data to no server. Only the two cases below 
 
    To explain a save that holds only a title, the extension first fetches that item's description, subtitles or text from Bilibili, Xiaohongshu or YouTube using your own signed-in session on those sites, and a repository's README from GitHub's public API. What it fetches is kept on this computer; the passages that match are sent to the provider you chose, within the limits above.
 
-2. **Local backend (optional).** If you run ChekhovsGun's companion program on your own computer and turn on the local service in the settings, the extension sends your saves to that program at `127.0.0.1`. Up to here the data does not leave your computer; only if you also enter a remote embedding or AI service in that program's own configuration does it send text to the provider you entered.
+2. **Local backend (optional).** If you run ChekhovsGun's companion program on your own computer and turn on the local service in the settings, the extension sends your saves, and the page content or search words it looks for related saves with, to that program at `127.0.0.1`. Up to here the data does not leave your computer; only if you also enter a remote embedding or AI service in that program's own configuration does it send text to the provider you entered.
 
 ### What it does not do
 

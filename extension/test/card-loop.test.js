@@ -190,6 +190,23 @@ test("a different video still replaces the card", async () => {
   assert.equal(page.log.cards, 2);
 });
 
+test("the results of the site's own search ask with what was typed, once whichever tab of them is open", async () => {
+  const query = (word) => `?keyword=${encodeURIComponent(word)}`;
+  const page = boot({ host: "search.bilibili.com", path: "/all", search: query("注意力机制"), handlers: { relate: fired } });
+  await sleep(WAIT);
+  const asked = () => page.log.messages.filter((m) => m.type === "relate").map((m) => m.context.query);
+  assert.deepEqual(asked(), ["注意力机制"]);
+  assert.match(page.log.cardHtml, /搜这个不再提醒[\s\S]*在收藏库里搜/);
+  page.log.listeners["#library:click"].at(-1)();
+  assert.equal(page.log.messages.at(-1).query, "注意力机制", "the library opens on the same words");
+  page.go({ pathname: "/video" });
+  await sleep(WAIT);
+  assert.equal(page.log.removed, 0, "the video tab of the same search keeps the card");
+  page.go({ search: query("红烧肉") });
+  await sleep(WAIT);
+  assert.deepEqual(asked(), ["注意力机制", "红烧肉"]);
+});
+
 test("a page that draws its title late still gets its card", async () => {
   // Douyin's video page has no <title> in its HTML and draws the caption about
   // 5 s after load here; on a slow machine it can take far longer.

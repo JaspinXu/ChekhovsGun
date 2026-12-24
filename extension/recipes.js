@@ -23,6 +23,8 @@
  *               playing over a feed); "" to use location.href
  *   drawn       () => false while the item is not on the page yet: nothing is
  *               read (no title, so the content script waits and reads again)
+ *   searched    () => what was typed into the site's own search while its
+ *               results are on screen, "" anywhere else
  *   title/author/body/tags/thumbnail   () => string, override the generic read
  *   saveButtons selectors for the site's own bookmark control; clicking one
  *               is what "只需要收藏" hangs on
@@ -70,6 +72,13 @@
       return hash ? value.replace(/^#/, "") : value;
     }).filter(Boolean)
   )].slice(0, limit);
+  // The site's own search, from the address of its results (checked 2026-12).
+  // `filters` are the site's operators, which say where to look, not for what.
+  const typedInto = (path, name, filters = null) => () => {
+    if (!path.test(location.pathname)) return "";
+    const query = new URLSearchParams(location.search).get(name) || "";
+    return filters ? query.replace(filters, " ") : query;
+  };
   // A save button that turns .active once saved; null while it is not on the page.
   const activeState = (selector) => {
     const button = document.querySelector(selector);
@@ -610,6 +619,7 @@
       noGeneric: true,
       isDetail: () =>
         location.pathname === "/watch" || location.pathname.startsWith("/shorts/"),
+      searched: typedInto(/^\/results$/, "search_query"),
       // YouTube swaps the page without touching <head>, and keeps the previous
       // watch page in the DOM (hidden) while a Short plays. So read only the
       // live view, and the head meta only while it still describes this video.
@@ -694,6 +704,7 @@
       hosts: ["bilibili.com"],
       // 稍后再看 and 播放全部 play the video inside /list/…?bvid=BV…
       isDetail: () => /\/(video|bangumi)\//.test(location.pathname) || Boolean(biliListBvid()),
+      searched: () => (location.hostname === "search.bilibili.com" ? typedInto(/./, "keyword")() : ""),
       url: () => {
         const bvid = biliListBvid();
         return bvid ? `https://www.bilibili.com/video/${bvid}` : "";
@@ -765,6 +776,7 @@
       // One video fills the screen in the 推荐 feed and over a modal, so the
       // playing one is read like its own page.
       isDetail: () => douyinOwnPage() || Boolean(douyinActiveId()),
+      searched: () => decodeURIComponent(location.pathname.match(/^\/(?:jingxuan\/)?search\/([^/]+)/)?.[1] || ""),
       url: () => {
         const id = douyinActiveId();
         return id ? `https://www.douyin.com/video/${id}` : "";
@@ -814,6 +826,7 @@
       hosts: ["tiktok.com"],
       noGeneric: true,
       isDetail: () => Boolean(tiktokId()),
+      searched: typedInto(/^\/search(\/|$)/, "q"),
       title: () => tiktokCaption().title || (tiktokBrowsing()
         ? `${location.pathname.match(/^\/@([^/]+)/)?.[1]} 的视频`
         : document.title.replace(/\s*\|\s*TikTok$/, "")),
@@ -859,6 +872,9 @@
       // Everything around the README or the opening post is navigation.
       noGeneric: true,
       isDetail: () => Boolean(githubRepo()) || githubThread(),
+      // Repositories only: a search for code or issues is after a line, not a project.
+      searched: () => (/^(repositories)?$/.test(new URLSearchParams(location.search).get("type") || "")
+        ? typedInto(/^\/search$/, "q", /(^|\s)-?[a-z-]+:("[^"]*"|\S*)/gi)() : ""),
       url: () => {
         const repo = githubRepo();
         return repo ? `https://github.com/${repo.owner}/${repo.repo}` : "";
@@ -925,6 +941,7 @@
       isDetail: () =>
         /\/(question\/\d+\/answer|p)\/\d+/.test(location.pathname) ||
         /^\/question\/\d+$/.test(location.pathname),
+      searched: typedInto(/^\/search$/, "q"),
       title: () =>
         firstText(".QuestionHeader-title", ".Post-Title", "h1.Post-Title") ||
         meta("og:title") ||
@@ -1001,6 +1018,15 @@
       isDetail: () =>
         /\/(explore|discovery\/item)\//.test(location.pathname) ||
         /^\/user\/profile\/[0-9a-f]+\/[0-9a-f]+/.test(location.pathname),
+      // /search_result and /search_result_ai; the site encodes the words twice.
+      searched: () => {
+        const query = typedInto(/^\/search_result/, "keyword")();
+        try {
+          return decodeURIComponent(query);
+        } catch (error) {
+          return query; // once after all, with a % in it
+        }
+      },
       // A note without a title only has og:title, which carries the site name.
       title: () =>
         firstText("#detail-title", ".note-content .title") ||
@@ -1061,6 +1087,7 @@
       kind: "post",
       hosts: ["juejin.cn"],
       isDetail: () => /^\/post\/\d+/.test(location.pathname),
+      searched: typedInto(/^\/search$/, "query"),
       title: () => firstText("h1.article-title") || meta("og:title"),
       author: () => firstText(".author-name span", ".author-info-block .username"),
       body: () => {
@@ -1105,6 +1132,7 @@
       kind: "post",
       hosts: ["jianshu.com"],
       isDetail: () => /^\/p\//.test(location.pathname),
+      searched: typedInto(/^\/search$/, "q"),
       // The page's class names are hashed and change between builds.
       title: () => meta("og:title") || firstText("article h1", "h1"),
       // The author is the first named profile link after the title; the nav
@@ -1179,6 +1207,7 @@
       kind: "post",
       hosts: ["twitter.com", "x.com"],
       isDetail: () => /\/status\/\d+/.test(location.pathname),
+      searched: typedInto(/^\/search$/, "q", /(^|\s)-?[a-z_]+:\S*/gi),
       // The rest of the page is the keyboard-shortcut notice, replies and trends.
       noGeneric: true,
       // A post's page also shows the thread above it and replies below, so
@@ -1253,6 +1282,7 @@
       kind: "post",
       hosts: ["medium.com"],
       isDetail: () => /\/[^/]+-[0-9a-f]{8,}$/.test(location.pathname),
+      searched: typedInto(/^\/search(\/|$)/, "q"),
       title: () => firstText("h1") || meta("og:title"),
       author: () => meta("author") || firstText("[data-testid='authorName']"),
       // Topics are listed above and below the story.

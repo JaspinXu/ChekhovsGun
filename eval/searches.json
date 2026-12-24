@@ -778,5 +778,290 @@
   "q": "beginner telescope",
   "kind": "absent",
   "wants": null
+ },
+ {
+  "q": "微调",
+  "kind": "broad",
+  "wants": "ai1"
+ },
+ {
+  "q": "RAG",
+  "kind": "broad",
+  "wants": "ai2"
+ },
+ {
+  "q": "vLLM",
+  "kind": "broad",
+  "wants": "ai3"
+ },
+ {
+  "q": "LLM",
+  "kind": "broad",
+  "wants": "ai4"
+ },
+ {
+  "q": "python",
+  "kind": "broad",
+  "wants": "prog1"
+ },
+ {
+  "q": "redis",
+  "kind": "broad",
+  "wants": "prog2"
+ },
+ {
+  "q": "mysql",
+  "kind": "broad",
+  "wants": "prog3"
+ },
+ {
+  "q": "rust",
+  "kind": "broad",
+  "wants": "prog4"
+ },
+ {
+  "q": "git",
+  "kind": "broad",
+  "wants": "prog5"
+ },
+ {
+  "q": "磨豆机",
+  "kind": "broad",
+  "wants": "food1"
+ },
+ {
+  "q": "红烧肉",
+  "kind": "broad",
+  "wants": "food2"
+ },
+ {
+  "q": "发面",
+  "kind": "broad",
+  "wants": "food3"
+ },
+ {
+  "q": "V60",
+  "kind": "broad",
+  "wants": "food4"
+ },
+ {
+  "q": "深蹲",
+  "kind": "broad",
+  "wants": "fit1"
+ },
+ {
+  "q": "心率",
+  "kind": "broad",
+  "wants": "fit2"
+ },
+ {
+  "q": "增肌",
+  "kind": "broad",
+  "wants": "fit3"
+ },
+ {
+  "q": "sleep",
+  "kind": "broad",
+  "wants": "fit4"
+ },
+ {
+  "q": "基金",
+  "kind": "broad",
+  "wants": "money1"
+ },
+ {
+  "q": "个税",
+  "kind": "broad",
+  "wants": "money2"
+ },
+ {
+  "q": "信用卡",
+  "kind": "broad",
+  "wants": "money3"
+ },
+ {
+  "q": "摄影",
+  "kind": "broad",
+  "wants": "photo1"
+ },
+ {
+  "q": "人像",
+  "kind": "broad",
+  "wants": "photo3"
+ },
+ {
+  "q": "英语",
+  "kind": "broad",
+  "wants": "lang1"
+ },
+ {
+  "q": "anki",
+  "kind": "broad",
+  "wants": "lang3"
+ },
+ {
+  "q": "曹操",
+  "kind": "broad",
+  "wants": "hist1"
+ },
+ {
+  "q": "诸葛亮",
+  "kind": "broad",
+  "wants": "hist2"
+ },
+ {
+  "q": "防水",
+  "kind": "broad",
+  "wants": "home1"
+ },
+ {
+  "q": "衣柜",
+  "kind": "broad",
+  "wants": "home2"
+ },
+ {
+  "q": "绿植",
+  "kind": "broad",
+  "wants": "home3"
+ },
+ {
+  "q": "乐理",
+  "kind": "broad",
+  "wants": "music1"
+ },
+ {
+  "q": "吉他",
+  "kind": "broad",
+  "wants": "music2"
+ },
+ {
+  "q": "sidechain",
+  "kind": "broad",
+  "wants": "music4"
+ },
+ {
+  "q": "拖延",
+  "kind": "broad",
+  "wants": "mind1"
+ },
+ {
+  "q": "番茄工作法",
+  "kind": "broad",
+  "wants": "mind2"
+ },
+ {
+  "q": "申根",
+  "kind": "broad",
+  "wants": "travel2"
+ },
+ {
+  "q": "新干线",
+  "kind": "broad",
+  "wants": "travel3"
+ },
+ {
+  "q": "packing",
+  "kind": "broad",
+  "wants": "travel4"
+ },
+ {
+  "q": "番茄",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "雪崩",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "古巴",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "rome",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "berlin",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "bead",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "曝光",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "流行歌",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "美剧",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "伦敦",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "闺蜜",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "science",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "research",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "视频",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "新手",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "手机",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "肤色",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "男生",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "memory",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "air",
+  "kind": "trap",
+  "wants": null
  }
 ]

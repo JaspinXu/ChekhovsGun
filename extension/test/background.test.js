@@ -865,6 +865,28 @@ test("one card per few minutes across pages, and a shown item is not raised agai
   assert.ok(ids.every((id) => !laterIds.includes(id)), "an item shown minutes ago is not repeated");
 });
 
+test("a site's own search page brings back what was saved there, minutes after another card too", async () => {
+  storage.session = { lastCardAt: Date.now() };
+  const search = (query, source = "zhihu") => sendFrom(CONTENT_SCRIPT, {
+    type: "relate", context: { source, query, url: "https://www.zhihu.com/search?q=x" },
+  });
+  const first = await search(" Kubernetes  网络模型 ");
+  assert.equal(first.fired, true, first.reason);
+  assert.equal(first.contextKey, "search:zhihu:kubernetes 网络模型");
+  assert.match(first.hits[0].item.title, /Kubernetes/);
+  assert.equal(first.explain, undefined);
+  await sendFrom(CONTENT_SCRIPT, { type: "shown", key: first.contextKey, itemIds: first.hits.map((hit) => hit.item.id) });
+  assert.match((await search("kubernetes 网络模型")).reason, /shown recently/, "the same search again is quiet");
+  assert.equal((await search("空气炸锅鸡翅")).fired, false);
+  await chrome.storage.sync.set({ sites: { zhihu: false } });
+  try {
+    storage.session = {};
+    assert.match((await search("Kubernetes 网络模型")).reason, /disabled/);
+  } finally {
+    await chrome.storage.sync.set({ sites: {} });
+  }
+});
+
 test("a cooldown set to 0 in settings also lifts the gap between pages", async () => {
   // 0 means "remind me every time"; a hidden 5-minute gap would quietly overrule it.
   storage.session = {};

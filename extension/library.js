@@ -55,6 +55,7 @@
   let items = [];
   let status = "all";
   const firstRun = new URLSearchParams(location.search).has("welcome");
+  const asked = new URLSearchParams(location.search).get("q") || ""; // from a card on a site's search page
   let welcoming = firstRun; // the welcome is showing
   let shown = PAGE;
   let minItems = 15;
@@ -621,6 +622,8 @@
   document.addEventListener("visibilitychange", catchUp);
   setInterval(() => { if (welcoming) catchUp(); }, 3000);
 
+  $("filter").value = asked;
   await load();
   known = items.length;
+  if (asked) searchText();
 })();

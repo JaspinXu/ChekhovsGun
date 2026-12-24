@@ -1172,3 +1172,31 @@ test("a list redrawn between two pages is not taken for leaving", async () => {
     { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 });
   assert.deepEqual([items.length, left], [1, false]);
 });
+
+test("what was typed into a site's own search is read from its results page, and nowhere else", () => {
+  const typed = (host, path, search = "") => load({ host, path, search }).recipeFor(host).searched().replace(/\s+/g, " ").trim();
+  const word = "%E7%BA%A2%E7%83%A7%E8%82%89";
+  const twice = "%25E7%25BA%25A2%25E7%2583%25A7%25E8%2582%2589";
+  assert.equal(typed("search.bilibili.com", "/all", `?keyword=${word}&from_source=web_search`), "红烧肉");
+  assert.equal(typed("search.bilibili.com", "/video", `?keyword=${word}`), "红烧肉");
+  assert.equal(typed("www.bilibili.com", "/", "?keyword=x"), "");
+  assert.equal(typed("www.youtube.com", "/results", "?search_query=react+hooks"), "react hooks");
+  assert.equal(typed("www.douyin.com", `/jingxuan/search/${word}`, "?aid=1"), "红烧肉");
+  assert.equal(typed("www.douyin.com", `/search/${word}`), "红烧肉");
+  assert.equal(typed("www.douyin.com", "/jingxuan"), "");
+  assert.equal(typed("www.xiaohongshu.com", "/search_result_ai", `?keyword=${twice}&source=web`), "红烧肉", "encoded twice there");
+  assert.equal(typed("www.xiaohongshu.com", "/search_result", "?keyword=100%25%E6%A3%89"), "100%棉", "and a % survives once");
+  assert.equal(typed("www.zhihu.com", "/search", `?type=content&q=${word}`), "红烧肉");
+  assert.equal(typed("www.tiktok.com", "/search/video", "?q=react%20hooks"), "react hooks");
+  assert.equal(typed("juejin.cn", "/search", "?query=react%20hooks"), "react hooks");
+  assert.equal(typed("www.jianshu.com", "/search", `?q=${word}`), "红烧肉");
+  assert.equal(typed("medium.com", "/search", "?q=react%20hooks"), "react hooks");
+});
+
+test("a site's search operators are not what is looked for, nor is a search for code", () => {
+  const typed = (host, search) => load({ host, path: "/search", search }).recipeFor(host).searched().replace(/\s+/g, " ").trim();
+  assert.equal(typed("github.com", "?q=pdf+parser+language%3APython+stars%3A%3E100&type=repositories"), "pdf parser");
+  assert.equal(typed("github.com", "?q=topic%3A%22state+machine%22+ui"), "ui");
+  assert.equal(typed("github.com", "?q=useEffect&type=code"), "", "a line of code, not a project");
+  assert.equal(typed("x.com", "?q=react+hooks+from%3Asomeone+since%3A2026-01-01&src=typed_query"), "react hooks");
+});

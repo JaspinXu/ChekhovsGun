@@ -579,3 +579,22 @@ test("samePlatform keeps relate and its shortlist to the page's own platform", a
   const shortlist = await engine.relateCandidates(page, { samePlatform: true, slack: 1 });
   assert.ok(shortlist.length && shortlist.every((hit) => hit.item.source === "bilibili"));
 });
+
+test("on a site's search page a save answers only what was clearly meant for it", async () => {
+  const engine = freshEngine({ minLibraryItems: 5 });
+  const titles = ["番茄工作法真的有用吗？坚持用了三年的真实体会", "赤壁之战到底烧了什么？正史与演义", "红烧肉的家常做法",
+    "吉他新手的 F 和弦怎么按", "绿植叶子发黄是浇多了还是浇少了", "Redis 缓存雪崩的解决方案"];
+  for (const [n, title] of titles.entries()) await engine.capture(capture(n, title, ""));
+  await engine.capture({ ...capture(9, "赤壁之战 三分钟看懂", ""), source: "bilibili", url: "https://www.bilibili.com/video/BV1xx411c7mD" });
+  const found = async (query, options = {}) =>
+    (await engine.relateSearch(query, { source: "zhihu", ...options })).map((hit) => hit.item.id);
+  assert.deepEqual(await found("赤壁之战"), ["zhihu:1"], "from this platform only");
+  assert.deepEqual(await found("番茄工作法 三年"), ["zhihu:0"], "words scattered over its title are enough");
+  assert.deepEqual(await found("番茄"), [], "one word of a title is not");
+  assert.deepEqual(await found("怎么样"), [], "nor are words that say nothing");
+  assert.deepEqual(await found("赤壁之战", { excludeItems: ["zhihu:1"] }), []);
+  await engine.mark("zhihu:1", STATUS_DIGESTED);
+  assert.deepEqual(await found("赤壁之战"), [], "what was learned stays quiet");
+  engine.config.minLibraryItems = 50;
+  assert.deepEqual(await found("番茄工作法 三年"), [], "as does a library too small to judge by");
+});

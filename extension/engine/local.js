@@ -14,7 +14,7 @@ import { chunkItem } from "../core/chunker.js";
 import { dot } from "../core/embed-hash.js";
 import { MemoryIndex } from "../core/index-memory.js";
 import { Retriever, contextAsQuery, contextTitleQuery } from "../core/retrieve.js";
-import { strip, tokenize, wellFormed } from "../core/text.js";
+import { isCjk, strip, tokenize, wellFormed } from "../core/text.js";
 import { makeChunkId, makeItemId, savedDay, STATUS_ACTIVE, STATUS_DIGESTED } from "../core/ids.js";
 import { identifyUrl, platformOf, withoutTracking } from "../core/sites.js";
 
@@ -29,6 +29,14 @@ const THINNER = 0.5;
  * with this. The card never does: unasked for, a guess is an interruption.
  */
 export const NEAR = Object.freeze({ limit: 5, minScore: 0.2 });
+
+/**
+ * What a save has to reach to be raised on a site's own search page, by
+ * encoder. Higher than in the library's search box: there you asked us.
+ * `titled` is enough for a title holding everything typed, once that is more
+ * than one word: 番茄 is in the title of 番茄工作法 too (eval/README.md).
+ */
+export const SURE = Object.freeze({ hashed: 0.48, model: 0.52, titled: 0.4 });
 
 // `pair`: how many of a platform's newest saves are compared, how many of the
 // closest pairs are tried for real, and when two titles are one series.
@@ -174,6 +182,33 @@ export class LocalEngine {
     if (!(query || "").trim()) return [];
     const retriever = await this._retrieverFor(query);
     return retriever.searchItems(query, { limit, minScore });
+  }
+
+  /**
+   * What was typed into a site's own search, answered from the saves of that
+   * platform. Nobody asked us, so the card's rules hold: enough saves for a
+   * confidence to mean something, nothing marked 学完了, and `SURE` as the bar.
+   */
+  async relateSearch(query, { source = "", url = "", limit = 5, excludeItems = null } = {}) {
+    const index = await this.index();
+    if (index.itemCount < this.config.minLibraryItems) return [];
+    const typed = tokenize(query);
+    if (!typed.length) return [];
+    // Chinese goes without spaces: four characters are about two words.
+    const several = /\S\s+\S/.test(query) || [...query].filter(isCjk).length >= 4;
+    const retriever = await this._retrieverFor(query);
+    const floor = retriever.hashed() ? SURE.hashed : SURE.model;
+    const hits = retriever.searchItems(query, {
+      limit: limit * 2,
+      excludeItems: retriever.relateExclusions({}, excludeItems),
+      sources: pagePlatform({ source, url }, true),
+      minScore: several ? SURE.titled : floor,
+    });
+    return hits.filter(({ item, confidence }) => {
+      if (confidence >= floor) return true;
+      const title = new Set(tokenize(item.title));
+      return typed.every((word) => title.has(word));
+    }).slice(0, limit);
   }
 
   /**

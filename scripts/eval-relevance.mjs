@@ -29,8 +29,9 @@
  * Every run also scores the card as it ships: kept to the page's own platform
  * (`samePlatform`), a Bilibili page only ever brings back Bilibili saves. The
  * headline numbers are the engine over the whole library; the "same platform"
- * block below them compares the two on the pages where it matters, and --gate
- * checks both.
+ * block below them compares the two on the pages where it matters. Sets with a
+ * `searches.json` also score the card on a site's own search page. --gate
+ * checks all three.
  *
  * --llm reads CHEKHOVSGUN_LLM_PROVIDER (openai|anthropic), CHEKHOVSGUN_LLM_BASE_URL,
  * CHEKHOVSGUN_LLM_MODEL and CHEKHOVSGUN_LLM_API_KEY from the environment and
@@ -248,15 +249,17 @@ async function relevance(embedder, run) {
   }
 
   const samePlatform = platformCounts(platformRows);
+  const onSearch = await searchPages(engine, run.set, sourceOf);
   const counts = {
     positives: pos.length, hits: pos.filter((r) => r.topCorrect).length,
-    negatives: neg.length, falsePops: neg.filter((r) => r.fired).length, samePlatform,
+    negatives: neg.length, falsePops: neg.filter((r) => r.fired).length, samePlatform, onSearch,
   };
   if (everything) {
     console.log(
       `${run.set.padEnd(8)} ${run.saves.padEnd(6)}  hit rate ${pct(counts.hits, counts.positives).padStart(5)} (${counts.hits}/${counts.positives})  ` +
       `false pops ${pct(counts.falsePops, counts.negatives).padStart(5)} (${counts.falsePops}/${counts.negatives})  precision ${pct(fired.filter((r) => r.shouldFire && r.topCorrect).length, fired.length).padStart(6)}  ` +
-      `own platform ${samePlatform.hits}/${samePlatform.here}, false pops ${samePlatform.falsePops}`
+      `own platform ${samePlatform.hits}/${samePlatform.here}, false pops ${samePlatform.falsePops}` +
+      (onSearch ? `  search pages ${onSearch.words + onSearch.idea + onSearch.broad}/${onSearch.asked.words + onSearch.asked.idea + onSearch.asked.broad}, false pops ${onSearch.absent + onSearch.trap}` : "")
     );
     return { summary, rows, counts };
   }
@@ -273,7 +276,19 @@ async function relevance(embedder, run) {
     console.log(`  ${cat.padEnd(14)} ${String(good).padStart(3)}/${String(c.n).padEnd(3)} ${POSITIVE.includes(cat) ? "fired on the right save" : "stayed quiet"}`);
   }
   reportPlatform(samePlatform);
+  if (onSearch) {
+    const { asked } = onSearch;
+    console.log(`
+on a site's own search page: the save looked for is on the card
+  words from its title       ${onSearch.words} of ${asked.words}
+  what it was about          ${onSearch.idea} of ${asked.idea}
+  one broad word             ${onSearch.broad} of ${asked.broad}
+and a card nobody needed was raised
+  something never saved      ${onSearch.absent} of ${asked.absent}
+  a title's word, not its subject  ${onSearch.trap} of ${asked.trap}`);
+  }
   summary.samePlatform = samePlatform;
+  summary.onSearch = onSearch;
   if (llmRows) {
     const label = `with the AI decision · ${process.env.CHEKHOVSGUN_LLM_PROVIDER || "openai"} · ${process.env.CHEKHOVSGUN_LLM_MODEL || "default model"}`;
     summary.llm = report(label, llmRows);
@@ -325,7 +340,7 @@ async function crossLanguage(embedder) {
  */
 async function searches(embedder) {
   console.log(`\nsearches · ${embedder.signature}`);
-  const names = { words: "a word from the title", idea: "what it was about", absent: "nothing saved" };
+  const names = { words: "a word from the title", idea: "what it was about", broad: "one broad word", absent: "nothing saved" };
   const out = [];
   for (const set of ["main", "holdout"]) {
     const list = await read(folder(set), "searches.json");
@@ -333,6 +348,7 @@ async function searches(embedder) {
       const { engine } = await engineWith(embedder, { set, saves });
       const tally = {};
       for (const { q, kind, wants } of list) {
+        if (kind === "trap") continue; // asked for, a title with the word in it is an answer
         const row = tally[kind] ??= { n: 0, sure: 0, guess: 0, found: 0 };
         row.n += 1;
         const sure = await engine.search(q, { limit: 10 });
@@ -348,6 +364,30 @@ async function searches(embedder) {
     }
   }
   if (jsonOut) await writeFile(jsonOut, JSON.stringify(out, null, 1));
+}
+
+/**
+ * The card on a site's own search page. A search for a save is typed on the
+ * platform it was saved from; one for something never saved is tried on every
+ * platform, and counts when any of them raises a card.
+ */
+async function searchPages(engine, set, sourceOf) {
+  const list = await read(folder(set), "searches.json").catch(() => null);
+  if (!list) return null;
+  const platforms = [...new Set(sourceOf.values())];
+  const none = () => ({ words: 0, idea: 0, broad: 0, absent: 0, trap: 0 });
+  const out = { ...none(), asked: none() };
+  for (const { q, kind, wants } of list) {
+    out.asked[kind] += 1;
+    for (const source of wants ? [sourceOf.get(wants)] : platforms) {
+      const hits = await engine.relateSearch(q, { source, limit: CARD_ITEMS });
+      if (wants ? hits.some((hit) => idOf.get(hit.item.id) === wants) : hits.length) {
+        out[kind] += 1;
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -545,6 +585,13 @@ async function checkGate(runs) {
     }
     if (own.hits < own.hitsWhole) fail(`keeping to the platform lost right saves (${own.hits} < ${own.hitsWhole})`);
     if (own.foreign) fail(`${own.foreign} save(s) from another platform reached a card`);
+    if (now.onSearch) {
+      for (const [kind, was] of Object.entries(base.onSearch || { words: Infinity })) {
+        const found = ["words", "idea", "broad"].includes(kind);
+        const is = now.onSearch[kind];
+        if (found ? is < was : is > was) fail(`search pages, ${kind}: ${is} cards, baseline ${was}`);
+      }
+    }
     if (now.hits > base.hits || now.falsePops < base.falsePops) better = true;
   }
   if (problems.length) {

@@ -111,6 +111,9 @@ unpacked build on the extensions page.
   pop up.
 - **When you land on something related**, a card pops up in the corner listing what you saved
   on this platform; to look across platforms, use *Search your saves* under the extension icon.
+- **When you search on the site itself** for something you already saved, the card shows up on the
+  results page, before you go looking for it all over again (Bilibili, YouTube, Zhihu, Xiaohongshu,
+  Douyin, TikTok, GitHub, X, Juejin, Jianshu, Medium).
 - **To see what you have**, open the library from the extension icon: every save is
   there, searchable by title, author, folder or a line said inside it (videos come with the
   moment, one click jumps there), and filterable by state and source. Until you have 15 saves,
@@ -210,7 +213,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 <table>
 <tr>
 <td width="33%" valign="top"><b>Bookmarking is the only step</b><br>Click the site's own save button and that page is in. Nothing to export, nothing to file, no reading list to revisit.</td>
-<td width="33%" valign="top"><b>It finds you while you scroll</b><br>The extension recognizes the page you're on, looks through what you saved on <b>this platform</b>, and pops a card on a hit — a video seeks to the second that covers it, a post scrolls to and highlights the passage that does.</td>
+<td width="33%" valign="top"><b>It finds you while you scroll, or search</b><br>The extension recognizes the page you're on, or what you searched for on the site, looks through what you saved on <b>this platform</b>, and pops a card on a hit — a video seeks to the second that covers it, a post scrolls to and highlights the passage that does.</td>
 <td width="33%" valign="top"><b>Take in the backlog at once</b><br>Press a platform and everything you piled up there comes in: Bilibili, Zhihu and GitHub with the description or full text and the day you saved it; the others are scrolled to the end, titles and links first.</td>
 </tr>
 <tr>

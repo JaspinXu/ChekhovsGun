@@ -51,6 +51,7 @@
   存在 `filled:<id>`，**不进索引**（会稀释覆盖率）。按模型的请求参数在 `engine/llm.js`，都是量出来的；失败退回原结果；
   只在开着时持有服务商域名权限。细节见 `docs/history.md` 的 v0.5.0 和 `eval/README.md`。
 - 门槛：哈希 0.33，模型 0.45，两版的置信度公式不同（模型版：高出底噪的相似度 + 0.1 × 词覆盖率）；库满 15 条才弹，主动搜索不受 15 条限制。
+- **站内搜索页也提醒**（recipe 的 `searched()` → `LocalEngine.relateSearch`）：门槛在 `engine/local.js` 的 `SURE`（模型 0.52 / 哈希 0.48 / 几个词标题全有 0.40），评测的 `onSearch` 由 `--gate` 检查；加平台先在真实结果页核对网址。
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。

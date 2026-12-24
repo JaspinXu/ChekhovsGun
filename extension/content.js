@@ -8,8 +8,8 @@
  *      it works identically on a site nobody has written an adapter for.
  *   2. SCAN    — on a favourites page, walk the whole folder and send every
  *      link, so the backlog you already have comes in too.
- *   3. SURFACE — on an item's own page, ask whether anything saved is related
- *      and float a card if so.
+ *   3. SURFACE — on an item's own page, or the results of the site's own
+ *      search, ask whether anything saved is related and float a card if so.
  *
  * Both sites and all the post sites are single-page apps that swap content
  * without a page load, so there is no one navigation event to hang this on. We
@@ -478,9 +478,23 @@
     }
   };
 
+  // What was typed into the site's own search, while its results are what the
+  // page shows: a video opened over them is that video's page.
+  const searchedFor = () => {
+    try {
+      if (!recipe.searched || recipe.isDetail(location.href)) return "";
+      return recipe.searched().replace(/\s+/g, " ").trim().slice(0, 100);
+    } catch (error) {
+      return "";
+    }
+  };
+
   // Which item the page shows: the path, plus YouTube's ?v= (every video
   // there lives at /watch). Tracking parameters come and go on their own.
   const pageKey = () => {
+    // One search, whichever tab of its results is open.
+    const asked = searchedFor();
+    if (asked) return `search:${asked}`;
     const query = new URLSearchParams(location.search);
     // wd / q: a search page is one item per query. A video playing over a
     // feed (Douyin's 推荐) is named by the recipe, not by the address.
@@ -885,9 +899,9 @@
           ${items}
         </div>
         <div class="foot">
-          <button class="linkish" id="mute" title="${t("以后打开这个页面不再弹出")}">${t("这个页面不再提醒")}</button>
+          <button class="linkish" id="mute" title="${context.query ? t("以后搜这个词不再弹出") : t("以后打开这个页面不再弹出")}">${context.query ? t("搜这个不再提醒") : t("这个页面不再提醒")}</button>
           <span class="spacer"></span>
-          <button class="linkish" id="library">${t("收藏库")}</button>
+          <button class="linkish" id="library">${context.query ? t("在收藏库里搜") : t("收藏库")}</button>
         </div>
       </section>`;
 
@@ -903,9 +917,9 @@
     root.getElementById("mute").addEventListener("click", () => {
       send({ type: "mute", key: contextKey });
       dismiss();
-      toast(t("这个页面不会再提醒"), t("在设置里可以恢复"), { ms: 2600 });
+      toast(context.query ? t("搜这个不会再提醒") : t("这个页面不会再提醒"), t("在设置里可以恢复"), { ms: 2600 });
     });
-    root.getElementById("library").addEventListener("click", () => send({ type: "openLibrary" }));
+    root.getElementById("library").addEventListener("click", () => send({ type: "openLibrary", query: context.query }));
 
     if (result.explain) explainInto(root, contextKey, result.explain);
 
@@ -1032,7 +1046,8 @@
 
   async function evaluate(attempt = 0, failures = 0) {
     mountScanButton();
-    if (!recipe.isDetail || !recipe.isDetail(location.href)) {
+    const asked = searchedFor();
+    if (!asked && !recipe.isDetail?.(location.href)) {
       // Feeds are deliberately excluded: a dozen posts share the viewport and
       // guessing which one you are reading turns the card into harassment.
       dismiss();
@@ -1040,7 +1055,7 @@
       return;
     }
 
-    const context = readContext();
+    const context = asked ? { source: recipe.name, url: location.href, query: asked } : readContext();
     // These apps swap the URL before they swap the content; retry briefly
     // rather than querying with the previous page's metadata.
     if (!context && attempt < TITLE_RETRIES) {
@@ -1058,11 +1073,11 @@
     if (key === currentKey) return;
     // The address changed but the page still shows the previous one: a slow
     // swap. Wait for the new content rather than filing it under this key.
-    if (staleRead(lastRead, context, key) && attempt < METADATA_RETRIES) {
+    if (!asked && staleRead(lastRead, context, key) && attempt < METADATA_RETRIES) {
       timer = setTimeout(() => evaluate(attempt + 1), 400);
       return;
     }
-    lastRead = { key, title: context.title, description: context.description };
+    if (!asked) lastRead = { key, title: context.title, description: context.description };
     currentKey = key;
     dismiss();
 

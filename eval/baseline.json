@@ -1,22 +1,22 @@
 {
-  "_comment": "What the current engine reaches on each set in eval/, per kind of save (see eval-relevance.mjs). `--gate` fails when hits drop or false popups rise. `own*` is the card as it ships, kept to the page's own platform; `elsewhereFired` counts cards on pages whose relevant saves are all on other platforms. Update only together with eval/README.md, in the commit that earns it.",
+  "_comment": "What the current engine reaches on each set in eval/, per kind of save (see eval-relevance.mjs). `--gate` fails when hits drop or false popups rise. `own*` is the card as it ships, kept to the page's own platform; `elsewhereFired` counts cards on pages whose relevant saves are all on other platforms; `onSearch` is the card on a site's own search page (words / idea / broad: the save looked for is on it; absent / trap: raised for nothing). Update only together with eval/README.md, in the commit that earns it.",
   "hash": {
-    "main full": { "positives": 60, "hits": 37, "negatives": 84, "falsePops": 4, "ownHits": 17, "ownFalsePops": 2, "elsewhereFired": 0 },
-    "main intro": { "positives": 60, "hits": 32, "negatives": 84, "falsePops": 4, "ownHits": 18, "ownFalsePops": 4, "elsewhereFired": 1 },
-    "main titles": { "positives": 60, "hits": 30, "negatives": 84, "falsePops": 7, "ownHits": 14, "ownFalsePops": 2, "elsewhereFired": 1 },
-    "holdout full": { "positives": 60, "hits": 17, "negatives": 84, "falsePops": 1, "ownHits": 7, "ownFalsePops": 0, "elsewhereFired": 0 },
-    "holdout intro": { "positives": 60, "hits": 21, "negatives": 84, "falsePops": 2, "ownHits": 9, "ownFalsePops": 1, "elsewhereFired": 0 },
-    "holdout titles": { "positives": 60, "hits": 20, "negatives": 84, "falsePops": 12, "ownHits": 8, "ownFalsePops": 7, "elsewhereFired": 1 },
+    "main full": { "positives": 60, "hits": 37, "negatives": 84, "falsePops": 4, "ownHits": 17, "ownFalsePops": 2, "elsewhereFired": 0, "onSearch": { "words": 58, "idea": 13, "broad": 11, "absent": 0, "trap": 3 } },
+    "main intro": { "positives": 60, "hits": 32, "negatives": 84, "falsePops": 4, "ownHits": 18, "ownFalsePops": 4, "elsewhereFired": 1, "onSearch": { "words": 58, "idea": 14, "broad": 13, "absent": 0, "trap": 3 } },
+    "main titles": { "positives": 60, "hits": 30, "negatives": 84, "falsePops": 7, "ownHits": 14, "ownFalsePops": 2, "elsewhereFired": 1, "onSearch": { "words": 59, "idea": 0, "broad": 11, "absent": 0, "trap": 3 } },
+    "holdout full": { "positives": 60, "hits": 17, "negatives": 84, "falsePops": 1, "ownHits": 7, "ownFalsePops": 0, "elsewhereFired": 0, "onSearch": { "words": 49, "idea": 14, "broad": 17, "absent": 0, "trap": 2 } },
+    "holdout intro": { "positives": 60, "hits": 21, "negatives": 84, "falsePops": 2, "ownHits": 9, "ownFalsePops": 1, "elsewhereFired": 0, "onSearch": { "words": 50, "idea": 26, "broad": 16, "absent": 0, "trap": 1 } },
+    "holdout titles": { "positives": 60, "hits": 20, "negatives": 84, "falsePops": 12, "ownHits": 8, "ownFalsePops": 7, "elsewhereFired": 1, "onSearch": { "words": 48, "idea": 0, "broad": 17, "absent": 0, "trap": 2 } },
     "heavy full": { "positives": 49, "hits": 1, "negatives": 44, "falsePops": 0, "ownHits": 1, "ownFalsePops": 0, "elsewhereFired": 0 },
     "heavy titles": { "positives": 49, "hits": 12, "negatives": 44, "falsePops": 2, "ownHits": 2, "ownFalsePops": 2, "elsewhereFired": 0 }
   },
   "model": {
-    "main full": { "positives": 60, "hits": 55, "negatives": 84, "falsePops": 4, "ownHits": 25, "ownFalsePops": 3, "elsewhereFired": 1 },
-    "main intro": { "positives": 60, "hits": 47, "negatives": 84, "falsePops": 4, "ownHits": 21, "ownFalsePops": 2, "elsewhereFired": 1 },
-    "main titles": { "positives": 60, "hits": 42, "negatives": 84, "falsePops": 2, "ownHits": 18, "ownFalsePops": 1, "elsewhereFired": 1 },
-    "holdout full": { "positives": 60, "hits": 47, "negatives": 84, "falsePops": 2, "ownHits": 14, "ownFalsePops": 1, "elsewhereFired": 2 },
-    "holdout intro": { "positives": 60, "hits": 44, "negatives": 84, "falsePops": 2, "ownHits": 14, "ownFalsePops": 2, "elsewhereFired": 1 },
-    "holdout titles": { "positives": 60, "hits": 33, "negatives": 84, "falsePops": 2, "ownHits": 9, "ownFalsePops": 1, "elsewhereFired": 0 },
+    "main full": { "positives": 60, "hits": 55, "negatives": 84, "falsePops": 4, "ownHits": 25, "ownFalsePops": 3, "elsewhereFired": 1, "onSearch": { "words": 60, "idea": 36, "broad": 26, "absent": 0, "trap": 6 } },
+    "main intro": { "positives": 60, "hits": 47, "negatives": 84, "falsePops": 4, "ownHits": 21, "ownFalsePops": 2, "elsewhereFired": 1, "onSearch": { "words": 60, "idea": 29, "broad": 24, "absent": 0, "trap": 4 } },
+    "main titles": { "positives": 60, "hits": 42, "negatives": 84, "falsePops": 2, "ownHits": 18, "ownFalsePops": 1, "elsewhereFired": 1, "onSearch": { "words": 60, "idea": 4, "broad": 24, "absent": 0, "trap": 6 } },
+    "holdout full": { "positives": 60, "hits": 47, "negatives": 84, "falsePops": 2, "ownHits": 14, "ownFalsePops": 1, "elsewhereFired": 2, "onSearch": { "words": 58, "idea": 36, "broad": 27, "absent": 1, "trap": 5 } },
+    "holdout intro": { "positives": 60, "hits": 44, "negatives": 84, "falsePops": 2, "ownHits": 14, "ownFalsePops": 2, "elsewhereFired": 1, "onSearch": { "words": 58, "idea": 36, "broad": 23, "absent": 0, "trap": 1 } },
+    "holdout titles": { "positives": 60, "hits": 33, "negatives": 84, "falsePops": 2, "ownHits": 9, "ownFalsePops": 1, "elsewhereFired": 0, "onSearch": { "words": 58, "idea": 1, "broad": 22, "absent": 0, "trap": 1 } },
     "heavy full": { "positives": 49, "hits": 24, "negatives": 44, "falsePops": 4, "ownHits": 6, "ownFalsePops": 3, "elsewhereFired": 1 },
     "heavy titles": { "positives": 49, "hits": 23, "negatives": 44, "falsePops": 3, "ownHits": 6, "ownFalsePops": 2, "elsewhereFired": 0 }
   }

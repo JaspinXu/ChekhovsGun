@@ -17,7 +17,7 @@ import { HashingEmbedder } from "./core/embed-hash.js";
 import { deepLink } from "./core/deeplink.js";
 import { STATUS_ACTIVE, STATUS_DIGESTED, makeItemId } from "./core/ids.js";
 import { identifyUrl, platformOf, urlDigest, withoutTracking } from "./core/sites.js";
-import { LocalEngine, NEAR } from "./engine/local.js";
+import { LocalEngine, NEAR, SURE } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
 import { FallbackEmbedder, ModelEmbedder } from "./engine/embed-proxy.js";
 import { federate } from "./engine/federate.js";
@@ -713,37 +713,77 @@ async function demoOn(key) {
   return demo && demo.key === key && Date.now() - (demo.at || 0) < DEMO_TTL_MS ? demo : null;
 }
 
+/** Why no card may be raised on this page now; "" when one may. */
+async function heldBack(key, source, settings, demo = null) {
+  if (!settings.enabled) return "extension disabled";
+  if (source && settings.sites[source] === false) return `${source} disabled in settings`;
+  if ((await recall("mutedPages"))[key]) return "muted for this page";
+  if (!demo && await isMuted(key, settings.cooldownMinutes)) return "shown recently";
+  return "";
+}
+
+/** Saves not to raise here: called 不相关 on this page, or raised a moment ago on another. */
+async function leftOut(key, settings, demo = null) {
+  const prefix = `${key}|`;
+  const cooldownMs = settings.cooldownMinutes * 60 * 1000;
+  const { shownItems = {} } = await chrome.storage.session.get(["shownItems"]);
+  return [
+    ...Object.keys(await recall("dismissed"))
+      .filter((pair) => pair.startsWith(prefix))
+      .map((pair) => pair.slice(prefix.length)),
+    ...Object.keys(shownItems).filter((id) => Date.now() - shownItems[id] < cooldownMs && id !== demo?.brings),
+  ];
+}
+
+/** The backend keeps to the page's platform too; an older one does not, so its other-platform hits are dropped here. */
+async function mergeOwn(localHits, remoteHits, { source, url, excludeItems, limit }) {
+  const excluded = new Set(excludeItems);
+  const platform = platformOf(source, url);
+  const ownPlatform = (hit) => !platform || (hit.item && platformOf(hit.item.source, hit.item.url)) === platform;
+  return federate(
+    localHits,
+    await keptRemote(remoteHits.filter((hit) => ownPlatform(hit) && !excluded.has(hit.item && hit.item.id))),
+    { limit }
+  );
+}
+
+/**
+ * The results page of a site's own search: whoever is looking for something
+ * is about to be glad they already have it. The gap between two pages' cards
+ * does not apply, since this one answers something they just did; the same
+ * search again is as quiet as a page seen twice. Never sent to the AI.
+ */
+async function handleSearched({ source = "", url = "", query = "" }, settings) {
+  query = String(query).replace(/\s+/g, " ").trim().slice(0, 100);
+  const key = `search:${source}:${query.toLowerCase()}`;
+  const reason = query ? await heldBack(key, source, settings) : "nothing typed";
+  if (reason) return { fired: false, reason };
+  const excludeItems = await leftOut(key, settings);
+  const limit = settings.maxItems;
+  const [localHits, remoteHits] = await Promise.all([
+    local.relateSearch(query, { source, url, limit, excludeItems }),
+    settings.useBackend ? remote.search(query, { limit: limit * 2 }) : [],
+  ]);
+  const sure = remoteHits.filter((hit) => hit.confidence >= SURE.model && hit.item.status === STATUS_ACTIVE);
+  const hits = await mergeOwn(localHits, sure, { source, url, excludeItems, limit });
+  return { contextKey: key, fired: hits.length > 0, hits: hits.map(toWire) };
+}
+
 async function handleRelate(context, settings) {
   if (context.url && !context.source_id) {
     const identity = await identifyUrl(context.url);
     context = { ...context, source: context.source || identity.source, source_id: identity.sourceId };
   }
-  if (!settings.enabled) return { fired: false, reason: "extension disabled" };
-  if (context.source && settings.sites[context.source] === false) {
-    return { fired: false, reason: `${context.source} disabled in settings` };
-  }
-
   const key = `${context.source}:${context.source_id}`;
-  const [mutedPages, dismissed] = await Promise.all([recall("mutedPages"), recall("dismissed")]);
-  if (mutedPages[key]) return { fired: false, reason: "muted for this page" };
   const demo = await demoOn(key);
-  if (!demo && await isMuted(key, settings.cooldownMinutes)) {
-    return { fired: false, reason: "shown recently" };
-  }
-  const { lastCardAt = 0, shownItems = {} } = await chrome.storage.session.get(["lastCardAt", "shownItems"]);
+  const reason = await heldBack(key, context.source, settings, demo);
+  if (reason) return { fired: false, reason };
+  const { lastCardAt = 0 } = await chrome.storage.session.get(["lastCardAt"]);
   // Never longer than the user's own cooldown: 0 there means "every time".
   if (!demo && Date.now() - lastCardAt < Math.min(CARD_GAP_MS, settings.cooldownMinutes * 60 * 1000)) {
     return { fired: false, reason: "another card was shown a moment ago" };
   }
-  const prefix = `${key}|`;
-  const cooldownMs = settings.cooldownMinutes * 60 * 1000;
-  const excludeItems = [
-    ...Object.keys(dismissed)
-      .filter((pair) => pair.startsWith(prefix))
-      .map((pair) => pair.slice(prefix.length)),
-    // An item raised recently is not raised again on the next page.
-    ...Object.keys(shownItems).filter((id) => Date.now() - shownItems[id] < cooldownMs && id !== demo?.brings),
-  ];
+  const excludeItems = await leftOut(key, settings, demo);
   // A page saved before its site had a readable id (GitHub, Douyin and TikTok
   // until 0.4) is filed under its hashed address, or under `web` before the
   // site had a name. It is still this page and must not be raised on it.
@@ -801,16 +841,9 @@ async function handleRelate(context, settings) {
   // leaves the plain result in place.
   const localHits = decision && decision.hits ? decision.hits : localResult.hits;
 
-  const excluded = new Set(excludeItems);
-  // The backend keeps to the page's platform too; an older one does not, so
-  // its other-platform hits are dropped here.
-  const platform = platformOf(normalized.source, normalized.url);
-  const ownPlatform = (hit) => !platform || (hit.item && platformOf(hit.item.source, hit.item.url)) === platform;
-  const merged = federate(
-    localHits,
-    await keptRemote(remoteHits.filter((hit) => ownPlatform(hit) && !excluded.has(hit.item && hit.item.id))),
-    { limit: settings.maxItems }
-  );
+  const merged = await mergeOwn(localHits, remoteHits, {
+    source: normalized.source, url: normalized.url, excludeItems, limit: settings.maxItems,
+  });
   const payload = {
     contextKey: key,
     fired: merged.length > 0,
@@ -1220,7 +1253,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const settings = await getSettings();
       switch (message?.type) {
         case "relate":
-          sendResponse(await handleRelate(message.context || {}, settings));
+          sendResponse(message.context?.query
+            ? await handleSearched(message.context, settings)
+            : await handleRelate(message.context || {}, settings));
           break;
         case "shown":
           await markShown(String(message.key || ""), Array.isArray(message.itemIds) ? message.itemIds : []);
@@ -1319,7 +1354,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse({ ok: true });
           break;
         case "openLibrary":
-          await chrome.tabs.create({ url: chrome.runtime.getURL("library.html") });
+          await chrome.tabs.create({
+            url: chrome.runtime.getURL("library.html") + (message.query ? `?q=${encodeURIComponent(String(message.query).slice(0, 100))}` : ""),
+          });
           sendResponse({ ok: true });
           break;
         case "importStart":

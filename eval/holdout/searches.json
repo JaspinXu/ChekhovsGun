@@ -778,5 +778,270 @@
   "q": "index fund investing",
   "kind": "absent",
   "wants": null
+ },
+ {
+  "q": "原神",
+  "kind": "broad",
+  "wants": "game1"
+ },
+ {
+  "q": "steam deck",
+  "kind": "broad",
+  "wants": "game3"
+ },
+ {
+  "q": "godot",
+  "kind": "broad",
+  "wants": "game4"
+ },
+ {
+  "q": "indie game",
+  "kind": "broad",
+  "wants": "game5"
+ },
+ {
+  "q": "电车",
+  "kind": "broad",
+  "wants": "car1"
+ },
+ {
+  "q": "燃油车",
+  "kind": "broad",
+  "wants": "car2"
+ },
+ {
+  "q": "科二",
+  "kind": "broad",
+  "wants": "car3"
+ },
+ {
+  "q": "EV",
+  "kind": "broad",
+  "wants": "car4"
+ },
+ {
+  "q": "养水",
+  "kind": "broad",
+  "wants": "pet1"
+ },
+ {
+  "q": "驱虫",
+  "kind": "broad",
+  "wants": "pet2"
+ },
+ {
+  "q": "dog",
+  "kind": "broad",
+  "wants": "pet4"
+ },
+ {
+  "q": "figma",
+  "kind": "broad",
+  "wants": "design1"
+ },
+ {
+  "q": "color palettes",
+  "kind": "broad",
+  "wants": "design3"
+ },
+ {
+  "q": "字号",
+  "kind": "broad",
+  "wants": "design4"
+ },
+ {
+  "q": "贝叶斯",
+  "kind": "broad",
+  "wants": "sci1"
+ },
+ {
+  "q": "SVD",
+  "kind": "broad",
+  "wants": "sci3"
+ },
+ {
+  "q": "black hole",
+  "kind": "broad",
+  "wants": "sci4"
+ },
+ {
+  "q": "疫苗",
+  "kind": "broad",
+  "wants": "baby2"
+ },
+ {
+  "q": "NAS",
+  "kind": "broad",
+  "wants": "gear1"
+ },
+ {
+  "q": "显示器",
+  "kind": "broad",
+  "wants": "gear2"
+ },
+ {
+  "q": "键盘",
+  "kind": "broad",
+  "wants": "gear3"
+ },
+ {
+  "q": "grid",
+  "kind": "broad",
+  "wants": "web1"
+ },
+ {
+  "q": "nginx",
+  "kind": "broad",
+  "wants": "web2"
+ },
+ {
+  "q": "docker",
+  "kind": "broad",
+  "wants": "web3"
+ },
+ {
+  "q": "react",
+  "kind": "broad",
+  "wants": "web4"
+ },
+ {
+  "q": "系统设计",
+  "kind": "broad",
+  "wants": "job1"
+ },
+ {
+  "q": "简历",
+  "kind": "broad",
+  "wants": "job2"
+ },
+ {
+  "q": "system design",
+  "kind": "broad",
+  "wants": "job4"
+ },
+ {
+  "q": "闪灵",
+  "kind": "broad",
+  "wants": "film1"
+ },
+ {
+  "q": "小说",
+  "kind": "broad",
+  "wants": "film2"
+ },
+ {
+  "q": "双板",
+  "kind": "broad",
+  "wants": "trail1"
+ },
+ {
+  "q": "露营",
+  "kind": "broad",
+  "wants": "trail2"
+ },
+ {
+  "q": "登山杖",
+  "kind": "broad",
+  "wants": "trail4"
+ },
+ {
+  "q": "白芝麻",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "空调",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "高铁",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "厕所",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "cake",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "texas",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "lisbon",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "bucket",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "window",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "卫星",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "卡片",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "会议",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "半夜",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "state",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "视频",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "新手",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "录屏",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "第一天",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "红肉",
+  "kind": "trap",
+  "wants": null
+ },
+ {
+  "q": "jump",
+  "kind": "trap",
+  "wants": null
  }
 ]
