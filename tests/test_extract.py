@@ -75,6 +75,24 @@ class TestExtract:
         # breaks would merge an entire article into one unsplittable chunk.
         assert len([line for line in extract(ZHIHU).text.split("\n") if line]) == 3
 
+    def test_words_inside_a_sentence_stay_in_order(self):
+        # "Unlike forEach, it returns" used to come out as "Unlike , it returns forEach".
+        page = (
+            "<article><p>Unlike <code>forEach</code>, it <b>returns</b> <i>a value</i>;\n"
+            "see the docs. " + "Filler words to make it long enough. " * 12 + "</p>"
+            "<p>作用力<img src='f.svg'>与<b>加速度</b>成正比<script>x()</script>。</p></article>"
+        )
+        lines = extract(page).text.split("\n")
+        assert lines[0].startswith("Unlike forEach, it returns a value; see the docs. Filler")
+        assert lines[1] == "作用力 与加速度成正比。"
+
+    def test_code_keeps_its_lines(self):
+        page = (
+            "<article><p>" + "Filler words to make it long enough. " * 12 + "</p>"
+            "<pre><code>npm install\n  <span>npm</span> test\n</code></pre></article>"
+        )
+        assert extract(page).text.split("\n")[1:] == ["npm install", "npm test"]
+
     def test_a_page_with_no_article_reports_why(self):
         result = extract("<html><body><nav><a href='/'>Home</a></nav></body></html>")
         assert not result

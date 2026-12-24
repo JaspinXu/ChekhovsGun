@@ -41,7 +41,7 @@ async def say(key: str, text: str) -> dict:
             break
         except Exception as err:  # the service drops a request now and then
             if attempt == 4:
-                raise SystemExit(f"edge-tts failed on {key}: {err}")
+                raise SystemExit(f"edge-tts failed on {key}: {err}") from err
             await asyncio.sleep(2 ** attempt)
     return {"text": text, "dur": length(mp3), "words": words}
 

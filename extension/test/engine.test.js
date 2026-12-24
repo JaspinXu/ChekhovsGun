@@ -48,6 +48,19 @@ test("capture accepts a plain body and splits it into passages", async () => {
   assert.ok(chunks >= 2, `expected the body to be split, got ${chunks} chunk(s)`);
 });
 
+test("a post keeps its lines, and they do not reach the embedder", async () => {
+  const engine = freshEngine();
+  const seen = [];
+  const { embedder } = engine;
+  const embed = embedder.embed.bind(embedder);
+  embedder.embed = (texts) => { seen.push(...texts); return embed(texts); };
+  await engine.capture(capture(4, "跑测试", "先装依赖，再跑一遍测试：\nnpm install\nnpm test"));
+  const text = "先装依赖，再跑一遍测试：\nnpm install\nnpm test";
+  const chunks = await engine.store.chunksOf("zhihu:4");
+  assert.ok(chunks.some((c) => c.text === text), JSON.stringify(chunks.map((c) => c.text)));
+  assert.ok(seen.includes(text.replace(/\n/g, " ")) && !seen.some((one) => one.includes("\n")));
+});
+
 test("re-capturing the same URL does not duplicate the item", async () => {
   const engine = freshEngine();
   await engine.capture(capture(3, "原标题", "一些正文内容在这里。"));

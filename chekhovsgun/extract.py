@@ -33,6 +33,8 @@ _BLOCK_TAGS = frozenset(
     {"p", "div", "section", "article", "main", "li", "tr", "br", "hr", "pre",
      "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "dd", "dt", "td"}
 )
+#: Of the skipped ones: not on the page at all, so what stands on either side touches.
+_UNSEEN_TAGS = frozenset({"script", "style", "noscript", "template"})
 _VOID_TAGS = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
      "meta", "param", "source", "track", "wbr"}
@@ -83,6 +85,8 @@ class _Node:
     children: list[_Node] = field(default_factory=list)
     #: (text, is_link) pairs owned directly by this node.
     texts: list[tuple[str, bool]] = field(default_factory=list)
+    #: Both of them, in the order of the page.
+    flow: list[str | _Node] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -121,12 +125,15 @@ class _Parser(HTMLParser):
     # -- structure ---------------------------------------------------------
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in _VOID_TAGS:
-            if tag == "br":
-                self.node.texts.append(("\n", False))
+            if tag in ("br", "img"):
+                # A picture in a sentence (a formula, often) leaves a gap, as in the browser.
+                self.node.flow.append("\n" if tag == "br" else " ")
             if tag == "meta":
                 self._read_meta(dict(attrs))
             return
         if self._skip_depth or tag in _SKIP_TAGS:
+            if not self._skip_depth and tag not in _UNSEEN_TAGS:
+                self.node.flow.append(" ")
             self._skip_depth += 1
             return
         if tag == "title":
@@ -138,6 +145,7 @@ class _Parser(HTMLParser):
         )
         child = _Node(tag, attrs=blob, parent=self.node)
         self.node.children.append(child)
+        self.node.flow.append(child)
         self.node = child
 
     def handle_endtag(self, tag: str) -> None:
@@ -160,12 +168,15 @@ class _Parser(HTMLParser):
             self.node = node.parent
 
     def handle_data(self, data: str) -> None:
-        if self._skip_depth or not data.strip():
+        if self._skip_depth:
             return
         if self._in_title and not self.doc_title:
             self.doc_title = data.strip()
             return
-        self.node.texts.append((data, self._link_depth > 0))
+        # Between two words in bold there is only a space: it counts too.
+        self.node.flow.append(data)
+        if data.strip():
+            self.node.texts.append((data, self._link_depth > 0))
 
     def _read_meta(self, attrs: dict[str, str | None]) -> None:
         key = (attrs.get("property") or attrs.get("name") or "").lower()
@@ -215,14 +226,16 @@ def _score(node: _Node, memo: dict[int, tuple[int, int]]) -> float:
     return score
 
 
-def _flatten(node: _Node, out: list[str]) -> None:
-    for text, _ in node.texts:
-        out.append(text)
-    for child in node.children:
-        if child.tag in _BLOCK_TAGS:
+def _flatten(node: _Node, out: list[str], code: bool = False) -> None:
+    for part in node.flow:
+        if isinstance(part, str):
+            # Only in code does a line break of the source show on the page.
+            out.append(part if code or part == "\n" else re.sub(r"\s+", " ", part))
+            continue
+        if part.tag in _BLOCK_TAGS:
             out.append("\n")
-        _flatten(child, out)
-        if child.tag in _BLOCK_TAGS:
+        _flatten(part, out, code or part.tag == "pre")
+        if part.tag in _BLOCK_TAGS:
             out.append("\n")
 
 

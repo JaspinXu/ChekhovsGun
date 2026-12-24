@@ -120,7 +120,7 @@ def main() -> None:
         if not path.exists():
             raise SystemExit(f"missing {path}: see promo/README.md for where the track comes from")
         y = decode(path, start=m["from"], dur=m["len"])
-        y = np.pad(y, ((0, max(0, int(round(m["len"] * SR)) - len(y))), (0, 0)))
+        y = np.pad(y, ((0, max(0, round(m["len"] * SR) - len(y))), (0, 0)))
         fi, fo = int(m.get("fadeIn", 0.005) * SR), int(m.get("fadeOut", 0.02) * SR)
         if fi:
             y[:fi] *= np.linspace(0, 1, fi)[:, None]

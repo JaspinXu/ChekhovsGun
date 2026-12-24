@@ -44,6 +44,16 @@ def test_content_hash_changes_only_with_indexable_fields():
     assert content_hash(item) != base
 
 
+def test_a_post_keeps_its_lines_and_they_do_not_reach_the_embedder(engine, monkeypatch):
+    embed, seen = engine.embedder.embed, []
+    monkeypatch.setattr(engine.embedder, "embed", lambda texts: seen.extend(texts) or embed(texts))
+    text = "先装依赖，再跑一遍测试：\nnpm install\nnpm test"
+    saved = engine.capture("https://zhuanlan.zhihu.com/p/4", title="跑测试", text=text)
+    assert text in [chunk.text for chunk in engine.store.item_chunks(saved["item_id"])]
+    assert text.replace("\n", " ") in seen
+    assert not any("\n" in one for one in seen)
+
+
 def test_ingest_indexes_items_and_transcripts(engine):
     adapter = FakeAdapter(
         engine.config, [_item(1), _item(2)],

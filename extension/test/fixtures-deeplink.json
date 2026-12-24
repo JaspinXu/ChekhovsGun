@@ -6,7 +6,7 @@
   },
   {
    "text": "a genuinely long passage of body text that should highlight from start to end here",
-   "fragment": ":~:text=a%20genuinely%20long%20passage%20of%20body%20text%20that%20should%20highlight%20from%20start%20to%20end%20here"
+   "fragment": ":~:text=a%20genuinely%20long%20passage%20of%20body,highlight%20from%20start%20to%20end%20here&text=a%20genuinely%20long%20passage%20of%20body"
   },
   {
    "text": "带连字符-的中文句子应该也能正确转义处理",
@@ -14,7 +14,7 @@
   },
   {
    "text": "exactly forty eight characters long text here ok",
-   "fragment": ":~:text=exactly%20forty%20eight%20characters%20long%20text%20here%20ok"
+   "fragment": ":~:text=exactly%20forty%20eight%20characters,characters%20long%20text%20here%20ok&text=exactly%20forty%20eight%20characters"
   },
   {
    "text": "a,b&c-d with syntax characters",
@@ -22,27 +22,51 @@
   },
   {
    "text": "混合 mixed 中英文 passage with enough length to trigger the two-ended form of the fragment",
-   "fragment": ":~:text=%E6%B7%B7%E5%90%88%20mixed%20%E4%B8%AD%E8%8B%B1%E6%96%87%20passage%20with%20enough%20length%20to%20trigger%20the%20two%2Dended%20form%20of%20the%20fragment"
+   "fragment": ":~:text=passage%20with%20enough%20length%20to,two%2Dended%20form%20of%20the%20fragment&text=passage%20with%20enough%20length%20to"
   },
   {
    "text": "这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这这🔥是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字是一段测试文字",
-   "fragment": ":~:text=%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%F0%9F%94%A5,%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97%E6%98%AF%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97%E6%98%AF%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97%E6%98%AF%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97%E6%98%AF%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97%E6%98%AF%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97%E6%98%AF%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97"
+   "fragment": ":~:text=%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99,%E6%96%87%E5%AD%97%E6%98%AF%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97%E6%98%AF%E4%B8%80%E6%AE%B5%E6%B5%8B%E8%AF%95%E6%96%87%E5%AD%97&text=%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99%E8%BF%99"
   },
   {
    "text": "开头的一些文字内容开头的一些文字内容开头的一些文字内容开头的一些文字内容开头的一些文字内容开头的一些文字内容开头的一些文字内容开头的一些文字内容🔥尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾尾",
-   "fragment": ":~:text=%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97%E5%86%85%E5%AE%B9%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97%E5%86%85%E5%AE%B9%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97%E5%86%85%E5%AE%B9%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97%E5%86%85%E5%AE%B9%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97%E5%86%85%E5%AE%B9%E5%BC%80%E5%A4%B4%E7%9A%84,%F0%9F%94%A5%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE"
+   "fragment": ":~:text=%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97%E5%86%85%E5%AE%B9%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97,%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE%E5%B0%BE&text=%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97%E5%86%85%E5%AE%B9%E5%BC%80%E5%A4%B4%E7%9A%84%E4%B8%80%E4%BA%9B%E6%96%87%E5%AD%97"
   },
   {
    "text": "带﻿特殊空白的文字，长度足够生成片段",
-   "fragment": ":~:text=%E5%B8%A6%EF%BB%BF%E7%89%B9%E6%AE%8A%20%E7%A9%BA%E7%99%BD%E7%9A%84%E6%96%87%E5%AD%97%EF%BC%8C%E9%95%BF%E5%BA%A6%E8%B6%B3%E5%A4%9F%E7%94%9F%E6%88%90%E7%89%87%E6%AE%B5"
+   "fragment": ":~:text=%E7%A9%BA%E7%99%BD%E7%9A%84%E6%96%87%E5%AD%97%EF%BC%8C%E9%95%BF%E5%BA%A6%E8%B6%B3%E5%A4%9F%E7%94%9F%E6%88%90%E7%89%87%E6%AE%B5"
   },
   {
    "text": "Intro. This second paragraph is a fairly long sentence here.",
-   "fragment": ":~:text=This%20second%20paragraph%20is%20a%20fairly%20long%20sentence,paragraph%20is%20a%20fairly%20long%20sentence%20here."
+   "fragment": ":~:text=This%20second%20paragraph%20is%20a,is%20a%20fairly%20long%20sentence%20here.&text=is%20a%20fairly%20long%20sentence%20here."
   },
   {
    "text": "短标题。 这是第二段比较长的中文内容，没有空格可以回退的内容很多很多。",
-   "fragment": ":~:text=%E8%BF%99%E6%98%AF%E7%AC%AC%E4%BA%8C%E6%AE%B5%E6%AF%94%E8%BE%83%E9%95%BF%E7%9A%84%E4%B8%AD%E6%96%87%E5%86%85%E5%AE%B9%EF%BC%8C%E6%B2%A1%E6%9C%89%E7%A9%BA%E6%A0%BC%E5%8F%AF%E4%BB%A5%E5%9B%9E%E9%80%80%E7%9A%84%E5%86%85%E5%AE%B9%E5%BE%88%E5%A4%9A%E5%BE%88%E5%A4%9A%E3%80%82"
+   "fragment": ":~:text=%E8%BF%99%E6%98%AF%E7%AC%AC%E4%BA%8C%E6%AE%B5%E6%AF%94%E8%BE%83%E9%95%BF%E7%9A%84%E4%B8%AD%E6%96%87%E5%86%85%E5%AE%B9%EF%BC%8C,%E6%B2%A1%E6%9C%89%E7%A9%BA%E6%A0%BC%E5%8F%AF%E4%BB%A5%E5%9B%9E%E9%80%80%E7%9A%84%E5%86%85%E5%AE%B9%E5%BE%88%E5%A4%9A%E5%BE%88%E5%A4%9A%E3%80%82&text=%E6%B2%A1%E6%9C%89%E7%A9%BA%E6%A0%BC%E5%8F%AF%E4%BB%A5%E5%9B%9E%E9%80%80%E7%9A%84%E5%86%85%E5%AE%B9%E5%BE%88%E5%A4%9A%E5%BE%88%E5%A4%9A%E3%80%82"
+  },
+  {
+   "text": "三、火候怎么控制 先用大火烧开，再转小火慢炖一个小时。 他说：“千万别着急。” “那要等到什么时候？”",
+   "fragment": ":~:text=%E4%B8%89%E3%80%81%E7%81%AB%E5%80%99%E6%80%8E%E4%B9%88%E6%8E%A7%E5%88%B6,%E2%80%9C%E9%82%A3%E8%A6%81%E7%AD%89%E5%88%B0%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%EF%BC%9F%E2%80%9D&text=%EF%BC%8C%E5%86%8D%E8%BD%AC%E5%B0%8F%E7%81%AB%E6%85%A2%E7%82%96%E4%B8%80%E4%B8%AA%E5%B0%8F%E6%97%B6%E3%80%82&text=%E4%BB%96%E8%AF%B4%EF%BC%9A%E2%80%9C%E5%8D%83%E4%B8%87%E5%88%AB%E7%9D%80%E6%80%A5%E3%80%82%E2%80%9D&text=%E2%80%9C%E9%82%A3%E8%A6%81%E7%AD%89%E5%88%B0%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%EF%BC%9F%E2%80%9D"
+  },
+  {
+   "text": "官网在这里 https://www.example.com/very/long/path 报名时间是每年的九月到十月，记得提前准备材料。",
+   "fragment": ":~:text=%E6%8A%A5%E5%90%8D%E6%97%B6%E9%97%B4%E6%98%AF%E6%AF%8F%E5%B9%B4%E7%9A%84%E4%B9%9D%E6%9C%88%E5%88%B0%E5%8D%81%E6%9C%88%EF%BC%8C,%EF%BC%8C%E8%AE%B0%E5%BE%97%E6%8F%90%E5%89%8D%E5%87%86%E5%A4%87%E6%9D%90%E6%96%99%E3%80%82&text=%EF%BC%8C%E8%AE%B0%E5%BE%97%E6%8F%90%E5%89%8D%E5%87%86%E5%A4%87%E6%9D%90%E6%96%99%E3%80%82"
+  },
+  {
+   "text": "한국어는 단어 사이에 띄어쓰기를 합니다. 그래서 문장 가운데의 공백은 문단의 경계가 아닙니다.",
+   "fragment": ":~:text=%ED%95%9C%EA%B5%AD%EC%96%B4%EB%8A%94%20%EB%8B%A8%EC%96%B4%20%EC%82%AC%EC%9D%B4%EC%97%90%20%EB%9D%84%EC%96%B4%EC%93%B0%EA%B8%B0%EB%A5%BC,%EA%B3%B5%EB%B0%B1%EC%9D%80%20%EB%AC%B8%EB%8B%A8%EC%9D%98%20%EA%B2%BD%EA%B3%84%EA%B0%80%20%EC%95%84%EB%8B%99%EB%8B%88%EB%8B%A4.&text=%EA%B3%B5%EB%B0%B1%EC%9D%80%20%EB%AC%B8%EB%8B%A8%EC%9D%98%20%EA%B2%BD%EA%B3%84%EA%B0%80%20%EC%95%84%EB%8B%99%EB%8B%88%EB%8B%A4."
+  },
+  {
+   "text": "It’s version 3.5, released on 2024-05-01; see the notes (in full) for what changed since then.",
+   "fragment": ":~:text=It%E2%80%99s%20version%203.5%2C%20released%20on,%29%20for%20what%20changed%20since%20then.&text=%29%20for%20what%20changed%20since%20then."
+  },
+  {
+   "text": "\\documentclass[border=5pt]{standalone} \\usepackage{tikz} \\begin{document}",
+   "fragment": ":~:text=%5Cdocumentclass%5Bborder%3D5pt%5D%7B,%7Btikz%7D%20%5Cbegin%7Bdocument%7D&text=%5Cdocumentclass%5Bborder%3D5pt%5D%7B"
+  },
+  {
+   "text": "这一段讲的是怎样把一锅红烧肉炖到软糯，关键在火候。 这一段讲的是怎样把一锅红烧肉炖到软糯，关键在火候。 这一段讲的是怎样把一锅红烧肉炖到软糯，关键在火候。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 每一步都要有耐心，急不得，也省不得。 ",
+   "fragment": ":~:text=%E8%BF%99%E4%B8%80%E6%AE%B5%E8%AE%B2%E7%9A%84%E6%98%AF%E6%80%8E%E6%A0%B7%E6%8A%8A%E4%B8%80%E9%94%85%E7%BA%A2%E7%83%A7%E8%82%89%E7%82%96%E5%88%B0%E8%BD%AF%E7%B3%AF,%EF%BC%8C%E6%80%A5%E4%B8%8D%E5%BE%97%EF%BC%8C%E4%B9%9F%E7%9C%81%E4%B8%8D%E5%BE%97%E3%80%82&text=%E8%BF%99%E4%B8%80%E6%AE%B5%E8%AE%B2%E7%9A%84%E6%98%AF%E6%80%8E%E6%A0%B7%E6%8A%8A%E4%B8%80%E9%94%85%E7%BA%A2%E7%83%A7%E8%82%89%E7%82%96%E5%88%B0%E8%BD%AF%E7%B3%AF%EF%BC%8C%E5%85%B3%E9%94%AE%E5%9C%A8%E7%81%AB%E5%80%99%E3%80%82"
   }
  ],
  "timestamps": [

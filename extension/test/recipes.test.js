@@ -453,6 +453,29 @@ test("blockText adds no space between inline nodes the page did not space (F09)"
   assert.equal(blockText(root), "关键在于火候和糖色。\nUnlike forEach, it returns a value; see docs now.");
 });
 
+test("code keeps its lines, prose does not get those of the page's source", () => {
+  const text = (v) => ({ nodeType: 3, nodeValue: v });
+  const node = (tagName, ...childNodes) => ({ nodeType: 1, tagName, childNodes });
+  const { blockText } = load();
+  const root = node("DIV",
+    node("P", text("Install it,\n  then run\n the tests:")),
+    node("PRE", node("CODE", text("npm install\r\n  "), node("SPAN", text("npm")), text(" test\n\n"), node("SPAN", text("npm run build")))),
+    node("P", text("Done.")));
+  assert.equal(blockText(root), "Install it, then run the tests:\nnpm install\nnpm test\nnpm run build\nDone.");
+});
+
+test("a picture or a formula inside a sentence leaves a gap, a script does not", () => {
+  // "read that part" looks for the words on the page: the ones on either side of a formula do not touch there.
+  const text = (v) => ({ nodeType: 3, nodeValue: v });
+  const node = (tagName, ...childNodes) => ({ nodeType: 1, tagName, childNodes });
+  const math = (cls, ...childNodes) => ({ ...node("SPAN", ...childNodes), getAttribute: (name) => (name === "class" ? cls : null) });
+  const { blockText } = load();
+  const root = node("DIV",
+    node("P", text("作用力"), node("IMG"), text("与加速度"), math("ztext-math", node("SPAN", text("F=ma"))), text("成正比"), node("SCRIPT", text("x()")), text("。")),
+    node("P", text("质量"), math("katex", text("m"), text("m")), text("不变"), node("svg", node("title", text("复制"))), node("IMG")));
+  assert.equal(blockText(root), "作用力 与加速度 成正比。\n质量 不变");
+});
+
 test("a PDF in the browser's viewer is saved under its file name, not as a blank item", () => {
   // Chrome's PDF viewer has no <title> and no readable DOM, so the old reader
   // returned an empty title and body: a saved item nothing could ever find.

@@ -344,7 +344,7 @@ class TestPostDeepLinks:
         base, _, fragment = link.partition("#")
         assert base == "https://zhihu.com/p/1"
         assert fragment.startswith(":~:text=")
-        assert "RRF" in unquote(fragment)
+        assert "所以不需要校准两条量纲不同的分数线" in unquote(fragment)
 
     def test_a_video_link_still_carries_a_timestamp(self):
         item = SavedItem(source="bilibili", source_id="BV1", title="T",
@@ -386,7 +386,7 @@ class TestTextFragment:
         )
         fragment = text_fragment(passage)
         assert fragment.count(",") == 1
-        start, end = fragment.removeprefix(":~:text=").split(",")
+        start, end = fragment.removeprefix(":~:text=").split("&text=")[0].split(",")
         assert unquote(start).startswith("The real failure mode")
         assert unquote(end).endswith("stay sharp.")
 
@@ -401,9 +401,22 @@ class TestTextFragment:
     def test_syntactic_characters_are_escaped(self):
         # '-', ',' and '&' delimit the parts of a text fragment; leaving one raw
         # would silently change which range the browser highlights.
-        fragment = text_fragment("well-known A&B, and more text here")
+        fragment = text_fragment("well-known A&B, and more text")
         for char in ("-", "&"):
             assert char not in fragment.removeprefix(":~:text=")
+
+    def test_a_chinese_term_stops_at_punctuation_not_inside_a_word(self):
+        # A browser finds a term only when both ends are word boundaries.
+        text = "红烧肉要先冷水下锅焯水去腥，再炒糖色，最后小火慢炖一个半小时，汤汁收浓就可以出锅装盘了"
+        start, end = text_fragment(text).removeprefix(":~:text=").split("&text=")[0].split(",")
+        assert unquote(start).endswith("，")
+        assert text.endswith(unquote(end)) and text[: -len(unquote(end))].endswith(("，", "时"))
+
+    def test_whole_sentences_back_up_the_range(self):
+        # The browser goes to the first directive it can find on the page.
+        text = "先说结论，关键在火候和糖色。 最后小火慢炖一个半小时，汤汁收浓就好。 希望这个回答对你有帮助。"
+        spare = [unquote(t) for t in text_fragment(text).split("&text=")[1:]]
+        assert any(s and text.count(s) == 1 and s.endswith("汤汁收浓就好。") for s in spare)
 
     def test_too_short_to_anchor_yields_nothing(self):
         assert text_fragment("hi") == ""

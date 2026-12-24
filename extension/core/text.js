@@ -250,6 +250,7 @@ export function sentences(text) {
 /** A short excerpt centred on the first query token that appears. */
 export function snippet(text, query, width = 160) {
   if (!text) return "";
+  text = text.replace(/\n/g, " ");
   const chars = Array.from(text);
   if (chars.length <= width) return text;
   const lowered = normalize(text);

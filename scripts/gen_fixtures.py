@@ -421,6 +421,14 @@ def deeplink_fixtures() -> None:
         # A short lead-in or closing paragraph must not pull the join into a term.
         "Intro. This second paragraph is a fairly long sentence here.",
         "短标题。 这是第二段比较长的中文内容，没有空格可以回退的内容很多很多。",
+        # Terms end at punctuation, sentences back up the range, and a closing
+        # quote belongs to its sentence.
+        "三、火候怎么控制 先用大火烧开，再转小火慢炖一个小时。 他说：“千万别着急。” “那要等到什么时候？”",
+        "官网在这里 https://www.example.com/very/long/path 报名时间是每年的九月到十月，记得提前准备材料。",
+        "한국어는 단어 사이에 띄어쓰기를 합니다. 그래서 문장 가운데의 공백은 문단의 경계가 아닙니다.",
+        "It’s version 3.5, released on 2024-05-01; see the notes (in full) for what changed since then.",
+        "\\documentclass[border=5pt]{standalone} \\usepackage{tikz} \\begin{document}",
+        "这一段讲的是怎样把一锅红烧肉炖到软糯，关键在火候。 " * 3 + "每一步都要有耐心，急不得，也省不得。 " * 40,
     ]
     # Video links: a stored URL may already carry a start time (saved
     # mid-video), a fragment, or other parameters that must survive verbatim.

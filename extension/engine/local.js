@@ -348,7 +348,7 @@ export class LocalEngine {
     }
     const chunks = chunkItem(item, segments, this.config, capture.comments || []);
 
-    const { vectors, signature } = await this._embed(chunks.map((c) => c.text));
+    const { vectors, signature } = await this._embed(onOneLine(chunks));
     const rows = chunks.map((chunk, i) => ({
       ...chunk,
       // Computed once here because tokenising the candidate set on every query
@@ -412,8 +412,8 @@ export class LocalEngine {
     // quick: hash vectors now (cheap); the re-embed alarm upgrades them later.
     const hash = quick && this.embedder.hash;
     const { vectors, signature } = hash
-      ? { vectors: await hash.embed(kept.map((p) => p.text)), signature: hash.signature }
-      : await this._embed(kept.map((p) => p.text));
+      ? { vectors: await hash.embed(onOneLine(kept)), signature: hash.signature }
+      : await this._embed(onOneLine(kept));
     const rows = kept.map((p, i) => ({
       id: makeChunkId(item.id, p.ordinal ?? i, p.text),
       itemId: item.id,
@@ -509,7 +509,7 @@ export class LocalEngine {
     const target = this.embedder.signature;
     const stale = await this.store.chunksNeedingEmbedding(target, size);
     if (!stale.length) return 0;
-    const { vectors, signature } = await this._embed(stale.map((c) => c.text));
+    const { vectors, signature } = await this._embed(onOneLine(stale));
     // The encoder can change mid-batch (the model was switched off, the
     // offscreen document crashed). Writing those vectors would stamp the
     // batch with the wrong space; write nothing and say "try again", which is
@@ -601,6 +601,9 @@ async function normalizeCapture(capture) {
     status: STATUS_ACTIVE,
   };
 }
+
+/** What is embedded: a passage's lines matter to the link, not to its meaning. */
+const onOneLine = (passages) => passages.map(({ text }) => text.replace(/\n/g, " "));
 
 /**
  * Accept either timed segments (a subtitle track) or a plain body string.

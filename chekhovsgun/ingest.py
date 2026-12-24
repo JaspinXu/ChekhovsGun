@@ -164,6 +164,11 @@ class ItemOutcome:
     error: str = ""
 
 
+def _on_one_line(chunks: Sequence[Chunk]) -> list[str]:
+    """What is embedded: a passage's lines matter to the link, not to its meaning."""
+    return [chunk.text.replace("\n", " ") for chunk in chunks]
+
+
 def _with_kept(item: SavedItem, fresh: list[Chunk], kept: Sequence[Chunk]) -> list[Chunk]:
     """``fresh`` with ``kept`` standing in for the part this run had nothing for.
 
@@ -247,7 +252,7 @@ class Indexer:
             chunks = _with_kept(item, chunks, kept)
         if not chunks:
             return 0
-        vectors = self.embedder.embed([c.text for c in chunks])
+        vectors = self.embedder.embed(_on_one_line(chunks))
         has_body = bool(segment_list) or any(chunk.kind in _BODY_KINDS for chunk in kept)
         default_source = "capture" if item.is_post else "captions"
         with self.store.lock:
@@ -270,7 +275,7 @@ class Indexer:
             chunks = self.store.item_chunks(item_id)
             if not chunks:
                 continue
-            vectors = self.embedder.embed([c.text for c in chunks])
+            vectors = self.embedder.embed(_on_one_line(chunks))
             # Only the vectors: the item may have been re-saved with a fuller text
             # while the model was working, and that text must stay.
             total += self.store.set_vectors(chunks, vectors)

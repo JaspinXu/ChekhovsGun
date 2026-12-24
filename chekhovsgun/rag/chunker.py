@@ -54,6 +54,12 @@ def _split_long(text: str, max_chars: int) -> list[str]:
     return pieces
 
 
+def _passage(buffer: list[Segment], kind: str) -> str:
+    """The text of a chunk. A post keeps its lines: the link to a passage may only
+    look for words that stand on one line of the page."""
+    return ("\n" if kind == "body" else " ").join(s.text for s in buffer)
+
+
 def chunk_segments(
     item_id: str,
     segments: list[Segment],
@@ -79,7 +85,7 @@ def chunk_segments(
         nonlocal buffer, buffer_len, ordinal
         if not buffer:
             return
-        text = _clean(" ".join(s.text for s in buffer))
+        text = _passage(buffer, kind)
         if len(normalize(text)) >= 8:
             chunks.append(
                 Chunk(
@@ -124,7 +130,7 @@ def chunk_segments(
 
     # Final flush must not re-carry, or we would loop forever.
     if buffer:
-        text = _clean(" ".join(s.text for s in buffer))
+        text = _passage(buffer, kind)
         if len(normalize(text)) >= 8:
             chunks.append(
                 Chunk(

@@ -172,12 +172,23 @@
     return blockText(best);
   }
 
+  /** Not on the page at all, so what stands on either side of one touches. */
+  const UNSEEN = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/;
+  /** A formula: a drawing on some sites, on others the same thing written down two or three times. */
+  const FORMULA = /(^|\s)(katex|ztext-math|MathJax(_\w+)?)(\s|$)/;
+
   /** Flatten an element to text, keeping one line per block so the server can
    *  split it back into paragraph-sized segments. */
   function blockText(node) {
     const lines = [];
-    const walk = (el) => {
+    const walk = (el, code = false) => {
       for (const child of el.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE && code) {
+          const [first, ...rest] = child.nodeValue.split(/\r?\n/);
+          lines[lines.length - 1] = `${lines[lines.length - 1] || ""}${first}`;
+          lines.push(...rest);
+          continue;
+        }
         if (child.nodeType === Node.TEXT_NODE) {
           // Keep the node's own edge whitespace: "关键在于<b>火候</b>和" has none, and a
           // space invented between nodes breaks the saved text's deep link.
@@ -185,18 +196,22 @@
           if (value) lines[lines.length - 1] = `${lines[lines.length - 1] || ""}${value}`;
           continue;
         }
-        if (child.nodeType !== Node.ELEMENT_NODE || SKIP.has(child.tagName)) continue;
-        const block = /^(P|DIV|SECTION|ARTICLE|LI|TR|BR|HR|PRE|BLOCKQUOTE|H[1-6]|DD|DT|TD)$/.test(
-          child.tagName
-        );
+        if (child.nodeType !== Node.ELEMENT_NODE) continue;
+        const tag = child.tagName.toUpperCase(); // an <svg> in a page says "svg"
+        if (SKIP.has(tag) || tag === "IMG" || tag === "MJX-CONTAINER" || FORMULA.test(child.getAttribute?.("class") || "")) {
+          // A gap in the sentence: without a sign of it here, "read that part" looks for words the page has apart.
+          if (!UNSEEN.test(tag)) lines[lines.length - 1] = `${lines[lines.length - 1] || ""} `;
+          continue;
+        }
+        const block = /^(P|DIV|SECTION|ARTICLE|LI|TR|BR|HR|PRE|BLOCKQUOTE|H[1-6]|DD|DT|TD)$/.test(tag);
         if (block) lines.push("");
-        walk(child);
+        walk(child, code || tag === "PRE");
         if (block) lines.push("");
       }
     };
     lines.push("");
     walk(node);
-    return lines.map((line) => line.replace(/ {2,}/g, " ").trim()).filter((line) => line.length > 1).join("\n");
+    return lines.map((line) => line.replace(/\s+/g, " ").trim()).filter((line) => line.length > 1).join("\n");
   }
 
   // ------------------------------------------------------------------ recipes

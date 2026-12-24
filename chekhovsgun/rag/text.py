@@ -196,6 +196,7 @@ def snippet(text: str, query: str, width: int = 160) -> str:
     """A short excerpt centred on the first query token that appears."""
     if not text:
         return ""
+    text = text.replace("\n", " ")
     if len(text) <= width:
         return text
     lowered = normalize(text)

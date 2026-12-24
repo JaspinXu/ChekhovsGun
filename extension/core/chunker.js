@@ -67,7 +67,9 @@ export function chunkSegments(
   let ordinal = startOrdinal;
 
   const emit = () => {
-    const text = clean(buffer.map((s) => s.text).join(" "));
+    // A post keeps its lines: the link to a passage may only look for words that
+    // stand on one line of the page.
+    const text = buffer.map((s) => s.text).join(kind === "body" ? "\n" : " ");
     if (cpLength(normalize(text)) >= 8) {
       chunks.push(
         makeChunk(itemId, ordinal, text, {

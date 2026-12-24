@@ -222,7 +222,8 @@ class Explainer:
                 stamp = "" if hit.item.is_post or not chunk.start else (
                     f"@{_format_timestamp(chunk.start)} "
                 )
-                lines.append(f"{stamp}{_fenced(chunk.text[:320])}")
+                passage = chunk.text[:320].replace("\n", " ")
+                lines.append(f"{stamp}{_fenced(passage)}")
             lines.append("</saved>")
         return "\n".join(lines)
 

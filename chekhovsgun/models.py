@@ -37,53 +37,133 @@ def _escape_fragment(text: str) -> str:
     return quote(text, safe="").replace("-", "%2D")
 
 
-def _snippet(text: str, limit: int, *, tail: bool = False) -> str:
-    """A leading or trailing slice that does not cut a word in half."""
-    if len(text) <= limit:
-        return text
-    if tail:
-        piece = text[-limit:]
-        return piece[piece.index(" ") + 1:] if " " in piece else piece
-    piece = text[:limit]
-    return piece[: piece.rindex(" ")] if " " in piece else piece
+# A browser finds a term only inside one block of the page, and only when it
+# begins and ends on word boundaries. For Chinese those come from a dictionary
+# we do not have, so terms are cut next to these characters alone.
+_MARKS = frozenset("。！？、…—（）「」『』【】《》〈〉“”!?()[]{}<>=/\\\"+*|&%$#@~^")
+#: Boundaries too, but not between two letters or digits: "3.5", "don’t".
+_LOOSE_MARKS = frozenset(",.;:，；：·‘’")
+#: Shorter pieces are headings and list numbers: a page has those many times.
+_MIN_PIECE = 8
+#: How long a term gets, a Chinese character counting twice, and all of them
+#: together, escaped.
+_TERM_WIDTH = 32
+_MAX_FRAGMENT = 500
+_SPARE_TERMS = 5
+_SENTENCE_END = frozenset("。！？!?.…")
+_CLOSERS = "\"'”’」』》）)]"
+#: A page shows a bare address its own way: shortened, or as a card.
+_ADDRESS = re.compile(r"://|www\.")
 
 
-#: Sentence-final punctuation followed by the space that joined two paragraphs.
-_SENTENCE_JOIN = re.compile(r"(?<=[。！？!?.…]) ")
+def _is_wide(ch: str) -> bool:
+    from .rag.text import is_cjk  # the package imports this module
+
+    return is_cjk(ch) or "\u3000" <= ch <= "\u303f" or "\uff00" <= ch <= "\uffef"
 
 
-def text_fragment(text: str, limit: int = 48) -> str:
+def _is_unspaced(ch: str) -> bool:
+    """Written without spaces between words, which Korean is not."""
+    return _is_wide(ch) and not "\uac00" <= ch <= "\ud7af"
+
+
+def _width_of(text: str) -> int:
+    return sum(2 if _is_wide(ch) else 1 for ch in text)
+
+
+def _ends_sentence(line: str) -> bool:
+    """``他说：“好。”`` ends one as well."""
+    return line.rstrip(_CLOSERS)[-1:] in _SENTENCE_END
+
+
+def _lines_of(text: str) -> list[str]:
+    """What was one line on the page, as far as the text still tells.
+
+    In what was saved before 0.10 the lines are joined by a space the page does
+    not have: that is any space after a sentence, and any space next to Chinese.
+    Next to Chinese it can also be a formula or a picture that was left out.
+    """
+    return [part for line in text.split("\n") for part in _parts_of(line.split())]
+
+
+def _parts_of(words: list[str]) -> list[str]:
+    lines: list[str] = []
+    line = ""
+    for word in words:
+        if line and (_is_unspaced(line[-1]) or _is_unspaced(word[0]) or _ends_sentence(line)):
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}" if line else word
+    if line:
+        lines.append(line)
+    return lines
+
+
+def _is_boundary(text: str, i: int) -> bool:
+    """Is the place in front of ``text[i]`` a word boundary, whatever the dictionary says?"""
+    if i <= 0 or i >= len(text):
+        return True
+    a, b = text[i - 1], text[i]
+    if a == " " or b == " " or a in _MARKS or b in _MARKS:
+        return True
+    return (a in _LOOSE_MARKS and _is_wide(b)) or (b in _LOOSE_MARKS and _is_wide(a))
+
+
+def _term_of(line: str, *, from_end: bool = False) -> str:
+    """The beginning of a line (or its end) as a term.
+
+    About ``_TERM_WIDTH``, cut at a boundary, longer when the first one is
+    further on.
+    """
+    n = len(line)
+    best = width = 0
+    for k in range(1, n + 1):
+        width += 2 if _is_wide(line[n - k if from_end else k - 1]) else 1
+        if width > (_TERM_WIDTH if best >= _MIN_PIECE else _TERM_WIDTH * 3):
+            break
+        if _is_boundary(line, n - k if from_end else k):
+            best = k
+    if best < _MIN_PIECE:
+        best = min(n, _TERM_WIDTH // 2)
+    return (line[n - best :] if from_end else line[:best]).strip()
+
+
+def text_fragment(text: str) -> str:
     """Build a ``:~:text=`` fragment that scrolls to and highlights ``text``.
 
-    Uses the ``textStart,textEnd`` form for a long passage so the whole thing
-    highlights rather than just its opening words. Matching is defined to be
-    whitespace-normalising and case-insensitive, which is what makes this
-    survive the difference between our cleaned chunk text and the rendered page.
+    The first directive is ``start,end``, so all of the passage lights up. After
+    it come a few sentences of the passage alone: a browser goes to the first
+    directive it can find, and the text cannot say everything about the page (a
+    heading run into its paragraph, a formula left out).
 
     Browsers without text-fragment support ignore an unknown fragment and land
     on the page normally, so the result is always safe to append.
     """
-    text = " ".join((text or "").split())
-    if len(text) < 8:
+    text = text or ""
+    whole = " ".join(text.split())
+    if len(whole) < _MIN_PIECE:
         return ""
-    # A chunk is paragraphs joined by a space the page does not have, so a term
-    # must stay inside one sentence-ish piece: cut where punctuation meets a space.
-    # Known trade-off: "e.g. x" or "3.5 times" also split here, so a term may be
-    # shorter than it could be; we only skip parts under 8 characters.
-    parts = _SENTENCE_JOIN.split(text)
-    if len(parts) == 1 and len(text) <= limit * 2:
-        # A lone term must end on a word boundary and Chinese has no spaces to
-        # back off to, so anchor a short passage whole rather than cutting it.
-        return f":~:text={_escape_fragment(text)}"
-    # Short heading/lead-in parts are skipped; never anchor across a join.
-    longest = max(parts, key=len)
-    first = next((p for p in parts if len(p) >= 8), longest)
-    last = next((p for p in reversed(parts) if len(p) >= 8), longest)
-    start = _snippet(first, limit)
-    end = _snippet(last, limit, tail=True)
-    if end and end != start:
-        return f":~:text={_escape_fragment(start)},{_escape_fragment(end)}"
-    return f":~:text={_escape_fragment(start)}"
+    lines = [line for line in _lines_of(text) if len(line) >= _MIN_PIECE]
+    lines = [line for line in lines if not _ADDRESS.search(line)] or lines or [whole]
+
+    start = _escape_fragment(_term_of(lines[0]))
+    end = _escape_fragment(_term_of(lines[-1], from_end=True))
+    short = len(lines) == 1 and _width_of(lines[0]) <= _TERM_WIDTH
+    terms = [start if short or start == end else f"{start},{end}"]
+    # The end of a sentence is the safer one: a heading runs into its beginning.
+    by_width = sorted(lines, key=_width_of, reverse=True)
+    spare = [_term_of(line, from_end=True) for line in by_width if _ends_sentence(line)]
+    spare += [_term_of(line) for line in by_width if not _ends_sentence(line)]
+    length = len(terms[0])
+    for term in map(_escape_fragment, spare):
+        if len(terms) > _SPARE_TERMS:
+            break
+        if term in terms or length + len(term) > _MAX_FRAGMENT:
+            continue
+        terms.append(term)
+        length += len(term)
+    return ":~:text=" + "&text=".join(terms)
 
 
 #: Query parameters that already carry a start time. A link to a stored URL

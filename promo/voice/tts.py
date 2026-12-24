@@ -24,7 +24,7 @@ for k, text in lines.items():
     a, b = max(0, loud[0] - 960), min(len(audio), loud[-1] + 2400)
     sf.write(out / f"{k}.wav", audio[a:b], 24000)
 
-from faster_whisper import WhisperModel
+from faster_whisper import WhisperModel  # noqa: E402  (loaded after the voice model is done with the memory)
 
 model = WhisperModel("small.en", device="cpu", compute_type="int8")
 report = {}
