@@ -5,7 +5,7 @@
   "description": "Browser-native ChekhovsGun: the retrieval core and the extension that runs it.",
   "type": "module",
   "scripts": {
-    "test": "node --test extension/test/*.test.js",
+    "test": "node --test --test-timeout=60000 --test-force-exit extension/test/*.test.js",
     "fetch-model": "node scripts/fetch-model.mjs",
     "build": "node scripts/build-extension.mjs",
     "fixtures": "python scripts/gen_fixtures.py"

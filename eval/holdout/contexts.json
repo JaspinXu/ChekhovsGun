@@ -1,0 +1,2306 @@
+[
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "雷国循环总是断?香菱大招转不出来的5个原因,看完直接满星",
+  "author": "阿椒今天打深渊了吗",
+  "description": "评论区天天有人问:雷电将军带香菱行秋班尼特,第一轮伤害爆炸,第二轮香菱大招就是灰的,到底哪里出了问题?这期我拿三位粉丝的实战录像逐帧看,把断轴的原因分成五类:班尼特E出来的火球被行秋吃掉了、香菱充能只有140%、雷神开大之前没攒够愿力、锅巴放太远、切人顺序反了导致旋火轮没吃到加攻。每一类都给出改法,最后用渔获雷神加西风香菱的平民配置重打一遍深渊12层。时间轴:00:40 标准轴演示 02:15 产球和吃球 05:30 充能到底堆多少 08:10 圣遗物主词条选择 10:45 实战。号主练度截图放在置顶评论,有问题直接带面板来问,我看到都会回。",
+  "relevant": [
+   "game1"
+  ],
+  "rationale": "同样讲雷神、香菱、行秋、班尼特这套队伍的循环顺序、充能和断大招排查,与game1主题一致。",
+  "id": "game-c01",
+  "cluster": "game",
+  "judge": [
+   {
+    "id": "game1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "手残党入坑老头环🥲开局被大树守卫打哭,后来我按这个顺序走就顺了",
+  "author": "奶盖不加冰",
+  "description": "人生第一款魂游就是艾尔登法环,开局两小时死了四十多次,差点退款!后来朋友给我排了个路线,现在已经顺利进史东薇尔城了,分享给和我一样的新手姐妹👇 1️⃣出门别理骑马的金色大哥,绕过去点赐福,先把灵马拿到手 2️⃣回教堂领召唤铃,打不过就叫狼狼帮忙 3️⃣宁姆格福逛完先去南边的啜泣半岛,怪比较弱,还能捡圣杯露滴和黄金种子 4️⃣卢恩优先点血量,别学我一上来全加力量,一刀就没 5️⃣武器至少敲到+3再去找玛尔基特。职业我选的流浪骑士,盾牌很有安全感,完全没玩过这类游戏的也可以选。大家第一个打过的Boss是谁呀?评论区聊聊~ #艾尔登法环 #老头环新手 #魂系游戏",
+  "relevant": [
+   "game2"
+  ],
+  "rationale": "同样是艾尔登法环新手前期路线、加点和打玛尔基特前的准备,game2可以直接补充。",
+  "id": "game-c02",
+  "cluster": "game",
+  "judge": [
+   {
+    "id": "game2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Solo dev, game is ~80% done, no Steam page yet. How far ahead should I put up Coming Soon, and which Next Fest should I aim for?",
+  "author": "u/mossgolem_dev",
+  "description": "I've been working on a small cozy roguelike for two and a half years and I'm finally close enough to think about a release date. I haven't paid the Steam Direct fee or made a store page because I wanted the art to be final first. Now I'm reading that wishlists need months to build up and I'm worried I've left it too late. My rough plan is page up in March, demo in the June Next Fest, release in July with a 10% launch discount. Is that too tight? How long did store page and build review take for you, and are there any mandatory waiting periods I should know about before I announce a date publicly?",
+  "relevant": [
+   "game5"
+  ],
+  "rationale": "The poster is asking how to schedule a first Steam release, including page timing, Next Fest and waiting periods, which is exactly what game5 lays out.",
+  "id": "game-c03",
+  "cluster": "game",
+  "judge": [
+   {
+    "id": "game5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "youtube",
+  "title": "I Get 5+ Hours Out of My Steam Deck OLED With These Settings",
+  "author": "Handheld Hallway",
+  "description": "Flying with a Steam Deck OLED and tired of watching the battery die before the drinks cart shows up? In this video I go through the quick access menu and show the settings I change for every trip: capping the frame rate at 45 on the 90Hz panel, lowering the TDP limit game by game, dropping the brightness, and turning on per-game profiles so your indie settings don't wreck your AAA games. I measured the wattage in Hades, Dave the Diver and Cyberpunk before and after each change, so you can see which ones really matter. Chapters: 0:00 Baseline drain 1:32 Frame limit 3:50 TDP 6:15 Screen and Wi-Fi 8:04 Results table",
+  "relevant": [
+   "game3"
+  ],
+  "rationale": "An English video on the same subject as the Chinese post game3: extending Steam Deck OLED battery life through frame caps, TDP, brightness and per-game profiles.",
+  "id": "game-c04",
+  "cluster": "game",
+  "judge": [
+   {
+    "id": "game3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "medium",
+  "title": "The Tiny Lies That Make a 2D Hero Feel Responsive",
+  "author": "Priya Raman",
+  "description": "Players swear they pressed the button in time. Your logs say they were three frames late. Who's right? In a side-scroller, the player is always right. In this piece I look at the small acts of forgiveness that good run-and-hop games hide from you: letting someone leap a split second after their feet have left the edge, remembering a press that came slightly before landing, cutting the ascent short when the button is released, and pulling the hero down faster than they went up. None of it is realistic, and all of it makes the controls feel fair. I'll share the numbers I settled on and short code samples you can adapt to any engine.",
+  "relevant": [
+   "game4"
+  ],
+  "rationale": "Describes the late-press grace window, early-press memory, variable height and faster falling from game4 without using its key terms such as coyote time, jump buffering, gravity or Godot.",
+  "id": "game-c05",
+  "cluster": "game",
+  "judge": [
+   {
+    "id": "game4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【艾尔登法环】女武神玛莲妮亚无伤教学:水鸟乱舞三段到底怎么躲",
+  "author": "褪色者老周",
+  "description": "卡在圣树最底层的朋友看过来。这期只讲一个Boss:米凯拉的锋刃玛莲妮亚。先讲水鸟乱舞,第一段往后跑拉开距离,第二段朝她身下翻滚,第三段原地等她落地再往前滚,近身被起手的话可以用猎犬步伐或者冰冻壶打断。然后讲二阶段开场的猩红腐败花,落地之后有一段很长的输出窗口,别贪刀,她打中你会回血,举盾也一样会回。最后聊配装,我用的是150级双持尸山血海加血祭套,也会演示一遍不用骨灰的单刀打法。视频里每个招式都有0.5倍速慢放和按键显示,建议先收藏,再去门口的赐福反复练。练了一百多次还过不去的,把录像发我,我挑几个下期点评。",
+  "relevant": [],
+  "rationale": "同一款游戏,但讲的是后期Boss玛莲妮亚的招式躲避;game2只覆盖前十小时开荒路线,帮不上忙。",
+  "id": "game-c06",
+  "cluster": "game",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "Godot 4: saved Resource loads with default values after exporting the game",
+  "author": "tilde_fox",
+  "description": "I'm building a save system in Godot 4.2 using a custom Resource called SaveData with exported variables for player health, inventory and the current level. I write it with ResourceSaver.save() and read it back with ResourceLoader.load(). In the editor everything works, but in the exported Windows build the file loads with all default values, as if nothing had been written. The path I'm using is res://saves/slot1.tres. ResourceSaver.save() returns a non-zero error code in the export, but I don't see anything in the console. Do I need a different path in exported builds, or should I switch to JSON with FileAccess instead?",
+  "relevant": [],
+  "rationale": "Same engine as game4, but the question is about save files and export paths, not jump feel. No saved item covers Godot persistence.",
+  "id": "game-c07",
+  "cluster": "game",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Steam Deck SSD Upgrade: 2TB Swap and SteamOS Reinstall, Start to Finish",
+  "author": "Bench & Bolt",
+  "description": "Running out of space on your Steam Deck? Today we're replacing the stock drive with a 2TB M.2 2230 SSD and reinstalling SteamOS from a USB stick. I'll show you which screws strip easily, how to put the Deck in battery storage mode before opening it, where to pry so you don't crack the back shell, and how to move the shielding sleeve onto the new drive. Then we make the recovery USB, boot from it and re-image the device. I also cover which 2230 drives are worth buying and whether a fast microSD card is good enough for most people. Parts and tools list below.",
+  "relevant": [],
+  "rationale": "Same device as game3, but about replacing storage hardware and reinstalling the OS. Game3 only covers battery-saving settings, so it would not help.",
+  "id": "game-c08",
+  "cluster": "game",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "「国家队」大举买入宽基ETF,普通人该不该跟着进场?",
+  "author": "静水观市",
+  "description": "最近几个交易日,几只沪深300ETF尾盘明显放量,不少人又开始讨论「国家队」是不是进场了。先说清楚概念:市场上说的国家队,一般是指中央汇金、证金公司这类带有稳定市场职能的机构资金。判断它们有没有出手,靠谱的依据是基金定期报告里的持有人名单和官方公告,盘中放量只能算线索,不能当证据。再说要不要跟。这类资金的目标是平抑波动,不是帮谁赚短线差价,它的持有周期和你完全不同,什么时候卖也不会通知你。所以我的看法是,如果你本来就在定投宽基指数,按原计划继续就好;如果只是因为看到新闻才想冲进去,那先想清楚万一再跌10%你会怎么办。下面用过去几次的公开数据,看看进场之后半年指数的实际表现。",
+  "relevant": [],
+  "rationale": "与game1共享「国家队」一词,但这里指的是股市里的稳定资金,和原神配队无关。",
+  "id": "game-c09",
+  "cluster": "game",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Coyote jumped our 6 ft fence at dusk, second time this week. What actually keeps them out?",
+  "author": "u/saguaro_backyard",
+  "description": "We're on the edge of Tucson and back onto a wash. Twice this week our camera caught a coyote clearing the block wall like it was nothing, landing by the patio and trotting around for a few minutes before jumping back out. We have two small dogs, so they're only going out on a leash for now. I've read about coyote rollers along the top of the wall, motion sprinklers, and picking up fallen fruit so there's nothing to attract them. Has anyone had real success with rollers on a block wall? And is there a time of day or season when they're bolder? I don't want to hurt it, I just want it to choose another yard.",
+  "relevant": [],
+  "rationale": "Shares 'coyote', 'jump' and 'time' with game4's coyote time, but it is about a real animal getting over a backyard fence.",
+  "id": "game-c10",
+  "cluster": "game",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "medium",
+  "title": "Your Sourdough Isn't Underbaked, It's Underfermented",
+  "author": "Hannah Lindqvist",
+  "description": "For most of a year I blamed my oven. Every loaf came out pale and gummy, with a few huge tunnels near the top and a dense line along the bottom. I baked longer, bought a Dutch oven and changed flour twice. The real problem was that I was ending bulk fermentation by the clock instead of by the dough. At 19°C, my kitchen needs far longer than the four hours most recipes promise. Here's how I learned to read the signs: the rise in a straight-sided jar, the domed edge, the bubbles along the glass, and the way the dough jiggles when you nudge the bowl. I've included photos of the same recipe cut at three different stages.",
+  "relevant": [],
+  "rationale": "Bread baking and fermentation have no connection to anything in the library.",
+  "id": "game-c11",
+  "cluster": "game",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "阳台种小番茄,为什么只开花不结果?多半是这三件事没做",
+  "author": "城市菜园笔记",
+  "description": "每年五六月,后台总会收到同一个问题:番茄长得比人还高,花也开了一串又一串,可就是不见果子,花还一碰就掉。其实原因并不复杂。第一是缺授粉。露天菜地有风和昆虫帮忙,封闭阳台没有,需要在上午花开的时候轻轻弹一弹花序,或者用电动牙刷的背面碰一下花柄,让花粉落下来。第二是氮肥给多了。叶子又大又绿、茎秆粗壮,说明养分都拿去长叶了,这时要换成磷钾比例高一些的肥料。第三是没有打侧枝。叶腋里冒出来的小芽要趁早掰掉,只留一根主干,阳光和养分才能集中。另外,夜里温度太高也会落花,盛夏可以适当遮阴、多通风。文末附了适合阳台盆栽的三个矮生品种,以及花盆大小的建议。",
+  "relevant": [],
+  "rationale": "阳台种番茄的园艺内容,收藏库里没有任何相关条目。",
+  "id": "game-c12",
+  "cluster": "game",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "北方冬天开纯电车，续航打六折正常吗？高速和市区哪个更费电？",
+  "author": "哈尔滨老周开电车",
+  "description": "坐标哈尔滨，去年十月提的纯电，官方续航550公里。夏天基本能跑到480，结果上周降到零下十几度，早上满电出门，表显掉得飞快，算下来一箱电只能跑320公里左右。去售后问，人家说电池没问题，冬天都这样。我自己记录了两周的电耗：每天市区通勤来回24公里，堵车时暖风一直开着，百公里电耗到了21度；周末跑了一趟高速，时速110，电耗也没低到哪去。想请教几个问题：第一，这个衰减幅度算不算正常？第二，暖风到底占了多少电，关掉暖风只开座椅加热能省多少？第三，车停在露天，没有地库，出发前远程预热有没有意义？第四，磷酸铁锂冬天是不是每次都要充满？有经验的北方车主麻烦说说自己的实际数据。",
+  "relevant": [
+   "car1"
+  ],
+  "rationale": "提问的正是纯电车低温续航缩水、暖风耗电、预热和磷酸铁锂充电习惯，与car1内容逐条对应。",
+  "id": "car-c01",
+  "cluster": "car",
+  "judge": [
+   {
+    "id": "car1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "明天科目二考试！倒车入库总压线的姐妹看过来😭考前最后整理",
+  "author": "小鹿今天拿证了吗",
+  "description": "明天早上八点考科二，手动挡，紧张到睡不着，把教练讲的和自己踩的坑整理一遍。\n1️⃣上车别急着走，先调座椅和后视镜，座椅高低差一点，点位就全变了\n2️⃣倒车入库：离合压住，越慢越好，看右边镜子里车身和库角的距离，宽了晚打，窄了回一点\n3️⃣坡道定点：右边距离控制在30厘米内，起步等车头抖了再松手刹，千万别猛抬离合，我模拟的时候熄火两次\n4️⃣侧方出库记得打左转灯！！我们车上三个人有两个忘了\n5️⃣第一把没过不要慌，还有第二次机会\n有没有考过的姐妹说说，中途停车到底扣几分？压线是不是直接就挂了？评论区蹲一个好运🙏 #科目二 #学车日记 #C1手动挡",
+  "relevant": [
+   "car3"
+  ],
+  "rationale": "同为C1科目二的倒库、坡起、侧方要点和扣分疑问，car3正好记录了扣分标准和补考经验。",
+  "id": "car-c02",
+  "cluster": "car",
+  "judge": [
+   {
+    "id": "car3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Dealer says my 2016 340i's automatic never needs a fluid change. 85k miles, should I do it anyway?",
+  "author": "u/straightsix_dad",
+  "description": "Just picked up a 2016 340i with 85k on the clock and no record of the transmission ever being serviced. The service advisor told me it's a sealed unit with lifetime fluid and that touching it could cause more problems than it solves. An independent shop down the road says that's nonsense and quoted me $640 for a new pan with the built-in filter plus fluid. It shifts fine when warm but there's a small clunk going from 3rd to 2nd on cold mornings. Has anyone done the ZF 8-speed service in their driveway? Mostly worried about getting the fill level right and whether a flush is a bad idea at this mileage.",
+  "relevant": [
+   "car5"
+  ],
+  "rationale": "Same question as car5: whether and how to change supposedly lifetime fluid in a BMW ZF 8-speed, including the pan, fill level and flush.",
+  "id": "car-c03",
+  "cluster": "car",
+  "judge": [
+   {
+    "id": "car5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Spot Hidden Crash Damage on a Used Car (Body Shop Owner Shows You)",
+  "author": "Panel Beater Pete",
+  "description": "Sellers love to say \"just a small bumper repair.\" In this video I take you around two used sedans, one clean and one that has been cut and welded back together, and show you how to tell them apart in about fifteen minutes. We use a cheap paint thickness gauge, look for wrench marks on the fender and hood bolts, check the front frame rails for creases, and peel back the door seals to compare factory spot welds with a repair. I also cover the signs of a flood car, like silt under the carpet and rusty seat rails. A resprayed door is a bargaining chip. A cut pillar means you walk away.",
+  "relevant": [
+   "car2"
+  ],
+  "rationale": "English version of car2's subject: inspecting a used car yourself for structural accident and flood damage with a paint gauge, bolts and welds.",
+  "id": "car-c04",
+  "cluster": "car",
+  "judge": [
+   {
+    "id": "car2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "medium",
+  "title": "I Nearly Overpaid for a Second-Hand Electric Hatchback. Here's How I Learned to Tell If the Pack Was Worn Out",
+  "author": "Marisol Greene",
+  "description": "The seller had polished the paint, vacuumed the seats and left the car plugged in so the display showed a cheerful full charge. None of that told me what I wanted to know: how much life did the cells have left? With a plug-in car, that one component can be worth more than everything around it, and replacing it would have cost me more than the asking price. So before handing over any money I asked for a long test drive, wrote down how much energy we consumed over a fixed route, and compared it with what the car could store when new. I also learned which guarantee paperwork to ask for, and why the miles-remaining guess on the screen can flatter a tired car.",
+  "relevant": [
+   "car4"
+  ],
+  "rationale": "Covers judging battery wear before buying a pre-owned electric car, as car4 does, but in plain words without its key terms.",
+  "id": "car-c05",
+  "cluster": "car",
+  "judge": [
+   {
+    "id": "car4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "科目三灯光模拟+靠边停车，一条视频记住所有口令",
+  "author": "阿凯教练说车",
+  "description": "很多学员科三不是挂在路上，而是还没起步就挂在灯光模拟。这期视频把常见的语音口令全部过一遍：夜间在照明良好的道路上行驶用什么灯，同方向近距离跟车用什么灯，通过急弯、拱桥、人行横道时怎么交替远近光，路边临时停车要开什么灯。每条口令我都会先放语音，留几秒让你自己操作，再给出正确答案。后半段讲靠边停车，怎么用雨刮器的凸起点判断车身和路边线的距离，停好之后拉手刹、回空挡、熄火、关灯、解安全带的顺序，还有下车前一定要回头观察。最后说一下变道的三秒灯和直线行驶怎么修方向。建议收藏，考前一天晚上跟着练三遍。",
+  "relevant": [],
+  "rationale": "同属驾考，但讲的是科目三灯光和靠边停车，car3只涉及科目二的场地项目，帮不上忙。",
+  "id": "car-c06",
+  "cluster": "car",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Front Brake Pads and Rotors: Complete DIY Replacement for Beginners",
+  "author": "Driveway Wrench",
+  "description": "If your steering wheel shakes when you slow down or you hear a high-pitched squeal, it's probably time for new pads. Today I'm doing the front brakes on a 2014 Honda Accord with basic hand tools. We'll crack the lug nuts loose, support the car safely on jack stands, remove the caliper without letting it hang by the hose, and measure the old rotor to see whether it can be reused. Then I'll show you how to push the piston back in, where brake grease goes and where it absolutely does not, and how to bed in the new pads on a quiet road. Torque specs and a parts list are below.",
+  "relevant": [],
+  "rationale": "DIY car maintenance like car5, but about brake pads and rotors, which no saved item covers.",
+  "id": "car-c07",
+  "cluster": "car",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "车险续保别再闭眼买全险了：三者险买多少、车损险要不要，一篇说清",
+  "author": "保险小算盘",
+  "description": "每年车险快到期，电话就响个不停，报价从两千多到五千多都有，差别到底在哪？先说清楚一件事：所谓“全险”并不是一个正式险种，只是业务员的习惯说法。交强险必须买，真正需要你做决定的是商业险。第三者责任险，建议一二线城市至少200万起步，因为从100万加到200万，保费往往只多一两百元。车损险要看车龄和车价，开了十年、只值两三万的老车，可以算算账再决定。另外，医保外用药责任险价格不高，却经常被忽略。最后讲讲小剐蹭要不要报保险：出险次数会影响来年的折扣，几百块的维修费，自己掏钱可能更划算。文末附一张不同车况的投保组合表。",
+  "relevant": [],
+  "rationale": "属于用车话题，但主题是车险险种和保额选择；car2只提到查出险记录，没有任何条目讲怎么买车险。",
+  "id": "car-c08",
+  "cluster": "car",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "高数挂科了，补考怎么复习才能一次过？",
+  "author": "图书馆闭馆前",
+  "description": "大一上学期高等数学期末考了47分，直接挂科，补考安排在开学第二周，满打满算还有二十天。说说我的情况：极限和求导基本会，不定积分看到就懵，微分方程几乎没听过课。室友说补考题目会比期末简单，刷往年卷子就够了，可我心里没底。现在的计划是前十天把课本例题重新做一遍，中间一周按章节刷题，最后三天做整套试卷。想问问补考过来的学长学姐：哪些章节分值最高、最值得先抓？换元法和分部积分有没有什么判断的窍门？补考通过之后成绩单上会怎么显示，会不会影响保研和奖学金？心态真的有点崩，求过来人给点实在的建议。",
+  "relevant": [],
+  "rationale": "与car3共享“挂科”“补考”等词，但说的是大学高等数学考试，和驾考无关。",
+  "id": "car-c09",
+  "cluster": "car",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "Why does Rust require a 'static lifetime when I pass a reference into thread::spawn?",
+  "author": "ferrous_newbie",
+  "description": "I'm trying to process chunks of a vector in parallel. My function takes a slice, and I spawn a thread that reads from it, but the compiler tells me the borrowed data escapes outside of the function and that the argument requires that 'a must outlive 'static. I join the handle before the function returns, so I expected the reference to be valid for the whole time the thread is running. Adding an explicit lifetime parameter to the function signature didn't change anything. Is the only fix to clone the data or wrap it in an Arc, or is there a way to tell the compiler that the thread ends before the slice does?",
+  "relevant": [],
+  "rationale": "Shares the word \"lifetime\" with car5's lifetime transmission fluid, but it is about Rust borrow checking and threads.",
+  "id": "car-c10",
+  "cluster": "car",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "reddit",
+  "title": "My sourdough keeps coming out dense and gummy, what am I doing wrong?",
+  "author": "u/crumbshot_fail",
+  "description": "Fifth loaf in a row with a tight, gummy crumb and a few huge holes near the top. My recipe is 450g bread flour, 50g whole wheat, 350g water, 100g starter and 10g salt. The starter is about three weeks old and rises maybe 50 percent after feeding, then collapses. I do four sets of stretch and folds, leave it on the counter for five hours, shape it and put it in the fridge overnight. My kitchen sits around 66°F this time of year. I bake in a Dutch oven at 475°F, 20 minutes covered and 20 uncovered. Is this underproofed, or is my starter just too weak? Crumb photo in the comments.",
+  "relevant": [],
+  "rationale": "Bread baking has no connection to any saved item.",
+  "id": "car-c11",
+  "cluster": "car",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "敦煌3天2晚攻略｜莫高窟门票怎么抢、鸣沙山几点去最出片🐫",
+  "author": "阿禾在路上",
+  "description": "刚从敦煌回来，趁还记得赶紧写下来！\n📍Day1 下午到市区，先去沙州夜市吃驴肉黄面和杏皮水，别吃太撑\n📍Day2 上午莫高窟，旺季的票一定要提前在官方渠道预约，先看数字电影，再坐摆渡车去洞窟，里面不能拍照，建议带件薄外套\n下午四点半以后去鸣沙山月牙泉，太早去沙子烫脚，日落前爬到山脊上，光线特别温柔\n📍Day3 包车走西线，玉门关、汉长城、雅丹魔鬼城，路上很久没有商店，水和零食要备够\n🏨住宿选在夜市附近，步行就能吃饭\n🧴防晒、墨镜、围巾、鞋套都用得上，风沙大的时候相机记得套袋子\n三天人均大概两千二，不含大交通。有问题评论区问我～ #敦煌旅行 #莫高窟",
+  "relevant": [],
+  "rationale": "敦煌旅游攻略，收藏库里没有任何旅行目的地相关内容。",
+  "id": "car-c12",
+  "cluster": "car",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "无鱼开缸第16天，亚硝酸盐一直爆表不降，是硝化系统没建起来吗？",
+  "author": "南方水草佬",
+  "description": "45缸，外置过滤，滤材是陶瓷环加细菌屋，没放鱼，一直用氯化铵当氨源。前十天氨从2ppm慢慢降到0.25，我以为快好了，结果亚硝酸盐从第11天开始飙升，试剂滴下去直接深紫色，到今天第16天一点没降。硝酸盐测出来大概40。水温26度，pH从7.4掉到6.6，KH没测过。中间换过一次四分之一的水，也补过两次硝化细菌，感觉没什么用。想问问有经验的鱼友：这种情况是继续等，还是该大换水重来？加氨要不要先停？另外到底测到什么数值才算养好水，可以放第一批灯鱼？群里有人说水清了就能下鱼，也有人说至少等一个月，越看越糊涂。",
+  "relevant": [
+   "pet1"
+  ],
+  "rationale": "与pet1同为无鱼开缸：加氯化铵、亚硝酸盐爆表、KH/pH下降导致停滞以及下鱼标准，pet1都直接给出了答案。",
+  "id": "pet-c01",
+  "cluster": "pet",
+  "judge": [
+   {
+    "id": "pet1",
+    "grade": 2
+   },
+   {
+    "id": "pet5",
+    "grade": 1
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "室内猫到底要不要每月驱虫？大宠爱和海乐妙我是这样搭配的🐱",
+  "author": "布丁和年糕的铲屎官",
+  "description": "养猫第三年，终于把驱虫这件事理顺了！之前宠物店让我每个月体内体外一起做，一年下来两只猫花了小两千，后来问了医生才知道完全不出门的猫没必要这么频繁。\n📌我家情况：两只成年英短，不出门，不吃生骨肉，家里没有跳蚤史\n📌外驱：大宠爱，滴在后脖子，拨开毛直接滴皮肤上\n📌内驱：海乐妙，按体重买规格，半年一次\n很多姐妹问爱沃克和大宠爱选哪个，其实两个管的虫子差不多，别叠着用就行。幼猫和经常出去玩的猫频率不一样，不要照抄我的！第一次用药前最好先称体重，拿不准就带便便去做个粪检。评论区说说你家多久驱一次？",
+  "relevant": [
+   "pet2"
+  ],
+  "rationale": "同样在讨论猫用驱虫药的选择、大宠爱/海乐妙/爱沃克的区别和室内猫的驱虫频率，正是pet2的主题。",
+  "id": "pet-c02",
+  "cluster": "pet",
+  "judge": [
+   {
+    "id": "pet2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Betta already in a brand new tank, ammonia at 1.0 ppm. How much water do I change and how often?",
+  "author": "u/soggy_driftwood",
+  "description": "So I did the thing everyone says not to do. Bought a 5 gallon kit and a betta on the same afternoon because the store employee said the bottled bacteria would make it safe right away. It's day 6 and my liquid test shows 1.0 ppm ammonia, 0 nitrite, 0 nitrate. He's hanging near the top and not very interested in food. I can't return him and I don't have another tank to move him to. I have a dechlorinator, a heater set to 78 and the little cartridge filter from the kit. Should I do one huge water change or smaller ones every day? Will that stop the cycle from ever finishing? And do I replace the cartridge when it gets gross like the box says?",
+  "relevant": [
+   "pet5"
+  ],
+  "rationale": "Exactly pet5's situation: a betta in an uncycled tank, needing ammonia limits, a water change routine and advice about the filter cartridge.",
+  "id": "pet-c03",
+  "cluster": "pet",
+  "judge": [
+   {
+    "id": "pet5",
+    "grade": 2
+   },
+   {
+    "id": "pet1",
+    "grade": 1
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "一出门狗就嚎叫挠门？分离焦虑脱敏训练，从离开10秒开始",
+  "author": "训犬师老谭",
+  "description": "很多主人以为狗狗拆家、嚎叫是在报复你，其实那是恐慌发作，打骂只会更严重。这期视频用一只两岁柯基的真实案例，演示分离焦虑的脱敏训练怎么做。第一步先装监控，看它在你关门之后多久开始喘气、踱步、盯着门口；第二步找到它能承受的时长，所有练习都要控制在这个时长以内；第三步每天做几组短时间的出门练习，时间有长有短，不要一次比一次久。视频后半段会讲三个常见误区：硬关笼子、出门前反复安慰、周末突然离开一整天。如果狗狗已经出现自伤或者完全不吃东西，请先去看医生，评估是否需要药物配合。",
+  "relevant": [
+   "pet4"
+  ],
+  "rationale": "中文视频，与英文条目pet4主题相同：狗的分离焦虑，用监控找临界点，再做短时离开的渐进训练。",
+  "id": "pet-c04",
+  "cluster": "pet",
+  "judge": [
+   {
+    "id": "pet4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "猫尾巴底下总冒出会蠕动的小白点，药喂了两回，过几周又来，问题出在哪？",
+  "author": "楼上那只狸花",
+  "description": "家里狸花三岁，从没下过楼。上个月发现它睡过的垫子上有几颗扁扁的白色小东西，凑近看居然会自己动，过一晚就干硬发黄了。去医院开了片口服药，吃完两三天就干净了，我还挺高兴。结果不到一个月又看见了，再喂一次，还是同样的剧情。药应该是有效的，不然不会消失，但为什么总能卷土重来？最近它也老是挠脖子，梳毛的时候能梳下来一些黑色碎渣，沾水会变成暗红色，不知道和这件事有没有关系。家里还有一只猫目前看着没事。想问是不是垫子、沙发这些地方也得一起处理，具体该怎么弄才能断根？",
+  "relevant": [
+   "pet3"
+  ],
+  "rationale": "描述的就是pet3的情形：室内猫因跳蚤反复感染绦虫，需要同时灭蚤和清理环境，但全文没有使用“绦虫”“跳蚤”“驱虫”等关键词。",
+  "id": "pet-c05",
+  "cluster": "pet",
+  "judge": [
+   {
+    "id": "pet3",
+    "grade": 2
+   },
+   {
+    "id": "pet2",
+    "grade": 1
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "草缸爆黑毛藻怎么办？控光、稳定二氧化碳、局部点涂，三周清干净",
+  "author": "沉木与莫丝",
+  "description": "这个缸已经稳定运行一年多了，上个月出差回来，沉木和水榕叶子边缘长满了黑毛藻。很多人第一反应是买除藻剂往里倒，结果藻没死，虾先没了。这期讲讲我的处理顺序：先把灯光从每天10小时降到6小时，再检查二氧化碳，我发现钢瓶快空了，气泡时有时无，浓度忽高忽低正是黑毛藻最喜欢的环境。然后关掉过滤，用针管把药剂点在藻上，静置几分钟再开泵，藻会慢慢变红变白。老叶子直接剪掉，不要心疼。最后聊聊大和藻虾和黑线飞狐到底吃不吃黑毛藻，以及液肥要不要停。",
+  "relevant": [],
+  "rationale": "同属水族领域，但讲的是成熟草缸的藻类治理；pet1和pet5只讲开缸和硝化循环，帮不上忙。",
+  "id": "pet-c06",
+  "cluster": "pet",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Leash Reactivity: What to Do When Your Dog Lunges and Barks at Every Dog on Walks",
+  "author": "Good Sidewalk Dog Training",
+  "description": "Your dog is sweet at home and turns into a tornado the second another dog appears across the street. In this video I work with Juniper, a three-year-old shepherd mix, on a real neighborhood route. We cover how much distance she needs before she can still take food, how to play the Look at That game, and how to do an emergency U-turn without yanking the leash. I also talk about gear, why I prefer a front-clip harness over a prong collar, and why on-leash greetings with strangers usually make things worse. Expect progress over months, not days, and keep a simple log of triggers so you can see it happening.",
+  "relevant": [],
+  "rationale": "Dog behavior training, but about reactivity to other dogs on walks. pet4 only covers panic when a dog is left alone, so it would not help here.",
+  "id": "pet-c07",
+  "cluster": "pet",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "新猫到家第10天终于不哈气了！原住民和新猫隔离见面全过程",
+  "author": "三花与奶牛",
+  "description": "接二胎猫之前真的要做好功课，不然两只猫打起来铲屎官会崩溃😭\n我家原住民是4岁三花，脾气大，新来的是5个月的小奶牛。分享一下我们的节奏：\n1️⃣第1到3天：新猫单独一个房间，猫砂盆、水碗、猫窝全部分开\n2️⃣第4到6天：交换毯子，让它们熟悉彼此的气味，隔着门吃饭\n3️⃣第7到9天：装围栏，隔着看，一有哈气就拉开距离，用零食转移注意力\n4️⃣第10天：开门见面，每次十分钟，人一定要在场\n千万不要一到家就把两只猫放在一起“让它们自己解决”！猫砂盆数量记得是猫的数量加一。",
+  "relevant": [],
+  "rationale": "同样是养猫话题，但主题是新猫与原住民的隔离和引见；pet2和pet3只讲驱虫和绦虫，没有相关内容。",
+  "id": "pet-c08",
+  "cluster": "pet",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "东北酸菜第几天开缸才安全？连测28天亚硝酸盐，数据全公开",
+  "author": "老姜家的厨房",
+  "description": "每年一到腌酸菜的季节，就有人问：到底腌多少天能吃？今年我干脆腌了三缸，盐量分别是百分之二、百分之三和百分之五，从第一天开始每天取样，用试剂盒测亚硝酸盐含量。结果和老人说的差不多：前几天数值一路往上走，一周左右到达高峰，之后慢慢回落，到第三周以后基本稳定在很低的水平。视频里还会讲白菜要不要焯水、石头怎么压、水面长白膜还能不能要，以及为什么缸里绝对不能沾油。最后开缸炖了一锅酸菜白肉，酸香脆爽，配两碗米饭没问题。",
+  "relevant": [],
+  "rationale": "与pet1共享“开缸”“亚硝酸盐”“28天”“数据全公开”等字眼，但讲的是腌酸菜的食品安全，与养鱼无关。",
+  "id": "pet-c09",
+  "cluster": "pet",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "medium",
+  "title": "The Below-Threshold Running Plan That Actually Works (Week by Week)",
+  "author": "Marcus Hale",
+  "description": "For two years I ran every workout too hard and wondered why my 10K time never moved. What finally changed things was finding my real threshold and then staying just under it. Lactate threshold is roughly the effort you could hold for about an hour in a race. Go above it and fatigue piles up quickly; sit slightly below it and you can collect far more quality minutes each week. In this post I lay out an eight-week plan built on two controlled sessions a week, such as five by six minutes with one minute of easy jogging between reps. I also explain how to estimate your threshold from a recent race and how to tell when you're drifting over it.",
+  "relevant": [],
+  "rationale": "Echoes pet4's title wording (below-threshold, plan that actually works, week by week), but it is about lactate threshold running, not dog training.",
+  "id": "pet-c10",
+  "cluster": "pet",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "第一次去敦煌，莫高窟的票怎么约？四天三晚行程整理",
+  "author": "西行慢慢走",
+  "description": "敦煌不大，但第一次去很容易把时间排乱。最重要的一件事是先约莫高窟，再订机票酒店。旺季票放出来以后很快就没了，建议提前盯着官方预约渠道，抢不到常规票再考虑应急票，两种票能看的洞窟数量不一样。第一天下午到，晚上逛沙州夜市，尝尝驴肉黄面和杏皮水。第二天上午看莫高窟，先看数字电影再坐摆渡车进窟区，洞窟里不能拍照。傍晚去鸣沙山月牙泉，等日落时沙子没那么烫。第三天包车走西线，玉门关、汉长城、雅丹魔鬼城一路过去，来回路程很长，记得带水和防晒。第四天留给敦煌博物馆，然后返程。",
+  "relevant": [],
+  "rationale": "敦煌旅游攻略，收藏库中没有任何旅行目的地类内容。",
+  "id": "pet-c11",
+  "cluster": "pet",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Your Sourdough Is Dense: Reading Bulk Fermentation Without a Clock",
+  "author": "Flour & Patience",
+  "description": "If your loaf comes out with a tight, gummy crumb and a few giant holes near the top, it is most likely underproofed. In this video I bake three loaves from the same dough, stopping bulk fermentation at different points so you can see the difference side by side. We look at how dough temperature changes the timing, why I use a small straight-sided jar to track the rise, and what the surface and edges should look like when it's ready to shape. I also cover how to tell whether your starter is strong enough, and what to do if you've gone too far and the dough has turned slack and sticky.",
+  "relevant": [],
+  "rationale": "A sourdough baking tutorial; nothing in the library concerns bread or baking.",
+  "id": "pet-c12",
+  "cluster": "pet",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "medium",
+  "title": "We Rebuilt Our Design System's Color Ramps in OKLCH. Here's What Changed",
+  "author": "Hannah Whitlock",
+  "description": "Our old palette was generated in HSL, and it showed. Green 500 passed contrast with white text, amber 500 failed badly, and nobody could explain why two colors with the same lightness value looked so different. Last quarter we moved all nine hues to OKLCH. In this post I cover how we picked one lightness curve for every ramp, why we lowered chroma at the light and dark ends, how we handled colors that fell outside sRGB, and how we tested each text and background pair against WCAG AA in both themes.",
+  "relevant": [
+   "design3"
+  ],
+  "rationale": "Covers the same subject as design3: replacing HSL with OKLCH to build accessible UI color scales with shared lightness steps and tapered chroma.",
+  "id": "design-c01",
+  "cluster": "design",
+  "judge": [
+   {
+    "id": "design3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "博客正文样式重构小记：中文段落的行高、每行字数和中英文混排",
+  "author": "木子前端",
+  "description": "最近把自己的博客阅读页重新调了一遍。原来的样式是从一个英文主题里抄来的，line-height 写的 1.5，正文宽度 900px，读长文时总是看串行。这次我把正文字号改成 17px，行高提到 1.75，一行控制在 36 个汉字左右，读起来明显轻松很多。文章里会贴出完整的 CSS，并说明 font-family 里中英文字体的先后顺序、连续全角标点中间的空洞怎么处理，以及中文和数字之间的空隙要不要手动敲空格。最后附上手机端的调整数值和几款浏览器的兼容情况。",
+  "relevant": [
+   "design4"
+  ],
+  "rationale": "与 design4 主题一致，都是讲中文网页正文的字号、行高、行长、字体顺序、标点和中西文间距。",
+  "id": "design-c02",
+  "cluster": "design",
+  "judge": [
+   {
+    "id": "design4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "用户访谈提纲怎么写？我把新人的12个问题当场改了一遍",
+  "author": "产品阿岚",
+  "description": "组里新来的产品经理要去做第一次用户访谈，提纲发给我一看，十二个问题里有七个都在引导用户说“好”。这期视频我就拿这份外卖 App 的提纲逐条修改：“你会不会用拼单功能”为什么问了等于白问，怎么改成请对方回忆上一次点外卖的经过；一句话里塞两个问题该怎么拆；用户直接提需求的时候要怎么往下追问。后半段聊聊一场访谈的时间分配、找多少人比较合适，以及访谈结束后怎么整理笔记，才不会把自己的猜测当成用户原话。",
+  "relevant": [
+   "design5"
+  ],
+  "rationale": "与 design5 回答同一个问题：如何改写诱导性、假设性的访谈问题，并安排访谈时间、人数和记录。",
+  "id": "design-c03",
+  "cluster": "design",
+  "judge": [
+   {
+    "id": "design5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Figma Responsive Cards in 10 Minutes: Auto Layout Wrap + Min/Max Width",
+  "author": "Pixel & Grid",
+  "description": "Stop drawing separate desktop, tablet and mobile versions of the same card grid. In this Figma tutorial we build one row of product cards that reflows by itself when you resize the frame. You'll learn when to use Hug, Fill and Fixed, how to turn on Wrap, and why cards keep squashing instead of dropping to the next line until you set a minimum width. We also fix the stretched card on the last row and save the min and max values as variables. Chapters: 0:00 Intro, 1:12 Sizing modes, 4:05 Wrap, 6:40 Min and max.",
+  "relevant": [
+   "design1"
+  ],
+  "rationale": "An English tutorial on exactly what design1 teaches in Chinese: responsive Figma cards using auto layout wrap, min/max width and variables.",
+  "id": "design-c04",
+  "cluster": "design",
+  "judge": [
+   {
+    "id": "design1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Long usernames keep shoving everything else off the edge of my Figma component, what am I doing wrong?",
+  "author": "u/mossy_kerning",
+  "description": "I'm making a chat inbox in Figma. Each entry has a profile picture on the left, the person's name in the middle and the time of the last message on the right. With short placeholder names it looks great. As soon as I paste in something realistic like a full double-barrelled surname, the name just keeps going in one straight line and the time ends up outside the component. I'd like it to either break onto a second line or cut off with three dots. I've clicked through every sizing option I can find and nothing sticks.",
+  "relevant": [
+   "design2"
+  ],
+  "rationale": "Describes the exact problem design2 troubleshoots, a long name pushing the timestamp out of a list row, without using terms such as auto layout, wrap, truncate or overflow.",
+  "id": "design-c05",
+  "cluster": "design",
+  "judge": [
+   {
+    "id": "design2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "Figma 组件变体越做越多，一个按钮有 96 个变体，应该怎么精简？",
+  "author": "陈一帆",
+  "description": "接手了一套别人留下的组件库，光是按钮就有 96 个变体：四种类型、三种尺寸、四种状态，再乘以有没有图标。每次改圆角都要全选半天，文件打开也越来越慢。我的做法是先把“有没有图标”从变体里拿掉，改成布尔属性；图标本身用实例替换属性；按钮文案用文本属性。这样只留下类型、尺寸和状态三个维度，变体数量立刻减半。下面详细说说哪些差异应该做成变体，哪些应该做成组件属性，以及替换旧组件时怎样避免已有页面的覆盖内容丢失。",
+  "relevant": [],
+  "rationale": "同样是 Figma 话题，但讲的是组件变体与组件属性的管理，已保存内容只涉及自动布局的尺寸、换行和文字溢出，帮不上忙。",
+  "id": "design-c06",
+  "cluster": "design",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "How to Write Error Messages People Can Actually Act On",
+  "author": "Marcus Oyelaran",
+  "description": "\"Something went wrong. Please try again.\" I counted that sentence 43 times in our product last spring. An error message has three jobs: say what happened, say why if it helps, and tell the person what to do next. In this article I rewrite eight real messages from a checkout flow, from declined cards to expired sessions. I also look at where the message should sit on the page, when to validate a form field, and why words like \"invalid\" and \"illegal\" make people feel blamed for a problem they didn't cause.",
+  "relevant": [],
+  "rationale": "This is UX writing and form design, in the same broad design field, but no saved item covers error messages or interface copy.",
+  "id": "design-c07",
+  "cluster": "design",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Card Sorting for Beginners: Fix Your Navigation Before You Redesign It",
+  "author": "UX Field Notes",
+  "description": "If people can't find things on your site, a prettier menu won't help. In this video I run a card sort for a university library website with 40 content cards. We compare open, closed and hybrid sorts, write card labels that don't give away the answer, and read a similarity matrix without getting lost in it. Then I turn the results into a draft site structure and check it with a quick tree test. Free spreadsheet template linked below. Chapters: 0:00 The problem, 2:10 Choosing cards, 7:45 Reading the results.",
+  "relevant": [],
+  "rationale": "Card sorting is a UX research method for information architecture. The saved design5 is about wording interview questions, and the word \"card\" has nothing to do with design1's card layouts.",
+  "id": "design-c08",
+  "cluster": "design",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: why your burrito wrap won't stay closed (and the 4 mistakes to check)",
+  "author": "u/tortilla_physics",
+  "description": "I worked the line at a burrito place for three years and I keep seeing the same sad photos here of wraps bursting open on one side. It's almost never the tortilla brand. First, warm it for 20 seconds so it stretches instead of cracking. Second, stop overfilling: if the filling covers more than the middle third, it won't fold. Third, drain your beans and salsa, because wet filling soaks through. Fourth, tuck the sides in before you roll, then sear it seam side down in a dry pan for a minute so it seals.",
+  "relevant": [],
+  "rationale": "Copies design2's title pattern and the phrase \"won't wrap\", but it is about folding burritos, not text in Figma.",
+  "id": "design-c09",
+  "cluster": "design",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "大蒜怎么种才高产？行距、株距、播种深度的具体数值",
+  "author": "田间老周",
+  "description": "又到了种蒜的季节，后台很多朋友问：蒜种到底种多密合适？先说结论：以收蒜头为主的地块，行距一般留 18 到 20 厘米，株距 10 厘米左右，覆土 2 到 3 厘米。种得太密，叶子互相遮光，蒜头长不大；种得太稀，又浪费地。如果主要是收蒜苗，间距可以再缩小一些。播种前要挑蒜瓣，发霉的、受伤的都不要，大瓣和小瓣最好分开种，出苗才整齐。下面再说说底肥怎么施、什么时候浇水，以及北方地区越冬前要不要盖地膜。",
+  "relevant": [],
+  "rationale": "标题句式和“间距”“具体数值”等词与 design4 相似，但讲的是大蒜种植密度，与网页排版无关。",
+  "id": "design-c10",
+  "cluster": "design",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "泉州两天一夜慢逛路线｜不赶路也能吃好逛好",
+  "author": "小满在路上",
+  "description": "周末从厦门坐动车去泉州，半个多小时就到了，比想象中好逛太多！第一天上午先去开元寺看东西塔，出来就是西街，中午吃面线糊加醋肉，再来一碗四果汤。下午慢慢走到关岳庙和清净寺，两个地方离得很近，傍晚的光线特别好看。第二天早起去蟳埔村体验簪花，建议提前约好妆造，周末人真的很多。住宿我选在西街附近的老房子民宿，走路就能到大部分景点。鞋子一定要穿舒服的，古城里的小巷比较适合步行或者坐小白车。",
+  "relevant": [],
+  "rationale": "泉州旅行攻略，与收藏库中的任何内容都没有关系。",
+  "id": "design-c11",
+  "cluster": "design",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Knit Your First Sock: Turning the Heel Without Tears",
+  "author": "Woolly Afternoons",
+  "description": "The heel is where most first socks get abandoned, so let's go through it slowly. I'm using a 64-stitch sock in fingering weight yarn on 2.5 mm needles. We'll knit a slipped-stitch heel flap, work the short rows that make the heel cup, then pick up stitches along each side and decrease for the gusset. I'll show you how to close the little hole that always appears at the corner and how to count rows if you lose your place. The written pattern is free and linked below. Next week: the toe and Kitchener stitch.",
+  "relevant": [],
+  "rationale": "A sock knitting tutorial that has no connection to any saved item.",
+  "id": "design-c12",
+  "cluster": "design",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "体检筛查结果是阳性，是不是基本就等于确诊了？",
+  "author": "检验科老周",
+  "description": "每周都有人拿着报告单来问我：说明书上写准确率95%，那我是不是有95%的可能得病了？真不是。假设某种病在人群里的患病率是0.5%，试剂灵敏度90%，特异度95%。找1万个人来筛，真正的病人只有50个，能查出45个；剩下9950个健康人里，会有大约498个被误报。也就是说，拿到阳性报告的一共543人，真有病的只占8%左右。问题出在哪？病本身越罕见，假阳性就越容易盖过真阳性。所以筛查阳性的意思是“需要进一步检查”，不是“确诊”。下面说说为什么医生会让你换一种方法复查，以及有症状的人和没症状的人，同一张阳性报告的分量为什么不一样。",
+  "relevant": [
+   "sci1"
+  ],
+  "rationale": "同样在讲患病率低时阳性结果的真实患病概率和复检问题，sci1的方格图推导正好能帮助理解。",
+  "id": "sci-c01",
+  "cluster": "sci",
+  "judge": [
+   {
+    "id": "sci1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "用 NumPy 三十行代码做图片压缩：奇异值分解实战",
+  "author": "矩阵不吃香菜",
+  "description": "线代课上学过奇异值分解，但一直不知道有什么用？这篇直接拿一张512×512的灰度照片开刀。先用 np.linalg.svd 把图片矩阵拆成 U、S、Vt 三部分，然后只保留前 k 个奇异值再乘回去。k=10 时只能看出轮廓，k=40 时人脸已经很清楚，而需要存的数只有 40×(512+512+1)=41000 个，大约是原图的16%。文章会画出奇异值的衰减曲线，解释为什么前面几个就占了大部分能量，再聊聊 full_matrices 参数的坑、彩色图三个通道怎么处理，以及 k 到底该怎么选。完整代码放在文末，复制就能跑。",
+  "relevant": [
+   "sci3"
+  ],
+  "rationale": "主题同为SVD及其图片压缩应用，sci3讲了几何直觉和截断误差最小的依据，可直接补充。",
+  "id": "sci-c02",
+  "cluster": "sci",
+  "judge": [
+   {
+    "id": "sci3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Falling Into Sagittarius A*: What You'd See, Second by Second",
+  "author": "Orbit & Beyond",
+  "description": "What would you actually experience if you jumped into the black hole at the center of our galaxy? In this video we follow one unlucky astronaut from a safe orbit, past the event horizon and all the way down. We look at why a supermassive black hole wouldn't stretch you apart at the horizon while a small one would, why your friends outside would see you slow down and fade to red, and why you'd have about a minute at most once you're inside. Chapters: 0:00 The jump, 2:10 Tidal forces, 5:45 Crossing the horizon, 8:30 The view from outside, 11:20 The last minute.",
+  "relevant": [
+   "sci4"
+  ],
+  "rationale": "Same question as sci4: what happens to a person falling into a black hole, including tidal forces, time dilation and time left inside.",
+  "id": "sci-c03",
+  "cluster": "sci",
+  "judge": [
+   {
+    "id": "sci4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "medium",
+  "title": "Bell's Theorem Without the Mysticism: How Experiments Ruled Out Local Hidden Variables",
+  "author": "Priya Raman",
+  "description": "Einstein suspected that entangled particles carry their answers with them from the start, and that quantum mechanics simply fails to mention it. For almost thirty years that looked like a matter of taste. Then John Bell showed that the two views predict different numbers. In this essay I walk through the CHSH game with Alice and Bob, show why any pre-agreed strategy is capped at 2, and explain how entangled photons reach about 2.83. Then we look at the experiments by Clauser, Aspect and Zeilinger that earned the 2022 Nobel Prize, and why none of this lets you send a message faster than light.",
+  "relevant": [
+   "sci5"
+  ],
+  "rationale": "English article on the same subject as the Chinese item sci5: Bell/CHSH inequality, the experiments, the 2022 Nobel and no faster-than-light signalling.",
+  "id": "sci-c04",
+  "cluster": "sci",
+  "judge": [
+   {
+    "id": "sci5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "reddit",
+  "title": "TIL a grieving mother spent over three years in prison largely because an expert witness multiplied two numbers he shouldn't have",
+  "author": "u/quietfootnotes",
+  "description": "She lost two babies, a little over a year apart. At trial a famous children's doctor told the court that this happening twice by pure chance was so rare it would be seen about once a century. He got there by taking the odds for one family and multiplying them by themselves, as if brothers didn't share the same genes and the same house. Worse, everyone heard \"this is very rare\" as \"she is very likely guilty\", and nobody asked how rare the alternative was, a parent killing two infants. She was freed on her second appeal in 2003. How do courts still let this kind of reasoning through?",
+  "relevant": [
+   "sci2"
+  ],
+  "rationale": "Describes the Sally Clark case and its two statistical errors without naming her, Bayes or the prosecutor's fallacy; sci2 covers exactly this.",
+  "id": "sci-c05",
+  "cluster": "sci",
+  "judge": [
+   {
+    "id": "sci2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【傅里叶变换】为什么任何声音都能拆成一堆正弦波？动画演示",
+  "author": "波动实验室",
+  "description": "一段钢琴和弦录下来只是一条乱糟糟的曲线，电脑是怎么知道里面有哪几个音的？这期视频用“把曲线缠绕到圆上”的动画来讲傅里叶变换：当缠绕的转速刚好等于信号里某个频率时，图形的重心会突然偏离圆心，这个偏离量就是该频率的强度。前半段从方波的叠加讲起，看看加到第几项才像方波，为什么拐角处总有一个消不掉的小尖峰；后半段讲复数指数到底在干什么，以及降噪耳机和MP3是怎么用上它的。只需要高中三角函数基础，建议戴耳机观看。",
+  "relevant": [],
+  "rationale": "同属数学直观科普，但讲的是傅里叶变换，收藏里没有任何条目涉及频域分析。",
+  "id": "sci-c06",
+  "cluster": "sci",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "为什么正态分布无处不在？中心极限定理到底说了什么？",
+  "author": "林间随机游走",
+  "description": "很多人把中心极限定理记成“样本大了数据就服从正态分布”，这是错的。变成正态的不是数据本身，而是样本均值的分布。拿骰子做例子：掷一个骰子，六个点数的概率一样，分布是平的；掷两个取平均，就变成了三角形；掷三十个取平均，直方图已经和钟形曲线几乎重合，标准差也从1.71缩小到0.31左右。这篇回答先用模拟把这个过程画出来，再说明定理需要什么条件，为什么柯西分布怎么平均都不会收敛，最后聊聊“样本量30就够了”这个说法靠不靠谱。",
+  "relevant": [],
+  "rationale": "虽然也是概率统计，但主题是中心极限定理和抽样分布，与sci1、sci2的贝叶斯推理是不同的问题。",
+  "id": "sci-c07",
+  "cluster": "sci",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Nobody Can Predict a Double Pendulum",
+  "author": "Loose Ends Physics",
+  "description": "Hang one pendulum from the end of another and something strange happens: the motion follows simple, exact laws, yet you can't forecast it for more than a few seconds. In this video I release two double pendulums from almost the same angle and watch them drift completely apart. We'll talk about sensitivity to initial conditions, what a Lyapunov exponent measures, and why chaos is not the same thing as randomness. At the end I simulate thousands of starting angles at once and the result is a surprisingly beautiful fractal. Python code is linked below if you want to make your own.",
+  "relevant": [],
+  "rationale": "Popular physics like the cluster, but about chaos and classical mechanics, which no saved item covers.",
+  "id": "sci-c08",
+  "cluster": "sci",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Black Hole Sun Guitar Lesson: Verse Arpeggios, Chorus and Solo (Drop D)",
+  "author": "Six String Garage",
+  "description": "Today we're learning Black Hole Sun by Soundgarden, note for note. Tune your low E down to D and grab a chorus or rotary speaker pedal if you have one, because that swirling sound is half of the verse. I'll break the arpeggios into small shapes, show you the fingering that saves your pinky, and then we'll put it together slowly with a click before playing at full speed. The chorus is easier than it sounds, but watch the muting on the low strings. Tabs are linked below. 0:00 Tone, 1:40 Verse, 7:15 Chorus, 10:50 Solo.",
+  "relevant": [],
+  "rationale": "Shares the phrase 'black hole' with sci4 but is a guitar lesson for a rock song.",
+  "id": "sci-c09",
+  "cluster": "sci",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "德语名词阳性阴性总记混？看词尾就能猜对大半‼️",
+  "author": "柏林的小鹿学姐",
+  "description": "刚学德语的时候，我真的被der、die、das折磨到想退课😭后来发现很多名词看词尾就能判断，准确率高得惊人！✅阳性：-ling、-ismus结尾，还有星期、月份、季节，基本都是der。✅阴性：-ung、-heit、-keit、-schaft结尾，闭眼选die。✅中性：-chen、-lein结尾，所以Mädchen明明是女孩，却是das。⚠️以-e结尾的词大概率是阴性，但也有例外，比如der Name。我的方法是用三种颜色的便签，背单词时连冠词一起念出声，两周就有语感了。需要整理好的词尾表可以在评论区扣1～",
+  "relevant": [],
+  "rationale": "与sci1共用“阳性”“准确率”“概率”等词，但这里指德语名词的语法性别，和医学检测无关。",
+  "id": "sci-c10",
+  "cluster": "sci",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Why is my sourdough so dense? Third loaf in a row with a gummy crumb",
+  "author": "u/crustfallen_baker",
+  "description": "I've been baking for about a month and every loaf comes out flat with a tight, gummy crumb. Recipe is 500g bread flour, 350g water, 100g starter and 10g salt. I do four sets of stretch and folds, leave it on the counter for five hours, shape it, and put it in the fridge overnight. My kitchen is around 19°C right now. The starter doubles, but it takes nearly ten hours after a feed. I bake in a Dutch oven at 240°C, 20 minutes with the lid on and 25 off. Is this underproofed, or is my starter just too weak? Crumb photo in the comments.",
+  "relevant": [],
+  "rationale": "A bread baking question; nothing in the library is about baking.",
+  "id": "sci-c11",
+  "cluster": "sci",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "泉州三天两晚慢游攻略：住在古城里，把西街和开元寺走透",
+  "author": "南风慢旅行",
+  "description": "去泉州最好的方式，是住进古城，然后把车忘掉。第一天下午先去开元寺看东西双塔，傍晚沿着西街慢慢走，找一家能上天台的咖啡馆等日落。第二天上午去关岳庙和清净寺，两处只隔几分钟路程，香火和古老的石墙挨在一起，很能说明这座城市的性格；下午坐车去蟳埔村，看当地阿姨头上的簪花围。第三天留给洛阳桥，记得提前查潮汐，退潮时能看到桥墩下的牡蛎。吃的方面，面线糊、姜母鸭、四果汤都值得试。文末附上住宿区域建议和三天的路线图。",
+  "relevant": [],
+  "rationale": "泉州旅行攻略，收藏中没有任何旅行目的地相关内容。",
+  "id": "sci-c12",
+  "cluster": "sci",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "退租被扣3200押金，房东说墙上有钉子印要重新刷墙，我该怎么要回来？",
+  "author": "阿柚在上海搬砖",
+  "description": "坐标上海，租了两年的房子上周到期。验房时房东指着墙上两个小钉孔和沙发后面一块发灰的地方，说要整面重刷，3200押金全扣，问他要刷墙报价也不给。我手里有合同、转账截图和搬进来那天拍的几段视频。朋友说可以先微信发个正式通知，不行就去小额起诉，但我完全没打过官司，不知道该去哪个法院、要花多少钱、多久能有结果。有没有姐妹成功要回来过？求一个具体流程，越细越好🙏",
+  "relevant": [
+   "rent1"
+  ],
+  "rationale": "同样是退租后房东以墙面损耗为由扣押金，rent1正好给出取证、催告、立案和费用的完整流程。",
+  "id": "rent-c01",
+  "cluster": "rent",
+  "judge": [
+   {
+    "id": "rent1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "公司裁员只肯按底薪赔N，工作3年8个月到底应该拿多少钱？",
+  "author": "北漂产品小周",
+  "description": "上周五被叫进会议室，HR说业务线调整，给我的方案是N，基数按底薪12000算，年终奖和每月的项目奖金都不计入。我是2021年底入职的，到现在3年8个月，HR说按3.5年算。我查了一圈，有人说应该算4个月，有人说没提前30天通知还要多给一个月，也有人说这种情况直接仲裁能拿2N。现在公司催我三天内签字，想请懂劳动法的朋友帮忙算一下：年限怎么取整？基数到底包不包括奖金？什么情况才算违法解除？",
+  "relevant": [
+   "rent2"
+  ],
+  "rationale": "问的就是N、N+1、2N的年限取整和月工资基数，rent2用实际案例逐步算过。",
+  "id": "rent-c02",
+  "cluster": "rent",
+  "judge": [
+   {
+    "id": "rent2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Got laid off this morning, they want my signature on a separation agreement by Friday. What should I look for?",
+  "author": "u/quietquokka_88",
+  "description": "I'm 46, been at this company for nine years, and was let go today along with about 30 other people. HR emailed me a 12-page agreement offering ten weeks of pay in exchange for a general release of claims. It also mentions non-disparagement, returning my laptop, and health insurance ending on the last day of the month. They told me the offer expires Friday. Is that deadline even legal? Can I ask for more weeks or for them to cover COBRA? I don't want to lose the money, but I also don't want to sign something dumb.",
+  "relevant": [
+   "rent5"
+  ],
+  "rationale": "A US worker over 40 reviewing a severance agreement; rent5 covers review deadlines, releases, health coverage and negotiation.",
+  "id": "rent-c03",
+  "cluster": "rent",
+  "judge": [
+   {
+    "id": "rent5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "在美国德州租房，合同没到期想提前搬走，要赔多少钱？",
+  "author": "休斯顿华人生活笔记",
+  "description": "最近后台收到不少留言：换工作要搬去外州，公寓合同还剩四五个月，管理处说必须把剩下的房租全部付清，是真的吗？其实在德州，房东有义务尽力把房子重新租出去，不能放着空房一直向你收租。不过很多公寓合同里还有一笔转租费（reletting fee），通常是月租的85%左右，交了也不等于合同自动解除。这篇文章就来讲讲提前解约时会产生哪些费用、书面通知怎么写，以及怎样留好记录，把损失降到最低。",
+  "relevant": [
+   "rent4"
+  ],
+  "rationale": "与rent4主题完全相同：德州公寓提前解约的费用、reletting fee和房东减损义务，只是语言不同。",
+  "id": "rent-c04",
+  "cluster": "rent",
+  "judge": [
+   {
+    "id": "rent4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "刚毕业进公司，老板说头半年先考察，只发七成薪水，还不给上五险，正常吗？",
+  "author": "一只迷茫的小鹿",
+  "description": "今年六月毕业，找到第一份工作。签的协议只有十二个月，可是老板说前面六个月都算观察阶段，每个月只给说好数额的七成，等表现过关了再补齐待遇，五险一金也要到那时候才开始缴。他还说这期间觉得我不行，随时可以让我走人，不用给理由。我爸妈觉得新人都这样，忍忍就过去了，但我算了一下，等于半年都在打折干活。想问问大家，这个考察阶段最长能有多久？薪水最低能压到多少？我该怎么开口跟公司谈？",
+  "relevant": [
+   "rent3"
+  ],
+  "rationale": "没有使用“试用期”等关键词，但问的正是rent3讲的时长上限、工资底线、社保和辞退条件，以及如何沟通。",
+  "id": "rent-c05",
+  "cluster": "rent",
+  "judge": [
+   {
+    "id": "rent3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "离职后公司拿竞业协议告我？3分钟看懂竞业限制什么时候有效",
+  "author": "劳动法老梁",
+  "description": "很多程序员入职时顺手签了一份竞业限制协议，跳槽时才发现违约金写了几十万。这期视频讲清三个问题：第一，哪些人才属于竞业限制的适用对象，普通岗位签了到底算不算数；第二，公司一直不按月支付竞业补偿，你还要不要继续遵守；第三，去了新公司以后，原公司一般会用哪些证据证明你违约。最后用两个真实判例对比，看看法院是怎么调整过高违约金的。",
+  "relevant": [],
+  "rationale": "同属劳动法，但主题是竞业限制，已保存内容只涉及裁员补偿、试用期和美国遣散协议。",
+  "id": "rent-c06",
+  "cluster": "rent",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "年假没休完，公司说过期作废？未休年休假工资这样算",
+  "author": "职场法律小课堂",
+  "description": "年底了，不少读者来问：今年还有几天年假没休，公司通知12月31日统一清零，合理吗？先看天数：累计工作满1年不满10年的，年休假5天；满10年不满20年的10天；满20年的15天。注意这里看的是累计工龄，不只是在本公司的时间。公司因工作需要没有安排你休假的，应当按日工资收入的300%支付报酬，其中包含正常工作期间已经发的那一份。下面用月薪一万的例子演示折算方法，再说说哪些情况拿不到这笔钱。",
+  "relevant": [],
+  "rationale": "同属劳动权益和工资计算，但讲的是未休年假折算，没有保存条目覆盖这个问题。",
+  "id": "rent-c07",
+  "cluster": "rent",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Can Your Landlord Raise Rent That Much? California's Rent Cap Explained",
+  "author": "Tenant Talk with Marisol",
+  "description": "Your landlord just sent a notice raising your rent by 14 percent. Is that allowed? In this video I explain how California's statewide rent cap works: the limit of 5 percent plus local inflation, never more than 10 percent in a 12-month period, and which buildings are exempt, including many newer units and some single-family homes. We'll also look at how much written notice you should get, how to check whether your city has stricter rent control, and what to say when you reply to an increase that looks too high.",
+  "relevant": [],
+  "rationale": "Tenant law, but about rent increase limits in California; saved rental items cover deposit recovery in China and ending a Texas lease early.",
+  "id": "rent-c08",
+  "cluster": "rent",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "一个列表接口打了 101 条 SQL：N+1 问题到底怎么排查和解决？",
+  "author": "后端小马哥",
+  "description": "上周线上有个订单列表接口突然变慢，打开 SQL 日志一看，查 100 条订单居然执行了 101 条语句：先用 1 条查出订单，再循环 N 次去查每个订单的用户信息。这就是经典的 N+1 查询问题。本文以 MyBatis 和 JPA 为例，说明懒加载为什么容易触发它，然后对比三种改法：JOIN 一次查出、用 IN 批量查询后在内存里组装，以及 JPA 的 EntityGraph。最后附上压测数据，接口耗时从 1.8 秒降到了 90 毫秒。",
+  "relevant": [],
+  "rationale": "与rent2共享“N+1”这个词，但这里指数据库查询性能问题，和裁员补偿无关。",
+  "id": "rent-c09",
+  "cluster": "rent",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "How do I end a DHCP lease early and force the client to request a new address?",
+  "author": "mkowalski_dev",
+  "description": "I have an isc-dhcp-server running on Ubuntu 22.04 with a default lease time of 86400 seconds. I moved a few machines to a new address range, but the clients keep their old IPs until the lease runs out. I'd like to terminate the existing leases early instead of waiting a full day. I tried deleting the entries from dhcpd.leases and restarting the service, but the clients still renew the same address. Running dhclient -r on one client works, but I can't log in to all of them. Is there a clean way to do this from the server side?",
+  "relevant": [],
+  "rationale": "Shares \"lease\" and ending it early with rent4, but this is about network address assignment, not renting an apartment.",
+  "id": "rent-c10",
+  "cluster": "rent",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "medium",
+  "title": "Why Your Sourdough Comes Out Dense (It's Probably Not Your Starter)",
+  "author": "Hannah Lindqvist",
+  "description": "For six months I blamed my starter for every flat, gummy loaf. I fed it rye, moved it around the kitchen, and even gave it a name. The real problem was that I was ending bulk fermentation far too early. My kitchen sits at about 68°F in winter, and the recipes I followed assumed something closer to 78°F. In this post I'll show you how to judge the dough by volume, jiggle and surface bubbles instead of the clock, plus the simple straight-sided jar trick that finally gave me an open crumb.",
+  "relevant": [],
+  "rationale": "Bread baking has no connection to any saved item.",
+  "id": "rent-c11",
+  "cluster": "rent",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "阳台月季黄叶掉叶别乱施肥🌹先看这4个原因",
+  "author": "小满的阳台花园",
+  "description": "养了三年阳台月季，最怕的就是突然黄叶。今天把我踩过的坑整理一下：1️⃣ 下部老叶慢慢变黄，多半是正常代谢或者光照不够；2️⃣ 整株发黄、盆土一直湿，先怀疑积水烂根，赶紧停水通风；3️⃣ 叶子上有黑斑、边缘发黄，是黑斑病，要剪掉病叶再喷药；4️⃣ 新叶黄、叶脉绿，可能是缺铁，可以补一点螯合铁。每次浇水前用竹签插进盆土看看干湿，比固定几天浇一次靠谱多了。你家月季是哪一种？评论区发图我帮你看～",
+  "relevant": [],
+  "rationale": "阳台种月季与收藏库中的任何主题都无关。",
+  "id": "rent-c12",
+  "cluster": "rent",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "2月龄宝宝打疫苗攻略｜五联+13价+轮状怎么排，我家的接种时间表",
+  "author": "糯米妈妈在杭州",
+  "description": "宝宝下周满2个月，社区医院给了一张自费疫苗单子，看得我头都大了😵 做了三天功课，把我家的安排贴出来。轮状病毒五价是口服的，第一剂有周龄限制，所以我排在最前面，满8周当天就去。五联和13价肺炎问了医生，可以同一天打，左右腿各一针，少跑一趟。五联打了就不用再单独打百白破和脊灰，但是乙肝第三针还得另外约。费用方面，五联一针六百左右，13价国产和进口差价不小，我最后选了国产。大家的门诊能同时接种吗？有没有打完发烧的？评论区交流一下～",
+  "relevant": [
+   "baby2"
+  ],
+  "rationale": "同样讨论2月龄起五联、13价肺炎和轮状病毒疫苗的选择与排期，与baby2直接对应。",
+  "id": "baby-c01",
+  "cluster": "baby",
+  "judge": [
+   {
+    "id": "baby2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "一岁半的孩子适合看什么绘本？有哪些真正会反复翻的推荐？",
+  "author": "林间小鹿",
+  "description": "女儿刚满18个月，家里亲戚送了一整套科普绘本，她翻两页就跑了，反而抱着一本《好饿的毛毛虫》天天让我读。想问问有经验的家长，这个年龄段到底该买什么样的书？纸板书和普通纸页的差别大吗？我自己的体会是，句子短、有重复、能动手抠洞或者翻翻页的最受欢迎，情节复杂的基本听不进去。另外亲子共读的时候，是照着字念，还是指着图跟她聊天比较好？她经常跳着翻，还没读完就要换下一本，我不知道要不要纠正。下面先列一下我家目前读过的十几本和孩子的反应。",
+  "relevant": [
+   "baby3"
+  ],
+  "rationale": "问的是18个月左右孩子的绘本选择和共读方法，baby3按月龄给出书单和读法。",
+  "id": "baby-c02",
+  "cluster": "baby",
+  "judge": [
+   {
+    "id": "baby3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Night 3 of Ferber with our 5 month old and she cried longer than night 1. Are we doing the checks wrong?",
+  "author": "u/sleepless_in_duluth",
+  "description": "We started Ferber on Sunday after our pediatrician gave us the okay. Night one was 35 minutes of crying, night two was 20, and tonight we're at 50 minutes and counting. We've been doing timed check-ins, but I'm not sure we're stretching the intervals correctly, and my husband thinks going in is making her angrier. We do bath, bottle, book, then crib while she's still awake. Do you restart the timer after each check? How long should we stay in the room? And at what point do you call it and try again in a few weeks?",
+  "relevant": [
+   "baby4"
+  ],
+  "rationale": "The parent is mid-Ferber and unsure about check-in intervals, which baby4 lays out night by night.",
+  "id": "baby-c03",
+  "cluster": "baby",
+  "judge": [
+   {
+    "id": "baby4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "有湿疹的宝宝能不能吃花生？越晚吃越安全的说法，早就被推翻了",
+  "author": "儿科过敏门诊笔记",
+  "description": "门诊上常有家长问：孩子从小湿疹严重，花生是不是要等到三岁以后再碰？这种建议二十年前确实很流行，但现在的证据恰好相反。2015年发表的一项研究，让几百名高风险婴儿分成两组，一组早早开始规律吃花生制品，另一组完全回避，到五岁时，早吃组的花生过敏比例明显更低。不过，重度湿疹或已经对鸡蛋过敏的宝宝，不建议家长自己在家贸然尝试，应先由医生评估是否需要做检测。本文讲讲第一次怎么把花生酱稀释到安全的稠度、吃多少、观察多久，以及尝试成功后为什么不能停。",
+  "relevant": [
+   "baby5"
+  ],
+  "rationale": "中文文章讲湿疹宝宝早期引入花生，与英文帖子baby5主题相同。",
+  "id": "baby-c04",
+  "cluster": "baby",
+  "judge": [
+   {
+    "id": "baby5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "半岁娃开始学吃饭，头几口喂什么才不容易贫血？别再熬白粥了",
+  "author": "营养师阿禾",
+  "description": "体检时医生说孩子血色素偏低，很多家长第一反应是熬粥、煮蛋黄、打菠菜汁，其实这几样帮助都不大。宝宝长到半岁左右，从妈妈肚子里带来的储备已经快用光了，光靠喝奶补不上这个缺口。这期视频聊聊，刚开始用勺子吃东西的时候，怎么选营养强化过的谷物糊糊，稀稠调到什么程度，什么时候可以把牛肉打成细腻的糊加进去，动物内脏又为什么不能天天喂。最后说一下新食材要隔几天再换下一样，以及每天的奶还要喝多少。",
+  "relevant": [
+   "baby1"
+  ],
+  "rationale": "用日常说法讲满半岁宝宝最初吃什么来预防缺铁，与baby1回答的是同一个问题。",
+  "id": "baby-c05",
+  "cluster": "baby",
+  "judge": [
+   {
+    "id": "baby1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "新生儿黄疸值15，要不要照蓝光？晒太阳到底有没有用？",
+  "author": "新生儿科周医生",
+  "description": "宝宝出生第4天，经皮测黄疸15，医生建议住院照蓝光，家里老人却说晒晒太阳就退了，到底听谁的？先说结论：同一个数值，对不同日龄、不同胎龄的宝宝意义完全不一样，要对照小时胆红素曲线来判断，不能只看一个数字。生理性黄疸一般在出生后两三天出现，足月儿大约两周内消退。如果24小时内就出现，或者退了又升高，需要尽快查原因。隔着玻璃晒太阳效果很有限，直接暴晒还有晒伤和脱水的风险。下面说说蓝光治疗的过程、常见副作用，以及母乳性黄疸要不要停母乳。",
+  "relevant": [],
+  "rationale": "同属育儿领域，但主题是新生儿黄疸，收藏中没有任何内容涉及。",
+  "id": "baby-c06",
+  "cluster": "baby",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Potty Training in a Weekend? What Really Happens on Days 1, 2 and 3",
+  "author": "Toddler Tactics with Megan",
+  "description": "Thinking about ditching diapers this weekend? In this video I follow one family through three days of potty training with their 27-month-old, accidents and all. We cover the readiness signs that matter more than age, what to set up the night before, and why I tell parents to skip pull-ups during the day. You'll also see how to respond to accidents without turning them into a power struggle, what to do when your child refuses to poop on the potty, and how to handle daycare on Monday morning. Night dryness is a separate skill, so we leave that for another video.",
+  "relevant": [],
+  "rationale": "Parenting content with a day-by-day plan, but about toilet training, which no saved item covers.",
+  "id": "baby-c07",
+  "cluster": "baby",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Rear-Facing Until When? How to Tell Your Child Has Actually Outgrown the Infant Car Seat",
+  "author": "Dana Whitlock",
+  "description": "My son's feet were touching the back seat at ten months, and three different relatives told me it was time to turn him around. It wasn't. Leg position is not how you judge fit. What matters is the height and weight limit printed on the seat's label, and how much shell is left above your child's head. As a certified passenger safety technician, I see the same few mistakes every weekend: loose harness straps, a chest clip sitting on the belly, and puffy coats under the buckle. Here's how to check each one in your own driveway, and when to move to a convertible seat.",
+  "relevant": [],
+  "rationale": "Baby safety topic within the same field, but no saved item deals with car seats.",
+  "id": "baby-c08",
+  "cluster": "baby",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "在家复刻桂林米粉！卤水配方和冲烫时间一次讲清楚",
+  "author": "老街食堂阿强",
+  "description": "离开桂林八年，最想的还是楼下那碗卤菜粉。今天把我试了十几次的卤水配方完整分享出来：猪筒骨和牛骨先焯水，再加草果、桂皮、八角、香茅、罗汉果，小火熬四个小时，最后用豆豉和冰糖调味。干米粉要提前用冷水泡一晚，下锅煮到没有硬芯再过凉水，吃之前用开水烫二十秒就够，久了容易断。锅烧切薄片，配上炸黄豆、酸豆角和蒜水，先干拌着吃，剩一小半再加骨头汤。卤水分装冷冻可以放一个月，评论区置顶有完整的用料克数。",
+  "relevant": [],
+  "rationale": "与baby1共享「米粉」「一次讲清楚」等字眼，但讲的是桂林米粉的做法，与婴儿喂养无关。",
+  "id": "baby-c09",
+  "cluster": "baby",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Hotel check-in times are getting ridiculous. 5 PM check-in for the first night, 10 AM checkout?",
+  "author": "u/carryon_only_kev",
+  "description": "Just got back from a 7 night trip across three cities and every hotel had a later check-in time than the last. The final one was 5 PM, and when we arrived at 4:15 they wouldn't even let us wait in the room while housekeeping finished. I paid for the first night in full and got about 17 hours out of it. Has anyone had luck getting early check-in without elite status? I've tried emailing the day before and asking politely at the desk, with mixed results. Also curious whether booking direct makes any difference compared with the big travel sites.",
+  "relevant": [],
+  "rationale": "Shares 'check-in times', 'first' and '7 night' with baby4, but it is about hotel policies rather than infant sleep.",
+  "id": "baby-c10",
+  "cluster": "baby",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Roman Concrete Survives Seawater When Ours Crumbles",
+  "author": "Stone & Mortar History",
+  "description": "Some Roman harbor piers have been sitting in the Mediterranean for around two thousand years, while modern marine concrete can start failing within decades. In this episode we look at what Roman builders put in the mix: volcanic ash from the Bay of Naples, lime and chunks of rock. We talk about how seawater reacts with the ash to grow new minerals inside the cracks, what those small white lime lumps might be doing, and why engineers can't simply copy the recipe for a modern bridge. We also visit the Pantheon to see how the dome gets lighter toward the top.",
+  "relevant": [],
+  "rationale": "History of building materials has no connection to anything in the library.",
+  "id": "baby-c11",
+  "cluster": "baby",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "蝴蝶兰花谢了别扔！剪花梗+换水苔，明年还能再开🌸",
+  "author": "阳台有花",
+  "description": "过年买的蝴蝶兰花都掉光了，很多人直接扔掉，真的太可惜啦！我家这盆已经是第三年复花了，分享一下我的做法。花谢以后先看花梗，还是绿的就从下往上数第三个节点上方剪，枯黄了就齐根剪掉。然后脱盆检查根系，发黑、一捏就空的烂根全部剪干净，晾半天再用泡好拧干的水苔包起来，盆选透气一点的。平时放在明亮的散射光下，水苔干透了再浇，千万别让叶心积水。秋天让它感受一个月左右的昼夜温差，花芽就容易冒出来。新手最常见的死因就是浇水太勤！",
+  "relevant": [],
+  "rationale": "养花内容，与收藏库中的任何主题都没有关系。",
+  "id": "baby-c12",
+  "cluster": "baby",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "群晖硬盘大小不一样怎么组？SHR和RAID5可用空间实测对比",
+  "author": "老周折腾机房",
+  "description": "最近给家里的四盘位群晖换硬盘，手上是一块4TB、一块6TB和两块12TB，容量完全对不上。评论区一直有人问，这种情况选SHR还是RAID5，到底会浪费多少空间。这期我把两种模式各建了一遍存储池，截图记录实际可用容量，再演示拔掉一块小盘换成大盘之后，空间能不能自动变大。中间还会讲一下为什么系统里看到的数字总比包装盒上写的少，以及重建的时候机器能不能正常用。时间轴：00:40 硬盘清单；02:15 RAID5容量怎么算；05:30 SHR分层原理；09:10 换盘扩容过程；13:20 重建花了多久；15:45 哪些人不适合用SHR。另外提醒一下，动手之前先把重要数据备份出来，建池会清空硬盘，别拿唯一的一份照片去试。",
+  "relevant": [
+   "gear1"
+  ],
+  "rationale": "同样讨论四盘位NAS混插不同容量硬盘时SHR与RAID5的可用容量、扩容和重建，gear1直接回答这个问题。",
+  "id": "gear-c01",
+  "cluster": "gear",
+  "judge": [
+   {
+    "id": "gear1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "空格一敲就有铁丝声😭 自己调卫星轴终于安静了",
+  "author": "阿柚的桌面日记",
+  "description": "入手第一把客制化键盘，字母区声音超级好听，结果空格和回车一按就是“嗒啦嗒啦”的钢丝音，强迫症真的忍不了！一开始以为是轴体问题，换了三种轴都没用，后来群里的朋友说是卫星轴没调好。周末花了一下午拆开重新弄，总算安静了。我用到的工具：拔键器、拔轴器、小刷子、镊子、针管硅脂。过程大概是先把钢丝拆下来看看平不平，再在两头补脂，最后装回去左右都敲一敲。第一次我油涂太多，空格按下去半天弹不起来，又擦掉重来了一遍🥲 想问问大家，你们的大键都是怎么处理的？左边还有一点点杂音，是钢丝没掰平还是键帽歪了呀？ #客制化键盘 #卫星轴 #机械键盘调校",
+  "relevant": [
+   "gear3"
+  ],
+  "rationale": "页面主题就是空格、回车的卫星轴钢丝音调校，还问到残留杂音的原因，gear3有完整步骤和排查方法。",
+  "id": "gear-c02",
+  "cluster": "gear",
+  "judge": [
+   {
+    "id": "gear3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "CAKE on OpenWrt: what bandwidth numbers should I actually enter for a 300/30 cable line?",
+  "author": "u/packetqueue_dan",
+  "description": "Flashed OpenWrt on my router last weekend because games and Zoom calls go to hell whenever my wife's phone starts backing up photos. The Waveform test gives me a C, with latency jumping from around 15 ms to 180 ms on upload. I installed luci-app-sqm and picked cake, but I'm not sure about the rest. Do I enter the speed I pay for or the speed I measure? How much should I shave off? And what do I put for link layer adaptation on DOCSIS? I also read that software flow offloading breaks SQM, but turning it off makes my CPU usage climb. Current config and before/after test results are below.",
+  "relevant": [
+   "gear4"
+  ],
+  "rationale": "The poster is configuring SQM with CAKE on OpenWrt to fix bufferbloat, and gear4 covers bandwidth limits, link layer overhead and flow offloading.",
+  "id": "gear-c03",
+  "cluster": "gear",
+  "judge": [
+   {
+    "id": "gear4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "买NAS硬盘怎么避开叠瓦盘？为什么说SMR不适合组ZFS？",
+  "author": "硬盘坟场管理员",
+  "description": "先说结论：如果硬盘要放进ZFS存储池，下单前一定要查清楚具体型号是CMR还是SMR，不要只看系列名字，更不要只看包装上有没有写“NAS专用”。叠瓦盘的磁道像屋顶瓦片一样互相压着，改写其中一条，往往要把后面一整片重新写一遍。平时拷几个文件感觉不出来，因为盘上有一块缓存区帮你顶着，可一旦换盘重建，连续写入十几个小时，缓存写满以后速度就会断崖式下跌，严重的还会因为响应超时被踢出阵列。前几年西数红盘就因为没有标明部分型号是叠瓦闹出过很大的争议，后来才把产品线拆开。下面我按西数、希捷、东芝三家，整理一下怎么从型号后缀和官方规格表里判断，以及已经买到叠瓦盘的人该怎么处理。",
+  "relevant": [
+   "gear5"
+  ],
+  "rationale": "与gear5是同一主题：SMR硬盘在ZFS重建时掉速，以及购买前如何辨认型号，只是换成了中文。",
+  "id": "gear-c04",
+  "cluster": "gear",
+  "judge": [
+   {
+    "id": "gear5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "苹果笔记本外接屏幕后，字为什么总是糊糊的？",
+  "author": "桌边小事",
+  "description": "上个月同事换了新工位，把苹果笔记本连到公司发的大屏上，第一句话就是：“这字怎么像蒙了一层雾？”屏幕没坏，线也没插错，同一块屏接到Windows电脑上看着就正常得多。问题出在两个地方：一是屏幕上的点不够密，坐得近时，笔画边缘的小锯齿就会被眼睛捕捉到；二是苹果系统处理文字的方式和别家不一样，点不够密的屏幕会特别吃亏。那是不是买更清晰的屏幕就万事大吉？也不完全是。把界面调到大小顺眼的那一档时，系统其实是先画一张更大的图，再压小了送出去，细线条难免有点发软。这篇文章就聊聊，每天对着文字工作的人该挑多清晰的屏幕，多花的钱值不值，以及只用一根线同时充电和传画面时要留意什么。",
+  "relevant": [
+   "gear2"
+  ],
+  "rationale": "讲的是同一问题：Mac外接屏文字发虚的原因、清晰度选择、缩放和一线连，但避开了2K、4K、PPI、HiDPI等关键词。",
+  "id": "gear-c05",
+  "cluster": "gear",
+  "judge": [
+   {
+    "id": "gear2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "大户型Mesh组网：无线回程和有线回程差多少？三台路由器实测",
+  "author": "网线侠阿凯",
+  "description": "140平的房子，弱电箱在进门处，主卧和书房隔了两堵承重墙，单台路由器怎么摆都有死角。这期视频用三台同型号的Wi-Fi 6路由器组Mesh，分别测试无线回程和有线回程，在客厅、主卧、书房、阳台四个位置跑速度，再拿着手机边走边打视频电话，看漫游切换会不会卡顿。测试结果差距比我想象的大，尤其是隔两堵墙的书房。后半段讲讲没有预埋网线的老房子怎么办：明线走踢脚线、隐形光纤、电力猫，各自的成本和坑在哪里。最后给出子路由的摆放建议，很多人习惯把它放在信号最差的房间，其实这是错的。视频里的户型图和测速表格我放在置顶评论，需要的自取。",
+  "relevant": [],
+  "rationale": "同属家庭网络设备，但讲的是Mesh覆盖和回程方式；gear4只讲OpenWrt的SQM与缓冲膨胀，帮不上忙。",
+  "id": "gear-c06",
+  "cluster": "gear",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "OLED Monitor Burn-In After 18 Months of Office Work: The Honest Results",
+  "author": "Panel Notes",
+  "description": "I've used the same QD-OLED ultrawide for about 5,000 hours, and most of that was spreadsheets, a browser and a taskbar that never moved. In this video I put up full-screen gray slides and show you exactly what is and isn't visible. We'll look at the taskbar area, the line down the middle where I split my windows, and whether the pixel refresh cycle made any difference. I'll also cover the habits I'd recommend from day one, including brightness limits, hiding static elements and screen savers, plus what the three-year burn-in warranties really cover. Chapters and test images are linked below.",
+  "relevant": [],
+  "rationale": "Also about desk monitors, but the subject is OLED burn-in and panel care; gear2 covers resolution, pixel density and macOS scaling only.",
+  "id": "gear-c07",
+  "cluster": "gear",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "第一把机械键盘，线性轴、段落轴和静音轴到底该怎么选？",
+  "author": "林间敲字声",
+  "description": "经常有朋友问我，办公室用红轴还是茶轴，打游戏是不是一定要银轴。其实颜色只是厂家的叫法，不同品牌的同色轴手感可能差很多，真正要看的是三件事：触发压力、触发行程和有没有段落感。线性轴从头到尾一样顺，适合喜欢轻快连击的人；段落轴中途有一个小小的阻力，打字时确认感更强；静音轴在轴心上加了软垫，声音小了，但触底会有点肉。如果你每天要打几千字，我不建议一上来就买特别轻的轴，容易误触，手指一直悬着反而更累。最省钱的办法是花二三十块买一个试轴器，把常见的十几种都按一遍，再决定买哪把键盘。下面按办公、游戏、宿舍三种场景，分别说说我的推荐。",
+  "relevant": [],
+  "rationale": "同为机械键盘话题，但问的是轴体选购；gear3只讲卫星轴钢丝杂音的调校，不回答选轴问题。",
+  "id": "gear-c08",
+  "cluster": "gear",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "medium",
+  "title": "Resilvering My Grandmother's Mirror: What Went Wrong the First Time",
+  "author": "Helen Marsh",
+  "description": "The mirror had hung in my grandmother's hallway since the 1930s, and by the time it reached me the edges were black and the center looked like a rain cloud. I decided to resilver it myself. That means stripping the old backing paint, dissolving what remains of the silver, and cleaning the glass so thoroughly that water sheets off it without a single bead. My first attempt failed because I rushed the cleaning, and the new silver came out in cloudy patches. This is the story of the second attempt, the chemicals I used, the safety gear I won't skip again, and why some antiques are better left alone.",
+  "relevant": [],
+  "rationale": "Shares the word 'resilver' with gear5, but here it means restoring the silver on an antique mirror, not rebuilding a ZFS pool.",
+  "id": "gear-c09",
+  "cluster": "gear",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "鲜花混插不翻车💐 四种花材比例一次讲明白",
+  "author": "小满花事",
+  "description": "每次去花市都忍不住买一大堆，回家混插到一个瓶子里却乱糟糟的？其实是比例没搞对！我现在固定用四类花材：主花、配花、线条花和叶材，数量大概是3:5:2:3，新手照着抓基本不会丑。今天这瓶用的是奶油色玫瑰、洋桔梗、小飞燕和尤加利叶，总共不到五十块。步骤也很简单：先用叶材在瓶口搭一个架子，再把线条花插到最高的位置，主花高低错开放三枝，最后拿配花填空隙。瓶子的容量别选太大，瓶口太宽花会往四周倒，可以用透明胶带在瓶口贴个井字格。养护方面，每两天换一次水，斜剪根部，泡在水里的叶子全部摘掉，夏天也能看五六天～ #鲜花混插 #家庭插花 #花市",
+  "relevant": [],
+  "rationale": "与gear1共用“混插”“容量”等词，但这里是插花搭配，与硬盘阵列无关。",
+  "id": "gear-c10",
+  "cluster": "gear",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Your Sourdough Is Dense: Reading Bulk Fermentation by Eye",
+  "author": "Flour & Patience",
+  "description": "If your loaf comes out heavy, with a few big holes at the top and a gummy layer at the bottom, it is most likely underfermented. Today I'm baking three loaves from the same dough, stopping bulk fermentation at four, six and eight hours so you can see the difference in the crumb. I'll show you what the dough should look like in a straight-sided container, how much rise to aim for at different kitchen temperatures, and why the clock in your recipe is only a rough guide. The full recipe is 450 g bread flour, 325 g water, 90 g active starter and 9 g salt.",
+  "relevant": [],
+  "rationale": "Sourdough baking has no connection to any saved item in the library.",
+  "id": "gear-c11",
+  "cluster": "gear",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "京都四天三晚慢游路线：避开人潮，把清晨留给寺庙",
+  "author": "慢慢走旅行笔记",
+  "description": "第三次去京都，我终于不再赶景点了。这次的安排很简单：每天早上六点半出门，先去一个最热门的地方，十点之后就躲进小巷、咖啡馆和鸭川边。第一天清晨走清水寺和二年坂，石板路上几乎没有人；第二天去伏见稻荷，走到半山腰的四辻就能看到整片城区，不必硬爬到山顶；第三天留给岚山，竹林一定要赶在八点前，之后沿着河边慢慢散步；最后一天逛锦市场，买些渍物和茶叶再去车站。住宿我选在四条乌丸附近，去哪里都方便，价格也比祇园便宜一些。文章后面整理了每天的交通方式、大致花费和几家不用排长队的小店，樱花季和红叶季去的朋友，记得至少提前三个月订房。",
+  "relevant": [],
+  "rationale": "京都旅行路线与收藏库中的任何条目都无关。",
+  "id": "gear-c12",
+  "cluster": "gear",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "Vue Router 换成 history 模式后，线上一刷新就 404，本地却没事？",
+  "author": "前端阿泽",
+  "description": "昨天把公司的活动后台从 createWebHashHistory 改成了 createWebHistory，地址栏里的 # 终于没了，本地 npm run dev 一切正常。结果部署到服务器后，测试同学说从菜单点进用户详情没问题，但只要按一下刷新，就直接出现 nginx 的 404 页面。我一开始以为是打包路径写错了，来回改了好几遍 publicPath 都没用。后来看了 access.log 才反应过来：刷新时请求的是 /user/detail/18，服务器目录里根本没有这个文件。本地没问题，是因为 Vite 的开发服务器默认帮我们做了回退。这篇记录一下 Nginx 的 location 该怎么配，项目放在二级目录时要多改哪几处，以及改完之后为什么有的同事打开还是旧页面。",
+  "relevant": [
+   "web2"
+  ],
+  "rationale": "同样是单页应用 history 路由在 Nginx 上刷新 404 的问题，还涉及子路径部署和旧页面缓存，web2 正好给出完整配置。",
+  "id": "web-c01",
+  "cluster": "web",
+  "judge": [
+   {
+    "id": "web2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Typing in a filter input re-renders my whole page and it's super laggy. Do I just wrap everything in React.memo?",
+  "author": "u/halfstack_hannah",
+  "description": "I have an admin page with a filter box at the top, a couple of charts, and a table with around 3,000 rows. Every time I type a letter there's a visible delay before it shows up in the input. The filter text is a useState in the page component and gets passed down to the table. I tried wrapping the table in React.memo but it didn't seem to change anything, probably because I'm passing an inline onRowClick. A coworker says to use useDeferredValue, another says to virtualize the rows. How do you figure out which one is actually the problem before rewriting half the page? I've opened the Profiler tab but honestly don't know what I'm looking at.",
+  "relevant": [
+   "web4"
+  ],
+  "rationale": "Same problem as web4: a laggy React search input over a big table, choosing between moving state, memo, useDeferredValue and virtualization with the Profiler.",
+  "id": "web-c02",
+  "cluster": "web",
+  "judge": [
+   {
+    "id": "web4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "nginx container returns 502 after redeploying backend service with docker compose, works again after restarting nginx",
+  "author": "mkowalczyk",
+  "description": "I have a compose file with two services: nginx as the public entry point and backend, a FastAPI app listening on 8000. My nginx config has proxy_pass http://backend:8000; inside location /api/. On a fresh docker compose up everything works. When I deploy a new version with docker compose up -d --build backend, the backend container starts fine and I can curl it from inside the network, but nginx answers 502 Bad Gateway for every request. The log says connect() failed (111: Connection refused) while connecting to upstream, upstream: \"http://172.20.0.3:8000\". Running docker compose restart nginx fixes it until the next deploy. How can I avoid restarting nginx every time?",
+  "relevant": [
+   "web5"
+  ],
+  "rationale": "Identical failure to web5: Nginx keeps a stale upstream container IP after a Compose rebuild and returns 502 until restarted.",
+  "id": "web-c03",
+  "cluster": "web",
+  "judge": [
+   {
+    "id": "web5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "medium",
+  "title": "Our Frontend Docker Image Was 1.2 GB. The App Inside It Was 6 MB.",
+  "author": "Priya Raman",
+  "description": "Last month our registry bill made someone finally ask why a static React site needed a 1.2 GB image. The answer was embarrassing: we were shipping Node, every dev dependency, the full Git history and the source code, just to serve a folder of HTML and JavaScript. In this post I'll go through how we split the Dockerfile into a build stage and a tiny runtime stage, why the order of your COPY lines decides whether npm ci runs on every commit, and what belongs in .dockerignore. I'll also explain why we tried Alpine for the build step, hit a native module error, and went back to a slim Debian image.",
+  "relevant": [
+   "web3"
+  ],
+  "rationale": "English article on the same subject as the Chinese web3: shrinking a frontend Docker image with multi-stage builds, layer caching, .dockerignore and the Alpine trade-off.",
+  "id": "web-c04",
+  "cluster": "web",
+  "judge": [
+   {
+    "id": "web3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "网页里的商品方块，怎么让它自己决定一排放几个？不用给每种屏幕单独写样式",
+  "author": "小满写页面",
+  "description": "很多同学做商城首页，都是电脑写一套样式、平板写一套、手机再写一套，改个间距要改三个地方。这期视频我们换个思路：只告诉浏览器每个方块最窄能到多少，剩下的让它自己算，宽了就多放几个，窄了就自动往下掉。中间会演示两个新手常翻车的地方：一个是商品太少时，方块要不要拉长填满整行；另一个是放进很窄的侧栏后，内容跑到外面、页面出现左右滚动条。最后再解决一个老大难：商品名有长有短，导致底下的购买键一高一低，怎么用纯 CSS 让同一排的它们整整齐齐。",
+  "relevant": [
+   "web1"
+  ],
+  "rationale": "讲的就是 web1 的内容：自适应列数、窄容器溢出、同排卡片内部对齐，但没有使用 Grid、auto-fit、minmax、subgrid、媒体查询等关键词。",
+  "id": "web-c05",
+  "cluster": "web",
+  "judge": [
+   {
+    "id": "web1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "跨域请求带不上 Cookie？把 CORS 预检、credentials 和 SameSite 一次理清楚",
+  "author": "林深时见码",
+  "description": "前后端联调时遇到一个怪事：登录接口返回了 Set-Cookie，浏览器也显示 200，可是下一个请求里就是没有 Cookie，后端一直说未登录。排查下来其实是三件事叠在一起。第一，fetch 默认不会在跨域请求里携带凭证，需要手动写 credentials: 'include'。第二，后端的 Access-Control-Allow-Origin 不能再用星号，必须返回具体的域名，同时加上 Access-Control-Allow-Credentials: true。第三，Cookie 本身的 SameSite 默认是 Lax，跨站场景要改成 None 并且配合 Secure。文章最后还会讲为什么有的请求会先发一个 OPTIONS，以及怎么减少预检次数。",
+  "relevant": [],
+  "rationale": "同属前端 Web 开发，但主题是跨域与 Cookie 凭证，收藏里没有任何一条讲 CORS 或 SameSite。",
+  "id": "web-c06",
+  "cluster": "web",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "TypeScript Discriminated Unions: Stop Writing Optional Props Everywhere",
+  "author": "Typed Out Loud",
+  "description": "If your API response type has data, error and isLoading all marked as optional, TypeScript can't protect you from impossible combinations. In this video we take a messy fetch result type and rewrite it as a discriminated union with a single status field. You'll see how narrowing works inside a switch statement, how to use never for exhaustive checks so the compiler complains when someone adds a new case, and how the same pattern cleans up a Button component that can be either a link or a real button. Chapters: 0:00 The problem, 1:45 Adding a status field, 4:30 Exhaustive checks, 7:10 Component props.",
+  "relevant": [],
+  "rationale": "Frontend development, but about TypeScript type modelling; no saved item covers TypeScript or union types.",
+  "id": "web-c07",
+  "cluster": "web",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "Next.js: \"Hydration failed because the initial UI does not match\" when rendering a localized date",
+  "author": "tobias_w",
+  "description": "I'm using the Next.js app router and have a small client component that shows when a post was published. It renders new Date(post.createdAt).toLocaleString() inside a span. Locally it works, but in production I get \"Hydration failed because the initial UI does not match what was rendered on the server\" in the console. I understand the server is running in UTC and my browser is in Berlin, so the two strings differ. I have tried adding 'use client' at the top of the file, but the error is still there. Is suppressHydrationWarning the right way to handle this, or should I format the date in useEffect after mount?",
+  "relevant": [],
+  "rationale": "React ecosystem question, but about server/client hydration mismatch, not rendering performance; web4 would not help solve it.",
+  "id": "web-c08",
+  "cluster": "web",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "前置自拍总觉得脸歪？先搞懂手机的「镜像」开关📱",
+  "author": "桃子学拍照",
+  "description": "姐妹们有没有发现，照镜子觉得自己还挺好看，一打开自拍照片就觉得五官不对称😭 其实不是你变丑了，是镜像在搞鬼！我们每天照镜子看到的是左右翻转的自己，早就看习惯了，而手机保存的照片有时候是别人眼里的你，左右一换就觉得陌生。iPhone 在设置-相机里可以找到「镜像前置镜头」，打开之后保存的照片就和预览时一样。安卓一般在相机设置里叫「自拍镜像」。不过要注意，衣服上有字的话打开镜像字会反过来哦！另外拍照时手机离远一点，用 2 倍焦段，脸也不容易变形～",
+  "relevant": [],
+  "rationale": "与 web3 共用“镜像”一词，但这里指自拍照片的左右翻转，和 Docker 镜像毫无关系。",
+  "id": "web-c09",
+  "cluster": "web",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How One Grid Keeps the Lights On: Balancing Supply and Demand Every Second",
+  "author": "Current Affairs Engineering",
+  "description": "Flip a switch and somewhere a generator has to work a tiny bit harder. The power grid has almost no built-in storage, so supply and demand must match every second of the day. In this video we visit a control room to see how operators respond when a large plant trips offline, why frequency drops below 60 hertz, and how spinning reserves and batteries catch it. We'll also look at the February 2021 Texas blackouts, when the system came within minutes of a total collapse, and ask what it takes to restart a grid from nothing.",
+  "relevant": [],
+  "rationale": "Shares the word \"grid\" with web1's CSS Grid, but is about the electrical power network.",
+  "id": "web-c10",
+  "cluster": "web",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "阳台种小番茄，为什么只开花不结果？老农教你三招",
+  "author": "半亩阳台",
+  "description": "最近后台收到很多读者留言：阳台上的小番茄长得又高又壮，黄花开了一串又一串，可是没几天花就掉了，一个果子都没见着。其实番茄是自花授粉的植物，在露天菜地里有风吹、有蜜蜂碰，花粉自然就落下来了，封闭阳台里却没有这个条件。第一招，上午十点左右用手指轻轻弹一弹花柄，或者拿电动牙刷碰一下花序背面。第二招，及时掰掉叶腋里冒出来的侧芽，别让养分都拿去长叶子。第三招，开花以后少用氮肥，换成磷钾含量高一些的肥料。另外夜温低于13度或白天超过35度，也容易落花。",
+  "relevant": [],
+  "rationale": "阳台种菜话题，与收藏库中的任何内容都无关。",
+  "id": "web-c11",
+  "cluster": "web",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "reddit",
+  "title": "My sourdough keeps coming out dense with a gummy center. What am I doing wrong?",
+  "author": "u/crumbsandregret",
+  "description": "This is my fifth loaf and they all look the same: decent crust, almost no oven spring, and a tight, slightly sticky crumb near the bottom. I'm using 450 g bread flour, 50 g whole wheat, 350 g water, 100 g starter and 10 g salt. The starter is about three weeks old and doubles in roughly eight hours. I do four sets of stretch and folds, leave the dough on the counter for five hours at around 68°F, shape it, then put it in the fridge overnight. I bake in a Dutch oven at 450°F, 20 minutes covered and 25 uncovered. Is this underproofed, or is my starter just too weak?",
+  "relevant": [],
+  "rationale": "Bread baking troubleshooting; nothing in the library touches baking or sourdough.",
+  "id": "web-c12",
+  "cluster": "web",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "面试官:让你设计一个短网址服务,你会怎么做?(附号段发号实现)",
+  "author": "阿坤写后端",
+  "description": "上周二面被问到短网址服务,答得磕磕绊绊,回来重新整理了一遍。核心其实就两件事:怎么把长 URL 变成一个足够短又不重复的 code,以及怎么扛住远大于写入的跳转流量。本文先估算数据量,推导短码到底要几位;再对比 MurmurHash 截断和自增 ID 转 62 进制两种方案,说明我为什么选后者;然后用 Spring Boot 加 MySQL 号段表写一个能跑的发号服务。最后聊聊面试官的三个追问:重定向状态码用 301 还是 302、同一个长链要不要返回同一个短码、有人恶意扫描不存在的短码怎么办。文中代码已放到仓库,可以直接拉下来压测。",
+  "relevant": [
+   "job1"
+  ],
+  "rationale": "Same question as job1: designing a URL shortener in an interview, including code generation, redirects and cache penetration.",
+  "id": "job-c01",
+  "cluster": "job",
+  "judge": [
+   {
+    "id": "job1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "手里两个 offer,一个月薪高,一个年终多、公积金交得足,应该怎么选?",
+  "author": "北漂的小林",
+  "description": "坐标杭州,五年经验,目前拿到两个 offer 有点纠结。甲公司月薪 2.8 万,16 薪,公积金按全额工资的 12% 缴;乙公司月薪 3.2 万,13 薪,公积金按 8000 的基数缴 5%。家里人都说月薪高的好,以后跳槽也好谈。但我自己粗算了一下,甲一年税前 44.8 万,乙是 41.6 万,再加上公司缴的公积金,差距好像更大。问题是甲的 HR 说年终「看公司效益和个人绩效」,没有写进 offer 里,我不知道该按几个月来算。另外想问问大家,如果更想去乙,能不能拿甲的总包去谈涨薪?具体该怎么开口才不会显得太功利?",
+  "relevant": [
+   "job3"
+  ],
+  "rationale": "Directly the job3 question: comparing two offers by total package, bonus certainty and housing fund base, then negotiating with HR.",
+  "id": "job-c02",
+  "cluster": "job",
+  "judge": [
+   {
+    "id": "job3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "medium",
+  "title": "Rate Limiting in a System Design Interview: Which Algorithm Should You Actually Pick?",
+  "author": "Priya Raman",
+  "description": "I've asked the \"design an API rate limiter\" question about forty times as an interviewer, and most candidates jump straight to Redis without explaining what they're counting. In this post I'll go through how I'd like to hear it answered. We'll start with the requirements, compare fixed windows, sliding windows and token buckets on accuracy and memory, and then look at what breaks when two gateway nodes read and increment the same counter at once. I'll also cover where the limiter should live, what to return with a 429, and whether to fail open or closed when the store goes down.",
+  "relevant": [
+   "job4"
+  ],
+  "rationale": "Same subject as job4: the rate limiter interview question, algorithm trade-offs and Redis race conditions.",
+  "id": "job-c03",
+  "cluster": "job",
+  "judge": [
+   {
+    "id": "job4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "人在国内,以独立承包商身份给美国创业公司远程写代码,签合同前要注意什么?",
+  "author": "远程工作的老周",
+  "description": "最近拿到一家旧金山创业公司的远程前端岗位,对方在国内没有实体,给了两个选择:通过名义雇主(EOR)雇我,或者直接签 independent contractor 合同。HR 明显倾向后者,报价每月 7000 美元。我一开始觉得很香,但仔细一想,没有带薪假、没有社保公积金,电脑也得自己买,税还要自己申报。想请教有经验的朋友:这个报价折算成国内的正式工资大概是什么水平?时薪或月费应该怎么定才不亏?合同里的付款周期、提前终止通知期、知识产权归属这些条款要怎么看?另外时差十几个小时,会议时间要不要提前写进合同里?",
+  "relevant": [
+   "job5"
+  ],
+  "rationale": "Chinese page on the same subject as job5: working remotely for a US startup as a contractor, covering EOR versus contractor, rate setting and contract clauses.",
+  "id": "job-c04",
+  "cluster": "job",
+  "judge": [
+   {
+    "id": "job5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "投了一个月石沉大海😭 改完那一页自我介绍材料,终于有公司约我聊了",
+  "author": "程序媛小鹿",
+  "description": "写了三年服务端代码,上个月海投了四十多家,几乎全是已读不回。后来找在大厂带团队的学长帮忙看,他说我那张纸通篇都是「参与了什么、负责了什么」,看完根本不知道我做成过什么事。这周我推翻重来:每段工作都先讲当时遇到了什么麻烦,再讲我怎么查出原因、动手改了哪里,最后写变快了多少、省了多少时间。会的工具也砍掉一大半,只留被人追着问也不怕的。还有,别用花里胡哨的左右分栏模板,机器读出来全是乱的!每投一家,就把跟对方要求最贴近的那段经历挪到最上面。改完两周,已经约上六家了✨",
+  "relevant": [
+   "job2"
+  ],
+  "rationale": "Describes the same resume rewrite as job2 (results over duties, trimmed skills, simple layout, tailoring per job) without using its key terms such as 简历, 项目经历 or 量化.",
+  "id": "job-c05",
+  "cluster": "job",
+  "judge": [
+   {
+    "id": "job2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【系统设计】如何设计一个微信级别的IM聊天系统?消息不丢、不重、不乱序",
+  "author": "码农架构课",
+  "description": "这期视频我们来拆一道高频系统设计题:即时通讯系统。先从单聊讲起,客户端和服务端怎么维持长连接,心跳间隔设多少合适,用户连在哪台网关上该怎么记录。接着讲消息可靠性:发送方超时重传、服务端去重、接收方 ACK,三步怎么配合才能做到不丢不重。然后是群聊,重点对比写扩散和读扩散,为什么五百人的群和十万人的频道要用不同方案。最后讲离线消息同步和多端已读状态。时间轴放在评论区置顶,课件可以在动态里自取。",
+  "relevant": [],
+  "rationale": "Also a system design interview topic, but about chat messaging; the saved items cover only URL shorteners and rate limiters.",
+  "id": "job-c06",
+  "cluster": "job",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "\"Tell Me About a Conflict With a Coworker\": How to Answer Behavioral Questions Without Sounding Rehearsed",
+  "author": "Career Notes with Dana",
+  "description": "Behavioral rounds sink a lot of strong engineers, and the conflict question is the one people dread most. In this video I play the interviewer and react to three real answers: one that blames the teammate, one that's so vague nothing happened, and one that gets a strong yes. You'll learn how to use the STAR structure without sounding like a robot, how to pick a story with real stakes, and how to talk about what you'd do differently. I also share the story bank template I use to prepare eight stories that cover most leadership and teamwork questions.",
+  "relevant": [],
+  "rationale": "Job interview prep, but about behavioral questions and storytelling; no saved item covers behavioral rounds.",
+  "id": "job-c07",
+  "cluster": "job",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "晋升答辩只有15分钟,评委到底在听什么?",
+  "author": "技术人的成长笔记",
+  "description": "又到了一年两次的晋升季。去年我第一次答辩没过,评委的反馈只有一句话:「事情做了不少,但看不出你和上一级的差距。」今年我换了思路,终于通过了。这篇文章想聊聊内部晋升答辩的准备方法:怎么读懂公司的职级标准,怎么从一年的工作里挑出两件最能证明能力跃迁的事,PPT 的页数和时间怎么分配,以及评委追问「这件事换个人能不能做」时该如何回应。另外,答辩前和直属主管对齐预期非常关键,很多人恰恰忽略了这一步,等到结果出来才发现主管并没有替自己说话。",
+  "relevant": [],
+  "rationale": "Career topic close to the cluster, but it is about internal promotion reviews, which no saved item covers.",
+  "id": "job-c08",
+  "cluster": "job",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "短链脂肪酸到底是什么?为什么都说多吃膳食纤维对肠道好?",
+  "author": "营养师阿苗",
+  "description": "经常看到科普文章提到「短链脂肪酸」,它其实是肠道细菌发酵膳食纤维后产生的一类小分子,最主要的三种是乙酸、丙酸和丁酸。其中丁酸是结肠上皮细胞的重要能量来源,对维持肠道屏障有帮助。那么问题来了:直接吃丁酸补充剂有没有用?哪些食物更容易被肠道菌群利用?这篇回答会从燕麦、豆类、放凉的米饭和土豆里的抗性淀粉讲起,说说普通人每天大概该吃多少膳食纤维,以及为什么突然加量容易胀气。肠易激人群需要特别注意,建议循序渐进,并先咨询医生。",
+  "relevant": [],
+  "rationale": "Shares the word 短链 with job1, but here it means short-chain fatty acids in nutrition, not short URLs.",
+  "id": "job-c09",
+  "cluster": "job",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "reddit",
+  "title": "One year after our kitchen remodel: what I wish I'd asked the contractor before signing",
+  "author": "u/tiledandtired",
+  "description": "We signed with a general contractor last spring for a full kitchen gut in our 1960s ranch. The quote was $42k and eight weeks. It ended up being $57k and almost five months. Looking back, most of the pain came from things I never asked about. Who pulls the permits? What happens if they open a wall and find old wiring? Is the cabinet allowance realistic, or just a number to make the bid look low? I also paid 50% upfront, which I'd never do again. Posting the full list of questions below, plus the payment schedule our neighbor used that kept her crew showing up.",
+  "relevant": [],
+  "rationale": "Shares 'contractor' and 'what I wish I'd asked before signing' with job5, but it is about home renovation, not remote work.",
+  "id": "job-c10",
+  "cluster": "job",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Your Sourdough Is Dense: Reading Bulk Fermentation by Eye, Not by the Clock",
+  "author": "Flour & Patience",
+  "description": "If your loaf comes out gummy with a few big holes near the top, it's probably underfermented. In this video I bake three loaves from the same dough and stop the bulk rise at three different points so you can see exactly what changes in the crumb. We'll look at how dough temperature affects timing, why a straight-sided container makes the rise easier to judge, and what a properly fermented dough looks like when you jiggle the bowl. The recipe is 500g bread flour, 350g water, 100g starter and 10g salt.",
+  "relevant": [],
+  "rationale": "Bread baking has nothing to do with any saved item.",
+  "id": "job-c11",
+  "cluster": "job",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "阳台种小番茄🍅从育苗到挂果,新手照着做就行",
+  "author": "阳台上的菜园子",
+  "description": "今年第三次种小番茄,终于实现吃不完到处送人的自由!我家是朝南的封闭阳台,每天大概有六小时直射光。三月初用育苗块催芽,长出四五片真叶后移到大花盆里,盆一定要够深,不然后期根系憋着长不大。长到三十厘米左右开始搭架子,侧芽要及时掰掉,只留一根主枝。开花以后最容易踩坑:封闭阳台没有风也没有蜜蜂,要用电动牙刷轻轻震一下花梗帮忙授粉,不然只开花不结果。浇水见干见湿,忽干忽湿的话果子容易裂。品种我推荐千禧和黄妃,皮薄又甜。",
+  "relevant": [],
+  "rationale": "Balcony tomato growing is unrelated to everything in the library.",
+  "id": "job-c12",
+  "cluster": "job",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "两个人对话怎么拍才不乱？正反打机位和轴线一次讲明白",
+  "author": "阿树的片场笔记",
+  "description": "上周帮学弟看短片作业，两个人坐在咖啡馆聊天，剪出来却像都在跟隔壁桌说话。问题就出在机位跑到了轴线另一边。这期我用两把椅子和一台微单现场演示：先拍全景确定人物左右关系，再架过肩和特写，为什么机器只能待在同一侧的180度里。后面会讲演员起身走动之后轴线怎么变，以及素材已经拍越轴了，剪辑时能用哪些空镜或中性镜头救回来。片尾有一张机位俯视图，拍作业前可以照着画一遍。00:00 翻车案例 01:42 什么是轴线 04:10 过肩与特写 07:35 走位换轴 10:20 后期补救",
+  "relevant": [
+   "film1"
+  ],
+  "rationale": "页面讲双人对话的机位布置、180度轴线和越轴补救，与film1的主题完全一致。",
+  "id": "film-c01",
+  "cluster": "film",
+  "judge": [
+   {
+    "id": "film1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "What LUFS should I export my podcast at? Apple and Spotify seem to want different things",
+  "author": "u/quietroom_audio",
+  "description": "Two-person interview show, edited in Reaper. My last episode reads -21 LUFS integrated with peaks at -0.3 dB, and a listener told me they had to max out their car stereo to hear us. I see -16 recommended for Apple and -14 for Spotify. Do I need to make two masters, or is one file fine? Also confused about true peak: is -1 dB enough headroom once the host converts it to MP3? And if I export in mono, does the target number change? I'd like a repeatable process instead of nudging the limiter until it sounds okay.",
+  "relevant": [
+   "film5"
+  ],
+  "rationale": "The poster asks about podcast LUFS targets, true peak and mono loudness, which film5 answers directly.",
+  "id": "film-c02",
+  "cluster": "film",
+  "judge": [
+   {
+    "id": "film5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "两个人在不同城市做播客，怎么录音才能音质好又对得上？",
+  "author": "半糖电台",
+  "description": "我和朋友一个在广州一个在北京，最近想做一档聊天播客。试录了一期，直接用腾讯会议录制，结果声音发闷，还时不时断一下，两个人同时笑的时候有一方的声音会直接消失。看到有人说应该各自在本地录一条音轨，后期再合到一起，但我们试了一次，开头对齐了，录到四十多分钟时两边又错开了，听起来总像在抢话。想请教一下：两边的录音参数要怎么统一？开头怎么对齐比较准？后面越来越偏是什么原因，该怎么处理？我们都只有USB麦克风和普通笔记本，预算不高。",
+  "relevant": [
+   "film3"
+  ],
+  "rationale": "提问涉及异地双人播客的本地分轨录音、对齐和时间漂移，film3正好逐一解答。",
+  "id": "film-c03",
+  "cluster": "film",
+  "judge": [
+   {
+    "id": "film3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "medium",
+  "title": "Want vs. Need: The Inner Conflict That Makes a Protagonist Worth Following",
+  "author": "Marian Holt",
+  "description": "For two years I had a heroine with a clear goal, a tragic backstory and no pulse. She wanted to win back her family's vineyard, and every chapter moved her a little closer or a little further away. What she lacked was a need that contradicted the want. In this essay I look at how novelists set an external goal against an inner truth the character refuses to see, how a false belief holds the two apart, and why the climax should force a choice between them. I finish with the questions I now ask about every lead before I start outlining.",
+  "relevant": [
+   "film2"
+  ],
+  "rationale": "An English essay on a fictional character's external want versus inner need, the same subject as the Chinese post film2.",
+  "id": "film-c04",
+  "cluster": "film",
+  "judge": [
+   {
+    "id": "film2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "reddit",
+  "title": "My movie idea starts strong and ends strong, but everything in between feels like treading water",
+  "author": "u/latedraft_leo",
+  "description": "I'm on my third draft of a heist film. Friends love the opening twenty pages and the finale, but they all admit they started checking their phones around the halfway mark. The crew plans, hits a snag, plans again, hits another snag. Each scene is fine by itself, yet nothing feels bigger than what came before. Someone in my writing group said I need one huge event at the center that flips the goal and makes it impossible to go back to the original plan. How do you find that event, and how do you know it's strong enough to carry the rest?",
+  "relevant": [
+   "film4"
+  ],
+  "rationale": "It describes a flat middle and the need for a central turning event without using film4's key terms; film4 explains exactly that fix.",
+  "id": "film-c05",
+  "cluster": "film",
+  "judge": [
+   {
+    "id": "film4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "S-Log3素材灰蒙蒙怎么调？达芬奇一级校色到肤色还原完整流程",
+  "author": "调色师老秦",
+  "description": "很多朋友第一次拍Log，导进电脑一看又灰又平，套个LUT结果脸变成橘子色。这期用一段索尼S-Log3的室外人像素材，从色彩管理设置开始，一步步做曝光、白平衡、对比度和饱和度，再用矢量示波器上的肤色线检查人脸。中间会讲为什么LUT不该放在第一个节点，以及拍摄时曝光不足会让暗部噪点有多明显。最后把同一场景的三个镜头匹配到一致。使用的是达芬奇免费版，练习素材放在评论区置顶，建议边看边跟着调。",
+  "relevant": [],
+  "rationale": "同属影视制作，但主题是Log素材调色，收藏中没有任何一条讲调色。",
+  "id": "film-c06",
+  "cluster": "film",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Write Subtext: Stop Letting Your Characters Say Exactly What They Mean",
+  "author": "The Dialogue Desk",
+  "description": "If your characters announce their feelings in complete sentences, your dialogue is on the nose. In this video I take one flat breakup scene and rewrite it three times, without ever letting either person say the words 'I'm leaving'. We look at giving a line a hidden purpose, using props and small tasks to carry emotion, dodging questions instead of answering them, and cutting the last line of an exchange. Then I read all three versions side by side so you can hear the difference. Post your own rewrite in the comments and I'll pick a few for the next episode.",
+  "relevant": [],
+  "rationale": "Same writing field, but it is about line-level dialogue and subtext, which neither film2 nor film4 covers well.",
+  "id": "film-c07",
+  "cluster": "film",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "播客0粉冷启动｜前10期我是怎么做到500订阅的",
+  "author": "小鹿在录音",
+  "description": "节目上线三个月，终于在小宇宙攒到500个订阅啦！数字不大，但全是一个一个聊来的，分享几个真的有用的方法👇 1️⃣ 标题别写第几期，直接写听众关心的问题，我改完标题后点击明显变多。2️⃣ 单集简介前两行最重要，把嘉宾是谁、聊什么说清楚。3️⃣ 找体量差不多的主播互相串台，比到处发链接有效得多。4️⃣ 每条评论都认真回，老听众会帮你转发。5️⃣ 固定更新日，我是每周四晚上。踩过的坑：花钱买推广，来的人基本不听第二期。你们都是怎么找到第一批听众的？",
+  "relevant": [],
+  "rationale": "同为播客话题，但讲的是涨粉和运营推广，film3讲录音、film5讲响度，都帮不上忙。",
+  "id": "film-c08",
+  "cluster": "film",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "从永定门走到钟鼓楼：一天看懂北京中轴线",
+  "author": "城市漫步手册",
+  "description": "2024年7月，北京中轴线被列入《世界遗产名录》。这条轴线南起永定门，北到钟鼓楼，全长7.8公里，把正阳门、天安门广场、故宫、景山串在一起。很多人去过其中的每一个景点，却没有意识到它们排在同一条直线上。本文整理了一条适合步行的路线：早上从永定门公园出发，经前门大街吃早点，中午进故宫，傍晚登上景山万春亭，回头看整座城市左右对称的格局。文中附有各景点的预约提示、地铁站出口，以及沿途值得停下来看的几处细节。",
+  "relevant": [],
+  "rationale": "与film1共用“轴线”一词，但这里说的是北京城市建筑中轴线和旅行路线，与摄影机位无关。",
+  "id": "film-c09",
+  "cluster": "film",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "Why does calculating the midpoint as (low + high) / 2 break my binary search on large arrays?",
+  "author": "kestrel_dev",
+  "description": "I have a binary search in Java that works for small inputs but throws ArrayIndexOutOfBoundsException with a negative index when the array has more than about 1.1 billion elements. The midpoint is computed with int mid = (low + high) / 2; and in the debugger both low and high are valid positive values just before the crash, but mid comes out negative. I've read that low + (high - low) / 2 fixes it, and that some people use the unsigned shift operator instead. Can someone explain what happens in the original expression, and whether both fixes are equivalent?",
+  "relevant": [],
+  "rationale": "Shares the word 'midpoint' with film4 but concerns integer overflow in a binary search, not screenplay structure.",
+  "id": "film-c10",
+  "cluster": "film",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "阳台种小番茄🍅从育苗到结果，新手照着做就行",
+  "author": "阿梨的小阳台",
+  "description": "去年在朝南阳台种了四盆小番茄，从六月一直吃到九月，今年把经验整理出来～🌱育苗：种子泡几个小时再播，盖一层薄土，保持湿润。🌱换盆：长出四五片真叶就可以移栽，一棵至少用五加仑的盆，盆小了后期很容易缺水。🌱搭架：苗长到三十厘米左右就插杆绑蔓，侧芽要及时掰掉。🌱授粉：阳台没有蜜蜂，开花后轻轻弹一弹花枝就行。🌱浇水：见干见湿，忽干忽湿容易裂果。叶子发黄先别急着施肥，看看是不是水浇多了。你们阳台都种了什么？",
+  "relevant": [],
+  "rationale": "阳台种番茄属于园艺，与收藏中的任何内容都没有关系。",
+  "id": "film-c11",
+  "cluster": "film",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "medium",
+  "title": "Why Your Sourdough Comes Out Dense (It's Probably Not the Flour)",
+  "author": "Tessa Lindqvist",
+  "description": "My first dozen loaves could have been used as doorstops. I blamed the flour, then the oven, then the weather. The real culprit was a starter that wasn't active enough and dough I kept shaping too early. In this piece I explain how to tell when a starter is ready, what properly fermented dough looks and feels like, and why the clock is a poor guide when your kitchen is cold. I also compare crumb photos from three loaves made with the same recipe, one underproofed, one overproofed and one just right, so you can diagnose your own bread.",
+  "relevant": [],
+  "rationale": "Sourdough baking has no connection to anything in the saved library.",
+  "id": "film-c12",
+  "cluster": "film",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "第一次滑双板总是刹不住？教练带你练会犁式，告别后坐",
+  "author": "阿泽教滑雪",
+  "description": "这期带一位完全没上过雪的学员，在魔毯区从零开始练双板。前半段讲怎么穿雪鞋、怎么在平地上蹭着走、摔了以后怎么自己站起来；后半段专门解决刹不住车的问题：板尾推不开、板头老打架、一害怕屁股就往后坐。最后用左右脚轮流加压，带他完成人生第一个犁式转弯。时间轴：00:40 雪鞋松紧 03:15 平地滑行 06:20 犁式刹车 11:05 犁式转弯 15:30 什么时候可以坐缆车上初级道。建议上雪场前一晚看一遍，第二天少摔几跤。",
+  "relevant": [
+   "trail1"
+  ],
+  "rationale": "同样是双板零基础第一天的教学，雪鞋、犁式刹车、犁式转弯和后坐纠正都与 trail1 直接对应。",
+  "id": "trail-c01",
+  "cluster": "trail",
+  "judge": [
+   {
+    "id": "trail1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "爬山不累下山废腿😭膝盖疼星人终于学会用登山杖了",
+  "author": "小鹿周末去爬山",
+  "description": "武功山两天一夜回来，上山一点事没有，下山走到一半膝盖前面开始一阵一阵地疼，最后是扶着栏杆挪下来的。同行的领队看了一眼就说：你这两根杖白带了！原来我长度一直没调，下坡也没加长，腕带还穿反了，全程就是拎着走。他现场教我先点杖再迈脚、步子放小、膝盖别伸直，后面两公里真的好很多。把他讲的要点整理成了图，P3是杖的长度对照，P5是腕带正确穿法。有没有姐妹也是下山膝盖疼的，平时都怎么练腿呀？#徒步 #登山杖 #膝盖保护",
+  "relevant": [
+   "trail4"
+  ],
+  "rationale": "主题同为下山膝盖疼与登山杖的长度、腕带和下坡步伐，trail4 能直接补充并回答练腿的问题。",
+  "id": "trail-c02",
+  "cluster": "trail",
+  "judge": [
+   {
+    "id": "trail4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Just went from 25mm to 30mm tires on my road bike. What pressure should I actually be running?",
+  "author": "u/gravelcurious_dan",
+  "description": "I'm 82 kg and the new bike came with 30mm tubeless tires on fairly wide rims. On my old bike I ran 95 psi front and rear and never thought about it. I pumped these to 90 and the ride is awful, it chatters over every bit of chipseal and I swear I'm slower. A guy on the group ride told me he's on 58 in the front and 62 in the back, which sounds like a flat tire to me. Is lower really faster on rough roads? Do you run a different number front and rear? Also my rims are hookless, so is there a maximum I need to worry about?",
+  "relevant": [
+   "trail5"
+  ],
+  "rationale": "Asks how to choose road tire pressure by weight, width and surface, including front/rear split and hookless limits, which is exactly what trail5 covers.",
+  "id": "trail-c03",
+  "cluster": "trail",
+  "judge": [
+   {
+    "id": "trail5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "medium",
+  "title": "Sleeping Pad R-Value, Explained: How Much Insulation Do You Need Under You?",
+  "author": "Hannah Whitlock",
+  "description": "Most campers shop for a sleeping pad by thickness and weight, then wonder why their back goes cold at 3 a.m. The number that matters is R-value, which describes how well a pad resists heat flowing from your body into the ground. In this guide I'll explain how the ASTM F3340 test made ratings comparable between brands, which range makes sense for summer, shoulder season and snow, and why stacking a closed-cell foam pad under an inflatable is the cheapest upgrade you can make. We'll also look at why a plush four-inch air mattress can be colder than a thin foam mat.",
+  "relevant": [
+   "trail2"
+  ],
+  "rationale": "English guide to the same subject as the Chinese trail2: pad R-value, the ASTM F3340 standard, seasonal ranges and stacking pads.",
+  "id": "trail-c04",
+  "cluster": "trail",
+  "judge": [
+   {
+    "id": "trail2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Bought a mummy that says 15 on the stuff sack, froze when it was nowhere near that cold. Did I get a dud?",
+  "author": "u/ridgeline_moss",
+  "description": "First fall trip with my new down cocoon. The big \"15\" printed on it made me think I'd be toasty, but my thermometer never went below the high twenties and I spent the whole night curled up in a ball with my teeth chattering. I had a warm mat, dry layers and a hot dinner, so I don't think it was anything else. Then I found a tiny tag inside with three separate figures, and the one on the front isn't even the highest. Which of those is the one a person who runs chilly should go by? And why do companies get to advertise the most optimistic one?",
+  "relevant": [
+   "trail3"
+  ],
+  "rationale": "Same question as trail3, namely why the advertised number on a sleeping bag differs from where you stay warm and which label figure to trust, without using its key terms.",
+  "id": "trail-c05",
+  "cluster": "trail",
+  "judge": [
+   {
+    "id": "trail3",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "单板新手必学：后刃推坡和落叶飘，练稳了再谈换刃",
+  "author": "大魏玩单板",
+  "description": "很多朋友第一次玩单板，一站起来就往后摔，或者推坡推着推着板头突然冲下去。这期只讲两个动作：后刃推坡和落叶飘。先看站姿，脚尖怎么勾、膝盖弯多少、视线放哪里；再看怎么用前后脚的压力控制左右横移的方向。后面还会讲固定器角度怎么设、左脚在前还是右脚在前怎么判断，以及为什么护臀和护腕一定要戴。练到能在初级道上连续飘五个来回，再去看下一期的换刃教学。",
+  "relevant": [],
+  "rationale": "同属滑雪新手教学，但讲的是单板推坡和落叶飘；trail1 只讲双板犁式，动作和装备都不同，帮不上忙。",
+  "id": "trail-c06",
+  "cluster": "trail",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How to Hot Wax a Bike Chain at Home (Full Process, Start to Finish)",
+  "author": "Quiet Drivetrain",
+  "description": "Tired of black grease on your calves and a gritty cassette? In this video I take a brand new road chain, strip off the factory grease, and wax it in a cheap slow cooker. I'll show you which solvents work, how hot the wax should be, how long to leave the chain in, and how to break the stiff links before you reinstall it. We also talk about how many miles you can expect between re-waxes, what to do after a wet ride, and whether drip wax is a good enough shortcut. Chapters: 0:00 Why wax, 1:45 Stripping, 5:10 Waxing, 8:30 Reinstalling.",
+  "relevant": [],
+  "rationale": "Road bike maintenance, but about chain waxing; the only cycling item, trail5, is about tire pressure and offers nothing here.",
+  "id": "trail-c07",
+  "cluster": "trail",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "徒步两三天，野外的水到底怎么处理才能喝？滤水器、净水药片和烧开怎么选？",
+  "author": "山野老周",
+  "description": "看着清澈的溪水不代表能直接喝，上游可能有牲畜、营地甚至动物尸体。常见的处理方式有三种：中空纤维滤水器、净水药片和煮沸。滤水器出水快，能挡住细菌和原虫，但一般拦不住病毒，而且滤芯结冰后可能损坏；药片轻便，但要等够时间，水太冷或太浑效果会打折；煮沸最可靠，代价是费气罐。下面按线路长度、海拔和人数，说说我自己怎么搭配，以及滤芯回家后怎么反冲、晾干和存放。",
+  "relevant": [],
+  "rationale": "同属徒步露营领域，但主题是野外净水；库里只有睡垫、睡袋和登山杖等内容，没有任何一条涉及水处理。",
+  "id": "trail-c08",
+  "cluster": "trail",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "相关分析里的 r 值到底怎么看？为什么我的 r 值很高，导师却说没意义？",
+  "author": "统计学小透明",
+  "description": "写论文跑 SPSS，皮尔逊相关系数 r 值算出来 0.82，兴冲冲拿给导师看，结果被一句“你先画个散点图”打了回来。先说结论：r 值只衡量两个变量之间线性关系的强弱和方向，不代表因果，也很容易被个别极端值带偏。本文用四组 r 值几乎相同、图形却完全不同的数据，说明为什么不能只看数字；再讲 r 值多大算强相关、和 p 值是什么关系、样本量太小时会出什么问题，以及什么情况下应该改用斯皮尔曼相关。",
+  "relevant": [],
+  "rationale": "与 trail2 共享“R 值到底怎么看”的说法，但这里指统计学的相关系数，与睡垫隔热无关；库里的贝叶斯内容也不讲相关分析。",
+  "id": "trail-c09",
+  "cluster": "trail",
+  "judge": []
+ },
+ {
+  "category": "lexical_trap",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Stop Pulling Your Espresso at 9 Bar (Do This Instead)",
+  "author": "Second Crack Coffee",
+  "description": "Everyone says espresso needs 9 bars of pressure, but if your shots keep coming out bitter and spraying all over the counter, that number might be the problem. Today I'm dropping the pressure on my home machine to 6 bar and comparing the two side by side with the same beans, the same dose and the same basket. We'll look at channeling, grind size, flow rate and taste, then I'll show you how to adjust the OPV spring on a common entry-level machine. Lower pressure isn't always better, so I'll also cover which roasts still taste best at 9.",
+  "relevant": [],
+  "rationale": "Mirrors trail5's 'Stop... (Do This Instead)' title and its lower-pressure theme, but it is about espresso machines, not bike tires.",
+  "id": "trail-c10",
+  "cluster": "trail",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "龟背竹叶子发黄别乱浇水‼️我救活了一盆快烂根的",
+  "author": "阳台上的阿沅",
+  "description": "去年买的龟背竹，入秋以后从最底下的叶子开始一片片变黄，我以为是缺水，结果越浇越黄😭脱盆一看，根都黑了一半，还有股臭味。处理步骤记录一下：先把软烂的根全部剪掉，剪口晾半天，再换成颗粒多一点的透气土，花盆也换小了一号。之后放在有散射光的窗边，土干透一半才浇水。大概五周冒了新叶，还开了背！P2是烂根和好根的对比，P4是我的配土比例。#龟背竹 #室内绿植 #养花新手",
+  "relevant": [],
+  "rationale": "室内绿植养护，与库里任何收藏都没有关系。",
+  "id": "trail-c11",
+  "cluster": "trail",
+  "judge": []
+ },
+ {
+  "category": "unrelated",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Your F Barre Chord Buzzes (And a 5-Minute Daily Fix)",
+  "author": "Marcus Plays Slow",
+  "description": "If the F chord is the reason your guitar is gathering dust, you're not alone. Most beginners squeeze harder and harder with the thumb, and the strings still buzz. In this lesson I'll show you how to roll your index finger onto its bony side, where to place it relative to the fret, and how to use the weight of your arm instead of your grip. Then we'll work through a five-minute routine that starts with a mini barre on two strings and builds up to the full shape. Grab your acoustic or electric and play along. Free chord sheet linked below.",
+  "relevant": [],
+  "rationale": "A beginner guitar technique lesson; nothing in the library covers playing an instrument.",
+  "id": "trail-c12",
+  "cluster": "trail",
+  "judge": []
+ }
+]

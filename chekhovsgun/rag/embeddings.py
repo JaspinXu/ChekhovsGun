@@ -31,6 +31,9 @@ class Embedder(ABC):
 
     name: str = "base"
     dimensions: int = 512
+    #: How similar this encoder calls two texts with nothing in common. Stands in
+    #: for the library's own average while the library is too small to have one.
+    background: float = 0.0
 
     @abstractmethod
     def embed(self, texts: list[str]) -> np.ndarray:
@@ -46,6 +49,26 @@ class Embedder(ABC):
     def signature(self) -> str:
         """Identifies the vector space. Changing it invalidates the index."""
         return f"{self.name}:{self.dimensions}"
+
+
+#: Eight subjects with nothing in common, for ``_background_of``.
+_UNRELATED = [
+    "How to change a flat bicycle tyre",
+    "晚餐做番茄炒蛋",
+    "The causes of the First World War",
+    "租房合同押金怎么退",
+    "Indexes make a database query faster",
+    "吉他入门先练哪几个和弦",
+    "Why cats sleep all day",
+    "黑洞是怎么形成的",
+]
+
+
+def _background_of(embedder: Embedder) -> float:
+    """Mean similarity between unrelated texts: about 0.1 for some models, 0.8 for others."""
+    vectors = embedder.embed(_UNRELATED)
+    upper = np.triu_indices(len(vectors), k=1)
+    return max(0.0, float((vectors @ vectors.T)[upper].mean()))
 
 
 def _l2_normalize(matrix: np.ndarray) -> np.ndarray:
@@ -188,6 +211,7 @@ class SentenceTransformerEmbedder(Embedder):
         self._model = SentenceTransformer(self.model_name)
         self.dimensions = int(self._model.get_sentence_embedding_dimension())
         self.batch_size = max(1, config.batch_size)
+        self.background = _background_of(self)
 
     @property
     def signature(self) -> str:

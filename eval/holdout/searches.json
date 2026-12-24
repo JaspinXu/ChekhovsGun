@@ -1,0 +1,782 @@
+[
+ {
+  "q": "雷神国家队",
+  "kind": "words",
+  "wants": "game1"
+ },
+ {
+  "q": "雷电将军老是断大招",
+  "kind": "idea",
+  "wants": "game1"
+ },
+ {
+  "q": "艾尔登法环",
+  "kind": "words",
+  "wants": "game2"
+ },
+ {
+  "q": "老头环新手开荒路线",
+  "kind": "idea",
+  "wants": "game2"
+ },
+ {
+  "q": "steam deck 续航",
+  "kind": "words",
+  "wants": "game3"
+ },
+ {
+  "q": "掌机锁帧省电",
+  "kind": "idea",
+  "wants": "game3"
+ },
+ {
+  "q": "coyote time",
+  "kind": "words",
+  "wants": "game4"
+ },
+ {
+  "q": "floaty character controller fix",
+  "kind": "idea",
+  "wants": "game4"
+ },
+ {
+  "q": "steam launch timeline",
+  "kind": "words",
+  "wants": "game5"
+ },
+ {
+  "q": "solo dev release schedule",
+  "kind": "idea",
+  "wants": "game5"
+ },
+ {
+  "q": "cltc 冬天",
+  "kind": "words",
+  "wants": "car1"
+ },
+ {
+  "q": "磷酸铁锂低温续航缩水",
+  "kind": "idea",
+  "wants": "car1"
+ },
+ {
+  "q": "二手燃油车 事故车",
+  "kind": "words",
+  "wants": "car2"
+ },
+ {
+  "q": "漆膜仪验车 泡水痕迹",
+  "kind": "idea",
+  "wants": "car2"
+ },
+ {
+  "q": "科二 倒库",
+  "kind": "words",
+  "wants": "car3"
+ },
+ {
+  "q": "考驾照半联动技巧",
+  "kind": "idea",
+  "wants": "car3"
+ },
+ {
+  "q": "used ev battery",
+  "kind": "words",
+  "wants": "car4"
+ },
+ {
+  "q": "secondhand nissan leaf health",
+  "kind": "idea",
+  "wants": "car4"
+ },
+ {
+  "q": "zf 8-speed",
+  "kind": "words",
+  "wants": "car5"
+ },
+ {
+  "q": "bmw gearbox oil diy",
+  "kind": "idea",
+  "wants": "car5"
+ },
+ {
+  "q": "无鱼养水",
+  "kind": "words",
+  "wants": "pet1"
+ },
+ {
+  "q": "草缸硝化系统建立",
+  "kind": "idea",
+  "wants": "pet1"
+ },
+ {
+  "q": "大宠爱 爱沃克",
+  "kind": "words",
+  "wants": "pet2"
+ },
+ {
+  "q": "幼猫打虫频率",
+  "kind": "idea",
+  "wants": "pet2"
+ },
+ {
+  "q": "绦虫",
+  "kind": "words",
+  "wants": "pet3"
+ },
+ {
+  "q": "室内猫跳蚤没清干净",
+  "kind": "idea",
+  "wants": "pet3"
+ },
+ {
+  "q": "dog separation anxiety",
+  "kind": "words",
+  "wants": "pet4"
+ },
+ {
+  "q": "puppy cries when left alone",
+  "kind": "idea",
+  "wants": "pet4"
+ },
+ {
+  "q": "betta fish-in cycle",
+  "kind": "words",
+  "wants": "pet5"
+ },
+ {
+  "q": "beginner aquarium water changes",
+  "kind": "idea",
+  "wants": "pet5"
+ },
+ {
+  "q": "figma自动布局",
+  "kind": "words",
+  "wants": "design1"
+ },
+ {
+  "q": "hug fill fixed 区别",
+  "kind": "idea",
+  "wants": "design1"
+ },
+ {
+  "q": "truncate auto layout",
+  "kind": "words",
+  "wants": "design2"
+ },
+ {
+  "q": "figma long name overflowing",
+  "kind": "idea",
+  "wants": "design2"
+ },
+ {
+  "q": "oklch",
+  "kind": "words",
+  "wants": "design3"
+ },
+ {
+  "q": "wcag contrast dark mode",
+  "kind": "idea",
+  "wants": "design3"
+ },
+ {
+  "q": "标点挤压",
+  "kind": "words",
+  "wants": "design4"
+ },
+ {
+  "q": "长文阅读页字体间距",
+  "kind": "idea",
+  "wants": "design4"
+ },
+ {
+  "q": "用户访谈",
+  "kind": "words",
+  "wants": "design5"
+ },
+ {
+  "q": "诱导性提问怎么避免",
+  "kind": "idea",
+  "wants": "design5"
+ },
+ {
+  "q": "贝叶斯定理",
+  "kind": "words",
+  "wants": "sci1"
+ },
+ {
+  "q": "体检误报 要不要复检",
+  "kind": "idea",
+  "wants": "sci1"
+ },
+ {
+  "q": "sally clark",
+  "kind": "words",
+  "wants": "sci2"
+ },
+ {
+  "q": "prosecutor's fallacy court case",
+  "kind": "idea",
+  "wants": "sci2"
+ },
+ {
+  "q": "奇异值分解",
+  "kind": "words",
+  "wants": "sci3"
+ },
+ {
+  "q": "线性代数 图片压缩",
+  "kind": "idea",
+  "wants": "sci3"
+ },
+ {
+  "q": "black hole",
+  "kind": "words",
+  "wants": "sci4"
+ },
+ {
+  "q": "spaghettification tidal forces",
+  "kind": "idea",
+  "wants": "sci4"
+ },
+ {
+  "q": "贝尔不等式",
+  "kind": "words",
+  "wants": "sci5"
+ },
+ {
+  "q": "量子纠缠 超光速",
+  "kind": "idea",
+  "wants": "sci5"
+ },
+ {
+  "q": "押金",
+  "kind": "words",
+  "wants": "rent1"
+ },
+ {
+  "q": "租房纠纷 线上立案",
+  "kind": "idea",
+  "wants": "rent1"
+ },
+ {
+  "q": "裁员",
+  "kind": "words",
+  "wants": "rent2"
+ },
+ {
+  "q": "辞退补偿金计算",
+  "kind": "idea",
+  "wants": "rent2"
+ },
+ {
+  "q": "试用期",
+  "kind": "words",
+  "wants": "rent3"
+ },
+ {
+  "q": "新人入职 劳动法 转正",
+  "kind": "idea",
+  "wants": "rent3"
+ },
+ {
+  "q": "texas apartment lease",
+  "kind": "words",
+  "wants": "rent4"
+ },
+ {
+  "q": "reletting fee moving out",
+  "kind": "idea",
+  "wants": "rent4"
+ },
+ {
+  "q": "severance agreement",
+  "kind": "words",
+  "wants": "rent5"
+ },
+ {
+  "q": "negotiating layoff package",
+  "kind": "idea",
+  "wants": "rent5"
+ },
+ {
+  "q": "辅食",
+  "kind": "words",
+  "wants": "baby1"
+ },
+ {
+  "q": "婴儿补铁吃什么",
+  "kind": "idea",
+  "wants": "baby1"
+ },
+ {
+  "q": "五联疫苗",
+  "kind": "words",
+  "wants": "baby2"
+ },
+ {
+  "q": "婴儿打针先打哪个",
+  "kind": "idea",
+  "wants": "baby2"
+ },
+ {
+  "q": "绘本",
+  "kind": "words",
+  "wants": "baby3"
+ },
+ {
+  "q": "亲子共读书单",
+  "kind": "idea",
+  "wants": "baby3"
+ },
+ {
+  "q": "ferber method",
+  "kind": "words",
+  "wants": "baby4"
+ },
+ {
+  "q": "baby sleep training",
+  "kind": "idea",
+  "wants": "baby4"
+ },
+ {
+  "q": "peanut",
+  "kind": "words",
+  "wants": "baby5"
+ },
+ {
+  "q": "preventing food allergies",
+  "kind": "idea",
+  "wants": "baby5"
+ },
+ {
+  "q": "RAIDZ1",
+  "kind": "words",
+  "wants": "gear1"
+ },
+ {
+  "q": "群晖组阵列 扩容",
+  "kind": "idea",
+  "wants": "gear1"
+ },
+ {
+  "q": "27寸显示器",
+  "kind": "words",
+  "wants": "gear2"
+ },
+ {
+  "q": "苹果电脑外接屏幕字体模糊",
+  "kind": "idea",
+  "wants": "gear2"
+ },
+ {
+  "q": "卫星轴",
+  "kind": "words",
+  "wants": "gear3"
+ },
+ {
+  "q": "大键钢丝异响 润滑",
+  "kind": "idea",
+  "wants": "gear3"
+ },
+ {
+  "q": "bufferbloat",
+  "kind": "words",
+  "wants": "gear4"
+ },
+ {
+  "q": "router lag high ping",
+  "kind": "idea",
+  "wants": "gear4"
+ },
+ {
+  "q": "SMR",
+  "kind": "words",
+  "wants": "gear5"
+ },
+ {
+  "q": "shingled hard disk slow rebuild",
+  "kind": "idea",
+  "wants": "gear5"
+ },
+ {
+  "q": "grid minmax",
+  "kind": "words",
+  "wants": "web1"
+ },
+ {
+  "q": "css 商品列表自适应列数",
+  "kind": "idea",
+  "wants": "web1"
+ },
+ {
+  "q": "try_files 白屏",
+  "kind": "words",
+  "wants": "web2"
+ },
+ {
+  "q": "单页应用上线 路由报错",
+  "kind": "idea",
+  "wants": "web2"
+ },
+ {
+  "q": "docker 镜像 体积",
+  "kind": "words",
+  "wants": "web3"
+ },
+ {
+  "q": "容器瘦身 多阶段打包",
+  "kind": "idea",
+  "wants": "web3"
+ },
+ {
+  "q": "react profiler",
+  "kind": "words",
+  "wants": "web4"
+ },
+ {
+  "q": "laggy dashboard re-renders",
+  "kind": "idea",
+  "wants": "web4"
+ },
+ {
+  "q": "nginx 502",
+  "kind": "words",
+  "wants": "web5"
+ },
+ {
+  "q": "stale upstream ip dns",
+  "kind": "idea",
+  "wants": "web5"
+ },
+ {
+  "q": "短链系统",
+  "kind": "words",
+  "wants": "job1"
+ },
+ {
+  "q": "网址缩短服务 后端架构题",
+  "kind": "idea",
+  "wants": "job1"
+ },
+ {
+  "q": "简历 项目经历",
+  "kind": "words",
+  "wants": "job2"
+ },
+ {
+  "q": "求职材料修改 量化指标",
+  "kind": "idea",
+  "wants": "job2"
+ },
+ {
+  "q": "谈offer",
+  "kind": "words",
+  "wants": "job3"
+ },
+ {
+  "q": "年终奖公积金 薪资对比",
+  "kind": "idea",
+  "wants": "job3"
+ },
+ {
+  "q": "rate limiter",
+  "kind": "words",
+  "wants": "job4"
+ },
+ {
+  "q": "api throttling redis",
+  "kind": "idea",
+  "wants": "job4"
+ },
+ {
+  "q": "lisbon contractor",
+  "kind": "words",
+  "wants": "job5"
+ },
+ {
+  "q": "freelance portugal taxes",
+  "kind": "idea",
+  "wants": "job5"
+ },
+ {
+  "q": "越轴 闪灵",
+  "kind": "words",
+  "wants": "film1"
+ },
+ {
+  "q": "双人对话机位布置",
+  "kind": "idea",
+  "wants": "film1"
+ },
+ {
+  "q": "主角 想要 需要",
+  "kind": "words",
+  "wants": "film2"
+ },
+ {
+  "q": "人物内在冲突 创作技巧",
+  "kind": "idea",
+  "wants": "film2"
+ },
+ {
+  "q": "异地录播客",
+  "kind": "words",
+  "wants": "film3"
+ },
+ {
+  "q": "远程对谈 各自收音合轨",
+  "kind": "idea",
+  "wants": "film3"
+ },
+ {
+  "q": "second act midpoint",
+  "kind": "words",
+  "wants": "film4"
+ },
+ {
+  "q": "screenplay structure flat middle",
+  "kind": "idea",
+  "wants": "film4"
+ },
+ {
+  "q": "podcast loudness",
+  "kind": "words",
+  "wants": "film5"
+ },
+ {
+  "q": "lufs mastering ffmpeg",
+  "kind": "idea",
+  "wants": "film5"
+ },
+ {
+  "q": "双板 犁式转弯",
+  "kind": "words",
+  "wants": "trail1"
+ },
+ {
+  "q": "滑雪新手入门教学",
+  "kind": "idea",
+  "wants": "trail1"
+ },
+ {
+  "q": "露营睡垫",
+  "kind": "words",
+  "wants": "trail2"
+ },
+ {
+  "q": "防潮垫保暖 地面太冷",
+  "kind": "idea",
+  "wants": "trail2"
+ },
+ {
+  "q": "sleeping bag",
+  "kind": "words",
+  "wants": "trail3"
+ },
+ {
+  "q": "limit vs extreme rating camping",
+  "kind": "idea",
+  "wants": "trail3"
+ },
+ {
+  "q": "下山膝盖疼",
+  "kind": "words",
+  "wants": "trail4"
+ },
+ {
+  "q": "徒步关节痛 离心训练",
+  "kind": "idea",
+  "wants": "trail4"
+ },
+ {
+  "q": "road tires psi",
+  "kind": "words",
+  "wants": "trail5"
+ },
+ {
+  "q": "bike pressure by weight",
+  "kind": "idea",
+  "wants": "trail5"
+ },
+ {
+  "q": "塞尔达神庙攻略",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "unity shader tutorial",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "行车记录仪推荐",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "winter tires vs all season",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "猫咪绝育术后护理",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "logo design process",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "空气炸锅食谱",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "sourdough starter",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "日本签证材料",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "index fund investing",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "吉他和弦入门",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "marathon training plan",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "傅里叶变换",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "double slit experiment",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "年假没休完折现",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "potty training",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "宝宝红屁股",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "降噪耳机对比",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "sourdough starter",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "空气炸锅食谱",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "东京五日游",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "index funds for beginners",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "吉他和弦入门",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "monstera yellow leaves",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "typescript 泛型",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "postgres index tuning",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "英文面试自我介绍",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "davinci resolve color grading",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "攀岩 绳结",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "marathon training plan",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "sourdough starter",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "日本签证 材料",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "红烧肉 做法",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "吉他和弦入门",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "houseplant yellow leaves",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "index fund investing",
+  "kind": "absent",
+  "wants": null
+ }
+]

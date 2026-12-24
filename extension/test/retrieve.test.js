@@ -16,6 +16,7 @@ import { HashingEmbedder } from "../core/embed-hash.js";
 import { MemoryIndex } from "../core/index-memory.js";
 import {
   Retriever,
+  confidenceNeural,
   confidenceOf,
   confidenceLexicalOnly,
   coverage,
@@ -33,12 +34,12 @@ const fx = JSON.parse(
 
 const embedder = new HashingEmbedder();
 
-test("confidenceOf matches Python for every sampled pair", () => {
+test("both confidences match Python for every sampled pair", () => {
   for (const c of fx.confidence) {
-    assert.ok(
-      Math.abs(confidenceOf(c.dense, c.coverage) - c.confidence) < 1e-9,
-      `confidenceOf(${c.dense}, ${c.coverage})`
-    );
+    const at = `dense ${c.dense}, coverage ${c.coverage}`;
+    assert.ok(Math.abs(confidenceOf(c.dense, c.coverage) - c.confidence) < 1e-9, at);
+    assert.ok(Math.abs(confidenceNeural(c.dense, c.coverage, 0.1) - c.neural) < 1e-9, at);
+    assert.ok(Math.abs(confidenceNeural(c.dense, c.coverage, 0.3) - c.typed) < 1e-9, at);
   }
 });
 
@@ -313,7 +314,7 @@ test("confidenceLexicalOnly still demands a real overlap", () => {
   assert.equal(confidenceLexicalOnly(0), 0);
 });
 
-/** An encoder with e5's habit of putting every text at cosine ~0.8 of every other. */
+/** An encoder that puts every text at cosine ~0.8 of every other, as multilingual-e5 does. */
 function anisotropic(base) {
   const lift = (v) => {
     const out = new Float32Array(v.length + 1);
@@ -360,6 +361,36 @@ test("an anisotropic encoder does not make every page look related", () => {
   assert.equal(hits[0]?.item.id, "t:2", "the lift above background still finds the real match");
 });
 
+test("saves in the page's language are not all matches because the library is half in another", () => {
+  // Every Chinese pair scores 0.8 with this encoder, every mixed pair 0: against
+  // the whole library's average each Chinese save stood far above the background.
+  const retriever = new Retriever(libraryFor(bilingual, BOTH), bilingual);
+  const page = bilingual.embedOne("冰岛自驾怎么走，路线推荐");
+  const { background } = retriever.index.denseScan(page, 64, null, 8);
+  assert.ok(background.get("cjk") > 0.75 && background.get("latin") < 0.05 && background.get("") < 0.5);
+  assert.equal(retriever.index.denseScan(page, 64, null, 9).background.size, 1, "eight saves are too few for nine");
+  assert.deepEqual(retriever.relate({ title: "冰岛自驾怎么走，路线推荐" }), []);
+});
+
+test("a neural encoder may answer in other words; hashed vectors need some in common", () => {
+  const same = { title: "底鼓和贝斯打架，EQ 怎么让位" };
+  const saved = ["muddy kick", ...SUBJECTS.slice(0, 16).filter(([zh]) => zh !== "底鼓和贝斯打架").map(([zh]) => zh)];
+  const shelf = saved.map((words) => [`${words}：笔记`, `${words}，记几条要点。`]);
+  const hits = new Retriever(libraryFor(oneLanguage, shelf), oneLanguage).relate(same);
+  assert.deepEqual(hits.map((hit) => hit.item.id), ["t:0"]);
+  assert.deepEqual(new Retriever(libraryFor(embedder, shelf), embedder).relate(same), []);
+});
+
+test("a typed word counts for more than one a page happens to contain", () => {
+  const index = libraryFor(oneLanguage, SHELF.concat(Array.from({ length: 12 }, (_, i) => [`第 ${i} 篇别的笔记`, "和这些都没关系。"])));
+  const weak = { signature: index.embedderSignature, embedOne: () => Float32Array.from({ length: SUBJECTS.length + 1 }, (_, i) => (i ? 0 : 1)) };
+  const retriever = new Retriever(index, weak);
+  const [typed] = retriever._scoreItems("手冲咖啡 水温", { typed: true });
+  const page = retriever._scoreItems("手冲咖啡 水温").find((hit) => hit.item.id === typed.item.id);
+  assert.equal(typed.item.id, "t:3");
+  assert.ok(typed.confidence - page.confidence > 0.1);
+});
+
 test("a neural encoder is held to its own, higher confidence floor", () => {
   const hashed = new Retriever(libraryFor(embedder, SHELF), embedder);
   const neural = new Retriever(libraryFor(anisotropic(embedder), SHELF), anisotropic(embedder));
@@ -391,6 +422,18 @@ const bilingual = {
   },
 };
 
+/** The same subjects without the language regions: what a well-aligned model gives. */
+const oneLanguage = {
+  signature: "pretend-aligned:18",
+  embedOne(text) {
+    const v = new Float32Array(SUBJECTS.length + 1);
+    v[0] = 0.4;
+    SUBJECTS.forEach((words, i) => { if (words.some((w) => text.includes(w))) v[i + 1] = 1; });
+    const length = Math.hypot(...v);
+    return v.map((x) => x / length);
+  },
+};
+
 const zhSave = (i) => [`${SUBJECTS[i][0]}？一次讲清楚`, `${SUBJECTS[i][0]}，这里说说做法和常见的误区。`];
 const enSave = (i) => [`Notes on ${SUBJECTS[i][1]} for beginners`, `Everything about ${SUBJECTS[i][1]} that I wish I had known before.`];
 const range = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);
@@ -412,7 +455,7 @@ test("a subject nobody saved stays quiet in the other language too", () => {
 
 test("the other language is only searched with enough saves, on the page's platform, and by a model", () => {
   const page = { title: "间隔重复的原理：为什么有效" };
-  const few = [...range(0, 8).map(zhSave), ...range(8, 12).map(enSave)];
+  const few = [...[...range(0, 8), ...range(10, 14)].map(zhSave), ...[8, 9, 14, 15].map(enSave)];
   assert.deepEqual(new Retriever(libraryFor(bilingual, few), bilingual).relate(page), [], "four English saves are no average");
   const retriever = new Retriever(libraryFor(bilingual, BOTH), bilingual);
   assert.deepEqual(retriever.relate(page, { sources: new Set(["elsewhere"]) }), []);

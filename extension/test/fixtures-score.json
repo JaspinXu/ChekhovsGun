@@ -3,212 +3,296 @@
   {
    "dense": 0.0,
    "coverage": 0.0,
-   "confidence": 0.0
+   "confidence": 0.0,
+   "neural": 0.0,
+   "typed": 0.0
   },
   {
    "dense": 0.0,
    "coverage": 0.2,
-   "confidence": 0.06050000000000001
+   "confidence": 0.06050000000000001,
+   "neural": 0.020000000000000004,
+   "typed": 0.06
   },
   {
    "dense": 0.0,
    "coverage": 0.4,
-   "confidence": 0.12100000000000002
+   "confidence": 0.12100000000000002,
+   "neural": 0.04000000000000001,
+   "typed": 0.12
   },
   {
    "dense": 0.0,
    "coverage": 0.6,
-   "confidence": 0.18150000000000002
+   "confidence": 0.18150000000000002,
+   "neural": 0.06,
+   "typed": 0.18
   },
   {
    "dense": 0.0,
    "coverage": 0.85,
-   "confidence": 0.25712500000000005
+   "confidence": 0.25712500000000005,
+   "neural": 0.085,
+   "typed": 0.255
   },
   {
    "dense": 0.0,
    "coverage": 1.0,
-   "confidence": 0.30250000000000005
+   "confidence": 0.30250000000000005,
+   "neural": 0.1,
+   "typed": 0.3
   },
   {
    "dense": 0.1,
    "coverage": 0.0,
-   "confidence": 0.024750000000000005
+   "confidence": 0.024750000000000005,
+   "neural": 0.1,
+   "typed": 0.1
   },
   {
    "dense": 0.1,
    "coverage": 0.2,
-   "confidence": 0.14888961030678932
+   "confidence": 0.14888961030678932,
+   "neural": 0.12000000000000001,
+   "typed": 0.16
   },
   {
    "dense": 0.1,
    "coverage": 0.4,
-   "confidence": 0.23575000000000002
+   "confidence": 0.23575000000000002,
+   "neural": 0.14,
+   "typed": 0.22
   },
   {
    "dense": 0.1,
    "coverage": 0.6,
-   "confidence": 0.316477038425243
+   "confidence": 0.316477038425243,
+   "neural": 0.16,
+   "typed": 0.28
   },
   {
    "dense": 0.1,
    "coverage": 0.85,
-   "confidence": 0.41307141763401933
+   "confidence": 0.41307141763401933,
+   "neural": 0.185,
+   "typed": 0.355
   },
   {
    "dense": 0.1,
    "coverage": 1.0,
-   "confidence": 0.4695524947075772
+   "confidence": 0.4695524947075772,
+   "neural": 0.2,
+   "typed": 0.4
   },
   {
    "dense": 0.35,
    "coverage": 0.0,
-   "confidence": 0.08662500000000001
+   "confidence": 0.08662500000000001,
+   "neural": 0.35,
+   "typed": 0.35
   },
   {
    "dense": 0.35,
    "coverage": 0.2,
-   "confidence": 0.2661838089979066
+   "confidence": 0.2661838089979066,
+   "neural": 0.37,
+   "typed": 0.41
   },
   {
    "dense": 0.35,
    "coverage": 0.4,
-   "confidence": 0.37599958240482745
+   "confidence": 0.37599958240482745,
+   "neural": 0.39,
+   "typed": 0.47
   },
   {
    "dense": 0.35,
    "coverage": 0.6,
-   "confidence": 0.47434090627301284
+   "confidence": 0.47434090627301284,
+   "neural": 0.41,
+   "typed": 0.53
   },
   {
    "dense": 0.35,
    "coverage": 0.85,
-   "confidence": 0.5891960225793036
+   "confidence": 0.5891960225793036,
+   "neural": 0.435,
+   "typed": 0.605
   },
   {
    "dense": 0.35,
    "coverage": 1.0,
-   "confidence": 0.6553485902394828
+   "confidence": 0.6553485902394828,
+   "neural": 0.44999999999999996,
+   "typed": 0.6499999999999999
   },
   {
    "dense": 0.5,
    "coverage": 0.0,
-   "confidence": 0.12375000000000001
+   "confidence": 0.12375000000000001,
+   "neural": 0.5,
+   "typed": 0.5
   },
   {
    "dense": 0.5,
    "coverage": 0.2,
-   "confidence": 0.3265524947075771
+   "confidence": 0.3265524947075771,
+   "neural": 0.52,
+   "typed": 0.56
   },
   {
    "dense": 0.5,
    "coverage": 0.4,
-   "confidence": 0.4459961179749811
+   "confidence": 0.4459961179749811,
+   "neural": 0.54,
+   "typed": 0.62
   },
   {
    "dense": 0.5,
    "coverage": 0.6,
-   "confidence": 0.5517251508773249
+   "confidence": 0.5517251508773249,
+   "neural": 0.56,
+   "typed": 0.6799999999999999
   },
   {
    "dense": 0.5,
    "coverage": 0.85,
-   "confidence": 0.6742391082341193
+   "confidence": 0.6742391082341193,
+   "neural": 0.585,
+   "typed": 0.755
   },
   {
    "dense": 0.5,
    "coverage": 1.0,
-   "confidence": 0.7444480515339464
+   "confidence": 0.7444480515339464,
+   "neural": 0.6,
+   "typed": 0.8
   },
   {
    "dense": 0.75,
    "coverage": 0.0,
-   "confidence": 0.18562500000000004
+   "confidence": 0.18562500000000004,
+   "neural": 0.75,
+   "typed": 0.75
   },
   {
    "dense": 0.75,
    "coverage": 0.2,
-   "confidence": 0.4204092505793338
+   "confidence": 0.4204092505793338,
+   "neural": 0.77,
+   "typed": 0.81
   },
   {
    "dense": 0.75,
    "coverage": 0.4,
-   "confidence": 0.5531001508773249
+   "confidence": 0.5531001508773249,
+   "neural": 0.79,
+   "typed": 0.87
   },
   {
    "dense": 0.75,
    "coverage": 0.6,
-   "confidence": 0.6689941769624717
+   "confidence": 0.6689941769624717,
+   "neural": 0.81,
+   "typed": 0.9299999999999999
   },
   {
    "dense": 0.75,
    "coverage": 0.85,
-   "confidence": 0.8020461870101045
+   "confidence": 0.8020461870101045,
+   "neural": 0.835,
+   "typed": 1.0
   },
   {
    "dense": 0.75,
    "coverage": 1.0,
-   "confidence": 0.8778364317029974
+   "confidence": 0.8778364317029974,
+   "neural": 0.85,
+   "typed": 1.0
   },
   {
    "dense": 0.9,
    "coverage": 0.0,
-   "confidence": 0.22275000000000003
+   "confidence": 0.22275000000000003,
+   "neural": 0.9,
+   "typed": 0.9
   },
   {
    "dense": 0.9,
    "coverage": 0.2,
-   "confidence": 0.4741688309203679
+   "confidence": 0.4741688309203679,
+   "neural": 0.92,
+   "typed": 0.96
   },
   {
    "dense": 0.9,
    "coverage": 0.4,
-   "confidence": 0.61375
+   "confidence": 0.61375,
+   "neural": 0.9400000000000001,
+   "typed": 1.0
   },
   {
    "dense": 0.9,
    "coverage": 0.6,
-   "confidence": 0.7349311152757292
+   "confidence": 0.7349311152757292,
+   "neural": 0.96,
+   "typed": 1.0
   },
   {
    "dense": 0.9,
    "coverage": 0.85,
-   "confidence": 0.8734642529020579
+   "confidence": 0.8734642529020579,
+   "neural": 0.985,
+   "typed": 1.0
   },
   {
    "dense": 0.9,
    "coverage": 1.0,
-   "confidence": 0.9521574841227314
+   "confidence": 0.9521574841227314,
+   "neural": 1.0,
+   "typed": 1.0
   },
   {
    "dense": 1.0,
    "coverage": 0.0,
-   "confidence": 0.24750000000000003
+   "confidence": 0.24750000000000003,
+   "neural": 1.0,
+   "typed": 1.0
   },
   {
    "dense": 1.0,
    "coverage": 0.2,
-   "confidence": 0.5092461179749811
+   "confidence": 0.5092461179749811,
+   "neural": 1.0,
+   "typed": 1.0
   },
   {
    "dense": 1.0,
    "coverage": 0.4,
-   "confidence": 0.6531049894151542
+   "confidence": 0.6531049894151542,
+   "neural": 1.0,
+   "typed": 1.0
   },
   {
    "dense": 1.0,
    "coverage": 0.6,
-   "confidence": 0.7775685011586676
+   "confidence": 0.7775685011586676,
+   "neural": 1.0,
+   "typed": 1.0
   },
   {
    "dense": 1.0,
    "coverage": 0.85,
-   "confidence": 0.9195045005781799
+   "confidence": 0.9195045005781799,
+   "neural": 1.0,
+   "typed": 1.0
   },
   {
    "dense": 1.0,
    "coverage": 1.0,
-   "confidence": 1.0
+   "confidence": 1.0,
+   "neural": 1.0,
+   "typed": 1.0
   }
  ],
  "coverage": [

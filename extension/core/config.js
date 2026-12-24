@@ -23,17 +23,23 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
    */
   minConfidence: 0.33,
   /**
-   * The same floor when a neural encoder produced the vectors. Even after the
-   * background lift it rates same-domain, different-subject pages closer than
-   * the hashing encoder does: at 0.33 it popped on ~21% of quiet pages, at 0.40
-   * on ~5%, for 3 points of hit rate.
+   * The same floor when a neural encoder produced the vectors, where confidence
+   * is another sum (`confidenceNeural`). Picked on the first eval set and
+   * checked on two others (eval/README.md).
    */
-  minConfidenceNeural: 0.4,
+  minConfidenceNeural: 0.45,
+  /**
+   * What the words a save shares with the query add to its similarity, when
+   * the query is a page and when it was typed into the search box.
+   */
+  wordWeight: 0.1,
+  wordWeightTyped: 0.3,
   /** Secondary, relative cut against the best hit of this query. */
   minScoreRatio: 0.45,
   /**
    * How far above the floor a page's title alone must match a title-only save
-   * (one scanned from a favourites folder) before that save may fire. The
+   * (one scanned from a favourites folder) before that save may fire with
+   * hashed vectors, and any title-only save in the other language. The
    * like-with-like reading is easy to satisfy with template words, so it has
    * to be clearly confident, and the whole page must point to the same save.
    */
@@ -45,7 +51,7 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
    * second must reach this. The lead is what tells "this very question" from
    * "the same field".
    */
-  crossLanguageFloor: 0.5,
+  crossLanguageFloor: 0.55,
   /** Saves each language needs before its mean says anything about the language. */
   crossLanguageMinItems: 8,
   /**

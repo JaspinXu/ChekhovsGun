@@ -79,18 +79,22 @@ jobs:
           npm ci
           pip install -e .
 
+      # What users of the store version run: the tests below include the packed
+      # encoder against the published one. Pinned by SHA-256 in the script.
+      - name: Fetch the on-device encoder
+        run: npm run fetch-model
+
       - name: Test the in-browser engine
         run: npm test
 
-      # Relevance must not regress: fails if the hashed engine hits fewer pages
-      # or pops up on more pages than eval/baseline.json records.
+      # Relevance must not regress: fails if either engine hits fewer pages or
+      # pops up on more pages than eval/baseline.json records, on any of the
+      # three sets, saved as whole pages, with an intro, or as bare titles.
       - name: Relevance eval gate
-        run: node scripts/eval-relevance.mjs --gate
+        run: node scripts/eval-relevance.mjs --all --gate
 
-      # The same pages against a library of bare titles, which is what a
-      # favourites-folder scan stores and the main way users fill the library.
-      - name: Relevance eval gate (titles-only library)
-        run: node scripts/eval-relevance.mjs --titles --gate
+      - name: Relevance eval gate (on-device encoder)
+        run: node scripts/eval-relevance.mjs --all --model --gate
 
       # The JavaScript engine is a port of the Python one, held to it by
       # fixtures captured from the real Python functions. Regenerating them and
@@ -106,12 +110,12 @@ jobs:
           if [ -n "$untracked" ]; then echo "$untracked"; exit 1; fi
 
       - name: Package
-        run: npm run build
+        run: npm run build -- --lite && npm run build
 
       - uses: actions/upload-artifact@v7
         with:
           name: extension
-          path: dist/*.zip
+          path: dist/*-lite.zip
 
   windows:
     runs-on: windows-latest

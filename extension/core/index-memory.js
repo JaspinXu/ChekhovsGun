@@ -162,30 +162,39 @@ export class MemoryIndex {
   }
 
   /**
-   * Top hits plus the mean similarity of the query to the whole library.
+   * Top hits plus the background: a Map with the query's mean similarity to
+   * the whole library under `""`, and to each language with at least
+   * `languageMinItems` saves under its name. An encoder may put all Chinese
+   * texts close together, and against a half-English library's average every
+   * Chinese save would then look like a match for a Chinese page.
    *
    * `sources`, a Set of item sources, limits the hits to saves from those
    * platforms *before* the top `limit` is taken, so a platform with few saves
    * is not crowded out of the pool by a bigger one. The background stays the
    * whole library's: it measures the encoder, not the platform.
    */
-  denseScan(queryVector, limit, sources = null) {
+  denseScan(queryVector, limit, sources = null, languageMinItems = Infinity) {
     this.refresh();
-    if (!this.vectors.length || !queryVector) return { hits: [], background: 0 };
-    if (queryVector.length !== this.vectors[0].length) return { hits: [], background: 0 };
+    const nothing = { hits: [], background: new Map([["", 0]]) };
+    if (!this.vectors.length || !queryVector) return nothing;
+    if (queryVector.length !== this.vectors[0].length) return nothing;
+    const { groups, languages } = languageMinItems < Infinity ? this._languages() : { groups: new Map(), languages: [] };
+    const sums = new Map([...groups.keys()].map((language) => [language, 0]));
     const scored = [];
     let total = 0;
     for (let i = 0; i < this.vectors.length; i += 1) {
       const score = dot(this.vectors[i], queryVector);
       total += score;
+      if (languages[i]) sums.set(languages[i], sums.get(languages[i]) + score);
       if (sources && !sources.has(this.sourceOfChunk(this.vectorIds[i]))) continue;
       scored.push([this.vectorIds[i], score]);
     }
     scored.sort((a, b) => b[1] - a[1]);
-    return {
-      hits: scored.slice(0, Math.min(limit, scored.length)),
-      background: total / this.vectors.length,
-    };
+    const background = new Map([["", total / this.vectors.length]]);
+    for (const [language, { items, count }] of groups) {
+      if (items.size >= languageMinItems) background.set(language, sums.get(language) / count);
+    }
+    return { hits: scored.slice(0, Math.min(limit, scored.length)), background };
   }
 
   /** Each language's mean vector and number of saves, and how far each vector is from its mean. */

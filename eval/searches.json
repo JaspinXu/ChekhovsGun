@@ -1,0 +1,782 @@
+[
+ {
+  "q": "qlora 4090",
+  "kind": "words",
+  "wants": "ai1"
+ },
+ {
+  "q": "自己训练客服问答模型",
+  "kind": "idea",
+  "wants": "ai1"
+ },
+ {
+  "q": "rag 切块",
+  "kind": "words",
+  "wants": "ai2"
+ },
+ {
+  "q": "知识库检索不准",
+  "kind": "idea",
+  "wants": "ai2"
+ },
+ {
+  "q": "vllm 吞吐量",
+  "kind": "words",
+  "wants": "ai3"
+ },
+ {
+  "q": "大模型推理服务加速",
+  "kind": "idea",
+  "wants": "ai3"
+ },
+ {
+  "q": "kv cache gqa",
+  "kind": "words",
+  "wants": "ai4"
+ },
+ {
+  "q": "transformer inference vram usage",
+  "kind": "idea",
+  "wants": "ai4"
+ },
+ {
+  "q": "q4_k_m awq",
+  "kind": "words",
+  "wants": "ai5"
+ },
+ {
+  "q": "local llama quantization comparison",
+  "kind": "idea",
+  "wants": "ai5"
+ },
+ {
+  "q": "asyncio taskgroup",
+  "kind": "words",
+  "wants": "prog1"
+ },
+ {
+  "q": "协程入门教程",
+  "kind": "idea",
+  "wants": "prog1"
+ },
+ {
+  "q": "redis 雪崩",
+  "kind": "words",
+  "wants": "prog2"
+ },
+ {
+  "q": "大促数据库被打满",
+  "kind": "idea",
+  "wants": "prog2"
+ },
+ {
+  "q": "最左前缀",
+  "kind": "words",
+  "wants": "prog3"
+ },
+ {
+  "q": "数据库慢查询优化",
+  "kind": "idea",
+  "wants": "prog3"
+ },
+ {
+  "q": "rust borrow checker",
+  "kind": "words",
+  "wants": "prog4"
+ },
+ {
+  "q": "memory safety compiler errors",
+  "kind": "idea",
+  "wants": "prog4"
+ },
+ {
+  "q": "git reflog",
+  "kind": "words",
+  "wants": "prog5"
+ },
+ {
+  "q": "undo version control mistake",
+  "kind": "idea",
+  "wants": "prog5"
+ },
+ {
+  "q": "磨豆机 c40",
+  "kind": "words",
+  "wants": "food1"
+ },
+ {
+  "q": "咖啡研磨器具推荐",
+  "kind": "idea",
+  "wants": "food1"
+ },
+ {
+  "q": "红烧肉 糖色",
+  "kind": "words",
+  "wants": "food2"
+ },
+ {
+  "q": "炖五花肉不翻车",
+  "kind": "idea",
+  "wants": "food2"
+ },
+ {
+  "q": "馒头 发酸",
+  "kind": "words",
+  "wants": "food3"
+ },
+ {
+  "q": "面团发酵失败",
+  "kind": "idea",
+  "wants": "food3"
+ },
+ {
+  "q": "v60 bitter",
+  "kind": "words",
+  "wants": "food4"
+ },
+ {
+  "q": "coffee brewing recipe",
+  "kind": "idea",
+  "wants": "food4"
+ },
+ {
+  "q": "cacio e pepe",
+  "kind": "words",
+  "wants": "food5"
+ },
+ {
+  "q": "smooth cheese pasta sauce",
+  "kind": "idea",
+  "wants": "food5"
+ },
+ {
+  "q": "深蹲 膝盖疼",
+  "kind": "words",
+  "wants": "fit1"
+ },
+ {
+  "q": "腿部训练动作纠正",
+  "kind": "idea",
+  "wants": "fit1"
+ },
+ {
+  "q": "zone 2",
+  "kind": "words",
+  "wants": "fit2"
+ },
+ {
+  "q": "低强度有氧训练",
+  "kind": "idea",
+  "wants": "fit2"
+ },
+ {
+  "q": "增肌 蛋白质",
+  "kind": "words",
+  "wants": "fit3"
+ },
+ {
+  "q": "健身饮食安排",
+  "kind": "idea",
+  "wants": "fit3"
+ },
+ {
+  "q": "sleep recovery",
+  "kind": "words",
+  "wants": "fit4"
+ },
+ {
+  "q": "better rest for muscle",
+  "kind": "idea",
+  "wants": "fit4"
+ },
+ {
+  "q": "vdot 5k",
+  "kind": "words",
+  "wants": "fit5"
+ },
+ {
+  "q": "jack daniels running zones",
+  "kind": "idea",
+  "wants": "fit5"
+ },
+ {
+  "q": "定投 止盈",
+  "kind": "words",
+  "wants": "money1"
+ },
+ {
+  "q": "每月自动买宽基理财",
+  "kind": "idea",
+  "wants": "money1"
+ },
+ {
+  "q": "专项附加扣除",
+  "kind": "words",
+  "wants": "money2"
+ },
+ {
+  "q": "工资报税退税技巧",
+  "kind": "idea",
+  "wants": "money2"
+ },
+ {
+  "q": "免息期 最低还款",
+  "kind": "words",
+  "wants": "money3"
+ },
+ {
+  "q": "刷卡账单日利息怎么算",
+  "kind": "idea",
+  "wants": "money3"
+ },
+ {
+  "q": "emergency fund hysa",
+  "kind": "words",
+  "wants": "money4"
+ },
+ {
+  "q": "rainy day savings account",
+  "kind": "idea",
+  "wants": "money4"
+ },
+ {
+  "q": "inheritance lump sum",
+  "kind": "words",
+  "wants": "money5"
+ },
+ {
+  "q": "invest windfall all at once",
+  "kind": "idea",
+  "wants": "money5"
+ },
+ {
+  "q": "曝光三角",
+  "kind": "words",
+  "wants": "photo1"
+ },
+ {
+  "q": "相机手动挡新手教程",
+  "kind": "idea",
+  "wants": "photo1"
+ },
+ {
+  "q": "达芬奇 CST",
+  "kind": "words",
+  "wants": "photo2"
+ },
+ {
+  "q": "色彩空间转换调色",
+  "kind": "idea",
+  "wants": "photo2"
+ },
+ {
+  "q": "手机拍人像",
+  "kind": "words",
+  "wants": "photo3"
+ },
+ {
+  "q": "女生拍照显高技巧",
+  "kind": "idea",
+  "wants": "photo3"
+ },
+ {
+  "q": "j-cuts l-cuts",
+  "kind": "words",
+  "wants": "photo4"
+ },
+ {
+  "q": "walter murch film pacing",
+  "kind": "idea",
+  "wants": "photo4"
+ },
+ {
+  "q": "ettr histogram",
+  "kind": "words",
+  "wants": "photo5"
+ },
+ {
+  "q": "avoid clipped highlights",
+  "kind": "idea",
+  "wants": "photo5"
+ },
+ {
+  "q": "美剧听不懂",
+  "kind": "words",
+  "wants": "lang1"
+ },
+ {
+  "q": "连读弱读 影子跟读",
+  "kind": "idea",
+  "wants": "lang1"
+ },
+ {
+  "q": "平假名 字源",
+  "kind": "words",
+  "wants": "lang2"
+ },
+ {
+  "q": "日语五十音速记",
+  "kind": "idea",
+  "wants": "lang2"
+ },
+ {
+  "q": "anki fsrs",
+  "kind": "words",
+  "wants": "lang3"
+ },
+ {
+  "q": "记忆卡片算法 保留率",
+  "kind": "idea",
+  "wants": "lang3"
+ },
+ {
+  "q": "spaced repetition",
+  "kind": "words",
+  "wants": "lang4"
+ },
+ {
+  "q": "forgetting curve leitner box",
+  "kind": "idea",
+  "wants": "lang4"
+ },
+ {
+  "q": "シ/ツ ソ/ン",
+  "kind": "words",
+  "wants": "lang5"
+ },
+ {
+  "q": "similar looking katakana",
+  "kind": "idea",
+  "wants": "lang5"
+ },
+ {
+  "q": "赤壁之战",
+  "kind": "words",
+  "wants": "hist1"
+ },
+ {
+  "q": "周瑜 三国志 瘟疫",
+  "kind": "idea",
+  "wants": "hist1"
+ },
+ {
+  "q": "诸葛亮 北伐",
+  "kind": "words",
+  "wants": "hist2"
+ },
+ {
+  "q": "蜀汉后勤 秦岭运输",
+  "kind": "idea",
+  "wants": "hist2"
+ },
+ {
+  "q": "古巴导弹危机",
+  "kind": "words",
+  "wants": "hist3"
+ },
+ {
+  "q": "1962 美苏对峙",
+  "kind": "idea",
+  "wants": "hist3"
+ },
+ {
+  "q": "rome fall",
+  "kind": "words",
+  "wants": "hist4"
+ },
+ {
+  "q": "roman empire collapse causes",
+  "kind": "idea",
+  "wants": "hist4"
+ },
+ {
+  "q": "berlin airlift",
+  "kind": "words",
+  "wants": "hist5"
+ },
+ {
+  "q": "cold war blockade supply flights",
+  "kind": "idea",
+  "wants": "hist5"
+ },
+ {
+  "q": "卫生间防水",
+  "kind": "words",
+  "wants": "home1"
+ },
+ {
+  "q": "浴室刷涂料防漏",
+  "kind": "idea",
+  "wants": "home1"
+ },
+ {
+  "q": "定制衣柜",
+  "kind": "words",
+  "wants": "home2"
+ },
+ {
+  "q": "挂衣区多高合适",
+  "kind": "idea",
+  "wants": "home2"
+ },
+ {
+  "q": "绿植 发黄",
+  "kind": "words",
+  "wants": "home3"
+ },
+ {
+  "q": "植物黄叶怎么救",
+  "kind": "idea",
+  "wants": "home3"
+ },
+ {
+  "q": "re-caulk shower",
+  "kind": "words",
+  "wants": "home4"
+ },
+ {
+  "q": "replace bathtub silicone sealant",
+  "kind": "idea",
+  "wants": "home4"
+ },
+ {
+  "q": "fungus gnats",
+  "kind": "words",
+  "wants": "home5"
+ },
+ {
+  "q": "tiny flies houseplant soil",
+  "kind": "idea",
+  "wants": "home5"
+ },
+ {
+  "q": "顺阶和弦",
+  "kind": "words",
+  "wants": "music1"
+ },
+ {
+  "q": "C大调音阶级数",
+  "kind": "idea",
+  "wants": "music1"
+ },
+ {
+  "q": "F和弦 横按",
+  "kind": "words",
+  "wants": "music2"
+ },
+ {
+  "q": "食指压不住琴弦",
+  "kind": "idea",
+  "wants": "music2"
+ },
+ {
+  "q": "人声混音",
+  "kind": "words",
+  "wants": "music3"
+ },
+ {
+  "q": "唱歌录音后期插件设置",
+  "kind": "idea",
+  "wants": "music3"
+ },
+ {
+  "q": "muddy low end",
+  "kind": "words",
+  "wants": "music4"
+ },
+ {
+  "q": "sub frequencies clashing in mix",
+  "kind": "idea",
+  "wants": "music4"
+ },
+ {
+  "q": "secondary dominants",
+  "kind": "words",
+  "wants": "music5"
+ },
+ {
+  "q": "borrowed V7 chords",
+  "kind": "idea",
+  "wants": "music5"
+ },
+ {
+  "q": "拖延",
+  "kind": "words",
+  "wants": "mind1"
+ },
+ {
+  "q": "老是不想开始干活",
+  "kind": "idea",
+  "wants": "mind1"
+ },
+ {
+  "q": "番茄工作法",
+  "kind": "words",
+  "wants": "mind2"
+ },
+ {
+  "q": "计时专注学习经验",
+  "kind": "idea",
+  "wants": "mind2"
+ },
+ {
+  "q": "21天 习惯",
+  "kind": "words",
+  "wants": "mind3"
+ },
+ {
+  "q": "行为自动化要多久",
+  "kind": "idea",
+  "wants": "mind3"
+ },
+ {
+  "q": "planning fallacy",
+  "kind": "words",
+  "wants": "mind4"
+ },
+ {
+  "q": "bad at estimating deadlines",
+  "kind": "idea",
+  "wants": "mind4"
+ },
+ {
+  "q": "flowtime 52/17",
+  "kind": "words",
+  "wants": "mind5"
+ },
+ {
+  "q": "work break interval comparison",
+  "kind": "idea",
+  "wants": "mind5"
+ },
+ {
+  "q": "JR Pass",
+  "kind": "words",
+  "wants": "travel1"
+ },
+ {
+  "q": "新干线周游券划算吗",
+  "kind": "idea",
+  "wants": "travel1"
+ },
+ {
+  "q": "申根签证",
+  "kind": "words",
+  "wants": "travel2"
+ },
+ {
+  "q": "欧洲多国游找哪个领馆",
+  "kind": "idea",
+  "wants": "travel2"
+ },
+ {
+  "q": "新干线 行李箱",
+  "kind": "words",
+  "wants": "travel3"
+ },
+ {
+  "q": "日本宅急便寄箱子",
+  "kind": "idea",
+  "wants": "travel3"
+ },
+ {
+  "q": "one-bag packing list",
+  "kind": "words",
+  "wants": "travel4"
+ },
+ {
+  "q": "carry-on only budget flights",
+  "kind": "idea",
+  "wants": "travel4"
+ },
+ {
+  "q": "schengen 90/180",
+  "kind": "words",
+  "wants": "travel5"
+ },
+ {
+  "q": "counting days europe visa-free",
+  "kind": "idea",
+  "wants": "travel5"
+ },
+ {
+  "q": "stable diffusion 出图",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "docker compose networking",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "空气炸锅鸡翅",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "sourdough starter",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "引体向上 进阶",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "kubernetes ingress",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "猫咪绝育 护理",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "used car inspection",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "租房合同 押金",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "mechanical keyboard switches",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "考研 政治",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "wedding speech ideas",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "提前还房贷划算吗",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "roth ira conversion",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "星空摄影",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "法语发音入门",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "明朝海禁",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "french revolution causes",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "猫咪绝育护理",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "sourdough starter",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "机械键盘轴体",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "家用充电桩安装",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "toddler sleep regression",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "露营帐篷推荐",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "空调清洗",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "squeaky door hinge",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "尤克里里调音",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "冥想入门",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "iceland ring road",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "泰国潜水考证",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "猫咪绝育",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "sourdough starter",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "二手车验车",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "docker compose",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "婴儿睡眠训练",
+  "kind": "absent",
+  "wants": null
+ },
+ {
+  "q": "beginner telescope",
+  "kind": "absent",
+  "wants": null
+ }
+]

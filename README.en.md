@@ -29,7 +29,7 @@ Open [ChekhovsGun in the Edge store](https://microsoftedge.microsoft.com/addons/
 
 It is not in the Chrome store yet, so it takes about two minutes by hand:
 
-1. Download the `with-model` zip (about 86 MB) from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases/latest) and unzip it into a folder you will keep, such as `Documents/ChekhovsGun`
+1. Download the `with-model` zip (about 62 MB) from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases/latest) and unzip it into a folder you will keep, such as `Documents/ChekhovsGun`
 2. Open `chrome://extensions` from the address bar and turn on "Developer mode", top right
 3. Click "Load unpacked" and pick that folder
 
@@ -49,8 +49,8 @@ such as 360 or QQ Browser, should be checked on their About page first: below 11
 will not install. Firefox, Safari and phone browsers are not supported; see
 [Known limitations](#known-limitations).
 
-**Two packages:** `with-model` (about 86 MB) carries the on-device semantic model and finds more;
-the store build is this one. `lite` (about 170 KB) runs on keyword retrieval only. You can also clone
+**Two packages:** `with-model` (about 62 MB) carries the on-device semantic model and finds more;
+the store build is this one. `lite` (about 200 KB) runs on keyword retrieval only. You can also clone
 this repo and load its `extension/` directory. To get a new version first on Edge, load the unpacked
 build there too (`edge://extensions`, "Developer mode" is in the left sidebar); the store waits for
 review and is usually a few days behind.
@@ -257,7 +257,7 @@ The division of labour:
 | Extension | Chrome / Edge Manifest V3; per-site capture recipes, generic article extraction, cards and options page |
 | Retrieval core | Dependency-free JavaScript (`extension/core/`); tokenization, chunking, BM25, vectors, RRF, confidence |
 | Extension storage | IndexedDB — items, chunks and vectors all stay in the browser profile |
-| Semantic model | Optional local multilingual-e5-small (int8), run in-browser by transformers.js |
+| Semantic model | Optional local bekko-embedding-v1-a8m (4 layers, 384 dimensions), run in-browser by onnxruntime-web |
 | Optional backend | Python 3.10+, FastAPI, SQLite; bound to `127.0.0.1` only |
 | What the backend adds | faster-whisper local transcription, YouTube Data API and Bilibili favourites sync |
 
@@ -301,16 +301,16 @@ YouTube using your own login, and its README from GitHub's public API, all kept 
 The filled-in text stays out of the search index, because long subtitles in the index would
 dilute every other save's matches.
 
-**Results.** Synthetic eval (60 pages that should pop, 84 that should not, hashed encoder):
+**Results.** Synthetic eval (60 pages that should pop, 84 that should not, on-device model and
+deepseek-chat):
 
-| | Hit rate | False pops |
+| Hit rate / false pops | No AI | With AI |
 | --- | --- | --- |
-| No AI | 55.0% | 2.4% |
-| + deepseek-chat | 75.0% | 1.2% |
-| + claude-haiku-5-5 | 76.7% | 0.0% |
+| Saves hold their text | 91.7% / 4.8% | 100% / 1.2% |
+| Saves hold only a title | 70.0% / 2.4% | 88.3% / 0% |
 
-On a titles-only library false pops drop from 7.1% to 0. Used for real on Bilibili, Douyin and
-Xiaohongshu with a real library and deepseek-chat, timed from opening the page:
+Used for real on Bilibili, Douyin and Xiaohongshu with a real library and deepseek-chat, timed
+from opening the page:
 
 | Site | Should pop, did | Should not, did | Card shows | Explanation done |
 | --- | --- | --- | --- | --- |
@@ -335,18 +335,16 @@ Out of the box the extension retrieves with BM25 plus a hashed embedder — no d
 works offline, good at exact terms. What it handles badly is a *paraphrase*: the same idea
 told in different words.
 
-A ~120MB on-device encoder fills that gap. On the [evaluation set](eval/README.md) it lifts
-paraphrased pages from 5/12 to 10/12 and the overall hit rate from 55% to 82%, with a 4.8%
-false-popup rate. It also lets a Chinese page find an English save, and the other way round,
-about half of the time.
+A 73 MB on-device model fills that gap. On the [evaluation set](eval/README.md) it lifts the hit
+rate from 62% to 92% at the same 4.8% false-popup rate; on 12 other topics that nothing was tuned
+on, from 28% to 78%. It also lets a Chinese page find an English save, and the other way round.
 
 The `with-model` zip from Releases already has it; nothing to do. Running from a source
 checkout, the model is not committed to the repo, so fetch it once:
 
 ```bash
 npm ci
-npm install --no-save --ignore-scripts @huggingface/transformers@3.7.2  # optional model runtime, skipping an unused CUDA download
-npm run fetch-model  # vendors transformers.js + downloads multilingual-e5-small (int8)
+npm run fetch-model  # the model and onnxruntime-web, 84 MB, checked by SHA-256
 ```
 
 Reload the extension and it picks the encoder up on its next start, then re-indexes your
@@ -626,11 +624,12 @@ routes see identical text.
 
 **Confidence and ranking are two different things.** An RRF score can order results but
 can't answer "should this pop up at all" — its range drifts with corpus size. So
-confidence is computed separately on a 0–1 scale: a blend of vector cosine and IDF-weighted coverage of
-the query terms (a linear part plus a √(cos·cov) geometric term, so both signals must fire).
-Below the floor the result is judged irrelevant: 0.33 for the hashed encoder, 0.40 for the
-on-device model, both chosen by sweeping the [evaluation set](eval/README.md). A few details
-matter:
+confidence is computed separately on a 0–1 scale, and below the floor the result is judged
+irrelevant. It combines vector similarity with IDF-weighted coverage of the query terms, and how
+depends on who made the vectors. The on-device model reads meaning, so similarity leads and shared
+words add a little; its floor is 0.45. The hashed encoder has no semantics, so both signals must
+fire; its floor is 0.33. Both floors come from sweeping the [evaluation set](eval/README.md). A few
+details matter:
 
 - **Terms absent from the corpus don't count in the denominator.** "How I made my React
   app 10x faster" should be judged on `react` alone, not diluted by four words that could
@@ -638,24 +637,26 @@ matter:
 - **Coverage is computed per writing system.** Chinese query terms can never appear in
   English subtitles; counting them in the denominator would make every cross-language hit
   look irrelevant. (Matching across languages has a rule of its own that looks only at the
-  vectors; see the [evaluation notes](eval/README.md#跨语言090--cross).)
+  vectors; see the [evaluation notes](eval/README.md#跨语言--cross).)
 - **A single matching term is not evidence.** "How do I braise pork" and a Redis explainer
   both contain "how do I." Coverage decays with saturation over the number of matched
   terms, so one term earns at most about 56% of the score.
-- **The model's cosine has a noise floor.** Encoders like e5 are *anisotropic*: any two
-  pieces of text land around 0.8 cosine, so read raw, every page fires (a 100% false-popup
-  rate on the evaluation set). The fix takes this query's mean cosine against the whole
-  library as the background and only counts what rises above it. Under 15 saves that mean
-  is unreliable, so nothing is subtracted.
+- **The model's cosine has a noise floor.** Many encoders are *anisotropic*: any two pieces of
+  text have a fair cosine (around 0.8 with some), and two in the same language a higher one, so
+  read raw, every page fires. The fix takes this query's mean cosine against the saves in the same
+  language as the background and only counts what rises above it. Under 15 saves that mean is
+  unreliable, so nothing is subtracted.
 
 The arithmetic in one place, with the numbers the code uses:
 
 ```text
 rank score  RRF   = 0.6 / (60 + vector rank) + 0.4 / (60 + BM25 rank)
             score = best passage + 0.25 × the next three (title, description and comment passages × 0.92–1.06 first)
-confidence  conf  = 0.55 × (0.45·cos + 0.55·cov) + 0.45 × √(cos·cov)
-order             = score × (0.2 + 0.8 × conf)
-card shows        = conf ≥ 0.33 (0.40 with the local model), score at least 45% of the first, 15 saves or more
+local model sim   = (cos − background) / (1 − background)
+            conf  = sim + 0.1 × cov (0.3 in the search box); ordered by conf; related when conf ≥ 0.45
+hashed      conf  = 0.55 × (0.45·cos + 0.55·cov) + 0.45 × √(cos·cov)
+            ordered by score × (0.2 + 0.8 × conf); related when conf ≥ 0.33
+card shows        also needs a score of at least 45% of the first, and 15 saves or more
 ```
 
 **Filter by platform before the pool is cut.** A card only searches the page's own
@@ -693,26 +694,29 @@ chekhovsgun reindex
 
 ### Quality
 
-[`eval/`](eval/README.md) holds a synthetic evaluation set of 60 saves and 144 pages, run
-directly against the extension's retrieval engine. Every retrieval change runs it before and
-after, and a change that makes the numbers worse doesn't merge:
+[`eval/`](eval/README.md) holds three synthetic evaluation sets, run directly against the
+extension's retrieval engine. Every retrieval change runs them before and after, and a change that
+makes the numbers worse doesn't merge. The first two hold 60 saves and 144 pages each: one to tune
+on, and one with 12 other topics that is only ever checked:
 
-| | Hit rate | False popups | Top result right when it pops |
-| --- | --- | --- | --- |
-| Hashed encoder (out of the box) | 55.0% | 2.4% | 94.3% |
-| On-device model | 81.7% | 4.8% | 89.1% |
+| Hit rate / false popups / top result right when it pops | Hashed encoder (`lite`) | On-device model |
+| --- | --- | --- |
+| Saves hold their text | 61.7% / 4.8% / 90.2% | **91.7% / 4.8% / 93.2%** |
+| Saves hold only a title | 50.0% / 8.3% / 78.9% | **70.0% / 2.4% / 93.3%** |
+| Untuned topics, with text | 28.3% / 1.2% / 94.4% | **78.3% / 2.4% / 94.0%** |
+| Untuned topics, titles only | 33.3% / 14.3% / 58.8% | **55.0% / 2.4% / 94.3%** |
 
-The floors lean conservative: a wrong popup costs more than a missed one. Raising the hashed
-floor from 0.30 to 0.33 gave up 10 points of hit rate and in exchange kept every
-"same word, different topic" trap page quiet.
+The third is one person with 40 similar saves in each of four fields, and the hardest: the
+on-device model hits 49% with 9.1% false popups. The floors lean conservative: a wrong popup costs
+more than a missed one.
 
 The table scores the engine searching the whole library, which keeps versions comparable.
 The card only searches the page's own platform, and on the same pages that costs nothing:
 
 | Card kept to the page's platform | 25 pages whose relevant save is on that platform: top result right | 84 should-stay-quiet pages: false popups |
 | --- | --- | --- |
-| Hashed encoder | 15, same as the whole library | 0 (whole library 2) |
-| On-device model | 21, same as the whole library | 2 (whole library 4) |
+| Hashed encoder | 17, same as the whole library | 2 (whole library 4) |
+| On-device model | 25, same as the whole library | 3 (whole library 4) |
 
 The other 35 pages have their relevant saves only on other platforms, and now stay quiet,
 which is what keeping to the platform is for. On the real library (401 saves, almost all
@@ -890,7 +894,7 @@ npm run build                       # → dist/chekhovsgun-<version>-{lite,with-
 ```
 
 The zip is "with-model" if `npm run fetch-model` has been run and "lite" otherwise; the
-build prints which one it made, because the difference is ~120MB and a real difference in
+build prints which one it made, because the difference is ~62 MB and a real difference in
 retrieval quality.
 
 For the optional backend:
@@ -931,11 +935,11 @@ by hand once its notes are written.
   recipes' hosts; save them from the extension icon.
 - Until you run `npm run fetch-model`, the extension retrieves with BM25 plus a hashed
   encoder, which has no real semantics, so most paraphrased content goes unmatched.
-- **Cross-language matching finds about half, and needs the on-device model.** A Chinese page
-  looking for an English save (or the reverse) scores 7/12 on the evaluation set and 15 of 28
-  on a second one; the hashed vectors share no features across the two languages and score
-  1/12. It starts once you have 8 saves in each language, and the card still lists only saves
-  from the platform you are on.
+- **Cross-language matching needs the on-device model, and misses a fair share of bare titles.** Of
+  the 52 evaluation pages looking for a save in the other language, it finds 46 when the saves hold
+  their text and 31 when they hold only a title; the hashed vectors share no features across the two
+  languages and find next to nothing. It starts once you have 8 saves in each language, and the card
+  still lists only saves from the platform you are on.
 - Bilibili SESSDATA expires in about a month; YouTube OAuth tokens expire in an hour, so
   long-running syncs need your own refresh.
 - The Whisper fallback needs ffmpeg on the machine and is CPU-bound; the first run

@@ -143,7 +143,7 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
 4. The site buttons on the library page import the user's own favourites and need a signed-in account on that site; not needed for review.
 5. "AI explanation (optional)" in the settings is off by default and needs the user's own API key; not needed for review.
 
-Bundled, unmodified: vendor/transformers.min.js and vendor/ort-wasm-simd-threaded.jsep.mjs / .wasm come from npm @huggingface/transformers 3.7.2 (Apache-2.0; includes ONNX Runtime Web, MIT). models/multilingual-e5-small is the quantized ONNX export of intfloat/multilingual-e5-small (MIT) from Hugging Face Xenova/multilingual-e5-small@761b726dd34fb83930e26aab4e9ac3899aa1fa78. License texts: vendor/LICENSE-*.txt, models/multilingual-e5-small/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
+Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm are unmodified files from npm onnxruntime-web 1.22.0 (MIT). models/bekko-a8m is converted from hotchpotch/bekko-embedding-v1-a8m (MIT) on Hugging Face by scripts/model/convert.py in the source repository. License texts: vendor/LICENSE-onnxruntime-web.txt, models/bekko-a8m/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
 
 ## Chrome 应用商店（0.9.1 于 2026-12-24 提交，待审核）

@@ -48,6 +48,7 @@ from chekhovsgun.rag.chunker import chunk_comments, chunk_item, chunk_segments, 
 from chekhovsgun.rag.retriever import (
     _coverage,
     _partition_by_script,
+    confidence_neural,
     confidence_of,
 )
 from chekhovsgun.rag.text import normalize, script_of, sentences, snippet, tokenize
@@ -283,7 +284,13 @@ def chunker_fixtures() -> None:
 
 def score_fixtures() -> None:
     confidence = [
-        {"dense": d, "coverage": c, "confidence": confidence_of(d, c)}
+        {
+            "dense": d,
+            "coverage": c,
+            "confidence": confidence_of(d, c),
+            "neural": confidence_neural(d, c, 0.1),
+            "typed": confidence_neural(d, c, 0.3),
+        }
         for d in (0.0, 0.1, 0.35, 0.5, 0.75, 0.9, 1.0)
         for c in (0.0, 0.2, 0.4, 0.6, 0.85, 1.0)
     ]

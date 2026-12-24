@@ -8,11 +8,12 @@
  * broken never takes retrieval down with it.
  */
 
+import { FILES } from "./encoder.js";
+
 const OFFSCREEN_PATH = "offscreen.html";
-const MODEL_SIGNATURE = "multilingual-e5-small:384";
-const MODEL_FILE = "models/multilingual-e5-small/config.json";
-// A partial unzip can leave config.json without the weights.
-const MODEL_WEIGHTS = "models/multilingual-e5-small/onnx/model_quantized.onnx";
+const MODEL_SIGNATURE = "bekko-a8m:384";
+// A partial unzip can leave some of them out.
+const MODEL_FILES = FILES.map((file) => `models/bekko-a8m/${file}`);
 
 const EMBED_SLICE = 32;
 
@@ -69,32 +70,41 @@ function sendToOffscreen(message, timeoutMs = 60_000) {
   });
 }
 
+/**
+ * One request, opening the document first if need be. The document closes
+ * itself when it has been idle for a while; a question that arrives just then
+ * finds nobody there, which says nothing about the model, so it is asked once
+ * more of a new document.
+ */
+async function askOffscreen(message, timeoutMs) {
+  await ensureOffscreen();
+  try {
+    return await sendToOffscreen(message, timeoutMs);
+  } catch (error) {
+    if (!/receiving end does not exist|message port closed|channel closed/i.test(String(error && error.message))) throw error;
+    await ensureOffscreen();
+    return sendToOffscreen(message, timeoutMs);
+  }
+}
+
 export class ModelEmbedder {
   constructor(signature = MODEL_SIGNATURE) {
     this.signature = signature;
-    this.name = "multilingual-e5-small";
+    this.name = "bekko-a8m";
   }
 
-  async _embed(texts, kind) {
-    if (!texts.length) return [];
-    await ensureOffscreen();
+  async embed(texts) {
     // Slices keep one message well inside the 60 s timeout on a slow machine.
     const out = [];
     for (let i = 0; i < texts.length; i += EMBED_SLICE) {
-      const { vectors } = await sendToOffscreen({ type: "embed", texts: texts.slice(i, i + EMBED_SLICE), kind });
+      const { vectors } = await askOffscreen({ type: "embed", texts: texts.slice(i, i + EMBED_SLICE) });
       for (const v of vectors) out.push(Float32Array.from(v));
     }
     return out;
   }
 
-  /** Indexed passages. */
-  async embed(texts) {
-    return this._embed(texts, "passage");
-  }
-
-  /** The thing the user is looking at, or typed. */
   async embedOne(text) {
-    const [vector] = await this._embed([text], "query");
+    const [vector] = await this.embed([text]);
     return vector;
   }
 
@@ -114,9 +124,9 @@ export class ModelEmbedder {
 
   static async _lookForFiles() {
     try {
-      for (const file of [MODEL_FILE, MODEL_WEIGHTS]) {
+      for (const file of MODEL_FILES) {
         // One byte, not HEAD: chrome-extension:// ignores HEAD and reads the
-        // whole file, and 118 MB of weights stayed in memory on every call.
+        // whole file, and the weights stayed in memory on every call.
         const response = await fetch(chrome.runtime.getURL(file), { headers: { Range: "bytes=0-0" } });
         await response.body?.cancel();
         if (!response.ok) return false;
@@ -141,8 +151,7 @@ export class ModelEmbedder {
   static async probe() {
     ModelEmbedder.lastProbeError = "";
     try {
-      await ensureOffscreen();
-      const response = await sendToOffscreen({ type: "warmup" }, 120_000);
+      const response = await askOffscreen({ type: "warmup" }, 120_000);
       const ready = Boolean(response.status && response.status.state === "ready");
       if (!ready) ModelEmbedder.lastProbeError = (response.status && response.status.detail) || "";
       return ready;
@@ -166,16 +175,18 @@ export class ModelEmbedder {
  */
 export class FallbackEmbedder {
   /**
-   * @param {{retryMs?: number, now?: () => number}} options `retryMs` is how
-   *   long a model that failed stays out before one embed tries it again.
+   * @param {{retryMs?: number, now?: () => number, onFailure?: () => void}} options
+   *   `retryMs` is how long a model that failed stays out before one embed
+   *   tries it again; `onFailure` hears about each failure.
    */
-  constructor(model, hash, { retryMs = 60_000, now = Date.now, probeTimeoutMs = 3_000 } = {}) {
+  constructor(model, hash, { retryMs = 60_000, now = Date.now, probeTimeoutMs = 3_000, onFailure = () => {} } = {}) {
     this.model = model;
     this.hash = hash;
     this.usingModel = false;
     this.lastError = "";
     this.retryMs = retryMs;
     this.probeTimeoutMs = probeTimeoutMs;
+    this.onFailure = onFailure;
     this._failures = 0; // consecutive; stretches the cooldown
     this._now = now;
     this._retryAt = 0; // 0: never retry on its own
@@ -205,6 +216,7 @@ export class FallbackEmbedder {
       this._failures = 0;
       return;
     }
+    this.onFailure();
     // 1x, 5x, 30x the base cooldown, then stay there: a permanently broken
     // model must not be probed every minute for the life of the worker.
     const steps = [1, 5, 30];
@@ -239,16 +251,10 @@ export class FallbackEmbedder {
     return this.usingModel;
   }
 
-  async embedWithSignature(texts, { query = false } = {}) {
+  async embedWithSignature(texts) {
     if (this.retryDue) await this.retryModel();
     const encoder = this.usingModel ? this.model : this.hash;
-    const run = async (backend) => {
-      if (!query) return { vectors: await backend.embed(texts), signature: backend.signature };
-      // One query at a time: a padded batch shifts q8 outputs.
-      const vectors = [];
-      for (const text of texts) vectors.push(await backend.embedOne(text));
-      return { vectors, signature: backend.signature };
-    };
+    const run = async (backend) => ({ vectors: await backend.embed(texts), signature: backend.signature });
     try {
       return await run(encoder);
     } catch (error) {
@@ -263,6 +269,6 @@ export class FallbackEmbedder {
   }
 
   async embedOne(text) {
-    return (await this.embedWithSignature([text], { query: true })).vectors[0];
+    return (await this.embed([text]))[0];
   }
 }

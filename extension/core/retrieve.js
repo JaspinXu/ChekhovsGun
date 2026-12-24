@@ -144,6 +144,21 @@ export function confidenceOf(dense, cov) {
 }
 
 /**
+ * The same gate when a neural encoder made the vectors.
+ *
+ * It already reads meaning, so similarity leads and shared words only add to
+ * it. The blend above asks for both, which silenced matches told in other words
+ * and let a bare title with two everyday words through. How much a shared word
+ * adds depends on who wrote the query: a page runs to hundreds of words and
+ * shares some with anything, a typed search is a few words someone chose.
+ */
+export function confidenceNeural(dense, cov, wordWeight) {
+  dense = Math.max(0, Math.min(1, dense));
+  cov = Math.max(0, Math.min(1, cov));
+  return Math.min(1, dense + wordWeight * cov);
+}
+
+/**
  * Penalty applied when only lexical evidence exists. Chosen so that a passage
  * still has to reach ~0.39 coverage to clear the 0.33 confidence floor — a
  * genuine multi-term overlap, not one shared word.
@@ -189,24 +204,30 @@ export class Retriever {
     const pool = Math.max(limit * 4, 64);
     sources = sources && sources.size ? sources : null;
     const { hits: dense, background } = this.index.denseScan(
-      this.embedder.embedOne(query), pool, sources
+      this.embedder.embedOne(query), pool, sources,
+      this.hashed() ? Infinity : cfg.crossLanguageMinItems
     );
     const lexical = this.index.lexicalSearch(query, pool, sources);
     if (!dense.length && !lexical.length) return [];
 
-    // Neural encoders are anisotropic: multilingual-e5 puts *every* pair of
-    // texts at cosine ~0.8, so its raw similarity says "same subject" about
-    // anything and the confidence gate below stops gating. Measuring each
-    // query against its own background (its mean similarity to the whole
-    // library) and keeping only the lift above it makes one gate work for any
-    // encoder. The hashing encoder's background is ~0.02, so this barely
-    // moves it. Ranking is unaffected: the map is monotonic per query.
+    // Neural encoders are anisotropic: two texts about nothing in common
+    // still score 0.1 with ours and ~0.8 with some others, more in a library
+    // that is all one field, and more again within one language. Measuring
+    // each query against its own background (its mean similarity to the saves
+    // in the passage's language) and keeping only the lift above it makes one
+    // gate work for any encoder. The hashing encoder's background is ~0.02 for
+    // the whole library, so this barely moves it.
     // The mean only stands for "unrelated" once the library is big enough that
     // most of it is about something else; in a handful of saves it is mostly
     // the match itself, so small libraries keep raw scores.
-    const usable = background > 0 && this.index.itemCount >= cfg.minLibraryItems;
-    const lift = (s) => (usable ? Math.max(0, (s - background) / (1 - background)) : s);
-    const denseScores = new Map(dense.map(([cid, s]) => [cid, lift(s)]));
+    const usable = this.index.itemCount >= cfg.minLibraryItems;
+    const whole = background.get("");
+    const lift = (cid, s) => {
+      const language = background.size > 1 ? languageOf(this.index.chunks.get(cid).text) : "";
+      const base = background.get(language) ?? whole;
+      return usable && base > 0 ? Math.max(0, (s - base) / (1 - base)) : s;
+    };
+    const denseScores = new Map(dense.map(([cid, s]) => [cid, lift(cid, s)]));
     const lexicalScores = new Map(lexical);
     const fusedDense = rrf(dense.map(([cid]) => cid), cfg.rrfK);
     const fusedLexical = rrf(lexical.map(([cid]) => cid), cfg.rrfK);
@@ -266,9 +287,16 @@ export class Retriever {
       .sort((a, b) => b.score - a.score);
   }
 
-  /** Score and rank candidate items before applying confidence / score-ratio cuts. */
-  _scoreItems(query, { limit = null, excludeItems = null, sources = null } = {}) {
+  /**
+   * Score and rank candidate items before applying confidence / score-ratio
+   * cuts. `typed` marks words someone put into the search box.
+   */
+  _scoreItems(query, { limit = null, excludeItems = null, sources = null, typed = false } = {}) {
     const cfg = this.config;
+    const hashed = this.hashed();
+    const wordWeight = typed ? cfg.wordWeightTyped : cfg.wordWeight;
+    const confidenceFor = (dense, cov) =>
+      hashed ? confidenceOf(dense, cov) : confidenceNeural(dense, cov, wordWeight);
     limit = limit || cfg.topKItems;
     const hits = this.searchChunks(query, {
       limit: Math.max(cfg.topKChunks, limit * 6),
@@ -297,7 +325,7 @@ export class Retriever {
       const perChunk = group.slice(0, 4).map((h) => {
         const cov = coverage(queryBuckets, h.chunk.text, this.index.tokensOf(h.chunk.id));
         return this.index.hasVector(h.chunk.id)
-          ? confidenceOf(h.denseScore, cov)
+          ? confidenceFor(h.denseScore, cov)
           : confidenceLexicalOnly(cov);
       });
       // A page's context is a title plus a few hundred characters of
@@ -312,7 +340,7 @@ export class Retriever {
         const vectored = win.filter((h) => this.index.hasVector(h.chunk.id));
         perChunk.push(
           vectored.length
-            ? confidenceOf(Math.max(...vectored.map((h) => h.denseScore)), cov)
+            ? confidenceFor(Math.max(...vectored.map((h) => h.denseScore)), cov)
             : confidenceLexicalOnly(cov)
         );
       }
@@ -342,10 +370,9 @@ export class Retriever {
     // long passage that merely shares common bigrams with the query;
     // confidence is the calibrated "is this the same subject" number, and
     // measuring both on the golden set put the right answer first in every case
-    // only once confidence carried ~80% of the weight.
-    results.sort(
-      (a, b) => b.score * (0.2 + 0.8 * b.confidence) - a.score * (0.2 + 0.8 * a.confidence)
-    );
+    // only once confidence carried ~80% of the weight. With a neural encoder
+    // the rank adds nothing: confidence alone decides.
+    results.sort((a, b) => orderOf(b, hashed) - orderOf(a, hashed));
     return results;
   }
 
@@ -363,27 +390,22 @@ export class Retriever {
     return results
       .filter((r) => r.confidence >= cut && r.score / top >= cfg.minScoreRatio)
       .slice(0, cap)
-      .map((result) => ({ ...result, score: Number((result.score / top).toFixed(5)) }));
+      .map((result) => ({ ...result, score: Number(Math.min(1, result.score / top).toFixed(5)) }));
   }
 
-  /** Aggregate chunk hits up to the item the user actually saved. */
+  /** What the search box asks: chunk hits, up to the item the user actually saved. */
   searchItems(
     query,
     { limit = null, excludeItems = null, sources = null, minScore = null } = {}
   ) {
     const cap = limit || this.config.topKItems;
-    const scored = this._scoreItems(query, { limit: cap, excludeItems, sources });
+    const scored = this._scoreItems(query, { limit: cap, excludeItems, sources, typed: true });
     if (!scored.length) return [];
     const floor = minScore === null ? this.confidenceFloor() : minScore;
     return this._selectItems(scored, { limit: cap, floor });
   }
 
-  /**
-   * Even after the background lift, a neural encoder still rates a
-   * same-domain, different-subject page (another fine-tuning tutorial, another
-   * braised-pork recipe) closer than the hashing encoder does; that is what it
-   * is built to do. Its floor sits higher so those stay quiet.
-   */
+  /** The two encoders' confidences are different sums, so each has its own floor. */
   confidenceFloor() {
     return this.hashed() ? this.config.minConfidence : this.config.minConfidenceNeural;
   }
@@ -397,8 +419,8 @@ export class Retriever {
   /**
    * Saves that came close to the floor, for a second opinion.
    *
-   * Same readings as `relate` (the full page, plus the page's title against a
-   * title-only save), but the bar is `slack` below the floor. The result is a
+   * Same readings as `relate` (the full page, and with hashed vectors the page's
+   * title against a title-only save), but the bar is `slack` below the floor. The result is a
    * shortlist for the optional LLM review, not a decision: `relate` itself is
    * untouched, so without a key nothing changes.
    *
@@ -412,7 +434,7 @@ export class Retriever {
     const margin = slack === null ? cfg.llmReviewSlack : slack;
     const nearFloor = Math.max(0, this.confidenceFloor() - margin);
     const query = contextAsQuery(context);
-    const title = contextTitleQuery(context);
+    const title = this.titleReading(context);
     const scoredQuery = this._scoreItems(query, { limit, excludeItems: exclude, sources });
     const scoredTitle = title && title !== query
       ? this._scoreItems(title, { limit, excludeItems: exclude, sources })
@@ -423,7 +445,7 @@ export class Retriever {
       ? this._selectItems(scoredTitle, { limit, floor: nearFloor })
         .filter((hit) => this.index.isTitleOnly(hit.item.id))
       : [];
-    const near = nearEchoes.length ? mergeRelated(nearHits, nearEchoes, limit) : nearHits;
+    const near = nearEchoes.length ? mergeRelated(nearHits, nearEchoes, limit, this.hashed()) : nearHits;
 
     const plainHits = this._relateByWords(context, {
       limit, excludeItems, sources, scoredQuery, scoredTitle,
@@ -432,6 +454,16 @@ export class Retriever {
     const [across] = this._relateAcrossLanguages(context, { excludeItems, sources });
     if (!across) return near;
     return [across, ...near.filter((hit) => hit.item.id !== across.item.id)].slice(0, limit);
+  }
+
+  /**
+   * The page's title when it gets a reading of its own, else "". Only hashed
+   * vectors need one (see `_relateByWords`); a neural encoder matches a bare
+   * title to a whole page by meaning, and the second reading only added false
+   * popups there.
+   */
+  titleReading(context) {
+    return this.hashed() ? contextTitleQuery(context) : "";
   }
 
   /** What a page's own card may never list: itself, and (by config) finished saves. */
@@ -516,7 +548,7 @@ export class Retriever {
     // evidence a bare title cannot give on its own. Saves with a transcript or
     // body keep the full query, whose description is what tells a lexical
     // trap from the real subject.
-    const title = contextTitleQuery(context);
+    const title = this.titleReading(context);
     if (!title || title === query) return hits;
     const [lead] = scored;
     if (!lead || !this.index.isTitleOnly(lead.item.id)) return hits;
@@ -526,7 +558,7 @@ export class Retriever {
     const echo = this._selectItems(titleScored, { limit: cap })
       .find((hit) => hit.item.id === lead.item.id && hit.confidence >= floor);
     if (!echo) return hits;
-    return mergeRelated(hits, [echo], cap);
+    return mergeRelated(hits, [echo], cap, true);
   }
 }
 
@@ -535,18 +567,22 @@ export function contextTitleQuery(context) {
   return strip(context.title || "");
 }
 
+/** What `_scoreItems` sorts by. Mirrors `_order_of`. */
+function orderOf(hit, hashed) {
+  return hashed ? hit.score * (0.2 + 0.8 * hit.confidence) : hit.confidence;
+}
+
 /**
  * The page's answer plus the one title-only save its title confirmed, in
- * searchItems' order. Mirrors `_merge_related`.
+ * `_scoreItems`' order. Mirrors `_merge_related`.
  */
-function mergeRelated(first, second, limit) {
+function mergeRelated(first, second, limit, hashed) {
   const best = new Map();
   for (const hit of [...first, ...second]) {
     const kept = best.get(hit.item.id);
     if (!kept || hit.confidence > kept.confidence) best.set(hit.item.id, hit);
   }
-  const weight = (hit) => hit.score * (0.2 + 0.8 * hit.confidence);
-  return [...best.values()].sort((a, b) => weight(b) - weight(a)).slice(0, limit);
+  return [...best.values()].sort((a, b) => orderOf(b, hashed) - orderOf(a, hashed)).slice(0, limit);
 }
 
 /** Mirrors `Context.as_query` in `chekhovsgun/models.py`. */

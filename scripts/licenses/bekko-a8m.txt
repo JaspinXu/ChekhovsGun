@@ -1,11 +1,13 @@
-multilingual-e5-small
-https://huggingface.co/intfloat/multilingual-e5-small
+bekko-embedding-v1-a8m
+https://huggingface.co/hotchpotch/bekko-embedding-v1-a8m
 
 The model is released under the MIT License, as declared in its model card
 ("license: mit"); the repository has no separate license file. The files in
-this folder are the quantized ONNX export published at
-https://huggingface.co/Xenova/multilingual-e5-small
-(revision 761b726dd34fb83930e26aab4e9ac3899aa1fa78), shipped unmodified.
+this folder were converted from revision
+c721113d59a1d91b447450324f51c4b3332c924a by scripts/model/convert.py in
+https://github.com/JaspinXu/ChekhovsGun: the token table is stored with 4 bits
+a value and outside the graph, the other weights as float16, and the tokenizer
+in a binary form.
 
 MIT License
 

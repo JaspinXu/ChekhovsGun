@@ -849,9 +849,19 @@ class Store:
         return self.dense_scan(query_vector, limit)[0]
 
     def dense_scan(
-        self, query_vector: np.ndarray, limit: int, sources: set[str] | None = None
-    ) -> tuple[list[tuple[str, float]], float]:
-        """Top hits plus the query's mean similarity to the whole library.
+        self,
+        query_vector: np.ndarray,
+        limit: int,
+        sources: set[str] | None = None,
+        language_min_items: int | None = None,
+    ) -> tuple[list[tuple[str, float]], dict[str, float]]:
+        """Top hits plus the background: the query's mean similarity to the
+        whole library under ``""``, and to each language with at least
+        ``language_min_items`` saves under its name.
+
+        An encoder may put all Chinese texts close together, and against a
+        half-English library's average every Chinese save would then look like a
+        match for a Chinese page.
 
         ``sources`` limits the hits to saves from those platforms *before* the
         top ``limit`` is taken, so a platform with few saves is not crowded out
@@ -861,9 +871,13 @@ class Store:
         snap = self._snapshot()
         matrix, ids = snap.matrix, snap.ids
         if matrix is None or not ids or matrix.shape[1] != query_vector.shape[0]:
-            return [], 0.0
+            return [], {"": 0.0}
         scores = matrix @ np.asarray(query_vector, dtype=np.float32)
-        background = float(scores.mean())
+        background = {"": float(scores.mean())}
+        if language_min_items is not None:
+            for language, (_, rows, _, saves) in snap.centred().items():
+                if saves >= language_min_items:
+                    background[language] = float(scores[rows].mean())
         allowed = snap.allowed(sources)
         index = np.arange(scores.shape[0]) if allowed is None else np.flatnonzero(allowed)
         kept = scores[index]

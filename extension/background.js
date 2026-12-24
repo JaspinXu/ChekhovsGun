@@ -17,7 +17,7 @@ import { HashingEmbedder } from "./core/embed-hash.js";
 import { deepLink } from "./core/deeplink.js";
 import { STATUS_ACTIVE, STATUS_DIGESTED, makeItemId } from "./core/ids.js";
 import { identifyUrl, platformOf, urlDigest, withoutTracking } from "./core/sites.js";
-import { LocalEngine } from "./engine/local.js";
+import { LocalEngine, NEAR } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
 import { FallbackEmbedder, ModelEmbedder } from "./engine/embed-proxy.js";
 import { federate } from "./engine/federate.js";
@@ -64,7 +64,10 @@ const cache = new Map(); // item key -> { at, payload }
 
 const store = new IdbStore();
 const hashEmbedder = new HashingEmbedder();
-const embedder = new FallbackEmbedder(new ModelEmbedder(), hashEmbedder);
+const embedder = new FallbackEmbedder(new ModelEmbedder(), hashEmbedder, {
+  // The next worker start has to see it load again (`bootstrapModel`).
+  onFailure: () => chrome.storage.session.remove("modelLoaded").catch(() => {}),
+});
 const local = new LocalEngine(store, embedder);
 const remote = new RemoteEngine(DEFAULTS.serverUrl);
 
@@ -423,9 +426,12 @@ async function bootstrapModel() {
   // local fetch; probing would spin up an offscreen document on every worker
   // start just to learn the same thing again.
   if (!(await ModelEmbedder.installed())) return;
-  const { modelFailedAt = 0 } = await chrome.storage.session.get(["modelFailedAt"]);
+  const { modelFailedAt = 0, modelLoaded = false } = await chrome.storage.session.get(["modelFailedAt", "modelLoaded"]);
   if (Date.now() - modelFailedAt < MODEL_RETRY_MS) return;
-  const ready = await ModelEmbedder.probe();
+  // Seen to load once since the browser started, it is taken to work: the first
+  // text to embed opens its document. Loading it on every worker start would
+  // hold a few hundred megabytes for pages that never ask it anything.
+  const ready = modelLoaded || (await ModelEmbedder.probe());
   if (!ready) {
     await chrome.storage.session.set({ modelFailedAt: Date.now() });
     embedder.lastError = ModelEmbedder.lastProbeError || embedder.lastError;
@@ -434,16 +440,18 @@ async function bootstrapModel() {
   }
   if (generation !== modelGeneration) return;
   if (!(await getSettings()).useModel || generation !== modelGeneration) return;
+  if (!modelLoaded) await chrome.storage.session.set({ modelLoaded: true });
   embedder.promote();
   local.setEmbedder(embedder);
   await store.setMeta("embedder", embedder.signature);
   if (generation !== modelGeneration || !embedder.usingModel) return;
-  // Existing chunks were embedded by the hashing backend and are now in the
-  // wrong vector space. They stay findable through BM25 while this catches up.
-  // Every worker start comes through here, and re-creating the alarm would
-  // push its next run back each time; a worker restarting every minute would
-  // then never convert anything.
-  if (!(await chrome.alarms.get(REEMBED_ALARM))) {
+  // Chunks embedded by the hashing backend, or by an earlier version's model,
+  // are in the wrong vector space. They stay findable through BM25 while this
+  // catches up. Every worker start comes through here, and re-creating the
+  // alarm would push its next run back each time; a worker restarting every
+  // minute would then never convert anything.
+  if (await chrome.alarms.get(REEMBED_ALARM)) return;
+  if ((await store.chunksNeedingEmbedding(embedder.signature, 1)).length) {
     chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
   }
 }
@@ -943,13 +951,6 @@ async function handleCaptureBatch(payload, settings) {
   };
 }
 
-// Someone who typed a question is better served by the closest saves, said to
-// be a guess, than by nothing. Measured on a real library of 79 GitHub stars:
-// useful near misses sat at 0.20-0.33, noise at 0.10 and under. The card never
-// does this: unasked for, a guess is an interruption.
-const NEAR_CONFIDENCE = 0.2;
-const NEAR_LIMIT = 5;
-
 async function handleSearch(message, settings) {
   const limit = Math.min(50, Math.max(1, Number(message.limit) || 10));
   const [localHits, remoteHits] = await Promise.all([
@@ -960,9 +961,7 @@ async function handleSearch(message, settings) {
   // keptRemote); a save marked 学完了 can still be searched for.
   const hits = federate(localHits, await notRemoved(remoteHits), { limit });
   if (hits.length) return { ok: true, hits: hits.map(toWire), loose: false };
-  const near = await local.search(message.query, {
-    limit: Math.min(limit, NEAR_LIMIT), minScore: NEAR_CONFIDENCE,
-  });
+  const near = await local.search(message.query, { ...NEAR, limit: Math.min(limit, NEAR.limit) });
   return { ok: true, hits: near.map(toWire), loose: near.length > 0 };
 }
 

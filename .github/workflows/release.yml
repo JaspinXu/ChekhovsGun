@@ -161,16 +161,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Package the lite extension
-        run: npm run build
-      # The second package carries the on-device encoder (~85 MB), so users get
-      # semantic matching without installing Node. The model revision is pinned
-      # in scripts/fetch-model.mjs.
-      # --ignore-scripts: onnxruntime-node's install script fetches a CUDA build
-      # (404 on Linux runners). Only the browser files in dist/ are vendored.
+        run: npm run build -- --lite
+      # The second package carries the on-device encoder (~70 MB), so users get
+      # semantic matching without installing Node. Every file is pinned by its
+      # SHA-256 in scripts/fetch-model.mjs.
       - name: Fetch the on-device encoder
-        run: |
-          npm install --no-save --ignore-scripts @huggingface/transformers@3.7.2
-          npm run fetch-model
+        run: npm run fetch-model
       - name: Package the with-model extension
         run: npm run build
       - uses: actions/upload-artifact@v7

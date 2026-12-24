@@ -14,7 +14,7 @@ import { HashingEmbedder } from "../core/embed-hash.js";
 
 function fakeModel({ fail = false } = {}) {
   return {
-    signature: "multilingual-e5-small:384",
+    signature: "bekko-a8m:384",
     calls: 0,
     async embed(texts) {
       this.calls += 1;
@@ -42,7 +42,7 @@ test("after promotion the model is used and the signature follows", async () => 
   embedder.promote();
   const [vector] = await embedder.embed(["hello world"]);
   assert.equal(vector.length, 384);
-  assert.equal(embedder.signature, "multilingual-e5-small:384");
+  assert.equal(embedder.signature, "bekko-a8m:384");
 });
 
 test("a model failure falls back for that call and the signature follows it down", async () => {

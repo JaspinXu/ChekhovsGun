@@ -3,31 +3,34 @@
  * Relevance eval for the in-browser engine: does the card fire when it should,
  * and stay quiet when it should not?
  *
- * The dataset in `eval/` is a synthetic but realistic library (60 saves over 12
- * topics, Chinese and English, videos and posts) and 140-odd pages someone might
- * land on, each labelled with the saves a reminder would genuinely help with.
- * Labels were drafted by one model pass and checked by an independent judge pass
- * that saw the whole library; pages the two disagreed on are kept out of the
- * score (see eval/README.md).
+ * Three synthetic but realistic sets (eval/README.md says how they were made and
+ * labelled). `eval/` itself is the one thresholds are picked on: 60 saves over 12
+ * topics, Chinese and English, videos and posts, and 144 pages someone might
+ * land on. `eval/holdout` is the same with 12 other topics and is only ever
+ * checked. `eval/heavy` is someone with forty saves in each of four fields.
  *
  * The pages come in six kinds, because they fail in different ways:
  *   related / cross_lang / paraphrase  → should fire, on the right save
  *   hard_negative / lexical_trap / unrelated → should stay quiet
  *
  * Usage:
- *   node scripts/eval-relevance.mjs            # hashing embedder (lite build)
- *   node scripts/eval-relevance.mjs --model    # multilingual-e5-small, needs `npm run fetch-model`
- *   node scripts/eval-relevance.mjs --json out.json
- *   node scripts/eval-relevance.mjs --gate     # exit 1 if worse than eval/baseline.json (CI runs this)
- *   node scripts/eval-relevance.mjs --titles   # every save is a bare title, as a favourites-folder scan stores it
+ *   node scripts/eval-relevance.mjs            # hashed vectors (lite build)
+ *   node scripts/eval-relevance.mjs --model    # the on-device encoder, needs `npm run fetch-model`
+ *   node scripts/eval-relevance.mjs --set holdout   # or heavy
+ *   node scripts/eval-relevance.mjs --titles   # every save is a bare title, as most favourites-folder scans store it
+ *   node scripts/eval-relevance.mjs --intro    # title, author and intro, what Bilibili's folders give
+ *   node scripts/eval-relevance.mjs --all      # every set as each of those three, one line a run
+ *   node scripts/eval-relevance.mjs --gate     # exit 1 if worse than eval/baseline.json (CI runs --all --gate)
+ *   node scripts/eval-relevance.mjs --searches # the search box instead of the card
  *   node scripts/eval-relevance.mjs --cross    # with --model: the pages in eval/cross-language.json, other language only
  *   node scripts/eval-relevance.mjs --llm      # also run the AI explanation's decision (needs a key, never gated)
+ *   node scripts/eval-relevance.mjs --json out.json
  *
  * Every run also scores the card as it ships: kept to the page's own platform
  * (`samePlatform`), a Bilibili page only ever brings back Bilibili saves. The
- * headline numbers are the engine over the whole library, so they stay
- * comparable across versions; the "same platform" block below them compares
- * the two on the pages where it matters, and --gate checks both.
+ * headline numbers are the engine over the whole library; the "same platform"
+ * block below them compares the two on the pages where it matters, and --gate
+ * checks both.
  *
  * --llm reads CHEKHOVSGUN_LLM_PROVIDER (openai|anthropic), CHEKHOVSGUN_LLM_BASE_URL,
  * CHEKHOVSGUN_LLM_MODEL and CHEKHOVSGUN_LLM_API_KEY from the environment and
@@ -43,7 +46,7 @@ import { IDBFactory } from "fake-indexeddb";
 
 import { IdbStore } from "../extension/platform/idb.js";
 import { HashingEmbedder } from "../extension/core/embed-hash.js";
-import { LocalEngine } from "../extension/engine/local.js";
+import { LocalEngine, NEAR } from "../extension/engine/local.js";
 import { MAX_CANDIDATES, buildExplainMessage, explainEvents, pickRelated } from "../extension/engine/explain.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -51,9 +54,19 @@ const args = process.argv.slice(2);
 const useModel = args.includes("--model");
 const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
 const gate = args.includes("--gate");
-const titlesOnly = args.includes("--titles");
+const everything = args.includes("--all");
 const useLlm = args.includes("--llm");
-const crossOnly = args.includes("--cross");
+const RUN = {
+  set: args.includes("--set") ? args[args.indexOf("--set") + 1] : "main",
+  saves: args.includes("--titles") ? "titles" : args.includes("--intro") ? "intro" : "full",
+};
+/** What a save holds: the whole page, what a list with an intro gives, or a bare title. Heavy saves have no more than an intro. */
+const RUNS = [
+  ...["main", "holdout"].flatMap((set) => ["full", "intro", "titles"].map((saves) => ({ set, saves }))),
+  { set: "heavy", saves: "full" }, { set: "heavy", saves: "titles" },
+];
+const folder = (set) => join(ROOT, "eval", ...(set === "main" ? [] : [set]));
+const read = async (...path) => JSON.parse(await readFile(join(...path), "utf8"));
 const LLM_CONCURRENCY = 6;
 const CARD_ITEMS = 3; // the extension's default card size
 const idOf = new Map();
@@ -61,58 +74,53 @@ const idOf = new Map();
 const POSITIVE = ["related", "cross_lang", "paraphrase"];
 const NEGATIVE = ["hard_negative", "lexical_trap", "unrelated"];
 
-/** A Node stand-in for the offscreen encoder, same model and prefixes. */
+/** The offscreen document's encoder, with the files it ships, behind the interface `LocalEngine` expects. */
 async function modelEmbedder() {
-  const { pipeline, env } = await import("@huggingface/transformers");
-  env.allowRemoteModels = false;
-  env.localModelPath = join(ROOT, "extension", "models") + "/";
-  const extractor = await pipeline("feature-extraction", "multilingual-e5-small", { dtype: "q8" });
-  const signature = "multilingual-e5-small:384";
-  const run = async (texts, kind) => {
-    const out = [];
-    for (let i = 0; i < texts.length; i += 16) {
-      const batch = texts.slice(i, i + 16).map((t) => `${kind}: ${t}`);
-      const tensor = await extractor(batch, { pooling: "mean", normalize: true });
-      const dim = tensor.dims[tensor.dims.length - 1];
-      for (let j = 0; j < batch.length; j += 1) {
-        out.push(Float32Array.from(tensor.data.slice(j * dim, (j + 1) * dim)));
-      }
+  const { Encoder } = await import("../extension/engine/encoder.js");
+  const { ModelEmbedder } = await import("../extension/engine/embed-proxy.js");
+  const ort = await import("../extension/vendor/ort.wasm.min.mjs");
+  ort.env.wasm.numThreads = 1;
+  const encoder = await Encoder.load(ort, async (file) => {
+    const bytes = await readFile(join(ROOT, "extension", "models", "bekko-a8m", file));
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length);
+  });
+  const { signature } = new ModelEmbedder();
+  const seen = new Map(); // the same pages come back with every run
+  const embed = async (texts) => {
+    const vectors = [];
+    for (const text of texts) {
+      if (!seen.has(text)) seen.set(text, (await encoder.embed([text]))[0]);
+      vectors.push(seen.get(text));
     }
-    return out;
+    return vectors;
   };
   return {
     signature,
     usingModel: true,
-    embed: (texts) => run(texts, "passage"),
-    embedOne: async (text) => (await run([text], "query"))[0],
-    // Queries one at a time, as the extension's EmbedProxy sends them: padding
-    // a batch shifts q8 outputs enough to move a borderline page.
-    embedWithSignature: async (texts, { query = false } = {}) => {
-      if (!query) return { vectors: await run(texts, "passage"), signature };
-      const vectors = [];
-      for (const text of texts) vectors.push((await run([text], "query"))[0]);
-      return { vectors, signature };
-    },
+    embed,
+    embedOne: async (text) => (await embed([text]))[0],
+    embedWithSignature: async (texts) => ({ vectors: await embed(texts), signature }),
   };
 }
 
+const digits = (id) => [...id].map((c) => c.charCodeAt(0)).join("");
 const HOSTS = {
   bilibili: (id) => `https://www.bilibili.com/video/BV1ev${id}`,
   youtube: (id) => `https://www.youtube.com/watch?v=ev${id}`,
-  zhihu: (id) => `https://zhuanlan.zhihu.com/p/9${id.length}${[...id].map((c) => c.charCodeAt(0)).join("")}`,
-  xiaohongshu: (id) => `https://www.xiaohongshu.com/explore/ev${id}`,
+  zhihu: (id) => `https://zhuanlan.zhihu.com/p/9${id.length}${digits(id)}`,
+  xiaohongshu: (id) => `https://www.xiaohongshu.com/explore/${digits(id).padStart(24, "0")}`,
   wechat: (id) => `https://mp.weixin.qq.com/s/ev${id}`,
-  juejin: (id) => `https://juejin.cn/post/7${[...id].map((c) => c.charCodeAt(0)).join("")}`,
+  juejin: (id) => `https://juejin.cn/post/7${digits(id)}`,
   reddit: (id) => `https://www.reddit.com/r/eval/comments/${id}/post/`,
   medium: (id) => `https://medium.com/@eval/${id}`,
-  stackoverflow: (id) => `https://stackoverflow.com/questions/9${[...id].map((c) => c.charCodeAt(0)).join("")}`,
+  stackoverflow: (id) => `https://stackoverflow.com/questions/9${digits(id)}`,
 };
 
 /** What the extension would have captured: posts arrive as `blockText` does, one line per paragraph. */
-function toCapture(item) {
+function toCapture(item, saves) {
   const url = (HOSTS[item.source] || HOSTS.medium)(item.id);
-  // A folder scan sees only the list: link, title, folder.
-  if (titlesOnly) return { url, title: item.title, folder: item.folder, mediaKind: item.kind };
+  // A folder scan sees only the list: link, title, folder, on some sites an intro.
+  if (saves === "titles") return { url, title: item.title, folder: item.folder, mediaKind: item.kind };
   const base = {
     url,
     title: item.title,
@@ -121,7 +129,8 @@ function toCapture(item) {
     description: item.description,
     mediaKind: item.kind,
   };
-  if (item.kind === "video") {
+  if (saves === "intro") return base;
+  if (item.kind === "video" && item.segments.length) {
     const segments = item.segments.map((s, i, all) => ({
       text: s.text,
       start: s.start,
@@ -154,20 +163,34 @@ function goldOf(ctx) {
 
 const pct = (n, d) => (d ? `${((100 * n) / d).toFixed(1)}%` : "—");
 
-async function main() {
-  const library = JSON.parse(await readFile(join(ROOT, "eval", "library.json"), "utf8"));
-  const contexts = JSON.parse(await readFile(join(ROOT, "eval", "contexts.json"), "utf8"));
-
-  const embedder = useModel ? await modelEmbedder() : new HashingEmbedder();
-  const store = new IdbStore(new IDBFactory(), "eval");
-  const engine = new LocalEngine(store, embedder);
-  if (crossOnly) return crossLanguage(engine, library);
-
-  const t0 = performance.now();
+/** An engine holding one set's library, as the extension would after saving every item. */
+async function engineWith(embedder, { set, saves }) {
+  const library = await read(folder(set), "library.json");
+  const engine = new LocalEngine(new IdbStore(new IDBFactory(), "eval"), embedder);
+  idOf.clear();
   for (const item of library) {
-    const { item: stored } = await engine.capture(toCapture(item));
+    const { item: stored } = await engine.capture(toCapture(item, saves));
     idOf.set(stored.id, item.id);
   }
+  // Two addresses read as one page would quietly shrink the library.
+  if (idOf.size !== library.length) throw new Error(`${library.length} saves became ${idOf.size}`);
+  return { engine, library };
+}
+
+async function main() {
+  const embedder = useModel ? await modelEmbedder() : new HashingEmbedder();
+  if (args.includes("--cross")) return crossLanguage(embedder);
+  if (args.includes("--searches")) return searches(embedder);
+  const out = [];
+  for (const run of everything ? RUNS : [RUN]) out.push({ ...run, ...(await relevance(embedder, run)) });
+  if (jsonOut) await writeFile(jsonOut, JSON.stringify(everything ? out : out[0], null, 1));
+  if (gate && !useLlm) await checkGate(out);
+}
+
+async function relevance(embedder, run) {
+  const contexts = await read(folder(run.set), "contexts.json");
+  const t0 = performance.now();
+  const { engine, library } = await engineWith(embedder, run);
   const indexMs = performance.now() - t0;
 
   const sourceOf = new Map(library.map((item) => [item.id, item.source]));
@@ -224,7 +247,20 @@ async function main() {
       : { n: group.length, quiet: group.filter((r) => !r.fired).length };
   }
 
-  console.log(`\nembedder      ${summary.embedder}${titlesOnly ? " · saves are titles only" : ""}`);
+  const samePlatform = platformCounts(platformRows);
+  const counts = {
+    positives: pos.length, hits: pos.filter((r) => r.topCorrect).length,
+    negatives: neg.length, falsePops: neg.filter((r) => r.fired).length, samePlatform,
+  };
+  if (everything) {
+    console.log(
+      `${run.set.padEnd(8)} ${run.saves.padEnd(6)}  hit rate ${pct(counts.hits, counts.positives).padStart(5)} (${counts.hits}/${counts.positives})  ` +
+      `false pops ${pct(counts.falsePops, counts.negatives).padStart(5)} (${counts.falsePops}/${counts.negatives})  precision ${pct(fired.filter((r) => r.shouldFire && r.topCorrect).length, fired.length).padStart(6)}  ` +
+      `own platform ${samePlatform.hits}/${samePlatform.here}, false pops ${samePlatform.falsePops}`
+    );
+    return { summary, rows, counts };
+  }
+  console.log(`\nembedder      ${summary.embedder} · ${run.set} set · saves hold ${{ full: "the whole page", intro: "title, author and intro", titles: "a title only" }[run.saves]}`);
   console.log(`library       ${library.length} saves · ${scored} pages scored · ${skipped} ambiguous left out`);
   console.log(`hit rate      ${pct(pos.filter((r) => r.topCorrect).length, pos.length)}  (should fire, right save on top; ${pos.length} pages)`);
   console.log(`any-hit rate  ${pct(pos.filter((r) => r.anyCorrect).length, pos.length)}  (right save anywhere on the card)`);
@@ -236,13 +272,13 @@ async function main() {
     const good = c.hit ?? c.quiet;
     console.log(`  ${cat.padEnd(14)} ${String(good).padStart(3)}/${String(c.n).padEnd(3)} ${POSITIVE.includes(cat) ? "fired on the right save" : "stayed quiet"}`);
   }
-  summary.samePlatform = reportPlatform(platformRows);
+  reportPlatform(samePlatform);
+  summary.samePlatform = samePlatform;
   if (llmRows) {
     const label = `with the AI decision · ${process.env.CHEKHOVSGUN_LLM_PROVIDER || "openai"} · ${process.env.CHEKHOVSGUN_LLM_MODEL || "default model"}`;
     summary.llm = report(label, llmRows);
   }
-  if (jsonOut) await writeFile(jsonOut, JSON.stringify({ summary, rows, llmRows }, null, 1));
-  if (gate && !useLlm) await checkGate(pos, neg, summary.samePlatform);
+  return { summary, rows, llmRows, counts };
 }
 
 /**
@@ -252,13 +288,10 @@ async function main() {
  * was then picked with these and `contexts.json` in view, so read the result as
  * a tuned number, not a blind one.
  */
-async function crossLanguage(engine, library) {
-  const pages = JSON.parse(await readFile(join(ROOT, "eval", "cross-language.json"), "utf8"));
-  for (const item of library) {
-    const { item: stored } = await engine.capture(toCapture(item));
-    idOf.set(stored.id, item.id);
-  }
-  console.log(`\ncross-language pages · ${useModel ? "multilingual-e5-small" : "hashing encoder"}${titlesOnly ? " · saves are titles only" : ""}`);
+async function crossLanguage(embedder) {
+  const pages = await read(folder("main"), "cross-language.json");
+  const { engine } = await engineWith(embedder, { set: "main", saves: RUN.saves });
+  console.log(`\ncross-language pages · ${embedder.signature} · saves: ${RUN.saves}`);
   const floor = engine.config.crossLanguageFloor;
   const runs = {};
   for (const [name, value] of [["rule off", Infinity], ["rule on", floor]]) {
@@ -285,6 +318,39 @@ async function crossLanguage(engine, library) {
 }
 
 /**
+ * The search box: does the save come back when its owner types a word they
+ * remember from it, or only what it was about, and what do searches for things
+ * that were never saved get? As the library page runs it: sure results, or
+ * when there are none the closest few, shown as a guess.
+ */
+async function searches(embedder) {
+  console.log(`\nsearches · ${embedder.signature}`);
+  const names = { words: "a word from the title", idea: "what it was about", absent: "nothing saved" };
+  const out = [];
+  for (const set of ["main", "holdout"]) {
+    const list = await read(folder(set), "searches.json");
+    for (const saves of ["full", "intro", "titles"]) {
+      const { engine } = await engineWith(embedder, { set, saves });
+      const tally = {};
+      for (const { q, kind, wants } of list) {
+        const row = tally[kind] ??= { n: 0, sure: 0, guess: 0, found: 0 };
+        row.n += 1;
+        const sure = await engine.search(q, { limit: 10 });
+        const shown = sure.length ? sure : await engine.search(q, NEAR);
+        if (sure.length) row.sure += 1;
+        else if (shown.length) row.guess += 1;
+        if (wants && shown.slice(0, 5).some((hit) => idOf.get(hit.item.id) === wants)) row.found += 1;
+      }
+      out.push({ set, saves, ...tally });
+      console.log(`  ${set.padEnd(8)}${saves.padEnd(7)}${Object.entries(tally).map(([kind, r]) => (kind === "absent"
+        ? `${names[kind]}: ${r.sure} answered, ${r.guess} guessed of ${r.n}`
+        : `${names[kind]}: found ${r.found}/${r.n}`)).join(" · ")}`);
+    }
+  }
+  if (jsonOut) await writeFile(jsonOut, JSON.stringify(out, null, 1));
+}
+
+/**
  * One page under both readings. `here` is the page's relevant saves on its own
  * platform: the only ones a card may show now.
  */
@@ -305,13 +371,12 @@ function platformRowOf(ctx, gold, wholeHits, ownHits, sourceOf) {
   };
 }
 
-/** The card as it ships against the whole library, on the pages where they can differ. */
-function reportPlatform(rows) {
+function platformCounts(rows) {
   const here = rows.filter((r) => r.kind === "here");
   const elsewhere = rows.filter((r) => r.kind === "elsewhere");
   const quiet = rows.filter((r) => r.kind === "quiet");
   const count = (list, test) => list.filter(test).length;
-  const out = {
+  return {
     here: here.length,
     hits: count(here, (r) => r.ownTop),
     hitsWhole: count(here, (r) => r.wholeTop),
@@ -325,13 +390,16 @@ function reportPlatform(rows) {
     falsePopsWhole: count(quiet, (r) => r.whole.length > 0),
     foreign: rows.reduce((n, r) => n + r.foreign, 0),
   };
+}
+
+/** The card as it ships against the whole library, on the pages where they can differ. */
+function reportPlatform(out) {
   console.log(`
 same platform: the card only draws on the page's own platform (whole library in brackets)`);
   console.log(`  relevant save on this platform  ${String(out.here).padStart(3)} pages  right save on top ${out.hits} (${out.hitsWhole}) · on the card ${out.onCard} (${out.onCardWhole})`);
   console.log(`  relevant saves elsewhere only   ${String(out.elsewhere).padStart(3)} pages  fired with another save ${out.elsewhereFired} (${out.elsewhereFiredWhole})`);
   console.log(`  should stay quiet               ${String(out.quiet).padStart(3)} pages  false pops ${out.falsePops} (${out.falsePopsWhole})`);
   console.log(`  saves from another platform on a card: ${out.foreign}`);
-  return out;
 }
 
 function rowOf(ctx, gold, hits) {
@@ -450,41 +518,39 @@ function report(label, rows) {
   };
 }
 
-/** Fail when this run is worse than the recorded baseline for its embedder. */
-async function checkGate(pos, neg, platform) {
-  const all = JSON.parse(await readFile(join(ROOT, "eval", "baseline.json"), "utf-8"));
-  const base = all[`${useModel ? "model" : "hash"}${titlesOnly ? "Titles" : ""}`];
-  if (!base) throw new Error("no baseline for this mode in eval/baseline.json");
-  const now = {
-    positives: pos.length,
-    hits: pos.filter((r) => r.topCorrect).length,
-    negatives: neg.length,
-    falsePops: neg.filter((r) => r.fired).length,
-  };
+/** Fail when a run is worse than what eval/baseline.json records for it. */
+async function checkGate(runs) {
+  const baseline = (await read(folder("main"), "baseline.json"))[useModel ? "model" : "hash"];
   const problems = [];
-  if (now.positives !== base.positives || now.negatives !== base.negatives) {
-    problems.push(`dataset changed (${now.positives}/${now.negatives} pages, baseline ${base.positives}/${base.negatives}); update eval/baseline.json`);
-  }
-  if (now.hits < base.hits) problems.push(`hits ${now.hits}/${now.positives}, baseline ${base.hits}`);
-  if (now.falsePops > base.falsePops) problems.push(`false popups ${now.falsePops}/${now.negatives}, baseline ${base.falsePops}`);
-  // The card as it ships: kept to the page's platform, it must not lose a
-  // right save the whole library found, nor pop where it should not.
-  const own = base.samePlatform;
-  if (!own) problems.push("no samePlatform baseline for this mode in eval/baseline.json");
-  else {
-    if (platform.hits < own.hits) problems.push(`same-platform hits ${platform.hits}/${platform.here}, baseline ${own.hits}`);
-    if (platform.falsePops > own.falsePops) problems.push(`same-platform false popups ${platform.falsePops}/${platform.quiet}, baseline ${own.falsePops}`);
-    if (platform.elsewhereFired > own.elsewhereFired) {
-      problems.push(`cards on pages whose saves are all elsewhere ${platform.elsewhereFired}/${platform.elsewhere}, baseline ${own.elsewhereFired}`);
+  let better = false;
+  for (const { set, saves, counts: now } of runs) {
+    const base = baseline[`${set} ${saves}`];
+    const fail = (what) => problems.push(`${set} ${saves}: ${what}`);
+    if (!base) {
+      fail("no baseline");
+      continue;
     }
+    const own = now.samePlatform;
+    if (now.positives !== base.positives || now.negatives !== base.negatives) {
+      fail(`dataset changed (${now.positives}/${now.negatives} pages, baseline ${base.positives}/${base.negatives})`);
+    }
+    if (now.hits < base.hits) fail(`hits ${now.hits}, baseline ${base.hits}`);
+    if (now.falsePops > base.falsePops) fail(`false popups ${now.falsePops}, baseline ${base.falsePops}`);
+    // The card as it ships: kept to the page's platform, it must not lose a
+    // right save the whole library found, nor pop where it should not.
+    if (own.hits < base.ownHits) fail(`same-platform hits ${own.hits}, baseline ${base.ownHits}`);
+    if (own.falsePops > base.ownFalsePops) fail(`same-platform false popups ${own.falsePops}, baseline ${base.ownFalsePops}`);
+    if (own.elsewhereFired > base.elsewhereFired) {
+      fail(`cards on pages whose saves are all elsewhere ${own.elsewhereFired}, baseline ${base.elsewhereFired}`);
+    }
+    if (own.hits < own.hitsWhole) fail(`keeping to the platform lost right saves (${own.hits} < ${own.hitsWhole})`);
+    if (own.foreign) fail(`${own.foreign} save(s) from another platform reached a card`);
+    if (now.hits > base.hits || now.falsePops < base.falsePops) better = true;
   }
-  if (platform.hits < platform.hitsWhole) problems.push(`keeping to the platform lost right saves (${platform.hits} < ${platform.hitsWhole})`);
-  if (platform.foreign) problems.push(`${platform.foreign} save(s) from another platform reached a card`);
   if (problems.length) {
     console.error(`eval gate FAILED: ${problems.join("; ")}`);
     process.exitCode = 1;
   } else {
-    const better = now.hits > base.hits || now.falsePops < base.falsePops;
     console.log(`eval gate passed${better ? " (better than baseline: consider raising it)" : ""}`);
   }
 }

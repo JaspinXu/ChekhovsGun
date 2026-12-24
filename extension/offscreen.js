@@ -1,107 +1,90 @@
 /**
- * The neural encoder's home.
+ * The sentence encoder's home.
  *
- * An MV3 service worker is killed after roughly 30 seconds idle. Loading a
- * ~120MB encoder on every wake-up would be far slower than the retrieval it is
- * meant to improve, so the model lives here instead: an offscreen document's
- * lifetime is independent of the worker that created it, so the model is loaded
- * once and stays resident.
+ * An MV3 service worker is stopped after roughly 30 seconds idle, and a page
+ * visit wakes it again. The encoder lives here instead, in a document with a
+ * lifetime of its own, so a run of pages shares one loaded model.
  *
- * Everything is loaded from inside the extension package. MV3's CSP forbids
- * remote code, and the whole point of an on-device encoder is that queries
- * never leave the machine — so `allowRemoteModels` is off and the ONNX runtime
- * is pointed at the bundled `.wasm`.
+ * It does not stay for ever: a loaded model is a few hundred megabytes, and
+ * most of a day is spent on pages this extension has nothing to say about.
+ * Loading takes well under a second, so after a few minutes without a question
+ * the document closes itself, and the next question opens a new one
+ * (`ensureOffscreen` in engine/embed-proxy.js).
  *
- * If the model was never fetched, this reports `unavailable` and the service
- * worker keeps using the hashing embedder. That is not an error path; it is the
- * documented default state of a fresh install.
+ * Everything comes from inside the extension package. MV3's CSP forbids remote
+ * code, and an encoder on this machine is the point: what you read is never
+ * sent anywhere.
+ *
+ * If the model is not in the package, this reports `unavailable` and the
+ * service worker keeps using the hashing embedder. That is the documented
+ * state of the lite build, not an error path.
  */
 
-const MODEL_ID = "multilingual-e5-small";
+import { Encoder } from "./engine/encoder.js";
+
+const MODEL_ROOT = "models/bekko-a8m/";
 const VENDOR = "vendor/";
-const MODEL_ROOT = "models/";
+const REST_AFTER_MS = 5 * 60 * 1000;
 
-let pipelinePromise = null;
+let loading = null;
 let status = { state: "idle", detail: "" };
+let working = 0;
+let rest = 0;
 
-/**
- * e5 models are trained with asymmetric prefixes and score noticeably worse
- * without them: the query side and the indexed side must be marked differently
- * or the two embeddings sit in slightly different regions of the space.
- */
-function withPrefix(text, kind) {
-  return `${kind === "query" ? "query" : "passage"}: ${text}`;
+async function read(file) {
+  const response = await fetch(chrome.runtime.getURL(MODEL_ROOT + file));
+  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+  return response.arrayBuffer();
 }
 
-async function loadPipeline() {
-  if (pipelinePromise) return pipelinePromise;
-  pipelinePromise = (async () => {
+function load() {
+  loading ||= (async () => {
     status = { state: "loading", detail: "" };
-    const transformers = await import(chrome.runtime.getURL(VENDOR + "transformers.min.js"));
-    const { env, pipeline } = transformers;
-
-    env.allowRemoteModels = false;
-    env.allowLocalModels = true;
-    // The files are already on this disk, and Cache refuses chrome-extension:// anyway:
-    // every load left a warning that lit up "Errors" on the extensions page.
-    env.useBrowserCache = false;
-    env.localModelPath = chrome.runtime.getURL(MODEL_ROOT);
-    env.backends.onnx.wasm.wasmPaths = chrome.runtime.getURL(VENDOR);
-    // Threads need SharedArrayBuffer and cross-origin isolation, which an
-    // extension page does not have; asking for them fails the load outright.
-    env.backends.onnx.wasm.numThreads = 1;
-
-    const extractor = await pipeline("feature-extraction", MODEL_ID, {
-      dtype: "q8",
-      device: "wasm",
-    });
-    status = { state: "ready", detail: MODEL_ID };
-    return extractor;
+    const ort = await import(chrome.runtime.getURL(VENDOR + "ort.wasm.min.mjs"));
+    ort.env.wasm.wasmPaths = chrome.runtime.getURL(VENDOR);
+    // Threads need cross-origin isolation, which this page does not have.
+    ort.env.wasm.numThreads = 1;
+    const encoder = await Encoder.load(ort, read);
+    status = { state: "ready", detail: "" };
+    return encoder;
   })().catch((error) => {
-    pipelinePromise = null;
-    status = { state: "unavailable", detail: String(error && error.message ? error.message : error) };
+    loading = null;
+    status = { state: "unavailable", detail: message(error) };
     throw error;
   });
-  return pipelinePromise;
+  return loading;
 }
 
-async function embed(texts, kind) {
-  const extractor = await loadPipeline();
-  const output = await extractor(
-    texts.map((t) => withPrefix(t, kind)),
-    { pooling: "mean", normalize: true }
-  );
-  // `output` is a [n, dim] tensor; slice it back into one array per input.
-  const dim = output.dims[output.dims.length - 1];
-  const flat = output.data;
-  const vectors = [];
-  for (let i = 0; i < texts.length; i += 1) {
-    vectors.push(Array.from(flat.slice(i * dim, (i + 1) * dim)));
+const message = (error) => String(error && error.message ? error.message : error);
+
+/** Run a request with the document kept open; the countdown starts over when the last one ends. */
+async function busy(work) {
+  working += 1;
+  clearTimeout(rest);
+  try {
+    return await work();
+  } finally {
+    working -= 1;
+    if (!working) rest = setTimeout(() => window.close(), REST_AFTER_MS);
   }
-  return { vectors, dim };
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (!message || message.target !== "offscreen") return false;
+chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
+  if (!request || request.target !== "offscreen") return false;
 
-  if (message.type === "embed") {
-    embed(message.texts || [], message.kind || "passage")
-      .then((result) => sendResponse({ ok: true, ...result }))
-      .catch((error) => sendResponse({ ok: false, error: String(error && error.message ? error.message : error) }));
+  if (request.type === "embed") {
+    busy(async () => (await load()).embed(request.texts || []))
+      .then((vectors) => sendResponse({ ok: true, vectors: vectors.map((v) => Array.from(v)) }))
+      .catch((error) => sendResponse({ ok: false, error: message(error) }));
     return true; // keep the channel open for the async reply
   }
 
-  if (message.type === "warmup") {
-    loadPipeline().then(
+  if (request.type === "warmup") {
+    busy(load).then(
       () => sendResponse({ ok: true, status }),
       () => sendResponse({ ok: false, status })
     );
     return true;
-  }
-
-  if (message.type === "status") {
-    sendResponse({ ok: true, status });
-    return false;
   }
 
   return false;

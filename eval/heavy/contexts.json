@@ -1,0 +1,1606 @@
+[
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "第一次做红烧肉就被全家光盘😭软糯不腻的小细节都在这",
+  "author": "阿柚今天吃什么",
+  "description": "以前做的红烧肉不是发柴就是一口油，这次终于成功了！五花肉一定要选三层以上的，切大块冷水下锅焯一下，再小火慢慢煸到四面金黄，把多余的猪油倒出来。冰糖炒到枣红色马上下肉，千万别等冒黑烟。之后加热水没过肉，小火炖一个小时，最后开大火收汁，每一块都亮晶晶的，汤汁拌饭能吃两碗🍚",
+  "relevant": [
+   "cook1"
+  ],
+  "rationale": "同样是家庭版红烧肉，涉及选肉、煸油和炒糖色，已存的红烧肉视频正好能对照。",
+  "id": "cook-c01",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Gummy, tight crumb on my 5th sourdough loaf. Starter doubles in 4 hours so what gives?",
+  "author": "u/crumb_and_punishment",
+  "description": "My starter is really active and passes the float test, but every loaf comes out heavy with a few big tunnels near the top and a gummy band at the bottom. 75% hydration, 20% starter, kitchen is about 68F. I bulk for 5 hours, then shape and put it in the fridge overnight. Should I be letting it go longer before shaping? Crumb shot in the comments.",
+  "relevant": [
+   "cook5"
+  ],
+  "rationale": "The poster has a dense sourdough crumb likely caused by short bulk fermentation, which is exactly what the saved comparison video explains.",
+  "id": "cook-c02",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "家里的四川泡菜坛子表面长了一层白膜，这坛盐水还能要吗？",
+  "author": "川南老坛客",
+  "description": "上个月照着外婆的方法起了一坛泡菜，放了萝卜、豇豆和仔姜，前两周味道都很正常。这几天打开发现水面浮着一层白色的膜，闻起来有点酒味，但是菜还是脆的。网上有人说加点白酒就行，也有人说必须整坛倒掉重新起水。想问问有经验的朋友，怎么分辨是生花还是真的坏了？平时坛沿水多久换一次比较好？",
+  "relevant": [
+   "cook16"
+  ],
+  "rationale": "问题是四川泡菜盐水生花后如何判断和处理，已存视频专门讲到这一点。",
+  "id": "cook-c03",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook16",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "medium",
+  "title": "I Was Afraid of Whetstones for Ten Years. It Took One Afternoon to Get Over It",
+  "author": "Marguerite Holloway",
+  "description": "For a decade I dragged my kitchen knives through a pull-through gadget and wondered why tomatoes still squashed. Then a friend handed me a two-sided water stone and told me to stop overthinking the angle. Here is what I learned about feeling for the burr, keeping steady pressure, and knowing when to flip from the coarse side to the fine one.",
+  "relevant": [
+   "cook20"
+  ],
+  "rationale": "Both are about a beginner learning to sharpen a kitchen knife on a whetstone, including angle and burr.",
+  "id": "cook-c04",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook20",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "二手市场20块淘来的生锈铸铁锅，我把它救活了！除锈+重新开锅全记录",
+  "author": "老铁修锅日记",
+  "description": "在旧货市场看到一口锈得不成样子的铸铁锅，老板说20块拿走。这期视频从钢丝球打磨、白醋浸泡开始，把锈彻底去掉，再薄薄抹油进烤箱反复烤了四遍，最后直接煎了个荷包蛋测试粘不粘。很多人问平时能不能用洗洁精、炒完菜要不要马上抹油，我在后半段也一起回答了。",
+  "relevant": [
+   "cook6"
+  ],
+  "rationale": "铸铁锅除锈、重新开锅和日常保养，与已存的铸铁锅养护文章主题完全一致。",
+  "id": "cook-c05",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook6",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "French Macarons for Beginners: How to Get Smooth Shells and Ruffled Feet Every Time",
+  "author": "Petite Batch Bakery",
+  "description": "Hollow shells, cracked tops, lopsided feet... I've had them all! In this video I walk you through my French method macarons step by step, from whipping the meringue to folding the batter until it flows like lava. I also show you how to tell when the shells have dried enough to go in the oven, and why I always bake one tray at a time.",
+  "relevant": [
+   "cook39"
+  ],
+  "rationale": "The viewer is learning to avoid cracked, footless macarons, and the saved post covers the same fixes: macaronage, resting and oven heat.",
+  "id": "cook-c06",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook39",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "中秋自己做广式月饼，放了三天饼皮还是又干又硬？问题多半出在这几处",
+  "author": "小满烘焙课堂",
+  "description": "每年中秋前后，后台都会收到很多同学的留言：月饼刚出炉花纹很漂亮，可是放了三四天饼皮依然干巴巴的，一点油润感都没有。今天我们就从糖浆的浓度、枧水的用量、皮馅比例和烘烤时间几个角度，聊聊广式月饼为什么不回油，以及已经烤好的月饼还有没有办法补救。文末附63克月饼的配方表。",
+  "relevant": [
+   "cook32"
+  ],
+  "rationale": "讲的就是广式月饼不回油的原因，与已存的月饼经验总结回答同一个问题。",
+  "id": "cook-c07",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook32",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "First time cooking a 1.5 inch ribeye, no grill, just a stainless pan. How do I avoid the grey ring?",
+  "author": "u/tallowandthyme",
+  "description": "Splurged on two thick ribeyes for our anniversary and I'm terrified of ruining them. Last time I seared on high the whole way and got a nice crust, but there was a thick grey band and the middle was barely warm. I have an oven, a stainless skillet and an instant-read thermometer. Should I start low in the oven and sear at the end, or just baste with butter?",
+  "relevant": [
+   "cook40"
+  ],
+  "rationale": "The question is reverse sear versus butter basting for a thick ribeye in a pan, which is the exact comparison in the saved video.",
+  "id": "cook-c08",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook40",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Do You REALLY Need Day-Old Rice for Egg Fried Rice? I Tested It",
+  "author": "Wok With Danny",
+  "description": "Everyone says you can't make good egg fried rice without leftover rice from the night before. So I cooked the same recipe with fresh rice, fridge-cold rice and rice I dried under a fan for 30 minutes, all on a normal home stove. One of them clumped badly, and one surprised me. Stick around for my method for getting separate, fluffy grains without a crazy powerful burner.",
+  "relevant": [
+   "cook31"
+  ],
+  "rationale": "Same question as the saved Chinese video: whether overnight rice is needed for egg fried rice, tested side by side on a home stove.",
+  "id": "cook-c09",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook31",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "做派的时候派皮空烤总是回缩，边缘整个滑下来，到底是哪一步错了？",
+  "author": "黄油不听话",
+  "description": "想做柠檬派，用的是全黄油派皮，擀好铺进派盘后冷藏了二十分钟，铺油纸压了一层豆子进烤箱。结果烤到一半打开一看，侧边全都塌下去了，派皮整整矮了一圈，根本装不下馅料。连着三次都是这样。是面团揉过头出筋了，还是松弛时间不够？压的重石需要一直填到边缘吗？求有经验的朋友指点。",
+  "relevant": [
+   "cook17"
+  ],
+  "rationale": "问的是全黄油派皮空烤回缩，与已存的英文帖子是同一个问题，那篇还附了有效的解决办法。",
+  "id": "cook-c10",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook17",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "下班才想起来排骨还硬得像石头🧊到底怎么让它快点变软又不流血水？",
+  "author": "打工人小厨房",
+  "description": "谁懂啊，早上出门忘了把排骨从冰箱最上层拿下来，晚上回家敲都敲不动😭我妈说直接泡热水里，我又怕外面都半熟了里面还是冰的，而且听说这样容易滋生细菌。试过用叮一下的办法，边上都变白了。也有人说应该提前一晚挪到下层慢慢回温。大家平时都是怎么处理的？哪种办法安全，做出来的肉又不会柴？",
+  "relevant": [
+   "cook34"
+  ],
+  "rationale": "没有直接说“解冻”，但问的就是冻肉怎样化开才安全又不损失口感，已存文章正好比较了这些方式。",
+  "id": "cook-c11",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook34",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "medium",
+  "title": "Salt the Bird Tonight, Roast It Tomorrow: The Laziest Trick for Crackly Skin",
+  "author": "Owen Prescott",
+  "description": "I used to wrestle a sloshing bucket of seasoned water into my fridge every time I had people over for Sunday dinner. Now I just rub the whole bird with kosher salt the evening before, leave it uncovered on a rack, and go to bed. By the next afternoon the surface feels like parchment, the meat is seasoned all the way through, and there is nothing to mop up.",
+  "relevant": [
+   "cook8"
+  ],
+  "rationale": "It describes dry brining a whole chicken overnight instead of wet brining without using those terms, matching the saved post.",
+  "id": "cook-c12",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook8",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【梅菜扣肉】肉皮起虎皮的秘诀！客家师傅教你蒸出入口即化",
+  "author": "客家阿昌的灶台",
+  "description": "过年桌上必不可少的一道硬菜！这期请来做了三十年客家菜的师傅，教大家怎么把五花肉煮到刚好能扎透、怎么在皮上扎孔抹醋，再下油锅炸出漂亮的虎皮。梅干菜要提前泡洗三遍，不然全是沙子。码碗之后上锅蒸一个半小时，倒扣出来的那一刻真的太香了，提前做好放冰箱也没问题。",
+  "relevant": [],
+  "rationale": "同样用五花肉，但讲的是梅菜扣肉的炸皮和蒸制，与红烧肉的炖煮和炒糖色不是一回事。",
+  "id": "cook-c13",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【川菜】水煮鱼怎么做鱼片才滑嫩不碎？最后那勺热油是灵魂",
+  "author": "成都陈师傅",
+  "description": "很多朋友留言说自己在家做的水煮鱼，鱼片一下锅就散，吃起来还发柴。今天用一条三斤的草鱼从头教起，怎么顺着纹路片鱼、怎么用盐抓到起胶，再加蛋清和淀粉锁住水分。底料用郫县豆瓣和干辣椒炒香，豆芽垫底，最后撒上刀口辣椒，淋一勺滚油，满屋子都是香味。",
+  "relevant": [],
+  "rationale": "同属川菜，但主题是水煮鱼的片鱼和上浆，已存的麻婆豆腐和清蒸鱼都不涉及。",
+  "id": "cook-c14",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "空气炸锅鸡翅🍗外皮脆到掉渣！不放一滴油，比炸鸡店还香",
+  "author": "糯米团子爱做饭",
+  "description": "最近一周做了三次的空气炸锅鸡翅，真的太香了！鸡翅两面划几刀，用生抽、蒜末、黑胡椒和一点点蜂蜜腌两个小时，记得擦干表面再放进去。180度先炸12分钟，翻面刷一层蜂蜜水，再200度炸6分钟，皮就会焦焦脆脆的。不要叠放，不然中间会不熟。周末追剧配可乐绝了🥤",
+  "relevant": [],
+  "rationale": "同样用空气炸锅，但做的是鸡翅，已存的只是烤红薯的温度时间，帮不上忙。",
+  "id": "cook-c15",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Southern Skillet Cornbread Like My Grandma Made (No Sugar!)",
+  "author": "Delta Porch Kitchen",
+  "description": "This is the real deal: crispy golden edges, tender middle, and absolutely no sugar. I heat bacon drippings in my cast iron skillet until they shimmer, then pour in a simple buttermilk and stone-ground cornmeal batter so it sizzles right away. It bakes in about 20 minutes. Serve it with pinto beans, collard greens or just a big pat of butter.",
+  "relevant": [],
+  "rationale": "It uses a cast iron skillet, but the subject is a cornbread recipe, not seasoning or caring for the pan, and no saved item covers cornbread.",
+  "id": "cook-c16",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Cacio e Pepe Without the Clumps | The Roman Pasta Everyone Gets Wrong",
+  "author": "Nonna's Apprentice",
+  "description": "Three ingredients, and somehow it's the hardest pasta I make. In this video I show you how to toast the black pepper, cook tonnarelli in just a little water so it gets extra starchy, and turn finely grated pecorino into a paste before it ever touches the pan. If your cheese always seizes into rubbery strings, this method will finally fix it.",
+  "relevant": [],
+  "rationale": "Another Roman pasta with pecorino, but it is about cheese clumping in cacio e pepe, not the egg yolk sauce in the saved carbonara video.",
+  "id": "cook-c17",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook14",
+    "grade": 1
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "How do restaurants keep their palak paneer so bright green? Mine turns army brown",
+  "author": "u/spinachregrets",
+  "description": "I've made palak paneer four times now and the flavor is getting there, but the color is always a sad olive brown by the time it reaches the table. I blanch the spinach for about two minutes, blend it, then simmer it with the onion and tomato masala for 15 minutes. Am I cooking it too long? Also, do you fry the paneer first or drop it in raw?",
+  "relevant": [],
+  "rationale": "It is an Indian restaurant-style curry, but about spinach color and paneer; the saved butter chicken video doesn't address either.",
+  "id": "cook-c18",
+  "cluster": "cook",
+  "judge": [
+   {
+    "id": "cook2",
+    "grade": 1
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "重庆小面的佐料到底怎么调？开店十年的老板把配方全说了",
+  "author": "山城面馆老周",
+  "description": "重庆小面好不好吃，七分靠佐料。这期老周把自己店里用了十年的配方拿出来，油辣子用三种辣椒混合舂碎，分三次泼油，花椒面要现打，再加上姜蒜水、芽菜、猪油和花生碎。一碗面一共放十几样调料，每一样放多少都用勺子演示给大家看。面条直接买碱水面就行，煮的时候别忘了烫一把藤藤菜。",
+  "relevant": [],
+  "rationale": "同样是地方面食，但讲的是重庆小面的佐料，与已存的兰州牛肉面熬汤和拉面是不同的面。",
+  "id": "cook-c19",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "在家做可颂总是混酥、漏油，开酥的时候黄油和面团的软硬怎么判断？",
+  "author": "层层叠叠",
+  "description": "这个月做了五次可颂，切开几乎没有蜂窝，底部还泡在一滩黄油里。用的是片状黄油，三次三折，每折一次冷藏半小时。擀的时候有时黄油会断成一块一块的，有时又软得从边上挤出来。室温大概26度，是不是夏天根本不适合在家开酥？最后发酵温度应该控制在多少，才不会让黄油提前化掉？",
+  "relevant": [],
+  "rationale": "同属烘焙和发酵面团，但问题是可颂开酥混酥，已存的吐司、派皮等内容都没有涉及。",
+  "id": "cook-c20",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Santoku or gyuto for a first proper Japanese knife? Budget around $120",
+  "author": "u/dullbladeblues",
+  "description": "I've been cooking with a cheap block set since college and want to buy one decent knife. I mostly chop vegetables, slice boneless chicken and mince herbs. I have small hands and a tiny cutting board, so I'm leaning santoku, but everyone seems to recommend a 210mm gyuto. Is stainless the safer choice over carbon steel for someone who forgets to dry things?",
+  "relevant": [],
+  "rationale": "It is about choosing which kitchen knife to buy, while the saved video only teaches whetstone sharpening.",
+  "id": "cook-c21",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "在家复刻广式早茶虾饺🦐皮透亮不破，一口爆汁！",
+  "author": "荔湾小茶客",
+  "description": "搬离广州之后最想念的就是早茶的虾饺，研究了好久终于成功了🥹皮用澄粉加一点木薯粉，一定要用滚烫的开水冲进去快速搅匀，再加一小块猪油揉光滑。虾仁一半拍成泥一半切大粒，加笋丁口感更脆。包的时候捏出七八个褶就很好看啦，水开上锅蒸六分钟，时间久了皮会破。",
+  "relevant": [],
+  "rationale": "虽然也叫饺，但讲的是澄粉烫面皮和虾馅，已存的饺子馅打水和广式煲仔饭、老火汤都不对应。",
+  "id": "cook-c22",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Stop Throwing Away Your Sourdough Discard. Make These Crackers Instead",
+  "author": "Hannah Lindqvist",
+  "description": "Every week I used to pour a cup of unfed starter down the sink and feel guilty about it. Now it becomes a tray of thin, salty, rosemary-flecked crackers that disappear before they cool. All you need is discard, melted butter, a little salt and whatever seeds are rolling around your pantry. The trick is spreading the batter thin and scoring it halfway through baking.",
+  "relevant": [],
+  "rationale": "It involves sourdough starter, but it is a discard cracker recipe and has nothing to do with dense loaves or bulk fermentation.",
+  "id": "cook-c23",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "用了三年的家用烤箱内壁全是油垢，怎么清洗才不伤涂层？",
+  "author": "爱干净的老李",
+  "description": "家里的嵌入式烤箱经常烤鸡和五花肉，三年下来内壁和玻璃门上结了一层焦黄的油垢，每次预热都有一股糊味。试过小苏打加白醋敷一晚上，只能擦掉表面一点点。市面上的重油污清洁剂又怕有残留，加热之后不安全。想问问大家，发热管附近应该怎么擦？玻璃门的夹层能自己拆开清理吗？",
+  "relevant": [],
+  "rationale": "同样是家用烤箱，但问的是清洗油垢，已存文章讲的是测温和校准，解决不了这个问题。",
+  "id": "cook-c24",
+  "cluster": "cook",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "RAG 的 chunk size 到底设多少合适?我拿 300 份合同跑了一遍,结论和教程不太一样",
+  "author": "半亩方塘的算法笔记",
+  "description": "很多教程上来就是 512 加 50 重叠,但没人告诉你为什么。我们在合同问答场景里试了 256、512、1024 三档长度,又对比了按条款切和按语义切,发现真正拉开差距的不是长度,而是一条完整的条款有没有被拦腰截断。下面先说测试集怎么构造,再放各组的召回率,最后讲父子块检索在什么情况下值得用。",
+  "relevant": [
+   "llm1"
+  ],
+  "rationale": "同样在讨论 RAG 文档切分方式对召回的影响,llm1 的三种切分对比可以直接参考。",
+  "id": "llm-c01",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm1",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "vLLM 启动就报 CUDA out of memory?gpu-memory-utilization 和 max-model-len 应该这样调",
+  "author": "后端老周",
+  "description": "上周把 Qwen 的 14B 模型搬到生产环境,压测刚到 20 并发服务就挂了,日志里全是 out of memory 和 preempted 的警告。本文从显存的三块占用讲起:权重、KV Cache、运行时开销,然后给出一个估算公式,帮你算出当前显卡能撑多长的上下文、多少并发,最后附上我们线上正在用的启动命令。",
+  "relevant": [
+   "llm8"
+  ],
+  "rationale": "同样是解决 vLLM 部署爆显存的问题,涉及 KV Cache 和相同的启动参数。",
+  "id": "llm-c02",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm8",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "知识库效果差,先别怪模型:聊聊 PDF 解析里最难啃的表格和扫描件",
+  "author": "文档智能研究社",
+  "description": "我们接手过一个银行的知识库项目,八成的错误答案追到最后都是解析阶段就错了:合并单元格丢失、表头跨页后对不上、盖章的扫描件识别成乱码。这篇文章对比了几款开源解析工具在 200 页财报上的表现,包括版面分析、表格还原和公式识别,并给出一套先分类再选工具的处理流程。",
+  "relevant": [
+   "llm22"
+  ],
+  "rationale": "主题是复杂 PDF 的表格、跨页和扫描件解析,与 llm22 的 MinerU 实测是同一问题。",
+  "id": "llm-c03",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm22",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "Agent自动发邮件太吓人了!教你用LangGraph的interrupt加一道人工确认",
+  "author": "码农阿泽在线debug",
+  "description": "本期视频做一个会自动写邮件的 Agent,但是在真正点发送之前必须由你点头。内容包括 interrupt 函数的用法、Command 恢复执行、用 Postgres 保存 checkpoint,以及用户隔了两天才回来审批该怎么办。00:00 效果演示 02:15 搭建基本图 08:40 加入中断 15:30 持久化。代码在简介链接里。",
+  "relevant": [
+   "llm24"
+  ],
+  "rationale": "同样讲 LangGraph 的人工确认、中断恢复和状态持久化,与 llm24 完全对应。",
+  "id": "llm-c04",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm24",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "原来大家都是这样让几个Claude Code同时开工的😳worktree新手教程",
+  "author": "小鹿今天写代码了吗",
+  "description": "之前开两个窗口让 Claude 一起改项目,结果互相覆盖文件,差点哭出来😭后来同事教我用 git worktree,一个任务一个文件夹一个分支,谁也不碍着谁。步骤:1️⃣新建 worktree 2️⃣每个目录单独装依赖 3️⃣各开一个会话 4️⃣做完逐个合并再删掉。记得 .env 文件不会自动带过去,要自己复制!#ClaudeCode #git #程序员日常",
+  "relevant": [
+   "llm26"
+  ],
+  "rationale": "同样是用 git worktree 并行运行多个 Claude Code 会话,llm26 的目录和合并方法能直接帮上忙。",
+  "id": "llm-c05",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm26",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Our agent read a poisoned web page and followed the instructions in it. How are you actually defending against this?",
+  "author": "u/quietfailover",
+  "description": "We have an internal research agent that can browse and also post to Slack. During a red team exercise someone hid white-on-white text on a page telling it to post the contents of its last conversation to a public channel. It did. System prompt warnings barely helped. I'm now looking at separating read and write tools, plus approval for anything outbound. What has worked for you in production?",
+  "relevant": [
+   "llm16"
+  ],
+  "rationale": "Both concern indirect prompt injection against a tool-using agent, and llm16 describes the tool permission changes that answer this question.",
+  "id": "llm-c06",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm16",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "medium",
+  "title": "The Hidden Cost of Semantic Caching: When 0.92 Similarity Means the Wrong Answer",
+  "author": "Priya Raman",
+  "description": "\"How do I cancel my order?\" and \"How do I cancel my subscription?\" sit surprisingly close together in embedding space. Our cache treated them as the same question for eleven days. In this post I look at why a single global similarity cutoff fails, how we added tenant and intent to the cache key, and how we now sample cache hits to measure the false positive rate.",
+  "relevant": [
+   "llm39"
+  ],
+  "rationale": "Same subject as llm39: semantic caches returning wrong answers for similar questions, and fixing thresholds and key design.",
+  "id": "llm-c07",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm39",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Your AI Voice Agent Feels Slow (And How I Got Mine to Respond Instantly)",
+  "author": "Marcus Builds AI",
+  "description": "Nobody likes talking to a bot that pauses for three seconds. In this video I break down where the delay comes from in a phone voice agent: endpointing, transcription, first token from the LLM and speech synthesis. Then we fix them one at a time and test on a real call, including what happens when the caller talks over the agent. Chapters and repo link below.",
+  "relevant": [
+   "llm17"
+  ],
+  "rationale": "Covers low-latency phone voice agents and handling interruptions, exactly what the llm17 build demonstrates.",
+  "id": "llm-c08",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm17",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "medium",
+  "title": "Prompt Caching Explained: How Reordering One Prompt Cut Our LLM Bill by 70%",
+  "author": "Daniel Okafor",
+  "description": "We had a timestamp on the first line of our system prompt. That one line meant every request missed the cache and we paid full price for 9,000 identical tokens each time. This article explains how prefix matching works, why static instructions and tool definitions belong at the top, where to put user data, and how to read the cached token counts in the API response.",
+  "relevant": [
+   "llm12"
+  ],
+  "rationale": "English article on the same trick as llm12: putting fixed content first to raise prompt cache hits and cut API cost.",
+  "id": "llm-c09",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm12",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "用大模型给大模型打分靠谱吗?我们拿人工标注对了一遍,发现裁判自己就有问题",
+  "author": "陈默不沉默",
+  "description": "团队之前的评测分数一直是 90 多分,用户投诉却没少过。后来我们从线上的差评对话里挑了 120 条做成小评测集,请两位同事人工标注,再和 LLM 裁判的结果逐条对比,一致率只有六成多。这篇文章讲讲评测集怎么从真实失败案例里来、裁判提示词怎么改,以及一致率到多少才敢放心用。",
+  "relevant": [
+   "llm15"
+  ],
+  "rationale": "中文文章,与英文视频 llm15 主题相同:用真实失败案例建评测集,并用人工标注校验 LLM 裁判。",
+  "id": "llm-c10",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm15",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "我们给 AI 设了五个岗位,让它们互相开会,最后只留下了一个",
+  "author": "产品经理老唐",
+  "description": "年初立项时方案很漂亮:一个负责接待,一个负责查单,一个负责退款,还有一个主管来分派任务。上线试运行后才发现,它们会互相踢皮球,同一个问题转了四手,用户等了一分钟,花费还翻了几倍。后来我们把流程写死,只在需要判断的地方调一次模型,效果反而更稳。复盘一下当初为什么会走这条弯路。",
+  "relevant": [
+   "llm6"
+  ],
+  "rationale": "没有使用“多智能体”“工作流”等词,但讲的正是 llm6 的主题:多角色协作系统失败后换回单一方案。",
+  "id": "llm-c11",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm6",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Air-gapped dev environment: what are you using for inline suggestions as you type?",
+  "author": "u/bunker_dev_42",
+  "description": "Defense contractor here, so nothing from our machines can touch the internet and hosted assistants are a hard no from security. I have one workstation with a 24GB card that the team could share. I got a small coder model running behind an editor plugin, but the ghost text shows up about a second after I've already typed the line. Which model and plugin combos feel snappy enough to keep turned on?",
+  "relevant": [
+   "llm38"
+  ],
+  "rationale": "Same question as llm38, a fast code completion setup that never leaves the network, phrased without its key terms.",
+  "id": "llm-c12",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm38",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "Claude Code的Hooks也太香了吧‼️改完代码自动格式化+弹通知",
+  "author": "阿柚的数字工位",
+  "description": "每次都要提醒它跑一下 prettier,真的烦😮‍💨直到我发现可以配置 hooks,在它编辑完文件之后自动执行脚本!我现在配了三个:改完自动格式化、禁止碰 .env 文件、任务结束电脑弹通知。配置写在 settings.json 里,图 3 是完整内容,可以照着抄。注意脚本退出码写错会一直卡住哦。#ClaudeCode #效率工具",
+  "relevant": [],
+  "rationale": "同样是 Claude Code,但讲的是 hooks 自动触发脚本;llm4 讲斜杠命令,llm26 讲 worktree 并行,都不覆盖。",
+  "id": "llm-c13",
+  "cluster": "llm",
+  "judge": [
+   {
+    "id": "llm4",
+    "grade": 1
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Burned through my Cursor monthly usage in 6 days. Can someone explain how the billing actually works?",
+  "author": "u/tabtabtab_dev",
+  "description": "I'm on the individual plan and used to get through the month without thinking about it. This time I got a limit warning in under a week, and the dashboard shows a handful of requests that ate most of it. Is it the model I picked, the long chats, or the background stuff? Trying to figure out whether to upgrade, set a spend limit, or just switch to the auto model setting.",
+  "relevant": [],
+  "rationale": "Same tool as llm3, but about Cursor plan usage and billing; llm3 only covers writing project rules, and llm12 is about API prompt caching.",
+  "id": "llm-c14",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "Dify 自部署版本升级翻车实录:数据库迁移失败、插件全丢,我是怎么救回来的",
+  "author": "运维小马哥",
+  "description": "公司的 Dify 是半年前用 Docker Compose 部署的,这次想跨几个大版本直接升上去,结果 api 容器反复重启,日志提示迁移脚本执行失败,登录后插件列表也空了。本文记录完整的恢复过程:如何备份 Postgres 和 volumes 目录、为什么要逐个版本升级、环境变量文件怎么对比合并,最后附一份升级前检查清单。",
+  "relevant": [],
+  "rationale": "同样是 Dify,但主题是自部署升级和数据恢复;llm10 讲的是搭建日报工作流,帮不上忙。",
+  "id": "llm-c15",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "Ollama 默认端口暴露在公网有多危险?聊聊局域网共享和访问鉴权的正确做法",
+  "author": "白帽子林深",
+  "description": "为了让同事也能用上自己电脑里的模型,很多人会把 OLLAMA_HOST 改成 0.0.0.0,然后就没有然后了。这个接口本身不带鉴权,一旦机器有公网 IP,任何人都能调用甚至删除你的模型。本文先演示风险,再介绍三种更稳妥的方案:防火墙限制网段、反向代理加令牌、以及通过组网工具访问。",
+  "relevant": [],
+  "rationale": "同样是 Ollama,但讲的是网络暴露与鉴权安全;llm9 讲的是 Mac 上能跑多大的模型。",
+  "id": "llm-c16",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "DPO到底在训什么?手把手用偏好数据让Qwen学会拒绝胡说八道",
+  "author": "炼丹师小北",
+  "description": "SFT 做完模型还是爱编?这期来讲偏好对齐。先用十分钟讲清楚 DPO 的损失函数在优化什么,再带大家构造 chosen 和 rejected 数据对,最后训练并对比前后的回答。重点说说 beta 怎么选、为什么训着训着回答会越来越长,以及偏好数据质量差会有什么后果。课件和数据样例见置顶评论。",
+  "relevant": [],
+  "rationale": "同样是训练 Qwen,但主题是 DPO 偏好对齐;llm7 是用 LoRA 做风格微调的流程,不涉及偏好数据。",
+  "id": "llm-c17",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Serving 30 Fine-Tuned Adapters From One vLLM Instance: Lessons in Multi-LoRA Inference",
+  "author": "Elena Voss",
+  "description": "Each of our customers has their own fine-tuned adapter, and giving each one a dedicated GPU was never going to work. Here is how we moved to a single base model that loads adapters per request. I cover routing by model name, loading and unloading adapters at runtime, the throughput penalty we measured when batches mix many adapters, and when merging the weights is still the better choice.",
+  "relevant": [],
+  "rationale": "Same serving tool as llm8, but about multi-adapter serving; llm8 covers memory errors and llm7 covers training a single LoRA.",
+  "id": "llm-c18",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Adding OAuth to a Remote MCP Server: The Parts the Docs Skip Over",
+  "author": "Tomasz Wielgosz",
+  "description": "Running an MCP server on your laptop is easy. Letting 200 customers connect to a hosted one is where things get interesting. This post walks through the authorization flow end to end: protected resource metadata, client registration, validating token audiences, and mapping scopes to individual tools. I also list the three client quirks that cost us most of a sprint.",
+  "relevant": [],
+  "rationale": "Same protocol as llm5, but about OAuth for hosted remote servers; llm5 builds a local read-only MySQL server and does not cover authorization.",
+  "id": "llm-c19",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "实习生问出了高管薪资:企业 RAG 知识库的权限隔离该怎么做",
+  "author": "架构师的深夜食堂",
+  "description": "知识库上线第三天,有人随口问了一句部门工资情况,系统真的把人事文件里的内容答了出来。问题在于文档入库后,原系统里的访问权限全丢了。本文讨论三种方案:按部门分库、检索时按元数据过滤、检索后二次鉴权,重点分析人员调岗、文档权限变更时如何同步,以及过滤条件对召回数量的影响。",
+  "relevant": [],
+  "rationale": "同属企业 RAG,但主题是文档权限隔离;已保存的切分、重排、查询改写和选型内容都没有涉及。",
+  "id": "llm-c20",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Vector Search Can't Find Your Product Codes. Hybrid Search Can (BM25 + Embeddings)",
+  "author": "Search Engineering with Nate",
+  "description": "Type an exact part number into a pure vector search and watch it return everything except that part. In this video I show why embeddings struggle with IDs, names and acronyms, then combine keyword search with dense retrieval in one query. We'll implement reciprocal rank fusion from scratch, tune the weighting, and compare results on a 50,000 item catalog.",
+  "relevant": [],
+  "rationale": "Close to the saved retrieval items, but hybrid keyword plus vector fusion is not covered by llm2 (rerankers), llm20 (embedding migration) or llm21 (database choice).",
+  "id": "llm-c21",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "LangGraph InvalidUpdateError: Can receive only one value per step when running parallel nodes",
+  "author": "kmehta_dev",
+  "description": "I have a graph where a start node fans out to two nodes that run in parallel, and both return an update to the same key in my TypedDict state. As soon as both branches finish I get InvalidUpdateError: At key 'results': Can receive only one value per step. It works if I run the nodes one after the other. How do I merge the outputs of both branches into a single list?",
+  "relevant": [],
+  "rationale": "Same framework as llm24, but the question is about reducers for parallel state updates, not human approval, interrupts or persistence.",
+  "id": "llm-c22",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Who Said What? Transcribe Meetings With Speaker Labels Using Whisper (Free & Local)",
+  "author": "Hannah Codes Audio",
+  "description": "Whisper gives you a great transcript but no idea who is talking. In this tutorial we add speaker diarization to a one-hour meeting recording, line up the speaker segments with word timestamps, and export a clean transcript with names. I also show what goes wrong when people talk at the same time and how to set the expected number of speakers. Notebook linked below.",
+  "relevant": [],
+  "rationale": "Also speech AI, but about offline meeting transcription with speaker labels; llm17 is a real-time phone agent and would not help.",
+  "id": "llm-c23",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "Windows 下用 Codex CLI 总是没权限写文件?沙箱模式和审批策略一次说清楚",
+  "author": "前端阿凯",
+  "description": "在 Windows 上装好 Codex CLI 之后,它要么每执行一条命令都来问我,要么直接提示只读无法修改文件。翻了文档才弄明白,沙箱模式和审批策略是两个独立的配置。本文整理了几种组合各自的效果、config.toml 的写法、在 WSL 里运行的注意事项,以及为什么不建议图省事直接跳过全部限制。",
+  "relevant": [],
+  "rationale": "同样是 Codex CLI,但讲的是沙箱与审批权限配置;llm27 是它与 Gemini CLI 的能力横评,解决不了这个问题。",
+  "id": "llm-c24",
+  "cluster": "llm",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "髂胫束综合征反复发作，到底该拉伸、泡沫轴还是练力量？",
+  "author": "康复师老周",
+  "description": "门诊里几乎每周都能遇到膝盖外侧疼的跑者，很多人一疼就拼命滚大腿外侧，滚到淤青也没好。其实髂胫束本身很难被“拉长”，更关键的是髋外展力量和跑量管理。这篇按急性期、力量期、复跑期三个阶段来讲：什么时候该停跑，侧卧抬腿和单腿臀桥怎么安排，以及下坡和弯道为什么要最后才加回来。",
+  "relevant": [
+   "train4"
+  ],
+  "rationale": "同样讲髂胫束综合征的恢复与复跑，已收藏的六周恢复记录可以直接对照。",
+  "id": "train-c01",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train4",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "吃了一年肌酸，我去抽血体检了！肌酐偏高是肾坏了吗？",
+  "author": "阿凯练不停",
+  "description": "每天5克一水肌酸，连续吃了整整一年，这期带大家看我的体检报告。肌酐数值确实超了一点点，医生是怎么解释的？另外聊聊大家弹幕问得最多的几个问题：要不要先冲一周、训练前吃还是训练后吃、停了会不会掉力量、头发到底有没有变少。本视频仅为个人经历，有基础疾病请先问医生。",
+  "relevant": [
+   "train8"
+  ],
+  "rationale": "同样讨论肌酸的冲击期、伤肾和掉发问题，收藏的科普文能补充研究依据。",
+  "id": "train-c02",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train8",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "杠铃划船终于练到背了😭原来我一直在用手臂硬拽",
+  "author": "小鹿今天练背",
+  "description": "练了大半年杠铃划船，每次第二天都是二头酸，背一点感觉都没有。上周请教练看了一次，才发现我身体越拉越直，而且一直往胸口拉。现在改成往肚脐方向拉，重量从50公斤降到35公斤，背阔肌终于有感觉了！把教练说的几个要点和前后对比图都放在后面，姐妹们可以对照着自查。",
+  "relevant": [
+   "train22"
+  ],
+  "rationale": "同样是杠铃划船手臂代偿、背部没感觉的问题，收藏视频正好拆解这些细节。",
+  "id": "train-c03",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train22",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "足底筋膜炎总不好？可能是你一直在做这几件事",
+  "author": "跑步医学笔记",
+  "description": "早晨第一脚落地最疼，走几步缓解，站久了又加重，这是足底筋膜炎的典型表现。不少跑友休息了两个月，一恢复跑步又打回原形。本文梳理几个常见误区：只休息不做力量、在家光脚走硬地板、用力踩网球按压痛点。文中还介绍了提踵训练的进阶方法，以及什么情况需要考虑冲击波治疗。",
+  "relevant": [
+   "train27"
+  ],
+  "rationale": "同样是足底筋膜炎的康复，收藏的三个月自救记录提供了拉伸和换鞋经验。",
+  "id": "train-c04",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train27",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How I Finally Broke My Overhead Press Plateau (After 7 Months Stuck)",
+  "author": "Garage Gains Mike",
+  "description": "My strict press sat at the exact same weight for seven months while my squat and bench kept climbing. In this video I walk through the three changes that got it moving again: pressing twice a week, adding 1 lb at a time with fractional plates, and swapping one heavy day for push presses. Full program and spreadsheet are linked below.",
+  "relevant": [
+   "train36"
+  ],
+  "rationale": "Same problem of a stalled overhead press, including microplates and volume, which is what the saved thread asks about.",
+  "id": "train-c05",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train36",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "medium",
+  "title": "Why Runners Lose Toenails, and the Small Fixes That Saved Mine",
+  "author": "Dana Whitcomb",
+  "description": "By the end of my second marathon build I had four black toenails and a permanent ban on sandals. I assumed it was a rite of passage. Then a shoe fitter measured my feet at the end of a long run and I was nearly a full size bigger. Here is what I learned about toe box room, runner's loop lacing, trimming nails, and when a bruised nail needs a doctor.",
+  "relevant": [
+   "train39"
+  ],
+  "rationale": "Covers black toenails from long runs, with sizing and lacing fixes that match the saved thread's question.",
+  "id": "train-c06",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train39",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Form check: 275 deadlift, lower back rounds the second the bar leaves the floor",
+  "author": "u/plates_and_naps",
+  "description": "Everything feels tight until I actually start the pull, then my hips shoot up and my lower back rounds. It happens at anything over 245. I've been told to wedge in, squeeze my lats and take the slack out, but I'm not sure I'm doing any of it right. Video is from the side, 3 reps. What should I fix first in my setup?",
+  "relevant": [
+   "train15"
+  ],
+  "rationale": "The user is rounding in the deadlift setup, and the saved video teaches bracing and pulling slack step by step.",
+  "id": "train-c07",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train15",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "夏天跑步心率比春天高了20，配速还慢了一分钟，是体能退步了吗？",
+  "author": "慢慢跑的程序员",
+  "description": "坐标武汉，春天轻松跑配速6分、心率140左右，进入七月之后同样的配速心率直接飙到160以上，跑完整个人像从水里捞出来一样。早上五点半出门也有28度，湿度接近90%。想问问大家夏天是应该按心率跑还是按配速跑？要不要干脆改到健身房跑步机？还有跑到后面起鸡皮疙瘩正常吗？",
+  "relevant": [
+   "train28"
+  ],
+  "rationale": "问的正是高温高湿下心率飙升、掉速和中暑信号，收藏视频逐一解答。",
+  "id": "train-c08",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train28",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "youtube",
+  "title": "I Swapped My Pre-Workout for Black Coffee for 30 Days",
+  "author": "Lena Lifts",
+  "description": "A tub of pre-workout costs me about $45 a month, and most of what I feel is just the caffeine. So for 30 days I drank plain black coffee before every session instead. I cover how many milligrams I was getting, how long before training I drank it, what happened to my pumps and top sets, and why my 7pm workouts turned into a sleep problem.",
+  "relevant": [
+   "train32"
+  ],
+  "rationale": "Same question as the saved Chinese post: can black coffee replace pre-workout, plus dose, timing and evening sleep effects.",
+  "id": "train-c09",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train32",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "推拉腿还是上下肢分化？一周练几天决定你该选哪个",
+  "author": "铁馆陈教练",
+  "description": "后台问得最多的问题：增肌到底用推拉腿还是上下肢？这期不站队，直接算账。同样一周四练，两种分化下每个肌群能练到几次、能做多少组，差别其实很明显。一周能练六天的和只能练三四天的，答案完全不一样。视频最后给出两套可以直接用的训练计划，记得按自己的恢复情况增减组数。",
+  "relevant": [
+   "train18"
+  ],
+  "rationale": "与收藏的英文视频主题一致，都是按训练量、频率和可训练天数比较推拉腿与上下肢分化。",
+  "id": "train-c10",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train18",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "体重秤的数字卡了五周😮‍💨每天1300大卡，还要再砍吗？",
+  "author": "圆圆要瘦到100斤",
+  "description": "前两个月掉得飞快，从128斤到115斤，结果这五周一两都没动！每天称重都想哭。闺蜜让我再少吃200大卡，教练却让我先正常吃两周，把饭量加回来再说。我真的很怕一多吃就反弹，可是现在又困又冷，训练也没力气。有没有经历过的姐妹说说，到底哪种办法有用？",
+  "relevant": [
+   "train12"
+  ],
+  "rationale": "没用“平台期”等词，但问的正是体重停滞时该继续减热量还是先恢复正常饮食。",
+  "id": "train-c11",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train12",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Inside of my lower legs aches whenever I build up my running. How do I stop this cycle?",
+  "author": "u/slowpoke_harrier",
+  "description": "Every time I get some consistency going, a dull ache shows up along the inner edge of the bone below my knee. I rest two weeks, it goes away, I ramp back up, and it's there again by week five. New shoes didn't help. Has anyone broken this loop with heel raises, shorter steps or just adding distance more gradually?",
+  "relevant": [
+   "train16"
+  ],
+  "rationale": "Describes recurring shin splints without naming them, and asks about the same fixes as the saved thread.",
+  "id": "train-c12",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "train16",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "保加利亚分腿蹲总是站不稳？后脚这样放，立马不晃了",
+  "author": "大腿终结者小武",
+  "description": "保加利亚分腿蹲被称为最痛苦的练腿动作，但很多人还没练到腿，就先在那里左摇右晃。这期讲三个让你站稳的细节：前后脚不要踩在一条直线上、凳子别太高、后脚用脚背还是脚尖撑。另外演示躯干前倾和直立两种做法，分别更偏臀还是更偏股四头。新手先徒手做，再加哑铃。",
+  "relevant": [],
+  "rationale": "同属深蹲类动作，但讲的是分腿蹲的平衡和站位，收藏只涉及双腿深蹲的骨盆眨眼、膝内扣和杠位。",
+  "id": "train-c13",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "高位下拉用宽握、窄握还是对握？对背阔肌的刺激差别大吗？",
+  "author": "解剖学爱好者林一",
+  "description": "健身房的高位下拉把手有七八种，每次都不知道该拿哪个。有人说宽握练背宽、窄握练背厚，这个说法到底有没有依据？本文整理了几项肌电研究的结果，并从肩关节内收和伸展的角度解释不同握法的差别。结论先放前面：对大多数人来说，握距略宽于肩就够用，动作幅度比把手更重要。",
+  "relevant": [],
+  "rationale": "同为练背动作，但主题是高位下拉的把手选择，收藏的引体计划和杠铃划船都不回答这个问题。",
+  "id": "train-c14",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How Low Should You Go on Romanian Deadlifts? (Stop Touching the Floor)",
+  "author": "Coach Renee Alvarez",
+  "description": "If your RDLs turn into a stiff-legged reach for the floor, you're probably losing hamstring tension at the bottom. In this video I show how to find your own end range, why your knees should stay softly bent, and whether you need to stand on a deficit. I also compare dumbbell and barbell versions for hamstring growth.",
+  "relevant": [],
+  "rationale": "Deadlift family, but about RDL depth and hamstring tension; saved items cover conventional setup and grip only.",
+  "id": "train-c15",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "壶铃抓举老是砸小臂？学会“穿手”这一下就不疼了",
+  "author": "壶铃老炮阿峰",
+  "description": "练壶铃抓举的人，小臂上多少都有几块淤青。问题不在护腕，而在壶铃翻过手背的那一瞬间。这期用慢镜头拆解高拉、穿手和锁定三个阶段，教你让壶铃绕着手转，而不是甩过来砸下去。后半段讲手掌起茧和磨破皮怎么处理，以及从单臂摆荡过渡到抓举的练习顺序。",
+  "relevant": [],
+  "rationale": "同样用壶铃，但讲的是抓举技术和砸小臂，收藏只有燃脂跟练和土耳其起立。",
+  "id": "train-c16",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "运动手表测的心率准吗？有必要再买一条心率带吗？",
+  "author": "数码跑者阿哲",
+  "description": "同一次间歇跑，手表显示最高心率165，胸带显示182，差了将近20。我把三款光电手表、一条臂带和一条胸带同时戴在身上跑了十次，对比匀速跑、间歇跑和冬天低温下的误差。先说结论：匀速跑差别不大，强度变化快的时候手腕数据延迟明显。文中附上佩戴位置和松紧的建议。",
+  "relevant": [],
+  "rationale": "与心率跑步相近，但主题是测量设备的准确度，收藏的MAF180文章讲的是低心率训练效果。",
+  "id": "train-c17",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "How many miles do you actually get out of carbon plated race shoes?",
+  "author": "u/tempo_tuesday",
+  "description": "I've got about 140 miles on my plated racers, including one marathon and a handful of workouts. The outsole looks fine but the foam feels flatter than it did out of the box. Is it worth saving them for my fall race or should I retire them to tempo days and buy a new pair? Curious what mileage people notice the pop going away.",
+  "relevant": [],
+  "rationale": "Running shoes, but about the lifespan of carbon racers; saved shoe items cover flat feet and black toenails.",
+  "id": "train-c18",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "空气炸锅烤红薯流蜜了🍠不用锡纸，温度分两段就行！",
+  "author": "厨房里的阿橙",
+  "description": "试了六次终于烤出流蜜的红薯！之前一直用200度猛烤，外皮焦了里面还是硬的。现在改成先低温慢烤，再高温收尾，掰开直接流糖汁，比路边摊还香。品种一定要选烟薯，个头细长一点的更容易熟透。减脂期当主食吃也很满足，一根大概200克。具体时间和温度都写在图二啦。",
+  "relevant": [],
+  "rationale": "同样用空气炸锅做减脂餐，但做的是烤红薯，收藏只讲鸡胸肉和便当。",
+  "id": "train-c19",
+  "cluster": "train",
+  "judge": [
+   {
+    "id": "cook10",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Runner's Knee Made Me Dread the Stairs. Here's How I Got Past It",
+  "author": "Priya Raman",
+  "description": "The pain sat right behind my kneecap and was worst walking downstairs or standing up after a movie. My physio called it patellofemoral pain and told me not to stop moving completely. Over ten weeks I worked through wall sits, step-downs and slow leg extensions. This is what each phase looked like, and how I judged which pain was okay to train through.",
+  "relevant": [],
+  "rationale": "Knee pain in runners, but behind the kneecap; the saved item is about IT band pain on the outside, with a different rehab.",
+  "id": "train-c20",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "跳绳三个月小腿真的会变粗吗？围度实测来了📏",
+  "author": "每天跳两千的桃子",
+  "description": "开始跳绳之前最担心的就是小腿变粗，所以我每周都量一次腿围，连续记录了三个月。每天两千个，分成十组跳，跳完一定拉伸。刚开始两周小腿确实又硬又胀，围度还涨了0.5厘米，差点放弃。后面的变化真的没想到！把每周数据、拉伸动作和我用的垫子都整理在图里了。",
+  "relevant": [],
+  "rationale": "同样是跳绳，但关心小腿围度变化，收藏的视频只教双摇技巧。",
+  "id": "train-c21",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Leg Drive Explained: Add Pounds to Your Bench Without Your Butt Coming Up",
+  "author": "Iron Ledger Strength",
+  "description": "Most lifters hear \"use your legs\" on bench and just push their hips off the pad. Leg drive should push you back toward the rack, not up. I break down foot placement for tall and short lifters, when to start pushing, and a simple drill with an empty bar. We also look at how competition rules treat heels and glutes.",
+  "relevant": [],
+  "rationale": "Bench press, but about leg drive for strength; the saved video covers shoulder pain and scapular position.",
+  "id": "train-c22",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "Casein Before Bed: Does Overnight Protein Really Build More Muscle?",
+  "author": "Tom Ashgrove",
+  "description": "For years I stirred a scoop of casein into yogurt at 10pm because a forum told me I'd go catabolic otherwise. Eventually I sat down with the studies on pre-sleep protein to see if the habit was worth keeping. The short version: total daily intake matters far more. Here's who might still benefit, how much was used, and what I do now.",
+  "relevant": [],
+  "rationale": "Protein powder, but about casein timing at night; saved items compare whey types and cover meatless protein intake.",
+  "id": "train-c23",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "髋外展机坐直练还是前倾练？臀部上侧凹陷必看",
+  "author": "Mia的练臀日记",
+  "description": "健身房里那台坐着往外掰腿的机器，很多人一坐上去就开始猛掰，掰完只有大腿外侧酸。这期对比坐直、前倾和臀部离凳三种姿势，讲讲臀中肌和臀大肌上束的发力差别。还会说到重量怎么选、要不要在最外侧停顿，以及它应该放在训练的开头还是结尾。先说好，骨骼形状造成的凹陷是练不平的。",
+  "relevant": [],
+  "rationale": "同样练臀，但讲的是髋外展机的坐姿和发力，收藏只有臀推的脚位教学。",
+  "id": "train-c24",
+  "cluster": "train",
+  "judge": []
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "法签拒签后12天重新递签,出签了!!把我的解释信思路分享给大家",
+  "author": "阿柚今天出签了吗",
+  "description": "第一次被拒的时候整个人都懵了,拒签信上勾的是“所提供的关于逗留目的和条件的信息不可靠”。冷静下来重新看了一遍材料,发现在职证明上的假期和机票日期对不上,酒店也只订了前三晚。第二次我重写了cover letter,逐条回应拒签理由,还补了准假邮件和全程住宿订单。姐妹们被拒真的别慌,先搞清楚问题出在哪再约号。",
+  "relevant": [
+   "trip2"
+  ],
+  "rationale": "同样是申根签被拒后二次递签,重点都是补哪些材料和怎么写解释信。",
+  "id": "trip-c01",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip2",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "去日本前先在手机里开好Suica!iPhone开卡+充值+刷闸机完整演示",
+  "author": "老周在东京",
+  "description": "很多朋友落地之后才在车站找机器买交通卡,其实用iPhone在国内就能提前开好。这期从钱包App添加西瓜卡开始演示,包括最低充多少、哪些银行卡容易充值失败、快捷交通卡怎么设置,最后到新宿站实际刷一次闸机。00:40 开卡 03:15 充值 05:50 进站实测 07:20 余额用不完怎么办",
+  "relevant": [
+   "trip6"
+  ],
+  "rationale": "同样讲在iPhone钱包里开通Suica以及解决充值失败的问题。",
+  "id": "trip-c02",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip6",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "第一次自驾独库公路,从北往南走还是从南往北走?几天比较合适?",
+  "author": "天山脚下的老马",
+  "description": "跑过四次独库,先说结论:时间够的话建议安排三天,从独山子出发往南走,中途住乔尔玛和那拉提或巴音布鲁克。一天硬穿全程不是不行,但五百多公里山路加上限速和堵车,基本只剩赶路。另外山里加油站很少,旺季排队很长,进山前一定加满。下面按每一段的路况、海拔和住宿来详细讲。",
+  "relevant": [
+   "trip8"
+  ],
+  "rationale": "同一条独库公路的自驾分段、加油和住宿问题,已存视频正好能参考。",
+  "id": "trip-c03",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip8",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "前一班飞机晚点,后一班飞走了:这笔改签费该谁出?",
+  "author": "航旅法律笔记",
+  "description": "读者小林从成都飞法兰克福,在北京转机,第一程晚到两小时,第二程已经关闭登机口。柜台告诉她,因为两段是分开买的,只能自己重新购票。如果当初买的是一张联程客票,结果会完全不同。本文结合运输总条件和几个真实判例,讲清楚不同购票方式下承运人的责任,以及在机场应当保留哪些凭证。",
+  "relevant": [
+   "trip12"
+  ],
+  "rationale": "同样讨论延误导致误机后,联程票与分开购票的责任区别。",
+  "id": "trip-c04",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip12",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Turned away at check-in for Bangkok because my passport expires in 4 months. Is this normal??",
+  "author": "u/soggy_boardingpass",
+  "description": "Still kind of in shock. Flight was this morning, bags packed, hotel paid. The agent scanned my passport, called a supervisor, and told me they couldn't board me because I don't have six months of validity left. Nobody mentioned this when I booked. Has anyone managed to get a same-week renewal appointment, and did the airline let you move the ticket without paying for a new one?",
+  "relevant": [
+   "trip16"
+  ],
+  "rationale": "Same problem of being denied boarding over six-month passport validity and needing an urgent renewal.",
+  "id": "trip-c05",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip16",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "medium",
+  "title": "I Finally Ditched Airport SIM Cards. Here's How to Set Up a Travel eSIM Without Screwing It Up",
+  "author": "Priya Raghunathan",
+  "description": "The first time I used a travel eSIM, I installed it at home, switched it on immediately and burned two days of my plan on the couch. The second time, I left roaming enabled on my main line and came home to a $64 bill. After a year of trial and error, I now follow the same short checklist before each flight: when to install, which line handles data, and how to keep receiving bank codes.",
+  "relevant": [
+   "trip20"
+  ],
+  "rationale": "Covers the same eSIM setup pitfalls: activation timing, roaming settings and keeping the home number for texts.",
+  "id": "trip-c06",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip20",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Driving in Italy? Watch This Before You Enter a ZTL (Florence, Pisa & Rome)",
+  "author": "Two Lanes Abroad",
+  "description": "Those little red-circle signs can cost you over €100 each time you pass a camera. In this video we drive right up to several ZTL entrances so you can see what they look like from behind the wheel, explain what \"varco attivo\" means, and show how to get your plate registered by your hotel. We also cover rental company admin fees and what to do if a fine shows up months later.",
+  "relevant": [
+   "trip38"
+  ],
+  "rationale": "Same subject: recognising Italian ZTL zones and dealing with fines that arrive later.",
+  "id": "trip-c07",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip38",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "related",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "坐飞机前快翻翻你的充电宝‼️没有这个标志直接被扣",
+  "author": "小鹿爱出差",
+  "description": "今天在虹桥安检亲眼看到前面三个人的充电宝被拿出来😭我自己那个用了两年的也没逃过,因为机身上找不到3C标志。安检小姐姐说可以寄回家或者自弃,但我赶时间只能放弃了。回来查了一下,除了3C还要看额定能量有没有超过100Wh,字磨掉看不清的也不行,被召回的批次同样不能带。明天要飞的宝子现在就去看!",
+  "relevant": [
+   "trip28"
+  ],
+  "rationale": "同样讲国内航班充电宝的3C标识、额定能量和召回检查。",
+  "id": "trip-c08",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip28",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Is the Japan Rail Pass Still Worth It After the Price Hike? (Real Routes, Real Numbers)",
+  "author": "Kenji & Claire Travel",
+  "description": "The 7-day nationwide JR Pass now costs 50,000 yen, and for a lot of first-timers it no longer pays off. We price out the classic Tokyo, Kyoto, Osaka and Hiroshima itinerary with regular shinkansen tickets, then compare it with the pass. We also look at a few regional passes that can still save you serious money if you're staying in one part of the country.",
+  "relevant": [
+   "trip5"
+  ],
+  "rationale": "English version of the same question: whether the JR Pass pays off after the price increase versus single tickets and regional passes.",
+  "id": "trip-c09",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip5",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "cross_lang",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "申根区「180天内最多停留90天」到底怎么算?出境以后会重新清零吗?",
+  "author": "莱茵河边的阿Ken",
+  "description": "这是最容易误解的规则之一。很多人以为离开申根区再回来就重新计算,其实不是。正确的算法是:在你停留的每一天,都往回数180天,看这段时间里已经待了多少天,入境日和离境日都算。下面我用两次分开的欧洲行程举例,一天一天数给大家看,最后附上欧盟官方计算器的用法。",
+  "relevant": [
+   "trip36"
+  ],
+  "rationale": "用中文解释同一条申根90/180天滚动计算规则,已存英文文章有日历示例可对照。",
+  "id": "trip-c10",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip36",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "去拉萨,走铁轨慢慢上去,还是直接飞过去?身体的反应可能和你想的不一样",
+  "author": "高原慢行手记",
+  "description": "常有人说,一路晃二十多个小时上高原,身体就能慢慢习惯,到了便不会头疼气短。可实际上,列车过了格尔木之后海拔升得很快,夜里在车厢里睡不着、恶心的人并不少。直飞虽然突然,但落地后能马上躺下休息。这篇聊聊两种走法各自适合谁,以及刚到的四十八小时里洗澡、喝酒、爬楼这些事该怎么把握。",
+  "relevant": [
+   "trip9"
+  ],
+  "rationale": "没有用“高反”“坐火车进藏”等说法,但讨论的正是火车与飞机进藏对身体适应的差别和头两天注意事项。",
+  "id": "trip-c11",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip9",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "paraphrase",
+  "lang": "en",
+  "source": "medium",
+  "title": "My Checked Bag Never Showed Up on the Carousel. This Is How I Got the Carrier to Pay for a Week of Clothes",
+  "author": "Tom Ashdown",
+  "description": "I stood at belt 6 in Lisbon until the last stroller was gone. For the next eight days I wore supermarket T-shirts and refreshed a tracking page that never changed. What eventually worked was dull: a reference number from the desk before leaving the terminal, every receipt photographed, and one very specific message sent to the right department. Here's the order I'd do it all in next time.",
+  "relevant": [
+   "trip40"
+  ],
+  "rationale": "Same subject as the delayed-luggage claim post, from airport report through receipts to payment, without its key wording.",
+  "id": "trip-c12",
+  "cluster": "trip",
+  "judge": [
+   {
+    "id": "trip40",
+    "grade": 2
+   }
+  ]
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "Visit Japan Web最新填写教程!入境审查+海关申报二维码一次搞定",
+  "author": "大阪留学生阿哲",
+  "description": "去日本之前建议先把Visit Japan Web填好,落地能少排一次队。这期用手机从注册账号开始一步步录屏,演示怎么登记航班和住宿地址、怎么添加同行的孩子,以及海关申报里几个容易选错的问题。最后告诉大家二维码在哪里打开,没有网络的时候怎么办。",
+  "relevant": [],
+  "rationale": "讲的是日本入境申报系统;已存内容只有日本签证类型和泰国TDAC入境卡,都帮不上忙。",
+  "id": "trip-c13",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "有十年美签的注意‼️飞美国前别忘了更新EVUS,差点登不了机",
+  "author": "Mia在路上",
+  "description": "值机的时候地勤问我EVUS登记了没有,我才想起来上次登记早就过期了😨十年B类签证不是贴了就一劳永逸,EVUS一般两年要更新一次。我当场在柜台旁边用手机填的,还好十几分钟就显示登记成功。把填写时要准备的信息和容易卡住的几页整理在图里了,一定要认准官网!",
+  "relevant": [],
+  "rationale": "主题是已有美签后的EVUS登记更新,已存的美签内容只讲领馆面签过程。",
+  "id": "trip-c14",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "冰岛蓝湖温泉 vs 天空湖温泉,只去一个选哪个?两家都泡完说实话",
+  "author": "北纬66度的小北",
+  "description": "来冰岛一趟两个网红温泉都去了!蓝湖离机场近,适合落地或者离开当天去;天空湖靠海,可以一边泡一边看日落。视频里对比了门票套餐、更衣室、人流量和水温,还有泡完头发怎么救。预算有限只想选一个的朋友可以直接跳到最后看结论。",
+  "relevant": [],
+  "rationale": "同为冰岛,但主题是温泉选择;已存视频讲的是冬季租车和保险。",
+  "id": "trip-c15",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "曼谷BTS兔子卡要不要办?和MRT到底通不通用一篇说清🐰",
+  "author": "暹罗小飞侠",
+  "description": "第一次来曼谷真的被轻轨和地铁绕晕了!BTS和MRT是两套系统,兔子卡主要刷BTS,坐MRT可以直接用带闪付的信用卡进站。如果只待三四天、每天坐两三趟,单程票其实也够用。办卡要带护照,里面会扣掉一笔工本费。我把常去的暹罗、阿索克、乍都乍怎么换乘都标在图上了。",
+  "relevant": [],
+  "rationale": "讲市内轨道交通的卡和换乘;已存内容只比较素万那普机场进市区的方式。",
+  "id": "trip-c16",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "12306学生票优惠资质核验一直不通过,是哪里出了问题?",
+  "author": "铁道边的橘猫",
+  "description": "每年放假前都有同学遇到这个问题。先检查三点:学籍信息和12306里填写的学校、入学年份是否一致;优惠区间的两端是否和学生证相符;今年的优惠次数是否已经用完。线上核验不通过时,可以带学生证和身份证到车站窗口或自助机办理。下面说说线上核验的具体步骤,以及研究生换学校后要怎么改信息。",
+  "relevant": [],
+  "rationale": "同样是12306,但问题是学生优惠资质核验,已存内容只讲候补购票的成功率。",
+  "id": "trip-c17",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "稻城亚丁长线徒步实录:牛奶海、五色海一天往返,普通人能走下来吗?",
+  "author": "徒步的阿默",
+  "description": "早上七点进景区,坐观光车到扎灌崩,再换电瓶车到洛绒牛场,从这里开始徒步去牛奶海和五色海。全程记录了每一段的用时、爬升和体力消耗,最陡的是最后一公里。视频里也讲了骑马要几点去排队、氧气带几瓶合适,以及下午几点之前必须往回走。",
+  "relevant": [],
+  "rationale": "同在川西高原,但主题是亚丁景区内的长线徒步;已存视频是不经过这里的小环线自驾。",
+  "id": "trip-c18",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Activated the wrong travel day in the Rail Planner app, can I undo it?",
+  "author": "u/platform9threequarters",
+  "description": "I'm on day 3 of my Eurail trip and accidentally switched on tomorrow's train in the Rail Planner app, except I picked today's date. Now it shows a used travel day even though I haven't boarded anything. The help page says you can deactivate a day before it starts, but mine already has. Has anyone gotten customer service to give a day back, or did you just eat the loss?",
+  "relevant": [],
+  "rationale": "Same pass, but this is an app problem after purchase; the saved video only compares pass cost with individual tickets.",
+  "id": "trip-c19",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Ha Giang Loop: Easy Rider or Ride It Yourself? Our Honest 4-Day Experience",
+  "author": "Backroads with Ben",
+  "description": "Northern Vietnam's most famous motorbike route is stunning, but it isn't for everyone. We spent four days on the loop, one of us riding solo and the other on the back with a local driver. We talk about licences and police stops, road conditions near Ma Pi Leng Pass, homestays, happy water, and what the whole thing cost each of us.",
+  "relevant": [],
+  "rationale": "Vietnam overland travel, but about a motorbike loop; the saved item covers an overnight sleeper bus to Phong Nha.",
+  "id": "trip-c20",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "medium",
+  "title": "I Took Turkish Airlines' Free Istanbul City Tour on a 10-Hour Layover. Here's How It Works",
+  "author": "Hannah Lindqvist",
+  "description": "Turkish Airlines will show you around Istanbul for free if your layover is long enough, and lunch is included. I signed up at the Touristanbul desk after landing, waited about an hour, and was in front of the Blue Mosque before noon. This is what the sign-up looked like, which tour slots were offered, who needs a visa to leave the airport, and whether I'd do it again.",
+  "relevant": [],
+  "rationale": "Same airport, but about using a long layover for a city tour; the saved post is about making a tight 70-minute connection.",
+  "id": "trip-c21",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Fined €50 on a regional train in Italy because I didn't stamp my paper ticket",
+  "author": "u/gelato_regrets",
+  "description": "Bought a paper ticket from the machine at Pisa Centrale, got on the train to Lucca, and the conductor told me it wasn't valid because I hadn't stamped it in the little green machine on the platform. I honestly thought it was for something else. Paid on the spot by card. Do digital regional tickets need the same thing, and is there any point in contesting it?",
+  "relevant": [],
+  "rationale": "Another tourist fine in Tuscany, but about validating train tickets; the saved post covers driving into ZTL zones.",
+  "id": "trip-c22",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "How I Got $1,400 for Giving Up My Seat on an Overbooked Flight",
+  "author": "Gate Change Greg",
+  "description": "The gate agent opened at $400 and I waited. In this video I explain how airlines ask for volunteers on oversold flights, when to raise your hand, and what to ask for besides the voucher, like meals, a hotel and a confirmed seat on the next departure. I also go over the difference between volunteering and being involuntarily bumped in the US.",
+  "relevant": [],
+  "rationale": "Airline compensation, but for overbooking; saved items cover missed connections, delayed baggage and passport-related denied boarding.",
+  "id": "trip-c23",
+  "cluster": "trip",
+  "judge": []
+ },
+ {
+  "category": "hard_negative",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Heathrow to Central London: Elizabeth Line vs Heathrow Express vs Piccadilly Line",
+  "author": "Londoner Lucy",
+  "description": "Just landed at Heathrow and not sure which train to take? I rode all three on the same day, from the terminal to a hotel near Tottenham Court Road, with a suitcase in tow. I compare the fares, the real door-to-door times, how easy it is to find a seat, and where you can tap in with a contactless card. Plus, when a taxi actually makes sense.",
+  "relevant": [],
+  "rationale": "Airport transfer in London; saved transfer comparisons cover only Bangkok and Narita, and the Heathrow item is about UK ETA rules for transit.",
+  "id": "trip-c24",
+  "cluster": "trip",
+  "judge": []
+ }
+]

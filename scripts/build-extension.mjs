@@ -9,8 +9,8 @@
  * would save.
  *
  * The encoder is included when `npm run fetch-model` has been run and left out
- * otherwise; the build prints which of the two it produced, because the
- * difference is ~120MB and a real difference in retrieval quality.
+ * otherwise, or with `--lite`; the build prints which of the two it produced,
+ * because the difference is ~70 MB and a real difference in retrieval quality.
  */
 
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
@@ -25,8 +25,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = join(ROOT, "extension");
 const OUT_DIR = join(ROOT, "dist");
 
+const LITE = process.argv.includes("--lite");
+
 /** Never shipped: tests and their fixtures are development-only. */
-const EXCLUDE = new Set(["test"]);
+const EXCLUDE = new Set(["test", ...(LITE ? ["models", "vendor"] : [])]);
 
 async function* walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -48,8 +50,7 @@ async function exists(path) {
 
 async function main() {
   const manifest = JSON.parse(await readFile(join(SOURCE, "manifest.json"), "utf-8"));
-  const hasModel = await exists(join(SOURCE, "models"));
-  const hasVendor = await exists(join(SOURCE, "vendor"));
+  const withModel = !LITE && (await exists(join(SOURCE, "models"))) && (await exists(join(SOURCE, "vendor")));
 
   const files = [];
   for await (const file of walk(SOURCE)) {
@@ -57,7 +58,7 @@ async function main() {
   }
 
   await mkdir(OUT_DIR, { recursive: true });
-  const suffix = hasModel && hasVendor ? "with-model" : "lite";
+  const suffix = withModel ? "with-model" : "lite";
   const name = `chekhovsgun-${manifest.version}-${suffix}.zip`;
   const target = join(OUT_DIR, name);
 
@@ -89,7 +90,7 @@ async function main() {
   console.log(`\n  ${name}`);
   console.log(`  ${files.length} files, ${(size / (1 << 20)).toFixed(1)} MB packed`);
   console.log(
-    hasModel && hasVendor
+    withModel
       ? "  includes the on-device encoder — installs ready for semantic search"
       : "  no encoder included — runs on keyword retrieval; `npm run fetch-model` adds it"
   );

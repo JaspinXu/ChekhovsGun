@@ -113,16 +113,35 @@ def confidence_of(dense: float, coverage: float) -> float:
     return 0.55 * arithmetic + 0.45 * geometric
 
 
+def confidence_neural(dense: float, coverage: float, word_weight: float) -> float:
+    """The same gate when a neural encoder made the vectors.
+
+    It already reads meaning, so similarity leads and shared words only add to
+    it. The blend above asks for both, which silenced matches told in other
+    words and let a bare title with two everyday words through. How much a
+    shared word adds depends on who wrote the query: a page runs to hundreds of
+    words and shares some with anything, a typed search is a few words someone
+    chose.
+    """
+    dense = max(0.0, min(1.0, dense))
+    coverage = max(0.0, min(1.0, coverage))
+    return min(1.0, dense + word_weight * coverage)
+
+
+def _order_of(hit: ItemHit, hashed: bool) -> float:
+    """What ``_score_items`` sorts by. Mirrors ``orderOf``."""
+    return hit.score * (0.2 + 0.8 * hit.confidence) if hashed else hit.confidence
+
+
 def _merge_related(first: list[ItemHit], second: list[ItemHit], limit: int) -> list[ItemHit]:
     """The page's answer plus the one title-only save its title confirmed, in
-    ``search_items``' order. Mirrors ``mergeRelated``."""
+    ``_score_items``' order (hashed vectors only). Mirrors ``mergeRelated``."""
     best: dict[str, ItemHit] = {}
     for hit in [*first, *second]:
         kept = best.get(hit.item.id)
         if kept is None or hit.confidence > kept.confidence:
             best[hit.item.id] = hit
-    merged = sorted(best.values(), key=lambda hit: -(hit.score * (0.2 + 0.8 * hit.confidence)))
-    return merged[:limit]
+    return sorted(best.values(), key=lambda hit: -_order_of(hit, hashed=True))[:limit]
 
 
 class Retriever:
@@ -154,29 +173,27 @@ class Retriever:
         pool = max(limit * 4, 64)
         sources = sources or None
         vector = query_vector if query_vector is not None else self.embedder.embed_one(query)
-        dense, background = self.store.dense_scan(vector, pool, sources)
+        dense, background = self.store.dense_scan(
+            vector, pool, sources, None if self.hashed() else cfg.cross_language_min_items
+        )
         lexical = self.store.lexical_search(query, pool, sources)
         if not dense and not lexical:
             return []
 
-        # Neural encoders are anisotropic: multilingual-e5 puts *every* pair of
-        # texts at cosine ~0.8, so raw similarity says "same subject" about
-        # anything and the confidence gate stops gating. Keeping only the lift
-        # above this query's mean similarity to the library makes one gate work
-        # for any encoder; the hashing encoder's background is ~0.02, so it
-        # barely moves. Ranking is unaffected: the map is monotonic per query.
+        # Neural encoders are anisotropic: some put *every* pair of texts at
+        # cosine ~0.8, and pairs in one language closer still, so raw similarity
+        # says "same subject" about anything and the confidence gate stops
+        # gating. Keeping only the lift above this query's mean similarity to
+        # the saves in the passage's language makes one gate work for any
+        # encoder; the hashing encoder's background is ~0.02 for the whole
+        # library, so it barely moves.
         # The mean only stands for "unrelated" once the library is big enough
         # that most of it is about something else; in a handful of saves it is
-        # mostly the match itself, so small libraries keep raw scores.
+        # mostly the match itself, so there the encoder's own value is used
+        # (none for hashed vectors, and the extension's encoder needs none).
         if self.store.item_count() < cfg.min_library_items:
-            background = 0.0
+            background = {"": self.embedder.background}
 
-        def lift(score: float) -> float:
-            if background <= 0:
-                return score
-            return max(0.0, (score - background) / (1.0 - background))
-
-        dense_scores = {cid: lift(score) for cid, score in dense}
         lexical_scores = dict(lexical)
         fused_dense = _rrf([cid for cid, _ in dense], cfg.rrf_k)
         fused_lexical = _rrf([cid for cid, _ in lexical], cfg.rrf_k)
@@ -190,6 +207,13 @@ class Retriever:
         candidate_ids = sorted(fused, key=lambda cid: -fused[cid])[: pool]
         chunks = self.store.get_chunks(candidate_ids)
         items = self.store.get_items({c.item_id for c in chunks.values()})
+
+        def lift(cid: str, score: float) -> float:
+            language = language_of(chunks[cid].text) if len(background) > 1 else ""
+            base = background.get(language, background[""])
+            return max(0.0, (score - base) / (1.0 - base)) if base > 0 else score
+
+        dense_scores = {cid: lift(cid, score) for cid, score in dense if cid in chunks}
 
         # Apply filters and per-kind weighting before diversification, so MMR
         # ranks only things the caller can actually use.
@@ -247,9 +271,21 @@ class Retriever:
         exclude_items: set[str] | None = None,
         sources: set[str] | None = None,
         query_vector: Any = None,
+        typed: bool = False,
     ) -> list[ItemHit]:
-        """Score and rank candidate items before applying confidence / score-ratio cuts."""
+        """Score and rank candidate items before applying confidence / score-ratio cuts.
+
+        ``typed`` marks words someone put into the search box.
+        """
         cfg = self.config
+        hashed = self.hashed()
+        word_weight = cfg.word_weight_typed if typed else cfg.word_weight
+
+        def confidence_for(dense: float, coverage: float) -> float:
+            if hashed:
+                return confidence_of(dense, coverage)
+            return confidence_neural(dense, coverage, word_weight)
+
         limit = limit or cfg.top_k_items
         hits = self.search_chunks(
             query,
@@ -283,7 +319,7 @@ class Retriever:
             # sharply diminishing returns — one strong match beats five weak ones.
             support = sum(h.score for h in item_hits[1:4]) * 0.25
             candidates = [
-                confidence_of(
+                confidence_for(
                     h.dense_score,
                     _coverage(query_buckets, h.chunk.text, token_sets.get(h.chunk.id, empty)),
                 )
@@ -297,7 +333,7 @@ class Retriever:
                 top = item_hits[:3]
                 union = frozenset().union(*(token_sets.get(h.chunk.id, empty) for h in top))
                 candidates.append(
-                    confidence_of(
+                    confidence_for(
                         max(h.dense_score for h in top),
                         _coverage(query_buckets, top[0].chunk.text, union),
                     )
@@ -318,8 +354,9 @@ class Retriever:
         # long passage that merely shares common bigrams with the query;
         # confidence is the calibrated "is this the same subject" number, and
         # measuring both on the golden set put the right answer first in every
-        # case only once confidence carried ~80% of the weight.
-        results.sort(key=lambda r: -(r.score * (0.2 + 0.8 * r.confidence)))
+        # case only once confidence carried ~80% of the weight. With a neural
+        # encoder the rank adds nothing: confidence alone decides.
+        results.sort(key=lambda r: -_order_of(r, hashed))
         return results
 
     def _select_items(
@@ -341,7 +378,7 @@ class Retriever:
         cut = self.confidence_floor() if floor is None else floor
         top = results[0].score or 1.0
         return [
-            replace(result, score=round(result.score / top, 5))
+            replace(result, score=round(min(1.0, result.score / top), 5))
             for result in results
             if result.confidence >= cut and (result.score / top) >= cfg.min_score_ratio
         ][:cap]
@@ -355,10 +392,10 @@ class Retriever:
         sources: set[str] | None = None,
         min_score: float | None = None,
     ) -> list[ItemHit]:
-        """Aggregate chunk hits up to the item the user actually saved."""
+        """What the search box asks: chunk hits, up to the item the user actually saved."""
         cap = limit or self.config.top_k_items
         scored = self._score_items(
-            query, limit=cap, exclude_items=exclude_items, sources=sources
+            query, limit=cap, exclude_items=exclude_items, sources=sources, typed=True
         )
         if not scored:
             return []
@@ -366,10 +403,12 @@ class Retriever:
         return self._select_items(scored, limit=cap, floor=floor)
 
     def confidence_floor(self) -> float:
-        """The hashing encoder's floor, or the stricter one for a neural model."""
-        if self.embedder.signature.startswith("local-hash"):
-            return self.config.min_confidence
-        return self.config.min_confidence_neural
+        """The two encoders' confidences are different sums, so each has its own floor."""
+        return self.config.min_confidence if self.hashed() else self.config.min_confidence_neural
+
+    def hashed(self) -> bool:
+        """True when the vectors come from the hashing encoder."""
+        return self.embedder.signature.startswith("local-hash")
 
     # ------------------------------------------------------------ live context
     def relate(
@@ -418,7 +457,7 @@ class Retriever:
         has not shown that it is the right one. Mirrors ``_relateAcrossLanguages``.
         """
         cfg = self.config
-        if self.embedder.signature.startswith("local-hash"):
+        if self.hashed():
             return []  # hashed vectors share nothing across scripts
         query = context.as_query()
         language = language_of(query)
@@ -488,8 +527,10 @@ class Retriever:
         # reading is clearly confident: two readings agreeing on one save is the
         # evidence a bare title cannot give on its own. Saves with a transcript
         # or body keep the full query, whose description is what tells a
-        # lexical trap from the real subject.
-        title = context.title_query()
+        # lexical trap from the real subject. Hashed vectors only: a neural
+        # encoder matches a bare title to a whole page by meaning, and the
+        # second reading only added false popups there.
+        title = context.title_query() if self.hashed() else ""
         if not title or title == query:
             return hits
         if not scored:

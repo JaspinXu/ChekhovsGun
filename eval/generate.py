@@ -11,6 +11,17 @@ Output: library.json, contexts.json (with gen + judge labels) in OUT.
 
 A stage whose output file already exists is skipped, so delete library.json
 and contexts.json first to draw a fresh set.
+
+`--holdout` draws the second set, `eval/holdout`, over topics the first one does
+not touch. Thresholds are picked on the first set and only checked on this one.
+
+`--heavy` draws the third, `eval/heavy`: four fields with forty saves each, as
+someone who saves a lot has them, titles with a one-sentence intro. Its hard part
+is staying quiet on a page from a field where forty saves come close.
+
+`--searches` adds searches.json next to a library: what its owner would type into
+the search box for each save, once with a word they remember and once without, and
+searches for things that are not there.
 """
 from __future__ import annotations
 
@@ -23,7 +34,7 @@ import anthropic
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "out")
 OUT.mkdir(parents=True, exist_ok=True)
-MODEL = "claude-opus-5-5"
+MODEL = "claude-opus-5-6"
 client = anthropic.Anthropic(max_retries=4)
 
 CLUSTERS = [
@@ -40,6 +51,31 @@ CLUSTERS = [
     ("mind", "心理与效率：拖延、番茄钟、认知偏差、习惯养成"),
     ("travel", "旅行：日本 JR Pass、申根签证、轻装背包"),
 ]
+
+HOLDOUT_CLUSTERS = [
+    ("game", "电子游戏：角色扮演游戏配队、开放世界攻略、独立游戏开发、掌机"),
+    ("car", "汽车：电动车续航、保养、驾照考试、二手车验车"),
+    ("pet", "宠物：猫咪驱虫、狗狗分离焦虑、鱼缸开缸"),
+    ("design", "设计：Figma 自动布局、配色、字体排印、用户访谈"),
+    ("sci", "数学与科普：贝叶斯定理、线性代数直觉、黑洞、量子力学"),
+    ("rent", "租房与劳动法：租房合同、押金纠纷、离职补偿、试用期"),
+    ("baby", "育儿：婴儿辅食、睡眠训练、疫苗、绘本"),
+    ("gear", "数码硬件：NAS、显示器、机械键盘、家用路由器"),
+    ("web", "前端与部署：CSS 布局、React 性能、Docker、Nginx"),
+    ("job", "求职：简历、系统设计面试、薪资谈判、远程工作"),
+    ("film", "影视与写作：剧本结构、小说人物、电影镜头语言、播客制作"),
+    ("trail", "户外运动：滑雪入门、徒步、露营装备、公路车骑行"),
+]
+HEAVY_CLUSTERS = [
+    ("cook", "家常菜与烘焙"),
+    ("llm", "大模型应用开发与 AI 编程工具"),
+    ("train", "健身训练、跑步与运动饮食"),
+    ("trip", "旅行攻略与签证交通"),
+]
+if "--holdout" in sys.argv:
+    CLUSTERS = HOLDOUT_CLUSTERS
+if "--heavy" in sys.argv:
+    CLUSTERS = HEAVY_CLUSTERS
 
 ITEM_SCHEMA = {
     "type": "object",
@@ -90,6 +126,40 @@ specific advice; leave paragraphs empty. For a post: 4-7 paragraphs of substanti
 (40-120 words or 60-180 Chinese characters each); leave segments empty.
 Titles should sound like real titles on those sites. Descriptions are 1-2 sentences.
 Content must be specific and factually sound, not generic filler."""
+
+HEAVY_LIB_PROMPT = """You are building a realistic test library for a browser extension that
+resurfaces a person's own bookmarks (saved videos and posts) while they browse.
+This person saves a lot in one field: {topic}
+
+Write exactly 20 saved items in this field, each on a clearly DIFFERENT specific subject,
+the way they pile up in a real favourites folder: some close neighbours (two different
+bread problems, two different squat questions), some far apart. 14 Chinese, 6 English.
+Mix videos and posts. Sources must fit the language (zh: bilibili/zhihu/xiaohongshu;
+en: youtube/reddit/medium). Titles must sound like real titles on those sites, with their
+noise (brackets, emoji, clickbait, numbers). description is the uploader's own intro, one
+or two plain sentences. Leave segments and paragraphs empty.
+None of these subjects again: {taken}"""
+
+HEAVY_CTX_PROMPT = """Below is everything a person has saved in one field.
+
+The extension watches the page the person is on (a video or post) and pops a card
+"you saved something about this" only when a saved item would genuinely help with what
+they are looking at right now: it covers the same specific subject or answers the same
+question. Same field is NOT enough, however close.
+
+Write 24 pages the person might land on, as the page's title, author and the first
+~150-400 characters of its description/body (what the extension would read):
+- 8 "related": same specific subject as one saved item, same language, natural wording,
+  different author and angle.
+- 2 "cross_lang": same subject as one saved item, written in the OTHER language.
+- 2 "paraphrase": same subject as one saved item, avoiding that item's key terms.
+- 12 "hard_negative": the same field, a specific subject that NONE of the saved items covers.
+  Make them close: the same dish family, the same tool, the same muscle, the same country.
+"relevant" lists the ids of ALL saved items a reminder would genuinely help with; empty for
+hard_negative. Titles must sound like real titles on those sites.
+
+SAVED:
+{cluster}"""
 
 CTX_SCHEMA = {
     "type": "object",
@@ -213,6 +283,47 @@ def safe(fn, empty):
     return empty
 
 
+SEARCH_PROMPT = """Below are saves from someone's bookmark library. Write what this person would type
+into the library's search box, weeks later. Real searches are short: 1-4 words, or a
+short phrase; no full sentences, no quotes.
+
+For every save:
+- "words": they remember a word from it. 1-3 words that literally occur in its title
+  (the distinctive ones, as someone would type them, lower case if they would).
+- "idea": they only remember what it was about. A short phrase in the save's own
+  language that shares NO word (Chinese: no two-character word) with its title.
+Then 12 "absent" searches: things this person might look for that NONE of the saves
+below or in the list of other titles covers, half of them in the same fields.
+
+SAVES:
+{saves}
+
+OTHER TITLES IN THE LIBRARY:
+{rest}"""
+
+SEARCH_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "saves": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string"},
+                    "words": {"type": "string"},
+                    "idea": {"type": "string"},
+                },
+                "required": ["id", "words", "idea"],
+                "additionalProperties": False,
+            },
+        },
+        "absent": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["saves", "absent"],
+    "additionalProperties": False,
+}
+
+
 def summary(item: dict) -> str:
     return f"{item['id']}: {item['title']} — {item['description']}"
 
@@ -222,10 +333,21 @@ def stage_library() -> list[dict]:
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     library: list[dict] = []
+
+    def items_of(topic: str) -> list[dict]:
+        if CLUSTERS is not HEAVY_CLUSTERS:
+            return safe(lambda: ask(LIB_PROMPT.format(topic=topic), ITEM_SCHEMA), {"items": []})["items"][:5]
+        items: list[dict] = []
+        for _ in range(2):
+            taken = "; ".join(i["title"] for i in items) or "(nothing yet)"
+            prompt = HEAVY_LIB_PROMPT.format(topic=topic, taken=taken)
+            items += safe(lambda: ask(prompt, ITEM_SCHEMA), {"items": []})["items"][:20]  # noqa: B023
+        return items
+
     with cf.ThreadPoolExecutor(6) as pool:
-        results = list(pool.map(lambda c: safe(lambda: ask(LIB_PROMPT.format(topic=c[1]), ITEM_SCHEMA), {"items": []}), CLUSTERS))
-    for (key, _), result in zip(CLUSTERS, results, strict=True):
-        for n, item in enumerate(result["items"][:5], 1):
+        results = list(pool.map(lambda c: items_of(c[1]), CLUSTERS))
+    for (key, _), items in zip(CLUSTERS, results, strict=True):
+        for n, item in enumerate(items, 1):
             item["id"] = f"{key}{n}"
             item["cluster"] = key
             library.append(item)
@@ -249,6 +371,8 @@ def stage_contexts(library: list[dict]) -> list[dict]:
         )
         if not mine:
             return []
+        if CLUSTERS is HEAVY_CLUSTERS:
+            return safe(lambda: ask(HEAVY_CTX_PROMPT.format(cluster=cluster), CTX_SCHEMA), {"contexts": []})["contexts"]
         out = safe(lambda: ask(CTX_PROMPT.format(cluster=cluster, rest="\n".join(summary(i) for i in rest)), CTX_SCHEMA), {"contexts": []})
         return out["contexts"]
 
@@ -285,9 +409,35 @@ def stage_judge(library: list[dict], contexts: list[dict]) -> list[dict]:
     return contexts
 
 
+def stage_searches(library: list[dict]) -> list[dict]:
+    path = OUT / "searches.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    batches = [library[k:k + 20] for k in range(0, len(library), 20)]
+
+    def one(batch: list[dict]) -> dict:
+        inside = {i["id"] for i in batch}
+        saves = "\n".join(summary(i) for i in batch)
+        rest = "\n".join(i["title"] for i in library if i["id"] not in inside)
+        return safe(lambda: ask(SEARCH_PROMPT.format(saves=saves, rest=rest), SEARCH_SCHEMA), {"saves": [], "absent": []})
+
+    with cf.ThreadPoolExecutor(6) as pool:
+        results = list(pool.map(one, batches))
+    searches = [
+        {"q": row[kind], "kind": kind, "wants": row["id"]}
+        for result in results for row in result["saves"] for kind in ("words", "idea")
+    ]
+    searches += [{"q": q, "kind": "absent", "wants": None} for result in results for q in result["absent"]]
+    path.write_text(json.dumps(searches, ensure_ascii=False, indent=1), encoding="utf-8")
+    return searches
+
+
 if __name__ == "__main__":
     lib = stage_library()
     print("library", len(lib))
+    if "--searches" in sys.argv:
+        print("searches", len(stage_searches(lib)))
+        raise SystemExit
     ctxs = stage_contexts(lib)
     print("contexts", len(ctxs))
     if "--judge" in sys.argv:

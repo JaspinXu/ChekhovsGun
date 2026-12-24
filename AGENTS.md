@@ -12,7 +12,8 @@
 - 扩展独立可用：采集、分块、BM25 + 向量、RRF、置信度门控全在浏览器里，数据在 IndexedDB。
 - 可选 Python 后端（FastAPI + SQLite，只听 127.0.0.1）补 Whisper 转写、YouTube / B 站批量同步、
   链接正文抓取、CLI 和仪表盘。两边各自检索，只在结果层 RRF 融合，不共享向量空间。
-- 可选本地语义模型：multilingual-e5-small（q8，384 维），由 transformers.js 在 offscreen 文档里跑。
+- 本地语义模型（商店版和 `with-model` 包自带，`lite` 没有）：bekko-embedding-v1-a8m（MIT，4 层，384 维），`extension/engine/encoder.js` 直接用 onnxruntime-web 跑在 offscreen 文档里，闲置 5 分钟自己关掉。
+  词向量表切出来压成 4 bit、分词器是自己写的 BPE，由 `scripts/model/convert.py` 转换，成品放在 Release `model-bekko-a8m-1`（预发布，不要删，`npm run fetch-model` 从那里下载）。
 
 ## 当前状态（2026-12-24）
 
@@ -40,14 +41,13 @@
   X（书签，推文页和时间线；2026-12-12 X 换了新前端，规则按新 DOM 改了，2026-12-24 真点书签、扫描书签页都验过）；
   收藏夹扫描：B 站、知乎、小红书「收藏」、抖音收藏、TikTok Favorites、GitHub Stars、
   YouTube 播放列表、X 书签（`/i/history`）。列表里的一条由 recipe 的 `savedItem` 认出。其余站点只有正文规则，走工具栏按钮。
-- 评测（`eval/`，60 收藏 / 144 页面）：哈希版命中 55.0%、误弹 2.4%；模型版命中 81.7%、误弹 4.8%。
-  `--titles`（每条收藏只剩标题，像扫描收来的）有自己的基线；真实收藏库（401 条，19 相关 / 21 无关页）
-  的数字在 `eval/README.md`，只在本机跑（收藏库是用户的私人数据，不进仓库）。
+- 评测（`eval/`，说明和全部数字在 `eval/README.md`）：开发集整页，哈希版命中 61.7%、模型版 91.7%，误弹都是 4.8%；没调过的盲测集 28.3% / 78.3%。
+  三套题 × 收藏里有什么（整页 / 标题 + 简介 / 只有标题）各有基线。真实收藏库只在本机跑（用户的私人数据，不进仓库）。
 - 可选 **AI 讲解**（0.5，默认关，设置页填自己的密钥、打开才生效）：一次流式调用（`engine/explain.js`），第一行
   `相关：…；可讲：…` 决定卡片弹哪几条，之后是约 300 字的讲解。只存了标题的收藏讲之前现场补原文（`engine/enrich.js`），
   存在 `filled:<id>`，**不进索引**（会稀释覆盖率）。按模型的请求参数在 `engine/llm.js`，都是量出来的；失败退回原结果；
   只在开着时持有服务商域名权限。细节见 `docs/history.md` 的 v0.5.0 和 `eval/README.md`。
-- 门槛：哈希 0.33，模型 0.40，库满 15 条才弹；主动搜索共用置信度门槛，但不受 15 条限制。
+- 门槛：哈希 0.33，模型 0.45，两版的置信度公式不同（模型版：高出底噪的相似度 + 0.1 × 词覆盖率）；库满 15 条才弹，主动搜索不受 15 条限制。
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
@@ -81,10 +81,9 @@
 
 ```bash
 npm ci && npm test                                   # 扩展引擎测试，不需要浏览器
-node scripts/eval-relevance.mjs --gate               # 哈希版评测 + 基线闸门（CI 也跑）
-node scripts/eval-relevance.mjs --model --gate       # 模型版，需先拉模型
-npm install --no-save --ignore-scripts @huggingface/transformers@3.7.2 && npm run fetch-model
-npm run build                                        # dist/chekhovsgun-<版本>-{lite,with-model}.zip
+npm run fetch-model                                  # 模型 + onnxruntime-web，84 MB，按 SHA-256 核对，顺手清掉旧模型
+node scripts/eval-relevance.mjs --all --gate         # 哈希版评测 + 基线闸门；加 --model 是模型版（CI 两个都跑）
+npm run build                                        # dist/chekhovsgun-<版本>-with-model.zip；加 -- --lite 出轻量版
 
 pip install -e ".[dev]" && pytest -q
 python scripts/gen_fixtures.py && git diff --exit-code extension/test/   # JS/Python 一致性
@@ -104,14 +103,15 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
 - **两个引擎一起改。** `extension/core/` 是 `chekhovsgun/rag/` 的移植；分词、分块、chunk id、URL 身份、
   覆盖率与置信度的算术必须逐字节一致。改任何一边都要重跑 `gen_fixtures.py`，fixture 有 diff 就是漂移。
 - **门槛和参数两边同值：** `extension/core/config.js` 与 `chekhovsgun/config.py`
-  （`minConfidence` 0.33 / `minConfidenceNeural` 0.40 / `minLibraryItems` 15 / `minScoreRatio` 0.45）。
+  （`minConfidence` 0.33 / `minConfidenceNeural` 0.45 / `minLibraryItems` 15 / `minScoreRatio` 0.45）。
   选哪个门槛由 `confidenceFloor()` / `confidence_floor()` 按编码器签名是否以 `local-hash` 开头决定。
 - **改检索先后都跑评测。** 数字变差不合入；变好就在同一个提交里更新 `eval/baseline.json`、
   `eval/README.md` 的结果表，以及 README 两个语言版本里的数字。
 - **平台过滤只能放在截取候选之前**（`denseScan(…, sources)` / `lexicalSearch(…, sources)`），IDF 和底噪按全库算；
   在融合之后才过滤会让小平台的收藏被大平台挤出候选池。卡片路径必须传 `samePlatform: true`，搜索不传。
-- **跨语言只说「大约一半」，而且只有模型版能做**（7/12，另一套 15/28；哈希版 1/12，黄金用例保持 strict xfail）。规则在
-  `crossLanguageScan` / `cross_language_scan`：减掉各语言自己的平均向量再比，只在本语言没找到时才查；改它要跑 `--model --gate` 和 `--model --cross`。
+- **底噪按语言各算各的**（`denseScan` / `dense_scan`，只用于模型版）：同一种语言的文本天然更像，用全库平均会让中文页面觉得每条中文收藏都相关。
+- **跨语言只有模型版能做**，收藏只有标题时会漏掉不少（评测 52 页：有正文找到 46、只有标题 31；哈希版的黄金用例保持 strict xfail）。规则在
+  `crossLanguageScan` / `cross_language_scan`：减掉各语言自己的平均向量再比，只在本语言没找到时才查；改它要跑 `--all --model --gate` 和 `--model --cross`。
 - `extension/core/` 不许 import 任何浏览器 API（`chrome.*`、DOM、`fetch`），有测试盯着。
 
 ### 隐私与安全
@@ -185,8 +185,8 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
    它先跑一遍 `ci.yml` 的全部检查、核对 tag 与 5 处版本号，再打包；Windows 包还要过一次模拟双击的冒烟测试。
 3. 写好中文发布说明（下载哪个文件、安装步骤、主要变化）后手动发布。
 4. 发布后从 GitHub 下载资产核对 SHA-256。工作流失败时先查原因，不要盲目重跑生成第二个草稿。
-5. 模型 revision 钉在 `scripts/fetch-model.mjs`；升级模型要重跑模型版评测，换了运行时或模型也要换
-   `scripts/licenses/` 里对应的许可证。
+5. 模型和运行时的 SHA-256 钉在 `scripts/fetch-model.mjs`。换模型：`scripts/model/convert.py` 转换 → `reference.py` 记下官方结果（`encoder.test.js` 拿它核对）→
+   传到新标签的预发布 Release → 改哈希、`embed-proxy.js` 里的签名（老用户的收藏会在后台重新编码）和 `scripts/licenses/` → 重跑模型版评测。
 6. 发布说明和 README 里的升级步骤只能写「解压覆盖到原目录 + 在扩展页点刷新」。**绝不能写「移除旧的」**：
    移除会删掉 IndexedDB 收藏库；manifest 没有 `key`，扩展 ID 由目录路径决定，换目录就是一个空的新扩展。
    将来要加 `key` 或上架商店，ID 会变，必须先让用户在收藏库页导出、再导入。

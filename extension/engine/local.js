@@ -22,6 +22,13 @@ const QUERY_MEMO_MS = 5000;
 // A re-save with less than this share of the text we hold is a glimpse of it, not an edit.
 const THINNER = 0.5;
 
+/**
+ * Someone who typed a question is better served by the closest saves, said to
+ * be a guess, than by nothing: when `search` is sure of nothing, search again
+ * with this. The card never does: unasked for, a guess is an interruption.
+ */
+export const NEAR = Object.freeze({ limit: 5, minScore: 0.2 });
+
 export class LocalEngine {
   /**
    * @param {import("../platform/idb.js").IdbStore} store
@@ -120,18 +127,27 @@ export class LocalEngine {
     return new Retriever(index, { embedOne }, this.config);
   }
 
+  /** The page as a whole, plus its title when that gets a reading of its own (`titleReading`). */
+  async _retrieverForPage(query, context) {
+    const title = contextTitleQuery(context);
+    if (!this.embedder.usingModel) return this._retrieverFor(query, title);
+    const retriever = await this._retrieverFor(query);
+    // The model may have failed on this very page, leaving hashed vectors.
+    return retriever.titleReading(context) ? this._retrieverFor(query, title) : retriever;
+  }
+
   /**
    * Query vectors, shared by calls that ask for the same texts moments apart.
    * With the AI explanation on, a card runs `relate` and `relateCandidates`
-   * on one page together; the model runs one query at a time, and embedding
-   * the page twice held the card back by about a second. A failure is not
-   * kept, and nothing outlives a few seconds (the model may arrive meanwhile).
+   * on one page together, and the encoder should not read the page twice. A
+   * failure is not kept, and nothing outlives a few seconds (the model may
+   * arrive meanwhile).
    */
   _queryVectors(texts) {
     const key = JSON.stringify(texts);
     const memo = this._queryMemo;
     if (memo && memo.key === key && Date.now() - memo.at < QUERY_MEMO_MS) return memo.promise;
-    const promise = this._embed(texts, true);
+    const promise = this._embed(texts);
     this._queryMemo = { key, at: Date.now(), promise };
     promise.catch(() => {
       if (this._queryMemo && this._queryMemo.promise === promise) this._queryMemo = null;
@@ -139,16 +155,11 @@ export class LocalEngine {
     return promise;
   }
 
-  async _embed(texts, query = false) {
+  async _embed(texts) {
     const encoder = this.embedder;
-    if (encoder.embedWithSignature) return encoder.embedWithSignature(texts, { query });
-    const signature = encoder.signature;
-    const vectors = [];
-    // Queries one at a time: a padded q8 batch shifts e5's outputs, so a query
-    // embedded alongside another would score differently from on its own.
-    if (query) for (const text of texts) vectors.push(await encoder.embedOne(text));
-    else vectors.push(...(await encoder.embed(texts)));
-    return { vectors, signature };
+    if (encoder.embedWithSignature) return encoder.embedWithSignature(texts);
+    const { signature } = encoder;
+    return { vectors: await encoder.embed(texts), signature };
   }
 
   /** `minScore` replaces the confidence floor (see `handleSearch`). */
@@ -178,7 +189,7 @@ export class LocalEngine {
     }
     const query = contextAsQuery(context);
     if (!query.trim()) return { hits: [], gated: false, itemCount: index.itemCount };
-    const retriever = await this._retrieverFor(query, contextTitleQuery(context));
+    const retriever = await this._retrieverForPage(query, context);
     return {
       hits: retriever.relate(context, { limit, excludeItems, sources: pagePlatform(context, samePlatform) }),
       gated: false,
@@ -198,7 +209,7 @@ export class LocalEngine {
     if (index.itemCount < this.config.minLibraryItems) return [];
     const query = contextAsQuery(context);
     if (!query.trim()) return [];
-    const retriever = await this._retrieverFor(query, contextTitleQuery(context));
+    const retriever = await this._retrieverForPage(query, context);
     return retriever.relateCandidates(context, {
       limit, excludeItems, slack, sources: pagePlatform(context, samePlatform),
     });

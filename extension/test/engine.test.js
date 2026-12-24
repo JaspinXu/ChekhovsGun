@@ -133,8 +133,7 @@ test("relate and the AI shortlist on one page embed its query once", async () =>
   const asked = [];
   engine.setEmbedder({
     signature: hash.signature,
-    embedOne: async (text) => { asked.push(text); return hash.embedOne(text); },
-    embed: async (texts) => texts.map((text) => hash.embedOne(text)),
+    embed: async (texts) => { asked.push(...texts); return hash.embed(texts); },
   });
   const page = { title: "BM25 和向量召回怎么融合", description: "混合检索", source: "web", sourceId: "p" };
   const [plain, shortlist] = await Promise.all([engine.relate(page), engine.relateCandidates(page)]);
@@ -355,16 +354,21 @@ test("a video payload keeps its excerpt as a description", async () => {
 test("the first query after model failure uses lexical fallback for model vectors", async () => {
   const engine = freshEngine();
   const hash = new HashingEmbedder();
+  let broken = false;
   const model = {
     signature: "model:4",
-    embed: async (texts) => texts.map(() => Float32Array.from([1, 0, 0, 0])),
-    embedOne: async () => { throw new Error("model unavailable"); },
+    embed: async (texts) => {
+      if (broken) throw new Error("model unavailable");
+      return texts.map(() => Float32Array.from([1, 0, 0, 0]));
+    },
   };
   const fallback = new FallbackEmbedder(model, hash);
   fallback.promote();
   engine.setEmbedder(fallback);
   await engine.capture(capture(1, "BM25 向量召回 融合", "混合检索把 BM25 和向量召回融合起来解决术语匹配。"));
+  broken = true;
   const first = await engine.search("BM25 向量召回 融合");
+  assert.equal(fallback.usingModel, false);
   assert.equal(first.length, 1, "the failing query itself must remain searchable");
   assert.deepEqual(first, await engine.search("BM25 向量召回 融合"));
 });
@@ -402,11 +406,10 @@ test("an in-flight capture keeps its model signature after another query demotes
   let finish, started;
   const pending = new Promise((resolve) => { started = resolve; });
   const model = { signature: "model:4",
-    embed: (texts) => new Promise((resolve) => {
+    embed: (texts) => (finish ? Promise.reject(new Error("model failure")) : new Promise((resolve) => {
       finish = () => resolve(texts.map(() => Float32Array.from([1, 0, 0, 0])));
       started();
-    }),
-    embedOne: async () => { throw new Error("model failure"); },
+    })),
   };
   const engine = freshEngine();
   const embedder = new FallbackEmbedder(model, new HashingEmbedder());

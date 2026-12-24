@@ -1,0 +1,1829 @@
+[
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【原神】雷神国家队保姆级教学:循环手法、充能阈值、武器圣遗物一次讲清",
+  "author": "阿澈的深渊笔记",
+  "folder": "原神配队",
+  "description": "讲解雷电将军、香菱、行秋、班尼特这套队伍的出手顺序、充能要求和平民武器选择。附常见断大招原因和站位问题的排查方法。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "今天讲雷神国家队,也就是雷电将军、香菱、行秋、班尼特。除了雷神,其他三个都是四星,而且香菱打通深境螺旋第三层第三间就送一个。"
+   },
+   {
+    "start": 126,
+    "text": "先看分工。香菱的旋火轮是后台火伤主力,行秋的雨帘剑挂水打蒸发,班尼特加攻击和回血,雷神负责给全队回能,同时自己在大招里站场输出。"
+   },
+   {
+    "start": 305,
+    "text": "起手顺序记好:雷神先放E,切行秋放大招和E,再切班尼特先Q后E,接着香菱Q和E,最后切回雷神开大砍七秒。雷神的E持续25秒,一轮放一次就够了。"
+   },
+   {
+    "start": 492,
+    "text": "为什么香菱一定要在班尼特后面?因为旋火轮会锁面板,释放那一刻吃到班尼特的攻击加成,之后你走出圈子加成也还在。顺序反了,香菱的伤害会掉一大截。"
+   },
+   {
+    "start": 688,
+    "text": "充能方面,香菱和行秋的大招都是80点能量,在这个队里我建议香菱堆到180%左右,行秋也差不多。如果第二轮香菱大招亮不起来,先别怪手法,去看看充能沙漏带了没有。"
+   },
+   {
+    "start": 874,
+    "text": "圣遗物雷神和香菱都可以用四件绝缘之旗印,两件套加20%充能,四件套按充能效率的25%提高大招伤害,上限75%。所以充能词条在这里不算浪费。"
+   },
+   {
+    "start": 1053,
+    "text": "武器没有专武就去稻妻钓鱼换渔获,不用抽卡。精炼五之后大招伤害加32%,大招暴击率加12%,雷神和香菱都能用,就是钓鱼要花点时间。"
+   },
+   {
+    "start": 1236,
+    "text": "最后说站位。旋火轮是绕着当前角色转的,离怪太远会空转,贴得太近打小体型敌人也可能漏圈。打大体型Boss贴身,打小怪稍微拉开一点距离,自己多试两把就有感觉了。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "game1",
+  "cluster": "game"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "第一次玩《艾尔登法环》,前十小时应该怎么走才不会被劝退?",
+  "author": "褪色者老周",
+  "folder": "开放世界攻略",
+  "description": "给魂系新手的宁姆格福开荒路线:先拿灵马,再清啜泣半岛,最后打玛尔基特。包含加点优先级和武器强化材料的计算。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论:出门看到骑马的大树守卫,绕开。他不是教学关,而是制作组在告诉你,这个游戏允许你先走再回来。新手死在他手里十几次,往往不是操作差,而是等级和武器都没跟上。先沿路点亮艾蕾教堂和关卡前方的赐福,在野外赐福休息几次后梅琳娜会出现,给你灵马哨笛,同时开放升级功能。",
+   "拿到灵马后回艾蕾教堂,晚些时候会遇到魔女蕾娜,她会给你召魂铃和孤狼骨灰。三只狼伤害不算高,但能帮你分担Boss的仇恨,前期非常值钱。教堂里的商人卡列也记得逛一下,制作工具箱尽早买,后面路上采的材料才有用。",
+   "接下来不要直奔史东薇尔城,往南过桥去啜泣半岛。这里敌人强度更温和,有多座教堂可以拿圣杯露滴,用来提高圣杯瓶的恢复量。看到发金光的小树苗就去摸,黄金种子能增加圣杯瓶的使用次数。半岛南端的摩恩城打完,你对普通小兵的节奏基本就熟了。",
+   "加点方面,新手最容易犯的错是只点力量或敏捷。我的建议是先把生命力拉到20以上,中期往40走,主属性够拿武器就先停。前期每点攻击属性带来的伤害提升很有限,真正的伤害来自武器强化,而多扛一刀往往就是能不能喝上药的区别。",
+   "普通武器从+0升到+3,分别需要2、4、6个锻造石【1】,一共12个。宁姆格福的坑道里就能挖到不少,所以地图上看到橙红色圆圈边缘的黑点标记,别忘了进去看看。先集中强化一把顺手的武器,不要三把一起升,材料会很紧张。",
+   "做完这些再去挑战恶兆妖鬼玛尔基特,大概30级左右、武器+3会比较舒服。他的特点是抬手慢、出手有延迟,看到举杖就翻滚一定会被打中,要等武器真正落下再滚。实在过不去,可以找帕奇买玛尔基特的拘束具,在第一阶段能把他短暂按在地上。"
+  ],
+  "id": "game2",
+  "cluster": "game"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "Steam Deck OLED续航翻倍不是玄学|我通勤必开的4个设置",
+  "author": "桃子的掌机日常",
+  "folder": "掌机折腾",
+  "description": "分享Steam Deck OLED通勤时的锁帧、TDP和亮度设置,并用50Wh电池算清续航。附不同类型游戏的参考档位。",
+  "segments": [],
+  "paragraphs": [
+   "每天地铁来回两小时,刚买Steam Deck OLED的时候玩3A大作,没到下班就开始找充电宝。后来才搞懂,续航基本就是一道除法题:OLED版电池是50Wh,整机功耗25W大约能玩2小时,压到10W左右就接近5小时。所以重点不是关掉多少后台,而是把整机功耗降下来。",
+   "第一步锁帧。按右侧的三个点按钮,进入性能页,把帧数限制拉到45。OLED屏幕最高90Hz,45帧正好是一半,每帧约22毫秒,比30帧的33毫秒顺滑很多,耗电又明显低于60帧。LCD版屏幕最高60Hz,可以试试40帧,体验也是在流畅和省电之间取中间值。",
+   "第二步限制TDP。同一个页面里可以把TDP从默认的15W往下调。我的习惯是像素独立游戏设4到5W,《哈迪斯》这类设7到8W,大型3A就别硬压了。调的时候打开性能监控层,一格一格降,帧数开始不稳就往回加1W。注意TDP只管处理器,屏幕和无线模块的耗电要另外算。",
+   "第三步按游戏保存配置。性能页里有「使用单独游戏配置」的开关,打开以后每个游戏会记住自己的帧数和TDP。不开的话,你给像素游戏设的4W会带到下一个3A里,然后就会以为机器坏了。这个坑我真的踩过,还差点去联系客服。",
+   "第四步是屏幕和网络。地铁里亮度开到三四成就够看,OLED显示深色画面本来就更省电。单机游戏直接开飞行模式,顺便避免隧道里反复搜网。出门前记得先联网启动一次游戏,确认云存档同步完成,再切离线,免得回家遇到存档冲突。"
+  ],
+  "id": "game3",
+  "cluster": "game"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Why Your Platformer Jump Feels Bad (Coyote Time, Jump Buffering & Better Gravity in Godot 4)",
+  "author": "Pixel Foundry Dev",
+  "folder": "Gamedev - Godot",
+  "description": "A practical Godot 4 tutorial on fixing floaty, unresponsive jumps with CharacterBody2D. Covers jump math, coyote time, input buffering, and variable jump height.",
+  "segments": [
+   {
+    "start": 12,
+    "text": "If playtesters keep saying your game ate their jump, it's probably not their fault. We're going to take the default CharacterBody2D script in Godot 4 and fix it with about thirty lines of GDScript."
+   },
+   {
+    "start": 148,
+    "text": "Stop guessing at gravity. Pick a jump height and a time to peak, then gravity is two times height divided by time squared, and jump speed is two times height divided by time."
+   },
+   {
+    "start": 297,
+    "text": "So for a 96 pixel jump that peaks in 0.4 seconds, gravity comes out to 1200 and jump velocity is 480. Remember that up is negative Y in Godot 2D, so you set velocity.y to minus 480."
+   },
+   {
+    "start": 476,
+    "text": "Now use a separate, stronger gravity for falling. If I want the drop to take 0.3 seconds instead of 0.4, that's roughly 2133, and suddenly the character has weight instead of floating like a balloon."
+   },
+   {
+    "start": 683,
+    "text": "Coyote time means you can still jump just after walking off a ledge. While is_on_floor is true, reset a timer to 0.1 seconds, otherwise subtract delta, and allow the jump if the timer is above zero. At 60 physics ticks that's six frames of forgiveness."
+   },
+   {
+    "start": 905,
+    "text": "Jump buffering is the same idea in reverse. When the player presses jump in the air, store that press for about 0.1 seconds, and if they land inside that window, fire the jump immediately."
+   },
+   {
+    "start": 1102,
+    "text": "Here's the bug everyone hits: you must zero out both timers when the jump actually happens. If you forget, the coyote timer is still running and mashing the button gives you an accidental double jump."
+   },
+   {
+    "start": 1288,
+    "text": "For variable height, check if jump was just released while velocity.y is still negative, and multiply it by 0.5. Tap for a hop, hold for the full arc. Export all of these values so you can tune them in the inspector while the game is running."
+   }
+  ],
+  "paragraphs": [],
+  "id": "game4",
+  "cluster": "game"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "medium",
+  "title": "The Steam Launch Timeline I Wish I'd Had Before Shipping My First Indie Game",
+  "author": "Marta Lindqvist",
+  "folder": "Indie marketing",
+  "description": "A solo developer's backwards-planned schedule for a Steam release, from paying the Steam Direct fee to the launch discount. Focuses on wishlists, Next Fest timing, and the waiting periods that catch first-timers out.",
+  "segments": [],
+  "paragraphs": [
+   "I treated my Steam page as paperwork, something to finish once the game was done. That was my most expensive mistake. The store page is where wishlists accumulate, and wishlists are the audience Steam can notify when you release. If your page goes live a month before launch, you have one month to collect them. Now I publish the page as soon as I have a representative trailer, five honest screenshots, and capsule art that reads clearly at thumbnail size.",
+   "Start with the fixed waiting periods. Steam Direct costs $100 per game, and Valve credits it back once the game reaches $1,000 in adjusted gross revenue. New partners must wait 30 days between paying the fee and releasing. Your coming soon page also has to be publicly visible for at least two weeks. Both the store page and the build go through review, so submit them well ahead and leave time to fix a rejection.",
+   "Next, pick your Next Fest. A game can take part only once, so don't burn that slot on a rough demo. I would choose the last edition before release and publish the demo weeks earlier, letting streamers and strangers find the crashes first. Going in with existing wishlists seems to help far more than hoping the festival will rescue a page nobody has visited. Mine should have waited for the following edition.",
+   "People will quote 7,000 wishlists as the number you need to appear in Popular Upcoming. Treat it as a community rule of thumb, not a Valve policy. The threshold is not published, and it depends on what else is releasing around you. I found it more useful to track weekly wishlist additions and note what caused each spike. A single short gameplay clip beat three months of my careful development updates.",
+   "For the launch itself, decide on your discount before release day. I went with 10 percent for one week, which gave wishlisters a reason to act without making the base price look fictional. Remember that Steam takes a 30 percent share on standard terms, and that refunds, taxes, and regional pricing reduce the rest. My spreadsheet assumed I would keep 70 percent of the sticker price, and reality was much closer to half.",
+   "Finally, keep the two weeks after launch empty. Players can generally request a refund within 14 days if they have played under two hours, so an early crash costs you sales directly. I shipped small patches quickly, answered every bug report in the discussions, and asked happy players to leave a review. Reaching ten reviews gets you a visible review score, and that was the first milestone I really cared about."
+  ],
+  "id": "game5",
+  "cluster": "game"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "零下7度实测：CLTC 600公里的电车冬天到底能跑多远？空调才是短途杀手",
+  "author": "老周测电车",
+  "folder": "电动车",
+  "description": "同一台磷酸铁锂纯电车，在零下7度分别跑市区和高速，拆解冬季续航缩水的原因。最后给出预热、座椅加热和充电时机的省电建议。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "今天这台车是磷酸铁锂电池，标称78度电，CLTC续航600公里。现在室外零下7度，车在露天停了一整晚，咱们看看它冬天真实能跑多少。"
+   },
+   {
+    "start": 146,
+    "text": "先说市区，空调设22度自动，平均车速30公里每小时，表显电耗19度每百公里。低温下电池实际只放出来72度左右，折算下来大概380公里，也就是打了六三折。"
+   },
+   {
+    "start": 372,
+    "text": "很多人以为高速最费暖风，其实正好反过来。暖风平均功率按2.5千瓦算，市区跑一百公里要三个多小时，光暖风就吃掉8度电；高速一个小时跑完，只要2.5度。"
+   },
+   {
+    "start": 598,
+    "text": "但高速的问题是风阻。我定速110跑了一个来回，电耗23.5度每百公里，满电大约306公里。降到100再跑一趟，电耗明显下来，所以赶不到充电站的时候，先降速，别先关空调。"
+   },
+   {
+    "start": 835,
+    "text": "热泵也不是万能的。零度上下它比PTC省电很明显，但温度越低，能效优势越小，到零下十几度，很多车还是要靠PTC补热。"
+   },
+   {
+    "start": 1074,
+    "text": "省电最有效的一招是插着枪预热。出发前20到30分钟在手机上开空调，用的是电网的电，上车就是暖的，电池温度也上来了，动能回收不会一开始就受限。"
+   },
+   {
+    "start": 1290,
+    "text": "座椅加热一个座位也就几十瓦到一百瓦，方向盘加热更低。一个人通勤的话，座椅加热开二挡，空调降到19、20度，体感差不多，电耗能降一截。"
+   },
+   {
+    "start": 1482,
+    "text": "最后说充电：冬天尽量到家就充，趁电池还是热的。磷酸铁锂的车建议按说明书定期充满一次，让系统校准电量，不然低温下表显剩余电量可能会突然往下掉。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "car1",
+  "cluster": "car"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "不请第三方检测，自己看二手燃油车怎么避开事故车？",
+  "author": "修车匠阿坤",
+  "folder": "买车参考",
+  "description": "一位钣金师傅整理的二手燃油车自检顺序，从漆膜仪、螺丝、焊点到泡水痕迹。重点讲哪些伤可以砍价，哪些伤应该直接放弃。",
+  "segments": [],
+  "paragraphs": [
+   "我做了十一年钣金，先说结论：补过漆不等于事故车，切割过纵梁、ABC柱的才是。很多新手拿着漆膜仪一通测，发现车门补漆就吓跑了，反而对前纵梁的褶皱视而不见。看车要先看骨架，再看覆盖件，最后才看内饰和里程。",
+   "漆膜仪一百多块就能买到，注意要买铁铝两用的，不然铝机盖测不出来。多数原厂漆在80到180微米之间，关键是看全车是否均匀。某一块到了200至300微米，大概率重新喷过；超过500微米甚至上千，说明下面刮了腻子，要追问当时撞成什么样。",
+   "打开机盖，看翼子板、机盖铰链和水箱框架的螺丝。原厂螺丝的漆面是完整的，拧过的棱角会掉漆或留下扳手印。只换过翼子板问题不大，但如果水箱框架、防撞梁都换过，就要蹲下来用手电照前纵梁，看有没有褶皱、烧焊和重新喷胶的痕迹。",
+   "再扒开门框和后备厢的密封条看焊点。原厂点焊是规则的圆形小凹坑，间距均匀；如果焊点变成鼓包、打磨成平面，或者密封胶用指甲一掐又软又粗糙，多半做过切割。ABC柱左右两边对比着看，不对称的直接走人，价格再低也别碰。",
+   "泡水车不要只靠闻味道，车商会做内饰清洗。把安全带拉到底，看末端有没有水渍和霉斑；再看座椅滑轨、保险盒插头和地毯下的隔音棉，有泥沙或成片锈迹就要警惕。顺便看安全带标签上的生产日期，正常应早于整车出厂日期，晚了说明换过。",
+   "最后要做三件事：查4S店维保记录和保险出险记录，核对里程有没有倒退；冷车启动，听异响、看排气颜色；合同里写明“无重大事故、无水泡、无火烧，否则全额退车”。卖家如果提前把车热好了，请他熄火，约第二天早上再来看一次。"
+  ],
+  "id": "car2",
+  "cluster": "car"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "科二挂了一次后92分过！C1倒库和坡起的扣分点我全记下来了",
+  "author": "小鹿今天练车了吗",
+  "folder": "考驾照",
+  "description": "第一次因为倒库压线挂科，补考92分以内的失误复盘。整理了C1科目二的常见扣分项、调座椅方法和坡道半联动技巧。",
+  "segments": [],
+  "paragraphs": [
+   "先交代背景：我考的是C1手动挡，第一次倒库右后轮压线，直接扣100分。科目二满分100，80分合格，所以真正要防的不是小失误，而是压线、车身出线、不系安全带这种一次就挂的项目。扣5分、10分的，稳住心态都还有机会。",
+   "我挂科的根本原因是座椅没调好。平时练车的点位是按固定坐姿找的，考试换了车，我坐高了一点，看到的点就全偏了。现在上车先调座椅，离合踩到底时膝盖还要微弯，再调后视镜，让后门把手出现在镜子的固定位置，最后系安全带。",
+   "倒车入库的关键是慢。车速慢到像蜗牛爬，方向才来得及修。看右后视镜里车身和库角的距离，约30厘米比较合适：太宽就晚一点打满或回一点方向，太窄就及时回半圈。注意中途停车每次扣5分，所以靠离合压速度，不要一紧张就踩死。",
+   "坡道定点我练得最多。停车后车身右侧离边线要在30厘米以内，超过30厘米扣10分，超过50厘米就不合格。起步时先拉手刹，离合慢慢抬到车头微微抖动，再松手刹。脚千万别继续抬，否则会熄火，熄火一次扣10分；后溜超过30厘米直接挂。",
+   "侧方停车最容易丢的是灯。出库前要打左转向灯，我同车的同学车停得很漂亮，结果忘了打灯被扣10分。我给自己编了口诀：挂一挡、打左灯、松手刹、再抬离合。每次练车都念出声，考试的时候嘴巴比脑子快。",
+   "最后说心态：每次预约考试有两次机会，第一把没过，可以当场再考一次。我补考第一把就过了，靠的是考前一天只练两圈、不再改点位。考场如果开放模拟，建议去跑一次，主要熟悉光线、坡度和离合高低，别指望临时学新方法。"
+  ],
+  "id": "car3",
+  "cluster": "car"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Buying a Used EV? Check the Battery Like This Before You Pay",
+  "author": "Second Owner Garage",
+  "folder": "Car shopping",
+  "description": "A walkaround of a used Nissan Leaf and Chevy Bolt showing how to judge battery health before buying. Covers capacity bars, OBD apps, fast-charge testing and warranty dates.",
+  "segments": [
+   {
+    "start": 24,
+    "text": "On a used gas car you worry about the engine and transmission. On a used EV, the battery is most of the value, and the odometer alone won't tell you what shape it's in."
+   },
+   {
+    "start": 158,
+    "text": "Let's start with this Leaf. There are twelve small capacity bars at the edge of the battery gauge, separate from the charge level. The first bar disappears at roughly fifteen percent loss, so eleven bars does not mean you've only lost eight percent."
+   },
+   {
+    "start": 395,
+    "text": "For a better number, I plug in a Bluetooth OBD2 dongle and open LeafSpy. I want the state of health figure, and I also want the cell voltage spread. One weak group of cells bothers me more than even wear across the whole pack."
+   },
+   {
+    "start": 642,
+    "text": "Don't trust the range estimate on the dash. It's based on recent driving, so a car that's been crawling around town will look fantastic. Instead, drive a known distance, note the percentage used and the kilowatt-hours, and work out the usable capacity."
+   },
+   {
+    "start": 880,
+    "text": "Here's the math on this Bolt. We used 12 kilowatt-hours and the battery dropped 20 percent, which points to about 60 usable. It's a rough estimate, so use as big a drop as the seller will allow."
+   },
+   {
+    "start": 1125,
+    "text": "Next, test DC fast charging, not just Level 2. Arrive with a low battery, ideally under 30 percent, because a nearly full pack always charges slowly. And remember that most Leafs use CHAdeMO, which is getting harder to find in North America."
+   },
+   {
+    "start": 1378,
+    "text": "Bolts from 2017 through 2022 were covered by the big battery recall, so run the VIN on the NHTSA site. Then ask a Chevy dealer whether that car got a replacement pack or a software remedy, because that really changes what it's worth."
+   },
+   {
+    "start": 1610,
+    "text": "Finally, find the original in-service date, not the model year. Many EV battery warranties in the US run eight years or 100,000 miles, but the capacity terms differ by brand. Read the actual booklet before you treat that as a safety net."
+   }
+  ],
+  "paragraphs": [],
+  "id": "car4",
+  "cluster": "car"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: \"Lifetime\" transmission fluid isn't. What I found changing mine at 92k miles (ZF 8-speed)",
+  "author": "u/torque_and_regret",
+  "folder": "Car maintenance",
+  "description": "A DIY write-up of a ZF 8-speed automatic fluid and pan change on a 2015 BMW 328i. Explains why the fill temperature matters and why the owner skipped a pressure flush.",
+  "segments": [],
+  "paragraphs": [
+   "My 2015 328i has the ZF 8-speed automatic, and the dealer told me the fluid was \"lifetime\" and never needed service. ZF, the company that builds the gearbox, recommends changing it somewhere around 50,000 to 75,000 miles, or roughly eight years, depending on use. I was at 92k with a slightly clunky 3-2 downshift when cold, so I decided to do it myself.",
+   "On this gearbox the filter is built into the plastic oil pan, so you replace the whole pan rather than just a filter. I bought a kit with the pan, gasket, new bolts and seven liters of the correct fluid. Parts came to about $260, while a local independent shop quoted me $580. Check your exact transmission code first, because pans and fluid specs vary between versions.",
+   "The most important rule is to loosen the fill plug before you open the drain. If the fill plug is seized and you've already drained the pan, you have a car that can't move. The old fluid came out nearly black, and there was fine gray paste on the pan magnets. Paste is normal clutch and gear wear. Actual metal flakes or chunks would have been a reason to stop and call a specialist.",
+   "Fluid level is where people get this wrong, because there's no dipstick. The car must be level. Fill until fluid dribbles out, start the engine, add more, then cycle through the gears with your foot on the brake. Do the final check with the engine idling and the fluid between about 30 and 50°C, read through a scan tool. A thin trickle from the fill hole means it's right.",
+   "I didn't do a pressure flush. A pan drop only replaces around half to two thirds of the fluid, since the rest stays in the torque converter, but it's gentle and it gives you a new filter. If your fluid is badly neglected, you can repeat the drain in a few thousand miles. If the transmission is already slipping, fresh fluid probably won't save it, so get it diagnosed first.",
+   "Results after 1,500 miles: the cold 3-2 clunk is mostly gone, and the shifts feel a bit smoother, though some of that could be placebo. I also reset the transmission adaptations, and it shifted oddly for the first 50 miles or so while it relearned. Please use proper jack stands on all four corners. You'll be lying under a running car, and ramps at one end won't keep it level."
+  ],
+  "id": "car5",
+  "cluster": "car"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "新手开缸别急着买鱼！60缸无鱼养水28天全记录，氨、亚硝酸盐、硝酸盐数据全公开",
+  "author": "老周的水族角",
+  "folder": "鱼缸折腾",
+  "description": "用一个60×30×36的草缸完整记录无鱼开缸过程，从加氯化铵到硝化系统建立，每个阶段测什么、看到什么数值才能下鱼都讲清楚。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "很多人开缸第三天水清了就下鱼，结果一周之内死一半。水清不代表水养好了，真正要等的是硝化细菌，它把鱼排出来的氨先变成亚硝酸盐，再变成毒性低很多的硝酸盐。"
+   },
+   {
+    "start": 146,
+    "text": "我这个缸是60乘30乘36，满水大概65升，扣掉底砂和石头实际按55升算。过滤用的是外置桶，滤材主要是陶瓷环，最前面垫一层粗棉挡垃圾。"
+   },
+   {
+    "start": 327,
+    "text": "自来水一定要除氯，余氯会杀硝化细菌。我是直接按瓶身剂量加水质稳定剂，如果你们当地自来水用的是氯胺，光晒水一两天是不够的，要用能处理氯胺的产品。"
+   },
+   {
+    "start": 518,
+    "text": "氨源我用的是纯氯化铵，55升水加大约0.33克，总氨就在2ppm左右。别一次加到5ppm以上，浓度太高反而会抑制后面那批处理亚硝酸盐的细菌。"
+   },
+   {
+    "start": 774,
+    "text": "第9天总氨第一次掉到1以下，同时亚硝酸盐开始冒头。第14天亚硝酸盐试剂直接爆表，颜色深紫，这时候千万别以为失败了，这是正常的中间阶段。"
+   },
+   {
+    "start": 1012,
+    "text": "第18天我卡住了，数值三天没动，一测KH只剩1度，pH掉到6.3。硝化过程会消耗碱度，我换了三分之一的水，又补了一点小苏打把KH拉回4度，两天后就继续往下走了。"
+   },
+   {
+    "start": 1265,
+    "text": "判断养好的标准很简单：加氨到2ppm，24小时之后氨和亚硝酸盐都测不出来，硝酸盐在上涨。我是第27天达标，第28天又重复测了一次确认。"
+   },
+   {
+    "start": 1448,
+    "text": "下鱼之前先换一次大水，把硝酸盐降到20以下。第一批我只放了6条红绿灯，过一到两周再加下一批，水温控制在25度左右，过滤24小时都不要关。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "pet1",
+  "cluster": "pet"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "猫咪体内外驱虫药怎么选？大宠爱、爱沃克、海乐妙到底有什么区别？",
+  "author": "临床兽医陈柚子",
+  "folder": "养猫知识",
+  "description": "从有效成分和驱虫谱出发对比几种常见猫用驱虫药，并按室内猫、外出猫、幼猫给出频率建议。",
+  "segments": [],
+  "paragraphs": [
+   "门诊里最常被问的就是“哪个驱虫药最好”。其实没有全能冠军，要看成分覆盖哪些虫。买药前先想三件事：猫出不出门、家里有没有跳蚤史、吃不吃生肉或抓老鼠。这三个答案基本决定了你需要什么驱虫谱。",
+   "大宠爱的成分是塞拉菌素，滴在后颈皮肤上，主要针对跳蚤、耳螨、蛔虫、钩虫，也能预防心丝虫，但对绦虫无效。爱沃克猫用款是吡虫啉加莫昔克丁，覆盖范围类似，同样不管绦虫。所以只用这两种的猫，便便里出现白色米粒状节片并不奇怪。",
+   "海乐妙是口服药，成分为米尔贝肟加吡喹酮，强项是蛔虫、钩虫和绦虫，但它不杀跳蚤，也不能代替外驱。常见搭配是平时用滴剂，有绦虫风险时再加一次含吡喹酮的内驱。两种药是否同一天用，体弱猫、幼猫和孕猫建议先问医生。",
+   "频率上，完全不出门、不吃生食的成年猫，体内驱虫一年一到两次通常就够，也可以用粪检代替盲目喂药。经常外出或会捕猎的猫，一年至少四次，风险高的可以每月一次。幼猫蛔虫感染很常见，一般从三周龄开始每两周驱一次，断奶后改为每月一次，直到六月龄。",
+   "一定要避开的坑：不要把狗用滴剂给猫用。不少犬用产品含高浓度氯菊酯，猫代谢这类成分的能力很差，沾到就可能发抖、抽搐甚至死亡。如果误用，先用温水加洗洁精洗掉残留，注意保暖，并立刻送医，不要在家观察。",
+   "剂量按体重选规格，别凭感觉把大猫的药掰一半给小猫。滴剂要拨开毛直接滴在后颈皮肤上，滴在毛上等于浪费。洗澡间隔看说明书，稳妥做法是用药前后各两天不洗。用药后局部毛发发硬、短暂流口水多半是正常反应，持续呕吐或精神差就要就诊。"
+  ],
+  "id": "pet2",
+  "cluster": "pet"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "猫屁股上粘着“白芝麻”？是绦虫！我家反复感染三次才搞懂的事",
+  "author": "橘座和它的铲屎官",
+  "folder": "养猫知识",
+  "description": "室内猫反复感染犬复孔绦虫的真实复盘，问题根源不是驱虫药没用，而是家里的跳蚤没清干净。",
+  "segments": [],
+  "paragraphs": [
+   "今年三月发现橘座常睡的毯子上有几粒像白芝麻的东西，刚掉下来还会一伸一缩，干了以后变成淡黄色小米粒。拍视频给医生看，当场就说是绦虫节片，大概率是犬复孔绦虫。当时我特别懵，它从来不出门，怎么会有虫？",
+   "医生问的第一句话是：最近有没有跳蚤？原来这种绦虫的幼虫藏在跳蚤体内，猫舔毛时把跳蚤吞下去就感染了。我用湿纸巾按压梳下来的小黑点，晕开是红褐色，那就是跳蚤屎。后来回想，应该是我喂完楼下流浪猫带回来的。",
+   "第一次只喂了含吡喹酮的内驱药，两天后节片没了，我以为结束了。结果三周多又出现，第二次喂药还是一样。医生解释说吡喹酮杀虫很快，但没有持续保护作用，只要再吞一只带虫的跳蚤，大约三周就会重新排节片。",
+   "第三次终于学乖，内驱和灭跳蚤一起做。外驱滴剂每月一次，连续滴了四个月，家里另一只没症状的猫也同步用。跳蚤蛹在环境里能躲好几个月，只滴一次肯定不够，医生的建议是至少坚持三个月。",
+   "环境清理清单：猫窝、毯子、沙发套每周用60度热水洗一次并烘干；地毯、床底、沙发缝前两周每天吸尘，吸完马上把集尘袋扎紧扔到室外。喂流浪猫的外套和鞋子单独放在门口，不带进卧室。",
+   "还有个小提醒：粪检阴性不代表没有这种绦虫，因为虫卵包在节片里，常规漂浮法很容易漏掉。看到可疑的小白粒，用透明胶带粘住或者装进密封袋带去医院，比口头描述有用得多。橘座到现在七个月没再复发了。"
+  ],
+  "id": "pet3",
+  "cluster": "pet"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Dog Separation Anxiety: The Below-Threshold Departure Plan That Actually Works (Week by Week)",
+  "author": "Calm Canine with Rachel Moore",
+  "folder": "Dog training",
+  "description": "A trainer walks through camera setup, finding your dog's real threshold, and building alone time in small steps. Also covers why crates can backfire and when to ask a vet about medication.",
+  "segments": [
+   {
+    "start": 25,
+    "text": "Separation anxiety is a panic response, not spite and not a lack of obedience. If your dog is drooling, howling, or scratching at the door frame within minutes of you leaving, a longer sit-stay is not going to fix it."
+   },
+   {
+    "start": 178,
+    "text": "Before any training, set up a camera. An old phone on a video call works fine. I want to see the first thirty minutes, because a bored dog usually settles and then chews something, while a panicking dog tends to escalate right away."
+   },
+   {
+    "start": 402,
+    "text": "Now find the threshold, which is the moment before the first signs of stress: lip licking, pacing, whining, staring at the door. For Biscuit, the beagle mix in this clip, that was forty seconds. So our first sessions were twenty to thirty seconds long."
+   },
+   {
+    "start": 655,
+    "text": "A session is about five or six departures with a minute or so of calm in between, once a day, four or five days a week. Don't make every rep longer than the last. Go thirty seconds, ten, forty-five, twenty, so the dog can't predict that it always gets harder."
+   },
+   {
+    "start": 921,
+    "text": "Be careful with frozen food toys. Plenty of dogs lick the Kong until it's empty and then panic, so the food just hides the problem. And if your dog bends crate bars or breaks teeth, stop crating for absences and try a gated room instead."
+   },
+   {
+    "start": 1184,
+    "text": "The hard rule is that you avoid real absences that go past the threshold while you're training. That means daycare, a sitter, a neighbor, or taking the dog with you. It's a pain, but every full panic can set you back."
+   },
+   {
+    "start": 1430,
+    "text": "Talk to your vet early about medication, not as a last resort. In the US, fluoxetine as Reconcile and clomipramine as Clomicalm are both FDA approved for canine separation anxiety alongside behavior training. Expect several weeks before you can judge the effect."
+   },
+   {
+    "start": 1702,
+    "text": "Biscuit took nine weeks to reach thirty minutes, then only five more to reach two hours. That's common: the early minutes are the slowest part. Log every session, and if you see stress two days in a row, drop back to a duration that was easy."
+   }
+  ],
+  "paragraphs": [],
+  "id": "pet4",
+  "cluster": "pet"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Pet store said my tank was \"ready after 24 hours\" and now I have a betta in an uncycled 10 gallon. Here's how I got through a fish-in cycle",
+  "author": "u/driftwood_and_regret",
+  "folder": "Aquarium",
+  "description": "A beginner's log of a 41-day fish-in cycle with one betta, including test targets, water change rules, and the filter cartridge mistake that nearly restarted everything.",
+  "segments": [],
+  "paragraphs": [
+   "Posting this because I searched for it in a panic at 1am and mostly found people saying \"you should have cycled first.\" True, but the fish was already in there. Setup: 10 gallon, sponge filter plus the hang-on-back that came with the kit, heater at 78F, pH 7.6, one betta named Gerald. On day 5 he was sitting at the surface with clamped fins and my liquid test read 1.0 ppm ammonia.",
+   "First thing I did was a 50% water change with temperature-matched, dechlorinated water, which brought it down to about 0.5. The rule I followed after that was to keep ammonia plus nitrite combined at or below 0.5 ppm. If the total was higher, I changed enough water to get back under it. For the first three weeks that meant testing every day and changing 30 to 50% most days.",
+   "pH matters more than I realized. The test measures total ammonia, but the un-ionized part does most of the damage, and there's more of it as pH and temperature rise. At my pH of 7.6 only about 2% of the total was in that form. At 8.2 it would be closer to 8%. So don't mess with pH-raising products mid-cycle, and don't assume someone else's \"safe\" number applies to your tank.",
+   "My big mistake was on day 16. The filter box says to replace the cartridge every few weeks, so I nearly threw it out. That cartridge is where a lot of your bacteria live. Rinse it gently in a bucket of old tank water instead, never under the tap. I eventually stuffed a coarse sponge behind it so I could retire the cartridge a month later without losing everything.",
+   "What sped things up: a friend gave me a handful of ceramic media from her two-year-old tank, carried over wet in a bag of tank water. Nitrite showed up four days later. I also fed Gerald lightly, about three pellets once a day, since less food means less ammonia. I tried bottled bacteria too, but I changed too many things at once to say whether it helped.",
+   "Timeline: nitrite appeared on day 20, peaked around day 29, and by day 41 I had 0 ammonia, 0 nitrite, and 15 ppm nitrate for a full week without emergency water changes. Now I do 25% weekly. Gerald has his color back and flares at the thermometer. If you're in the same spot, get a liquid test kit tonight and don't add any more fish until your numbers hold steady."
+  ],
+  "id": "pet5",
+  "cluster": "pet"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "Figma自动布局进阶：用最小/最大宽度+换行，一套卡片适配三种屏幕",
+  "author": "阿柚做设计系统",
+  "folder": "Figma 教程",
+  "description": "从一张商品卡片开始，讲清 Hug、Fill、Fixed 的区别，再用 min/max width 和 Wrap 做出能自动换行的响应式卡片列表。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "今天只做一个东西：一排商品卡片，在 1440、768、375 三个宽度下自己换行，不用画三套。前提是你已经会用 Shift+A 创建自动布局。"
+   },
+   {
+    "start": 142,
+    "text": "先分清三个尺寸模式。Hug 是父级包住内容，Fill 是子级撑满父级，Fixed 是写死数值。记住 Hug 是从里往外算，Fill 是从外往里算。"
+   },
+   {
+    "start": 388,
+    "text": "卡片内部我用纵向布局，内边距 16，图片和文字间距 12，标题和价格再套一层，间距 4。图片宽度设成 Fill，标题也设成 Fill，这样标题太长时会自动折行，而不是把卡片撑宽。"
+   },
+   {
+    "start": 655,
+    "text": "接下来选中外层列表，方向选换行，也就是 Wrap。横向间距和纵向间距可以分开填，我这里横向 16，纵向 24。"
+   },
+   {
+    "start": 874,
+    "text": "关键一步：卡片宽度设为 Fill，然后在宽度的下拉菜单里添加最小宽度 240、最大宽度 360。没有最小宽度的话，卡片只会一直被压扁，不会换到下一行。"
+   },
+   {
+    "start": 1120,
+    "text": "我们算一下：容器左右内边距各 24，画框 768 时可用宽度是 720。三张 240 加两个 16 的间距是 752，放不下，所以每行两张，每张 352。"
+   },
+   {
+    "start": 1385,
+    "text": "有个常见的坑：最后一行只剩一张卡时，它会被拉到最大宽度 360，和上面一行对不齐。如果必须严格对齐，就改用网格布局，或者给卡片固定宽度。"
+   },
+   {
+    "start": 1610,
+    "text": "最后把 240 和 360 存成数字变量，绑定到最小和最大宽度上。以后要调整卡片密度，只改变量，所有列表一起更新。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "design1",
+  "cluster": "design"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: why your text won't wrap or truncate inside auto layout (and the 4 settings to check)",
+  "author": "u/kerning_and_coffee",
+  "folder": "Figma fixes",
+  "description": "A troubleshooting write-up on long text overflowing auto layout rows in Figma, using a list item with an avatar, name and timestamp.",
+  "segments": [],
+  "paragraphs": [
+   "I review a lot of files from junior designers, and the same bug shows up every week: a list row with an avatar, a user name and a timestamp looks perfect with \"Amy Li\", then someone pastes in a 40-character name and the timestamp gets shoved out of the frame. It's almost never a Figma bug. It's nearly always one of four settings, so here's the order I check them in.",
+   "First, look at the text layer itself. When you click once and type, Figma creates an auto width text layer, which grows sideways forever and never wraps. Set its horizontal resizing to Fill container instead. The layer then takes its width from the parent, and its height adjusts to the number of lines. This alone fixes most of the cases I see.",
+   "Second, check every wrapper between the text and the row. If the name and subtitle sit in a nested vertical frame and that frame is still set to Hug, filling the text inside it won't achieve what you want, because the wrapper has no width of its own to hand down. The chain needs to be: row is Fixed or Fill, text wrapper is Fill, text layers are Fill. One Hug in the middle breaks it.",
+   "Third, decide whether you want wrapping or an ellipsis. For an ellipsis, select the text, open the type settings panel and turn on Truncate text, then set max lines to 1 for names or 2 for message previews. If you skip the max lines value, a text layer whose height hugs its content just keeps growing downward and you never see the dots.",
+   "Fourth, protect the things that shouldn't move. The avatar should be Fixed at 40x40, and the timestamp should stay on Hug so it always shows in full. With the middle wrapper set to Fill, it absorbs whatever space is left. In a 375px row with 16px side padding, a 40px avatar, two 12px gaps and a 48px timestamp, the name gets 231px.",
+   "My habit now is to stress test before publishing any component: one very short string, one absurdly long one, and one German string, since German labels often run noticeably longer than English. Drag the row from 320 to 600px wide while you do it. If nothing overlaps or escapes the frame, ship it."
+  ],
+  "id": "design2",
+  "cluster": "design"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Stop Using HSL for Color Palettes: Build an Accessible Scale with OKLCH",
+  "author": "Palette Theory",
+  "folder": "Color",
+  "description": "Why equal HSL lightness doesn't look equal, and how to build an 11-step UI color scale in OKLCH that meets WCAG contrast in light and dark mode.",
+  "segments": [
+   {
+    "start": 25,
+    "text": "Here are pure yellow and pure blue, both at 50 percent lightness in HSL. On white, the yellow has a contrast ratio of about 1.07 to 1, and the blue is about 8.6 to 1. Same lightness number, completely different result."
+   },
+   {
+    "start": 168,
+    "text": "OKLCH has three values: lightness from 0 to 1, chroma, which is how colorful it is, and hue as an angle. In OKLCH that same yellow sits at roughly 0.97 lightness and the blue at 0.45, which matches what your eyes tell you."
+   },
+   {
+    "start": 402,
+    "text": "Let's build a scale from 50 to 950. I set lightness first: 0.97 for step 50, about 0.62 for step 500, and 0.25 for step 950. Every hue in the system shares those same lightness values."
+   },
+   {
+    "start": 640,
+    "text": "Don't keep chroma constant. Let it peak around the 500 and 600 steps and taper toward both ends. If your 50 step has the same chroma as your 500, it will fall outside sRGB and get clipped or remapped."
+   },
+   {
+    "start": 893,
+    "text": "Now check contrast. WCAG AA asks for 4.5 to 1 for normal text, and 3 to 1 for large text and for meaningful UI parts like input borders. OKLCH lightness is a good guide, but it is not the WCAG formula, so you still have to measure each pair."
+   },
+   {
+    "start": 1135,
+    "text": "For dark mode, don't just flip the scale. I start with a near-black surface around 0.18 lightness, use step 300 or 400 for links, and pull the chroma down a little, because saturated colors seem to vibrate on dark backgrounds."
+   },
+   {
+    "start": 1362,
+    "text": "Browser support is solid: Chrome 111, Safari 15.4 and Firefox 113 onward all handle the oklch function in CSS. If you support anything older, put a hex value on the line before it as a fallback."
+   }
+  ],
+  "paragraphs": [],
+  "id": "design3",
+  "cluster": "design"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "网页中文正文怎么排才舒服？字号、行高、行长和标点挤压的具体数值",
+  "author": "衬线体爱好者老周",
+  "folder": "字体排印",
+  "description": "针对中文长文阅读页，给出字号、行高、每行字数、字体回退顺序的推荐值，并解释标点挤压和中西文间距的处理办法。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：桌面端中文正文建议 16 到 18px，行高 1.7 到 1.8，每行 30 到 40 个汉字，段间距约等于一个字号到一行高。这不是唯一正确的答案，但作为博客、文档、资讯页的起点基本不会出错。下面解释为什么，以及哪些情况需要调整。",
+   "很多人直接照搬英文网页的 1.5 倍行高，结果中文显得又黑又挤。原因是汉字基本撑满字面框，没有西文小写字母那种上下起伏留出的空隙，行与行之间的白要靠行高来补。行越长，行高也应该越大，否则眼睛换行时容易串行；手机上每行只有 20 字左右，1.6 到 1.7 就够了。",
+   "行长最好按字号的整数倍来定。比如字号 17px、每行 36 字，正文容器就设 612px，用 CSS 可以直接写 max-width: 36em。这样纯汉字的行刚好排满，右边缘整齐。如果容器宽度不是整数倍，左对齐时右侧会多出一条空隙，两端对齐时则会把字距拉开。",
+   "字体回退顺序要把西文字体写在前面，中文字体写在后面，例如 Inter、PingFang SC、Microsoft YaHei、sans-serif。浏览器会逐字匹配，西文字体里没有汉字，就自动落到后面的中文字体。顺序反过来，英文和数字会全部使用中文字体自带的西文字形，观感往往差一截。",
+   "标点是最容易被忽略的部分。全角标点占一个字宽，但墨迹只占一半，连续出现句号加后引号时，中间会出现明显的空洞。CSS 的 text-spacing-trim 可以处理这类挤压，Chrome 从 123 版开始支持；不支持的浏览器会保持原样，所以可以当作渐进增强放心加上。",
+   "中文和英文、数字之间留一点空隙会更透气，传统做法约为四分之一字宽。手动敲空格能用，但会污染原文，搜索和复制时都有影响；更干净的方案是 text-autospace，由浏览器在渲染时添加，只是要留意旧版本的兼容性。",
+   "最后提醒一点：中文不要用斜体表示强调。多数中文字体没有真正的斜体，浏览器只是把字形机械地倾斜，笔画会变形。想强调就用加粗、换色，或者用 text-emphasis 加着重号。"
+  ],
+  "id": "design4",
+  "cluster": "design"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "别再问“你会用这个功能吗”：用户访谈里 6 类坏问题的改法",
+  "author": "小满的研究笔记",
+  "folder": "用户研究",
+  "description": "以一款记账 App 的访谈为例，逐条改写诱导性、假设性的问题，并说明访谈人数和时间该怎么安排。",
+  "segments": [],
+  "paragraphs": [
+   "上个月帮朋友看一份记账 App 的访谈提纲，第一题就是“如果我们做自动记账，你会用吗？”八位受访者里七位说会。这种答案几乎没有参考价值：对方没有付出任何成本，又想对你友善。《The Mom Test》这本书讲的正是这件事：少谈你的想法，多问对方已经发生过的行为。",
+   "第一类是假设题。把“你会用自动记账吗”改成“最近一次记账是什么时候？当时是怎么记的？”第二类是诱导题。把“手动输入是不是很麻烦”改成“记那一笔的过程中，发生了什么？”前者已经替用户下了结论，后者才有机会听到你没想到的细节。",
+   "第三类是概括题。“你通常多久记一次账”得到的往往是理想中的自己，不如请对方打开 App，一起看过去七天的记录。第四类是双重问题，比如“你觉得界面好看、好用吗”，用户只会回答其中一半，拆成两个问题分别问。",
+   "第五类是让用户当设计师，例如“你希望我们加什么功能”。可以记下来，但一定要追问：“有了它，你能做到什么现在做不到的事？”第六类是连环追问“为什么”，听起来像审问。换成“能多讲讲当时的考虑吗”，信息量一样，对方却不会急着辩解。",
+   "时间上，我习惯把一场控制在 60 分钟：5 分钟说明目的并征得录音同意，10 分钟聊背景，35 分钟深挖一两个真实经历，最后 10 分钟补漏和致谢。提出问题后先默数五秒，不要急着救场，很多关键信息都是在沉默之后才说出来的。",
+   "人数方面，常被引用的“5 个人就够”出自尼尔森对可用性测试的研究，说的是发现界面问题，不能直接套到访谈上。Guest 等人 2006 年分析了 60 份访谈，发现主题在前 12 份内基本饱和，但前提是人群比较同质。如果你有学生和宝妈两类用户，应该分别招募、分别判断是否饱和。",
+   "结束后当天就写小结，只写三项：原话、观察到的行为、我的推测，并且分开写。等三天后再整理，你会分不清哪句是用户说的，哪句是自己脑补的。"
+  ],
+  "id": "design5",
+  "cluster": "design"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【贝叶斯定理】检测准确率99%，查出阳性，真正得病的概率却不到2%？",
+  "author": "数感实验室",
+  "folder": "数学直觉",
+  "description": "用10万人的方格图讲清楚贝叶斯定理和基础概率谬误，并演示复检两次之后概率如何从2%涨到近89%。",
+  "segments": [
+   {
+    "start": 12,
+    "text": "先看一道题：某种病的患病率是千分之一，检测的灵敏度是99%，假阳性率是5%。你现在查出阳性，真正得病的概率是多少？先暂停想十秒钟。"
+   },
+   {
+    "start": 98,
+    "text": "1978年有研究者拿类似的题去问哈佛医学院的医生和学生，60个人里只有11个答对，最常见的答案是95%。所以答错不丢人，这是人的直觉在忽略基础概率。"
+   },
+   {
+    "start": 215,
+    "text": "我们不背公式，直接想象10万个人。其中100个是病人，检出99个；剩下99900个健康人，按5%误报，就是4995个假阳性。"
+   },
+   {
+    "start": 342,
+    "text": "所以阳性的一共是5094人，真正的病人只有99个，99除以5094，大约1.94%。关键是健康人的基数太大，5%的误报就把真病人淹没了。"
+   },
+   {
+    "start": 510,
+    "text": "现在把它写成公式：后验等于似然乘先验，再除以证据。分母那个P(B)，就是方格图里所有阳性的人，真阳性加假阳性。"
+   },
+   {
+    "start": 695,
+    "text": "我更推荐用赔率来算。先验赔率是1比999，似然比是99%除以5%，等于19.8，乘起来大约0.0198，换回概率还是1.94%，心算就能搞定。"
+   },
+   {
+    "start": 872,
+    "text": "那复检有没有用？假设两次检测的误差相互独立，再乘一次19.8，概率就到28%左右；第三次还是阳性，就接近89%了。"
+   },
+   {
+    "start": 1046,
+    "text": "但要注意，独立这个假设很强。如果假阳性是你体内某种抗体的交叉反应造成的，用同一种试剂重复测，错误会一起出现，所以确诊最好换一种原理不同的方法。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "sci1",
+  "cluster": "sci"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "medium",
+  "title": "One in 73 Million: The Bayes Mistake That Helped Convict Sally Clark",
+  "author": "Eleanor Whitcombe",
+  "folder": "Stats & Probability",
+  "description": "How a squared probability and the prosecutor's fallacy misled a British courtroom in 1999. Includes the comparison the jury should have been shown.",
+  "segments": [],
+  "paragraphs": [
+   "In November 1999, the English solicitor Sally Clark was convicted of murdering her two infant sons, Christopher and Harry. There was disputed medical evidence, but the number everyone remembered came from the paediatrician Sir Roy Meadow. He told the jury that the chance of two cot deaths in a family like hers was about 1 in 73 million, and compared it to backing an 80-to-1 outsider at the Grand National four years in a row.",
+   "The first error is arithmetic dressed up as science. A study had estimated the risk of a single cot death in an affluent, non-smoking household at 1 in 8,543. Meadow squared that figure to get roughly 73 million. Squaring is only valid if the two deaths are independent, and siblings share genes, a home and a sleeping environment. Later analysis by the mathematician Ray Hill suggested that a second cot death is something like 5 to 10 times more likely after a first.",
+   "The second error is subtler and has a name: the prosecutor's fallacy. Even if 1 in 73 million were correct, it would be the probability of two deaths given innocence, P(evidence | innocent). The jury needed P(innocent | evidence). Swapping those two is like saying that because most professional basketball players are tall, most tall people must be professional basketball players.",
+   "Bayes' theorem fixes this by forcing you to compare explanations. Two infants had already died, so some rare event had certainly happened. The useful question is which rare event is less rare: double cot death or double infant murder by a mother. Hill's estimate was that double cot death is the more common of the two, by odds of roughly 4.5 to 1 up to 9 to 1, before considering any other evidence.",
+   "The Royal Statistical Society publicly criticised the figure in October 2001, saying it had no statistical basis. Clark's first appeal had failed in 2000. The second succeeded in January 2003, after it emerged that microbiology results pointing to a bacterial infection in Harry had not been disclosed to the defence. She had spent more than three years in prison, and she died in 2007 at the age of 42.",
+   "My practical takeaway is a two-question habit. When someone quotes a tiny probability, ask first, 'Probability of what, given what?' Then ask, 'How likely is the alternative explanation?' If the speaker can only answer one side, you have half of a likelihood ratio and no prior, which means you do not yet have a conclusion."
+  ],
+  "id": "sci2",
+  "cluster": "sci"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "如何直观地理解奇异值分解（SVD）？它和特征值分解到底差在哪？",
+  "author": "林间的矩阵",
+  "folder": "线性代数",
+  "description": "从「圆变椭圆」的几何图像出发，用一个2×2矩阵手算SVD，再解释为什么它能压缩图片。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：任何一个实矩阵，不管方不方、可不可逆，作用在空间上都可以拆成三步：先旋转（或反射），再沿坐标轴拉伸，最后再旋转（或反射）。写成式子就是A=UΣVᵀ，Vᵀ和U管转动，Σ管拉伸，对角线上的拉伸倍数就是奇异值。",
+   "几何图像是「圆变椭圆」。把平面上的单位圆丢给一个可逆的2×2矩阵，出来一定是个椭圆。椭圆两条半轴的长度就是两个奇异值，半轴的方向是U的列，而变换前对应的那两个互相垂直的方向，就是V的列。",
+   "手算一个例子：A的第一行是(3,0)，第二行是(4,5)。AᵀA的两行是(25,20)和(20,25)，特征值为45和5，所以奇异值是√45≈6.71和√5≈2.24。验证一下：两者相乘等于15，正好是A的行列式。",
+   "再看V的第一列(1,1)/√2，A把它变成(3,9)/√2，长度恰好是√45；第二列(1,-1)/√2变成(3,-1)/√2，长度是√5。而(3,9)和(3,-1)的内积为0，说明变换之后仍然垂直。这就是SVD真正在找的东西：变换前后都垂直的一组方向。",
+   "那和特征值分解差在哪？同一个A的特征值是3和5，和奇异值完全不同。特征向量要求变换后方向不变，但彼此不一定垂直，非方阵更谈不上特征值。只有对称半正定矩阵，两种分解才能取成一致。所以别把奇异值当成「特征值的绝对值」来记。",
+   "最后说压缩。一张1000×1000的灰度图有100万个数，只保留前50个奇异值，需要存50×(1000+1000+1)≈10万个数，约为原来的10%。Eckart–Young定理保证，在所有秩不超过50的矩阵里，这样截断的平方误差最小。建议自己用numpy.linalg.svd试试k取5、20、50的效果。"
+  ],
+  "id": "sci3",
+  "cluster": "sci"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "What Would Actually Happen If You Fell Into a Black Hole?",
+  "author": "Orbital Mechanic",
+  "folder": "Space & Physics",
+  "description": "A numbers-first tour of falling into stellar-mass and supermassive black holes, from tidal forces to the time you have left inside. Covers spaghettification, time dilation and the M87* image.",
+  "segments": [
+   {
+    "start": 25,
+    "text": "Quick rule of thumb: the Schwarzschild radius is about 3 kilometers per solar mass. So a 10-solar-mass black hole is only about 30 kilometers in radius, while Sagittarius A*, at 4.3 million suns, is close to 13 million kilometers."
+   },
+   {
+    "start": 190,
+    "text": "Black holes don't suck things in like vacuum cleaners. If you swapped the Sun for a black hole of the same mass, Earth would keep the same orbit. It would just get very cold and dark."
+   },
+   {
+    "start": 418,
+    "text": "Now, spaghettification. At the horizon of that 10-solar-mass hole, the difference in gravity between your head and your feet is around 20 million g, so you'd be torn apart well before you got there."
+   },
+   {
+    "start": 655,
+    "text": "But tidal force at the horizon scales as one over mass squared. At Sagittarius A*, the head-to-toe difference is roughly a ten-thousandth of a g. You'd cross the horizon and your body wouldn't notice a thing."
+   },
+   {
+    "start": 934,
+    "text": "Your friend watching from far away sees something different. Your signals get redder and dimmer, and you seem to slow down near the horizon without ever crossing it. If you could hover at 1.01 Schwarzschild radii, your clock would tick about ten times slower than theirs."
+   },
+   {
+    "start": 1210,
+    "text": "Once inside, the singularity isn't a place ahead of you, it's a moment in your future. For a non-rotating hole with Sagittarius A*'s mass, the longest you could possibly survive is about 66 seconds. For M87*, at 6.5 billion suns, it's around 28 hours."
+   },
+   {
+    "start": 1475,
+    "text": "The Event Horizon Telescope image released on April 10, 2019 isn't a photo of the horizon itself. The dark region is the shadow, which is about 2.6 times wider than the horizon because gravity bends and captures passing light."
+   },
+   {
+    "start": 1702,
+    "text": "One honest caveat: all of this uses the simple, non-rotating Schwarzschild solution. Real black holes spin, and near the singularity general relativity stops being trustworthy, so anyone who tells you exactly what happens there is guessing."
+   }
+  ],
+  "paragraphs": [],
+  "id": "sci4",
+  "cluster": "sci"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "爱因斯坦错在哪？一文读懂贝尔不等式与2022年诺贝尔物理学奖",
+  "author": "量子茶话会",
+  "folder": "量子力学科普",
+  "description": "用「四个±1」推出CHSH不等式的上限2，再看实验如何测出超过2的结果。顺便澄清量子纠缠为什么不能超光速通信。",
+  "segments": [],
+  "paragraphs": [
+   "1935年，爱因斯坦、波多尔斯基和罗森发表了著名的EPR论文，认为量子力学的描述不完备。通俗地说，两个纠缠粒子就像一副分开寄出的手套：打开一只是左手，另一只当然是右手，答案早就写好了，只是我们不知道而已。",
+   "1964年，约翰·贝尔发现，「答案早就写好」这件事居然可以用实验检验。后来克劳泽等四人在1969年给出了更便于实验的版本，也就是CHSH不等式：爱丽丝和鲍勃各有两种测量设置，每次测量的结果只能是+1或-1。",
+   "推导只需要一行。设爱丽丝的预定答案为a、a′，鲍勃的为b、b′，看这个组合：a(b+b′)+a′(b−b′)。因为b和b′都是±1，两个括号里必有一个是0、另一个是±2，所以整体只能是±2。多次取平均之后，绝对值不可能超过2。",
+   "量子力学却预言可以达到2√2≈2.828。对偏振纠缠的光子，爱丽丝选0°和45°，鲍勃选22.5°和67.5°，四组关联的大小都是0.707，其中一组为负，按CHSH的符号组合起来正好是2.828。手套模型无论怎么设计，都凑不出这个数。",
+   "实验站在了量子力学一边。1982年阿斯佩团队测得约2.70；2015年荷兰代尔夫特团队用相距1.3公里的电子自旋，同时关闭了探测漏洞和局域性漏洞，测得2.42±0.20；2017年「墨子号」卫星在相距1203公里的两个地面站之间测得2.37±0.09。",
+   "2022年诺贝尔物理学奖授予阿斯佩、克劳泽和塞林格。需要注意的是，被否定的是「局域性+实在性」这个组合，并不是说信息能超光速传递。爱丽丝单看自己的数据，永远是一半+1、一半-1的随机序列，必须用普通通信对账，才能看出关联。"
+  ],
+  "id": "sci5",
+  "cluster": "sci"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "房东不退押金?我花25块诉讼费把4800要回来了,全流程录屏",
+  "author": "阿柚的租房笔记",
+  "folder": "租房避坑",
+  "description": "退租后房东以墙面发黄、地板划痕为由扣下4800元押金,UP主从固定证据、发催告到线上立案,完整复盘追讨过程。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "我去年在杭州租了一间一居室,月租4800,押一付三。退租那天房东说墙面发黄、地板有划痕,押金一分不退,连一张维修报价单都没给我看。"
+   },
+   {
+    "start": 165,
+    "text": "先说法律依据。民法典第七百一十条写得很清楚,承租人按照约定的方法使用租赁物,造成损耗的,不承担赔偿责任。墙面自然发黄、地板轻微磨损,一般都属于正常损耗。"
+   },
+   {
+    "start": 342,
+    "text": "另外,住房租赁条例从2025年9月15日开始施行,要求合同里写明押金的数额、返还时间和扣减情形。除了合同约定的情形,房东没有正当理由不能扣减押金。"
+   },
+   {
+    "start": 518,
+    "text": "证据我准备了五样:租赁合同、押金转账记录、入住时拍的视频、退租当天的视频,还有水电燃气结清的截图。最关键的是入住视频,那条地板划痕在我搬进去第一天就有了。"
+   },
+   {
+    "start": 706,
+    "text": "起诉之前先发一条书面催告,微信就可以。我写的是:请于七日内退还押金4800元,如认为应当扣减,请提供损坏照片、维修票据和合同依据。不要骂人,这段聊天记录之后是要给法官看的。"
+   },
+   {
+    "start": 893,
+    "text": "房东没理我,我就用人民法院在线服务小程序立案。注意,房屋租赁合同纠纷要到房屋所在地的法院起诉,不是你的户籍地,也不是房东的户籍地。"
+   },
+   {
+    "start": 1080,
+    "text": "诉讼费方面,标的额不超过一万元的财产案件每件50元,适用简易程序减半,所以我只交了25块。起诉时记得在诉讼请求里写上诉讼费由被告承担。"
+   },
+   {
+    "start": 1264,
+    "text": "最后没走到开庭,诉前调解员给房东打了两次电话,他同意全额退款。我的建议是一定要签调解协议,并申请司法确认或者由法院出调解书,这样对方反悔时可以直接申请强制执行。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "rent1",
+  "cluster": "rent"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "被裁员时 N、N+1、2N 到底怎么算?用一个真实的工资条算给你看",
+  "author": "劳动法老周",
+  "folder": "职场权益",
+  "description": "用同一位员工的数据分别计算N、N+1和2N,讲清工作年限取整、月工资基数、三倍封顶这几个最容易算错的地方。",
+  "segments": [],
+  "paragraphs": [
+   "先放案例:小林2021年3月15日入职,2025年8月31日被公司通知离职,每月税前工资18000元,离职前12个月内还拿到一笔36000元的年终奖。HR告诉他基数按底薪算,这个说法是错的。",
+   "第一步算N。劳动合同法第四十七条规定,每满一年支付一个月工资,六个月以上不满一年按一年算,不满六个月支付半个月工资。小林工作了四年五个多月,所以N是4.5,而不是4或者5。",
+   "第二步算基数。这里的月工资是指离职前十二个月的平均应得工资,包括奖金、津贴和补贴,是税前而不是到手金额。小林的基数是18000加上36000除以12,也就是21000元,N对应94500元。",
+   "第三步看有没有“+1”。只有公司依据第四十条解除,比如医疗期满不能胜任、经培训或调岗仍不能胜任、客观情况发生重大变化,又没有提前三十天书面通知时,才需要多付一个月工资。这个“1”按上一个月的工资标准计算,小林是18000元,不是21000元。协商解除时法律只保底N,“+1”要靠谈。",
+   "第四步看是否构成2N。公司没有合法理由,或者程序违法而解除,属于违法解除,按第八十七条支付经济补偿标准的二倍,小林就是189000元。注意2N和N不能叠加;你也可以不要赔偿金,转而要求继续履行劳动合同。",
+   "高薪的同学注意封顶:月工资高于当地上年度职工月平均工资三倍的,基数按三倍计算,年限最高不超过十二年。税务方面,一次性补偿在当地上年职工平均工资三倍数额以内的部分免征个人所得税。",
+   "最后提醒两点:不要在“个人原因离职”的申请上签字,签了基本就很难再主张补偿;劳动仲裁不收费,但时效是一年,一般从知道或应当知道权利被侵害之日起算。先把工资流水、考勤记录和解除通知保存到自己的设备上。"
+  ],
+  "id": "rent2",
+  "cluster": "rent"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "应届生必看❗️签1年合同却给我6个月试用期,这合法吗?",
+  "author": "小鹿上班记",
+  "folder": "求职入职",
+  "description": "整理试用期时长上限、工资底线、社保和辞退条件,附上我和HR沟通时用的话术。",
+  "segments": [],
+  "paragraphs": [
+   "上周拿到一份offer,合同期限1年,试用期却写了6个月,转正前工资打七折。我翻了劳动合同法才发现,这两条都不合规。把查到的内容整理出来,签合同前可以逐条对照。",
+   "📌试用期上限看合同期限:三个月以上不满一年的,不超过1个月;一年以上不满三年的,不超过2个月;三年以上固定期限和无固定期限的,不超过6个月。不满三个月的合同不能约定试用期。所以我这份1年合同,最多只能试用2个月。",
+   "📌工资底线:试用期工资不得低于本单位相同岗位最低档工资的80%,或者不得低于劳动合同约定工资的80%,同时不能低于用人单位所在地的最低工资标准。比如约定转正工资9000元,按八折算就是7200元,打七折的6300元明显偏低。",
+   "📌社保不能等转正再交。公司应当自用工之日起30天内为职工申请办理社会保险登记,试用期本来就包含在劳动合同期限里。“试用期不交社保”或者让你签自愿放弃声明,都不能免除公司的缴纳义务。",
+   "📌试用期也不能随便辞退。公司以“不符合录用条件”为由解除,需要证明录用条件事先告知过你,并且有考核依据。反过来,我们自己想走,提前3天通知公司就可以,不需要等30天。同一家公司和同一个人也只能约定一次试用期。",
+   "💬我发给HR的原话:“您好,合同期限是1年,按照劳动合同法第十九条,试用期最长为2个月,想确认是否可以调整为2个月,或者把合同期限改为3年?”对方第二天就改成了3年合同加3个月试用期,工资按八折。语气客气、引用条文,比直接质问有效。"
+  ],
+  "id": "rent3",
+  "cluster": "rent"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "Broke my Texas apartment lease 5 months early. Here's exactly what it cost and what I'd do differently",
+  "author": "u/taco_lease_survivor",
+  "folder": "Renting",
+  "description": "A renter's breakdown of ending a Texas lease early, covering the reletting fee, the landlord's duty to mitigate, and the paper trail that kept the bill down.",
+  "segments": [],
+  "paragraphs": [
+   "Background: I rented a one-bedroom in Austin for $1,450 a month with a lease ending August 31. I got a job in Denver and gave written notice on March 3 that I'd be out March 31. The leasing office first told me I owed all five remaining months, which is $7,250. I ended up paying $2,102.50. Not a lawyer, just someone who read the lease three times.",
+   "The key law is Texas Property Code 91.006. A landlord has a duty to mitigate damages if a tenant abandons the property in breach of the lease, and a lease clause that tries to waive that duty is void. In plain terms, they can't leave the unit empty, make no effort to rent it, and bill you for the whole remaining term.",
+   "The part that surprised me was the reletting fee. My lease set it at 85% of one month's rent, so $1,232.50. Paying it does NOT release you from the lease. It covers the landlord's cost of finding a new tenant, and you still owe rent until someone else starts paying. If your lease has a separate buyout clause, that is a different thing and may be cleaner.",
+   "What helped most was making the unit easy to rent. I agreed to showings with short notice, kept the place clean, and posted the listing in two local housing groups. I also took dated screenshots of the complex's website every few days to show whether my unit was being advertised. A new tenant moved in April 19, so I owed 18 days of April rent, or $870.",
+   "Check whether you have a legal right to leave before negotiating anything. Texas has specific early termination protections for certain military orders and for survivors of family violence, each with its own notice and documentation rules. A job relocation is not on that list, which is why I had to pay. Also, you can't sublet in Texas without the landlord's consent.",
+   "What I'd do differently: ask for the buyout number in writing on day one, and get a signed statement of the final balance before handing over keys. Give your forwarding address in writing too, because the landlord's obligation to return your deposit or send an itemized list of deductions depends on having it. The general deadline is 30 days after you surrender the place."
+  ],
+  "id": "rent4",
+  "cluster": "rent"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Laid Off? Don't Sign That Severance Agreement Until You Check These 7 Things",
+  "author": "Dana Whitlock, Employment Law Explained",
+  "folder": "Career & Work Rights",
+  "description": "An employment attorney walks through a sample US severance agreement, covering review deadlines, releases, taxes, health coverage and what is realistically negotiable.",
+  "segments": [
+   {
+    "start": 24,
+    "text": "First thing: federal law generally doesn't require private employers to pay severance at all. So when a company offers you eight weeks of pay, it's usually buying something, and that something is your release of legal claims."
+   },
+   {
+    "start": 215,
+    "text": "If you're 40 or older, the Older Workers Benefit Protection Act sets minimum timelines for waiving age claims. You get at least 21 days to consider the offer, or 45 days if it's a group layoff, plus 7 days to revoke after you sign."
+   },
+   {
+    "start": 468,
+    "text": "Separate what you're already owed from what's being offered. Your earned wages are yours whether you sign or not, and in states like California that includes accrued, unused vacation. If the agreement lists those as the payment for your release, push back."
+   },
+   {
+    "start": 742,
+    "text": "Now the tax surprise. Say you earn 104,000 a year, so eight weeks is 16,000 dollars. Employers commonly withhold a flat 22 percent federal on supplemental wages, which is 3,520, plus 7.65 percent for Social Security and Medicare, about 1,224, before any state tax."
+   },
+   {
+    "start": 1016,
+    "text": "Health insurance is where people lose real money. COBRA usually lets you keep the plan for up to 18 months after a job loss, but you can be charged up to 102 percent of the full premium. You generally have at least 60 days to elect it, so compare marketplace plans first."
+   },
+   {
+    "start": 1305,
+    "text": "Check whether the WARN Act applies. It generally covers employers with 100 or more employees and requires 60 days' notice for qualifying plant closings and mass layoffs. Several states, including New York and New Jersey, have stricter versions."
+   },
+   {
+    "start": 1587,
+    "text": "What can you negotiate? In my experience, extra weeks of pay, employer-paid COBRA for two or three months, a neutral reference, and a narrower non-compete. Ask for two or three specific things in one polite email, and tie them to your tenure or a project you delivered."
+   },
+   {
+    "start": 1874,
+    "text": "Last point: signing a release doesn't stop you from filing a charge with the EEOC, though it can limit the money you recover. If you think you were let go because of discrimination or retaliation, pay for an hour with an employment lawyer before you sign anything."
+   }
+  ],
+  "paragraphs": [],
+  "id": "rent5",
+  "cluster": "rent"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "宝宝6个月第一口辅食怎么加？高铁米粉、红肉泥、猪肝一次讲清楚",
+  "author": "儿科营养师林小满",
+  "folder": "宝宝辅食",
+  "description": "从满6月龄的第一口米粉讲到红肉泥和猪肝的用量，重点解决6到8个月宝宝补铁的问题。附冲调比例和一周添加顺序。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "今天只讲一件事：满6个月，也就是180天左右，第一口辅食为什么要选含铁的。足月宝宝出生时带的铁储备，到这个时候基本用得差不多了，而母乳里的铁含量很低。"
+   },
+   {
+    "start": 142,
+    "text": "7到12个月的宝宝，每天铁的推荐摄入量是10毫克，比很多成年男性的需求量还接近上限。所以第一口别选白米汤、苹果水，它们几乎不含铁。"
+   },
+   {
+    "start": 365,
+    "text": "米粉怎么挑？翻到营养成分表看铁这一行，再看配料表有没有额外加糖。冲的时候用60度左右的温水，先从一两勺米粉开始，调到勺子倾斜时能缓慢滑落，不要像水一样往下流。"
+   },
+   {
+    "start": 598,
+    "text": "米粉吃两三天没问题，就可以加红肉泥了，不用等到8个月。牛里脊或者猪里脊切小块，煮熟后加一点汤汁，用料理棒打到没有颗粒，第一次喂一小勺就够。"
+   },
+   {
+    "start": 871,
+    "text": "很多老人说先吃蛋黄补铁。蛋黄的铁含量看着不低，但是吸收率很差，红肉里的血红素铁吸收要好得多。菠菜也是一样的道理，别指望它补铁。"
+   },
+   {
+    "start": 1120,
+    "text": "猪肝含铁确实高，每100克有20多毫克，但是维生素A也非常高。我的建议是一周一次，一次5克左右，大概就是一小勺肝泥，不要天天吃。"
+   },
+   {
+    "start": 1394,
+    "text": "每次只加一种新食物，观察两到三天，看有没有皮疹、呕吐、腹泻。1岁以内不额外加盐，也不要喂蜂蜜，蜂蜜有肉毒杆菌芽孢的风险。"
+   },
+   {
+    "start": 1610,
+    "text": "最后说奶量。7到9个月每天奶量尽量保持在600毫升以上，辅食慢慢加到一天两顿。如果宝宝用舌头往外顶勺子，停几天再试，早产宝宝的添加时间和铁剂要问自己的医生。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "baby1",
+  "cluster": "baby"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "五联疫苗、13价肺炎、轮状病毒，自费疫苗到底该怎么选、怎么排时间？",
+  "author": "打疫苗的陈医生",
+  "folder": "疫苗接种",
+  "description": "接种门诊医生梳理2到6月龄最容易撞车的几种自费疫苗，说明各自预防什么、优先级和时间窗口。",
+  "segments": [],
+  "paragraphs": [
+   "在门诊被问得最多的就是：2个月的宝宝，自费疫苗要不要打，先打哪个？先说结论：预算有限时，我会优先考虑13价肺炎和Hib成分，其次看轮状病毒。最需要抢时间的是轮状病毒疫苗，因为它有严格的月龄上限，错过了就不能补。",
+   "五联疫苗预防百日咳、白喉、破伤风、脊髓灰质炎和b型流感嗜血杆菌感染。如果分开打百白破、脊灰和Hib，全程最多要12剂，五联只需要4剂。它的主要价值是少扎针、少跑门诊，另外包含了免费程序里没有的Hib。注意它不含乙肝，6月龄的乙肝第三针仍要单独打。",
+   "13价肺炎球菌疫苗针对的是肺炎链球菌，能预防它引起的肺炎、脑膜炎和菌血症，并不能预防所有肺炎。常见的程序是2、4、6月龄各打一剂，12到15月龄加强一剂。开始得晚，总剂次会减少，但2岁以内恰恰是高风险期，不建议为了省一两针故意拖延。",
+   "轮状病毒疫苗是口服的。以进口五价为例，第一剂要在6到12周龄之间服用，每剂间隔4到10周，第三剂不能晚于32周龄。也就是说，宝宝满3个月才来问，往往已经赶不上了。有肠套叠病史或严重联合免疫缺陷的孩子不能服用。",
+   "时间撞车怎么办？灭活疫苗之间可以在不同部位同时接种，也可以间隔任意时间，并不存在必须隔满28天的硬性规定。28天的间隔主要针对两种注射类减毒活疫苗没有同一天接种的情况，例如麻腮风和水痘。各地门诊的安排习惯不同，提前打电话问清楚。",
+   "接种后请在门诊留观30分钟，严重过敏反应多发生在这段时间。当天低烧、局部红肿比较常见，一般一两天内消退。如果3个月以下的宝宝体温达到38度，不要默认是疫苗反应，应尽快就医。另外免疫程序会调整，百白破近年就改过月龄，以当地接种单位的最新通知为准。"
+  ],
+  "id": "baby2",
+  "cluster": "baby"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "0-3岁绘本不踩雷｜我家翻烂的8本+按月龄怎么读",
+  "author": "豆包妈妈爱读书",
+  "folder": "绘本书单",
+  "description": "两年买了一百多本绘本后留下的精简书单，按月龄分成三个阶段，附亲子共读的提问方法。",
+  "segments": [],
+  "paragraphs": [
+   "豆包今年2岁8个月，家里前后买过一百多本绘本，真正反复读的不到二十本。先说最大的教训：别一上来就囤大套装。我囤的一套60册科普，她到现在只翻过4本。建议先去图书馆借，孩子连续三天主动拿来的，再买回家。",
+   "0-6个月：这时候宝宝看得最清楚的距离大约是20到30厘米，黑白卡和高对比度的图就够用了，每次两三分钟，扭头了就收起来。布书可以买一本，选能整本机洗的，因为它的主要用途是啃。这个阶段重要的是听你说话，读什么内容其实不关键。",
+   "6-18个月：一定要买纸板书，圆角、厚页，普通纸页会被撕掉。我家读得最多的是《棕色的熊、棕色的熊，你在看什么？》，句式一直重复，她1岁多就会接动物叫声。佐佐木洋子的《小熊宝宝绘本》讲刷牙、打招呼、上厕所，很贴近日常。松冈达英的《蹦！》适合边读边跳。",
+   "18个月-3岁：开始能听简单情节了。《好饿的毛毛虫》可以数水果、认星期，书页上的洞她每次都要用手指戳。《点点点》要按、要吹、要摇，特别适合坐不住的孩子。睡前固定读《晚安，月亮》和《猜猜我有多爱你》，读完就关灯，慢慢成了入睡信号。",
+   "怎么读比买什么更重要。我用的是对话式阅读：先问这是什么，等她回答，再把她的话补长一点。比如她说狗狗，我就说对，一只棕色的大狗在跑。每页问一个问题就够，问多了像考试，她会直接把书合上。",
+   "最后说几个小细节：书架要封面朝外，高度让孩子自己够得到，每次只放6到8本，两周换一批。同一本书要你读二十遍很正常，重复能帮她记住词语。她跳页、倒着翻也不用纠正，每天凑够10到15分钟就很好。"
+  ],
+  "id": "baby3",
+  "cluster": "baby"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Ferber Method Explained: Exact Check-In Times for the First 7 Nights",
+  "author": "Rested Little Ones",
+  "folder": "Baby Sleep",
+  "description": "A night-by-night walkthrough of graduated extinction for babies around 5 to 6 months, including the check-in chart, bedtime routine and when to stop. Also covers what the long-term research says.",
+  "segments": [
+   {
+    "start": 25,
+    "text": "The Ferber method is not the same as closing the door and walking away until morning. It's graduated extinction, which means you do short check-ins at intervals that get longer."
+   },
+   {
+    "start": 168,
+    "text": "Most families I see start between 4 and 6 months. If your baby was premature, has reflux, or isn't gaining weight well, talk to your pediatrician before you change anything about nights."
+   },
+   {
+    "start": 402,
+    "text": "Build a 20 to 30 minute routine first: bath, pajamas, feed, one book, song, crib. Move the feed to the start so your baby isn't falling asleep on the breast or bottle, and put them down drowsy but awake."
+   },
+   {
+    "start": 655,
+    "text": "Here's the chart. Night one, you wait 3 minutes, then 5, then 10, and stay at 10 for every check after that. Night two is 5, 10, 12, and night three is 10, 12, 15."
+   },
+   {
+    "start": 931,
+    "text": "A check-in is one to two minutes. Pat them, say your phrase, something like 'I love you, it's time to sleep,' and leave even if they're still crying. Picking up and rocking to sleep restarts the pattern you're trying to change."
+   },
+   {
+    "start": 1217,
+    "text": "Night two or three is often worse than night one, and that's when parents quit. A burst of extra crying is common right before things improve, and many babies are noticeably better within a week."
+   },
+   {
+    "start": 1488,
+    "text": "Is it harmful? A randomized trial followed 326 children from infancy to age six and found no differences in emotional health, stress or attachment to parents. It also found no lasting sleep benefit at six, so this is a tool, not an obligation."
+   },
+   {
+    "start": 1762,
+    "text": "Sleep training doesn't mean dropping night feeds. Plenty of 6-month-olds still need one, so feed at the set time, then put them back awake. And keep the basics: on their back, firm flat mattress, nothing else in the crib."
+   }
+  ],
+  "paragraphs": [],
+  "id": "baby4",
+  "cluster": "baby"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "How we introduced peanut at 5.5 months with an eczema baby (what the allergist told us, step by step)",
+  "author": "u/oatmeal_and_naps",
+  "folder": "Starting Solids",
+  "description": "A parent's write-up of introducing peanut early to a baby with eczema, including allergist advice, the thinning recipe and how they kept it in the diet.",
+  "segments": [],
+  "paragraphs": [
+   "Our daughter has had eczema since about 8 weeks, and I was terrified of peanut. My mother-in-law kept saying to wait until age three, which really was common advice in the early 2000s. Our pediatrician said that guidance has been reversed and sent us to an allergist before we tried anything at home. Posting our notes because I searched this sub for weeks. Not medical advice, obviously.",
+   "The allergist walked us through the LEAP trial, published in 2015. It enrolled 640 babies aged 4 to 11 months with severe eczema, egg allergy or both. Half ate peanut regularly and half avoided it until age five. Peanut allergy was about 17% in the avoidance group and about 3% in the group that ate it, which is roughly an 80% reduction. That completely changed how I thought about waiting.",
+   "US guidelines from 2017 split babies into three groups. Severe eczema or egg allergy means strongly consider testing first, then introduce as early as 4 to 6 months. Mild to moderate eczema means around 6 months, generally at home. No eczema or food allergy means introduce it freely with other solids. Ours was borderline severe, so she had a skin prick test. It was negative, and we got the go-ahead for home.",
+   "The recipe: 2 teaspoons of smooth peanut butter stirred into 2 to 3 tablespoons of warm water until it was thin and lump-free, then cooled. You can also mix it into a puree she already tolerates. Never give whole nuts or a glob of peanut butter off a spoon, because both are choking hazards. She had already eaten oatmeal and sweet potato without problems, so peanut wasn't her first food.",
+   "We did it at 10 a.m. on a Saturday, when she was healthy and both of us were home. I offered a tiny bit on the tip of a spoon, waited 10 minutes, then gave the rest slowly and watched her for two hours. We were told to look for hives, face swelling, repeated vomiting, coughing or sudden floppiness. Trouble breathing or several symptoms at once means calling 911, not messaging the clinic.",
+   "She got a slight red smear around her mouth where the food touched, which the allergist later said looked like contact irritation. The part nobody told me is that one taste isn't enough. The target is about 2 grams of peanut protein, roughly those 2 teaspoons, three times a week. We stir it into morning oatmeal on Monday, Wednesday and Friday. She's 11 months now, still eating it, and we did well-cooked egg the same way."
+  ],
+  "id": "baby5",
+  "cluster": "baby"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "四盘位NAS到底选SHR、RAID5还是RAIDZ1？混插硬盘容量一次算明白",
+  "author": "硬盘仓库老周",
+  "folder": "NAS折腾",
+  "description": "用两块4TB加两块8TB的真实混插案例，对比SHR、RAID5和RAIDZ1的可用容量、扩容方式和重建时间。最后按不同人群给出选择建议。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "今天这台是四盘位的机器，手里有两块4TB和两块8TB，都是旧机器上拆下来的。很多人问这种混插到底该组什么阵列，我们直接算容量。"
+   },
+   {
+    "start": 156,
+    "text": "先看传统RAID5，它按最小的那块盘算，四块都当4TB用，可用就是三乘四等于12TB。两块8TB各有一半空间直接浪费掉。"
+   },
+   {
+    "start": 342,
+    "text": "换成SHR，系统会先拿每块盘的前4TB组一个RAID5，得到12TB，再把两块8TB剩下的部分组成RAID1，多出4TB，加起来16TB。注意系统里显示大约14.5，因为它是按1024进制算的，不是少了容量。"
+   },
+   {
+    "start": 587,
+    "text": "SHR其实不神秘，底层就是Linux的mdadm加LVM，上面再跑Btrfs或者ext4。所以机器坏了，硬盘接到Linux电脑上是有机会把数据读出来的。"
+   },
+   {
+    "start": 823,
+    "text": "再说RAIDZ1，它同样按最小盘算，这套盘也只有12TB左右。以前最大的痛点是不能单盘扩容，OpenZFS 2.3开始支持RAIDZ扩展，可以一块一块加盘，但旧数据还保持原来的校验比例，要重写一遍才能吃满空间。"
+   },
+   {
+    "start": 1094,
+    "text": "重建时间大家要有心理准备。一块8TB的盘按平均每秒150MB算，理想情况也要将近15个小时，边用边重建会更久。这段时间里再坏一块盘，单盘冗余的阵列就没了。"
+   },
+   {
+    "start": 1326,
+    "text": "我的建议是，用群晖、硬盘容量不统一，直接选SHR。四块盘容量一样、机器内存充足、又愿意学ZFS的，可以上RAIDZ1，记得每个月做一次scrub。"
+   },
+   {
+    "start": 1512,
+    "text": "最后强调一句，阵列不是备份，误删和勒索病毒它都救不了。照片和文档至少再留一份到移动硬盘，并且放一份在异地或者云端。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "gear1",
+  "cluster": "gear"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "27寸显示器接Mac，2K和4K差距到底有多大？为什么都说4K也不完美？",
+  "author": "像素密度研究员",
+  "folder": "显示器选购",
+  "description": "从PPI、观看距离和macOS缩放机制三个角度，解释27寸2K、4K、5K接Mac的文字清晰度差异。附带USB-C一线连的带宽注意事项。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：主要写代码、看文档，又用Mac，27寸就别买2K了，4K是底线，预算够再考虑5K。如果主力是Windows而且偏游戏，2K高刷依然是很合理的选择，两个系统的字体渲染思路不同，不能混在一起讨论。",
+   "算一下像素密度：27寸2K约109 PPI，27寸4K约163 PPI，27寸5K约218 PPI，32寸4K约138 PPI。按60厘米的视距换算，27寸2K每度视角约45个像素，4K约67个。一般把60当作视力1.0的人能分辨的门槛，所以2K的文字边缘会看出颗粒感。",
+   "Mac上2K尤其难受，是因为macOS从Mojave起默认关闭了次像素抗锯齿，低密度屏幕上的字会显得又虚又粗。用BetterDisplay可以强行开启HiDPI，观感会柔和一些，但物理像素只有这么多，不会变成真正的视网膜效果。",
+   "那4K为什么也不完美？27寸4K选“看起来像2560×1440”时，系统会先按5120×2880渲染，再缩到3840×2160输出，不是整数倍对应，细线会有轻微发虚。选“看起来像1920×1080”是精确的2倍，最锐利，但界面元素偏大，工作区也小。",
+   "实际使用中，我和三位同事都长期用1440p缩放档，正常坐姿下基本看不出那点模糊，凑近看1像素的线条才明显。对显卡的额外压力，Apple芯片的机器日常办公也感觉不到。做像素级UI设计的人，才更值得为5K多花钱。",
+   "最后提醒接口：想用USB-C一线连，先确认显示器的反向供电，14寸MacBook Pro建议选90W左右。另外，部分4K 60Hz显示器会占满四条高速通道传画面，屏幕自带的USB口就只剩USB 2.0速度，接移动硬盘会很慢，下单前翻一下说明书。"
+  ],
+  "id": "gear2",
+  "cluster": "gear"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "空格键哒哒响别急着换键盘！卫星轴调校保姆级步骤",
+  "author": "敲键盘的小满",
+  "folder": "机械键盘",
+  "description": "针对空格、回车等大键的钢丝杂音，记录调平钢丝、上润滑脂和贴垫片的完整流程。新手用几十块的材料就能完成。",
+  "segments": [],
+  "paragraphs": [
+   "新键盘到手，字母键声音很好听，一按空格就“哒哒哒”，像里面有根松掉的铁丝。其实就是卫星轴的钢丝在卡座里晃动，跟轴体没关系，换轴解决不了。先单独敲空格的左边、右边和中间，哪边响就重点处理哪边。",
+   "准备的东西：拔键器、小号笔刷、镊子、一块平整的玻璃或手机屏幕旧钢化膜，还有润滑脂。钢丝两端我用比较稠的绝缘硅脂，塑料滑块和外壳接触面用Krytox 205g0薄涂。热插拔键盘先断电，再拔键帽和轴体，动作要垂直，别把针脚弄弯。",
+   "第一步是调平钢丝，也是最容易被跳过的一步。把拆下来的钢丝放在玻璃上，轻按一端，如果另一端翘起来，说明它是歪的。用手或钳子一点点反向掰，每次幅度要小，直到两端都贴平。钢丝不平，涂再多油也只能安静几天。",
+   "第二步上油。钢丝插进滑块的那一小段要裹满硅脂，把空隙填住，这里可以稍微厚一点。滑块四周的滑轨只要薄薄一层，看得到反光就够了。千万别把稠脂涂满整个滑块，不然空格会回弹发粘，按下去半天起不来。",
+   "第三步是装回去试音，先别急着拧螺丝。空格左右各敲二十下，还有响声就用注射器从滑块孔里往钢丝头补一点点硅脂。如果声音变成了闷闷的“咚”一声撞底，那是滑块撞到PCB，在PCB卫星轴下方贴一小片薄布胶带就能缓解。",
+   "避坑提醒：定位板卫星轴和PCB卫星轴不通用，买替换件之前先看PCB上有没有对应的大小孔。空格常见是6.25u，有些配列是7u，钢丝长度不一样。还有键帽本身翘曲也会造成一边响，换一个空格键帽试试再下结论。"
+  ],
+  "id": "gear3",
+  "cluster": "gear"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Fix Bufferbloat for Good: OpenWrt SQM and CAKE Setup, Step by Step",
+  "author": "Packet Loss Garage",
+  "folder": "Home Network",
+  "description": "A walkthrough of diagnosing bufferbloat and configuring SQM with CAKE on an OpenWrt router. Covers bandwidth limits, link layer overhead and why flow offloading has to be turned off.",
+  "segments": [
+   {
+    "start": 24,
+    "text": "If your video calls fall apart the moment somebody uploads photos, you probably don't need a faster plan. You need shorter queues, and that problem is called bufferbloat."
+   },
+   {
+    "start": 171,
+    "text": "Plug in over Ethernet and run the Waveform bufferbloat test. On this cable line I get 18 milliseconds idle, but it jumps by more than 200 milliseconds during upload, and that earns a very ugly grade."
+   },
+   {
+    "start": 398,
+    "text": "On OpenWrt, go to the software page, update the package lists, and install luci-app-sqm. After a refresh you'll see SQM QoS under the Network menu."
+   },
+   {
+    "start": 612,
+    "text": "Pick your WAN device, not the LAN bridge. Then enter download and upload in kilobits per second, starting around 90 percent of what you measured, so a 500 by 20 line becomes 450000 and 18000."
+   },
+   {
+    "start": 867,
+    "text": "On the queue discipline tab choose cake, with the piece_of_cake script. It's the simple option, it shares bandwidth fairly between hosts and flows, and most homes never need the layered version with priority tiers."
+   },
+   {
+    "start": 1089,
+    "text": "Link layer adaptation matters more than people think, especially on DSL. If you don't know your exact overhead, choose Ethernet and set 44 bytes, because overestimating slightly costs very little while underestimating brings the latency back."
+   },
+   {
+    "start": 1305,
+    "text": "Now turn off software and hardware flow offloading in the firewall settings. Offloaded packets skip the shaper, so SQM looks enabled but does nothing useful."
+   },
+   {
+    "start": 1498,
+    "text": "The catch is CPU load, since shaping happens in software. An old MIPS router may top out at one or two hundred megabits, so watch htop during a speed test and if a core is pinned, lower the limit or get faster hardware."
+   },
+   {
+    "start": 1716,
+    "text": "Final run: latency under load is now up by only 6 milliseconds, and I gave up about 10 percent of my download speed. Nudge the limits up 5 percent at a time and stop when the latency starts climbing again."
+   }
+  ],
+  "paragraphs": [],
+  "id": "gear4",
+  "cluster": "gear"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: check whether your \"NAS\" drive is SMR before you put it in a ZFS pool (learned this during a resilver)",
+  "author": "u/spinning_rust_dad",
+  "folder": "NAS折腾",
+  "description": "A home server owner explains why a shingled drive crawled during a ZFS resilver and how to identify SMR models before buying. Includes notes on WD Red, Red Plus, IronWolf and Barracuda naming.",
+  "segments": [],
+  "paragraphs": [
+   "One of the 4TB disks in my four-wide RAIDZ1 started throwing reallocated sectors, so I grabbed a cheap replacement and kicked off a resilver. The first hour looked normal. Then throughput fell from about 150 MB/s to single digits, the estimate climbed into days, and ZFS began logging timeouts. The new drive wasn't defective. It was a WD40EFAX, which uses shingled magnetic recording.",
+   "Quick background: CMR drives write tracks side by side, so any track can be rewritten independently. SMR drives overlap tracks like roof shingles to gain density, so changing one track means rewriting the band around it. Drive-managed SMR hides this with a CMR cache zone. Short bursts feel fine, but a sustained rebuild fills the cache and the drive has to reorganize itself while you keep sending it data.",
+   "The naming is the trap. In 2020 Western Digital confirmed that several 2TB to 6TB WD Red models were SMR, the ones with EFAX in the model number. The line was then split: plain WD Red covers the SMR models, while Red Plus and Red Pro are CMR. Be careful with the suffix alone, though, because some larger EFAX drives, such as the 8TB version, are CMR.",
+   "On the Seagate side, IronWolf and IronWolf Pro are CMR. Many desktop Barracuda models are not, including the popular 8TB ST8000DM004, which often turns up inside cheap external enclosures. Before you buy, look up the exact model number in the manufacturer's own CMR/SMR table. Don't trust the marketplace listing, since sellers regularly leave the recording technology out or get it wrong.",
+   "If you already own one, don't panic. SMR is perfectly reasonable for a single-disk backup target, a media archive you write once, or cold storage. I would just keep it out of RAIDZ and other parity arrays, where a rebuild is exactly the long, heavy write workload it handles worst. Mine now lives in a USB dock and receives a weekly copy of our family photos.",
+   "What I did in the end: returned to a CMR drive, a Red Plus of the same capacity, and the resilver finished overnight. I also ran a long SMART test on it first with smartctl -t long, and I now keep one tested spare on the shelf. Buying a replacement in a hurry while the pool is degraded is how I ended up with the wrong disk."
+  ],
+  "id": "gear5",
+  "cluster": "gear"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "别再写一堆媒体查询了！一行 Grid 搞定响应式卡片布局（auto-fit / minmax / subgrid）",
+  "author": "像素搬运工阿哲",
+  "folder": "CSS 布局",
+  "description": "用一个商品卡片列表讲清楚 auto-fit 和 auto-fill 的区别、minmax 在小屏溢出的原因，以及怎么用 subgrid 对齐卡片内部的标题和按钮。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "今天这个商品列表，设计稿要求大屏四列、平板两列、手机一列。以前我要写三个断点，今天只写一行 grid-template-columns。"
+   },
+   {
+    "start": 142,
+    "text": "核心就是 repeat(auto-fit, minmax(280px, 1fr))。容器宽 1200、gap 是 16 的时候，浏览器算出来能放四列，每列 288 像素，剩余空间由 1fr 平分。"
+   },
+   {
+    "start": 327,
+    "text": "auto-fit 和 auto-fill 的区别只有在卡片不够一行时才看得出来。只有三张卡片时，auto-fit 会把空轨道折叠掉，卡片拉宽到 389 左右；auto-fill 会保留第四个空列，卡片还是 288。"
+   },
+   {
+    "start": 518,
+    "text": "注意一个坑，容器比 280 还窄的时候会横向溢出，比如侧边栏里的小容器。改成 minmax(min(100%, 280px), 1fr) 就好了，最小值不会超过容器本身。"
+   },
+   {
+    "start": 706,
+    "text": "第二个坑是长链接或者代码块把列撑爆。因为 1fr 等价于 minmax(auto, 1fr)，最小值会看内容宽度，所以固定列数时要写 minmax(0, 1fr)，或者给子项加 min-width: 0。"
+   },
+   {
+    "start": 913,
+    "text": "接下来是卡片内部对齐。标题有的一行有的两行，按钮就高低不齐。让卡片 grid-row: span 3，再写 display: grid 和 grid-template-rows: subgrid，同一行卡片的图片、标题、按钮就共用行高了。"
+   },
+   {
+    "start": 1105,
+    "text": "subgrid 的兼容性，Firefox 71、Safari 16、Chrome 117 开始支持。要照顾老浏览器，就用 @supports 包一下，降级方案是 flex 纵向布局加按钮 margin-top: auto。"
+   },
+   {
+    "start": 1268,
+    "text": "最后总结一下选择标准：二维对齐、行列都要管的用 Grid；导航栏、标签组这种一维排列、宽度由内容决定的，用 Flexbox 更顺手。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "web1",
+  "cluster": "web"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "juejin",
+  "title": "Vue/React 项目部署到 Nginx：刷新 404、发版后白屏，一次讲透 try_files 和缓存配置",
+  "author": "北岸前端笔记",
+  "folder": "Nginx 部署",
+  "description": "单页应用上线后最常见的两个问题：history 路由刷新 404，以及发版后用户加载旧 chunk 白屏。附配置写法和排查命令。",
+  "segments": [],
+  "paragraphs": [
+   "上周把后台管理系统从 hash 路由换成 history 路由，首页点进去一切正常，但在 /orders/123 页面按 F5 就是 404。原因很简单：刷新时浏览器真的向 Nginx 请求了 /orders/123，而磁盘上没有这个文件，前端路由根本没机会执行。",
+   "解决办法是在 location / 里写 try_files $uri $uri/ /index.html;。Nginx 会先找同名文件，再找同名目录，都没有就内部重定向到 index.html，由前端路由接管。如果项目部署在 /admin/ 子路径，最后一项要写成 /admin/index.html，同时把 Vite 的 base 也改成 /admin/。",
+   "第二个问题更隐蔽：发版后部分用户白屏，控制台报 Failed to fetch dynamically imported module。这是因为浏览器还缓存着旧的 index.html，它引用的旧 hash 文件已经被新版本覆盖删除了，懒加载路由时自然请求不到。",
+   "缓存要分开配。index.html 设置 Cache-Control: no-cache，意思是可以存，但每次使用前必须向服务器验证，没变就返回 304。/assets/ 下带 hash 的 JS 和 CSS 则设置 public, max-age=31536000, immutable，内容一变文件名就变，放心缓存一年。",
+   "还有个容易忽略的点：/assets/ 里不要再兜底到 index.html，应该写 try_files $uri =404;。否则旧 chunk 不存在时会返回一段 HTML 且状态码是 200，浏览器报 MIME 类型错误，排查时特别容易被误导。",
+   "缓存配置救不了一直开着页面没刷新的用户，所以我们发版时会保留最近两个版本的 assets，另外监听 Vite 的 vite:preloadError 事件，触发后刷新一次页面，并用 sessionStorage 做标记防止无限刷新。",
+   "改完先执行 nginx -t 检查语法，再用 nginx -s reload 平滑重载。验证时用 curl -I 分别请求首页和某个 JS 文件，看 Cache-Control 响应头对不对。注意 location 里一旦写了 add_header，默认就不会继承 server 层的 add_header，安全响应头要重新写一遍。"
+  ],
+  "id": "web2",
+  "cluster": "web"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "前端项目的 Docker 镜像为什么动不动就 1GB 以上？如何优化体积和构建速度？",
+  "author": "陈默不写后端",
+  "folder": "Docker",
+  "description": "以一个 Vite 项目为例，用多阶段构建把镜像从 1.4GB 减到 60MB 左右，并说明依赖层缓存、.dockerignore 和 Alpine 的坑。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：镜像大，多半是因为把构建环境一起发布了。我们原来的 Dockerfile 基于完整版 node:20，光基础镜像解压后就有 1GB 左右，再加上 node_modules 和源码，最后是 1.4GB。可线上真正需要的，只有 dist 里那几 MB 静态文件。",
+   "第一步是多阶段构建。第一阶段用 FROM node:20-slim AS build 安装依赖并执行 npm run build；第二阶段用 FROM nginx:alpine，再用 COPY --from=build 把 /app/dist 拷到 /usr/share/nginx/html。最终镜像只包含第二阶段的内容，我们的项目降到了 60MB 左右。",
+   "第二步是调整 COPY 顺序。先只拷贝 package.json 和 package-lock.json，执行 npm ci，然后再 COPY . .。Docker 按层缓存，只要锁文件没变，安装依赖这层就能直接复用。我们只改业务代码时，构建时间从 4 分多钟降到了 50 秒。",
+   "第三步是写 .dockerignore，至少排除 node_modules、dist、.git 和 .env。漏掉 node_modules 不仅会拖慢构建上下文传输，还可能让 macOS 上装的 esbuild 二进制覆盖容器里的 Linux 版本，直接报平台不匹配。",
+   "很多人推荐 node:alpine，它确实小，但用的是 musl 而不是 glibc，部分原生模块没有对应的预编译包，需要现场编译，还得装 python3、make 和 g++。既然构建阶段不会进入最终镜像，用 slim 更省心，没必要在这里抠体积。",
+   "CI 每次都是新机器、层缓存失效的话，可以用 BuildKit 的缓存导出，比如 docker buildx build 加上 --cache-to 和 --cache-from 指向镜像仓库，多阶段构建记得加 mode=max。想知道体积花在哪，用 docker history 看每一层，或者用 dive 逐层查看文件。"
+  ],
+  "id": "web3",
+  "cluster": "web"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Your React App Isn't Slow, Your State Is in the Wrong Place (Profiler Walkthrough)",
+  "author": "Marcus Dell Codes",
+  "folder": "React Performance",
+  "description": "A live debugging session on a laggy dashboard search box, using the React DevTools Profiler to decide between moving state, memo, useDeferredValue and virtualization.",
+  "segments": [
+   {
+    "start": 25,
+    "text": "Here's the dashboard. I type in this search box and every keystroke lags, because the table underneath has 5,000 rows. Before we touch any code, we're going to measure it."
+   },
+   {
+    "start": 168,
+    "text": "Open React DevTools, go to the Profiler tab, and in settings turn on 'Record why each component rendered'. I hit record, type three letters, and each commit takes about 180 milliseconds. At 60 frames per second you've got roughly 16."
+   },
+   {
+    "start": 402,
+    "text": "Look at the flame graph. The sidebar, the header and the chart all re-render on every keystroke, because the search text lives in the top-level Dashboard component. When a parent renders, its children render too by default, even if their props didn't change."
+   },
+   {
+    "start": 655,
+    "text": "So the first fix isn't memo. I'm moving the search state down into a TableSection component that holds just the input and the table. The chart and sidebar drop out of the flame graph, and we're down to about 110 milliseconds."
+   },
+   {
+    "start": 934,
+    "text": "Now people reach for React.memo and it does nothing. Here's why: we pass an inline columns array and an inline onSelect function, so both are new references on every render. Move the constant array outside the component and wrap the handler in useCallback."
+   },
+   {
+    "start": 1246,
+    "text": "For typing, useDeferredValue helps a lot. The input updates right away, and the table re-renders with the deferred query at lower priority. But the table has to be wrapped in memo, otherwise it still re-renders with the urgent update."
+   },
+   {
+    "start": 1530,
+    "text": "The real win is rendering fewer rows. With TanStack Virtual and an overscan of 5, we mount about 30 rows instead of 5,000, and commits drop to around 6 milliseconds. The tradeoff is that the browser's Ctrl+F can't find rows that aren't mounted."
+   },
+   {
+    "start": 1812,
+    "text": "Last thing: check your numbers in a production profiling build, because development mode adds a lot of overhead. And if you turn on React Compiler, it handles most of the manual memoization, but it won't virtualize a list for you."
+   }
+  ],
+  "paragraphs": [],
+  "id": "web4",
+  "cluster": "web"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "stackoverflow",
+  "title": "Nginx reverse proxy returns 502 Bad Gateway in Docker Compose after rebuilding the API container",
+  "author": "tkowalczyk_dev",
+  "folder": "Nginx + Docker",
+  "description": "Answer explaining why Nginx keeps proxying to a stale container IP after a rebuild, with fixes using Docker's embedded DNS resolver. Also covers the localhost mistake.",
+  "segments": [],
+  "paragraphs": [
+   "The setup in the question: an nginx container proxies /api/ to a Node service named api on port 3000, both in the same docker-compose.yml. Everything works after the first docker compose up. After running docker compose up -d --build api, every API request returns 502 until the nginx container is restarted. The error log shows: connect() failed (111: Connection refused) while connecting to upstream, or sometimes 113: No route to host.",
+   "This happens because Nginx resolves a hostname written literally in proxy_pass or a plain upstream block when it loads its configuration, then keeps using that address. Rebuilding recreates the api container, and Docker may assign it a different IP on the bridge network. Nginx still sends traffic to the old address. You can confirm it by comparing the upstream IP in the error log with the output of docker compose exec nginx getent hosts api.",
+   "The quick fix is to reload Nginx after each deploy: docker compose exec nginx nginx -s reload. This re-reads the config and resolves the name again without dropping active connections, so it is gentler than restarting the container. If your deploy is already a script, adding this one line after the API container reports healthy may be all you need.",
+   "To fix it permanently, make Nginx resolve at request time. Add resolver 127.0.0.11 valid=10s; which is Docker's embedded DNS server on user-defined networks, then set $api_host api; and use proxy_pass http://$api_host:3000; in the location. Using a variable forces runtime lookup. Be careful with paths: when proxy_pass contains variables, a trailing URI replaces the whole request URI, so use a rewrite with break if you need to strip the /api prefix.",
+   "On open source Nginx 1.27.3 or later there is a cleaner option. Define an upstream block with a shared memory zone, such as zone api_zone 64k; and then server api:3000 resolve; while keeping the resolver directive in the http block. Nginx then tracks DNS changes itself, and you keep upstream features like keepalive. Before that version, the resolve parameter was only available in the commercial NGINX Plus.",
+   "If you get a 502 from the very first request, the cause is probably different. Check that proxy_pass does not point to localhost:3000, because inside the nginx container localhost is the nginx container itself. Also check that the Node app listens on 0.0.0.0 rather than 127.0.0.1. You do not need to publish port 3000 under ports, since containers on the same Compose network reach each other directly on the container port."
+  ],
+  "id": "web5",
+  "cluster": "web"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "【系统设计面试】短链系统怎么答?从容量估算到发号器,30分钟完整走一遍",
+  "author": "阿哲讲后端",
+  "folder": "面试准备/系统设计",
+  "description": "用一场模拟面试完整演示短链系统的设计,包括QPS和存储估算、短码生成方案对比、301与302的选择以及缓存穿透。适合准备中高级后端面试的同学。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "今天这道题是设计一个类似 TinyURL 的短链服务。拿到题先别画图,花三到五分钟问清楚:每天新增多少条、链接要不要过期、支不支持自定义短码、要不要点击统计。"
+   },
+   {
+    "start": 165,
+    "text": "假设每天新增一亿条,除以 86400 秒,平均写入大概是 1160 QPS。读写比按十比一算,读就是一万一左右,峰值再乘个二到三倍。"
+   },
+   {
+    "start": 412,
+    "text": "存储这块,每条记录按 100 字节算,一天一亿条,十年是 3650 亿条,大约 36.5TB,还没算副本。所以单机 MySQL 肯定放不下,要提前说分库分表或者用分布式 KV。"
+   },
+   {
+    "start": 690,
+    "text": "短码用 Base62,也就是大小写字母加数字。六位大约是 568 亿种组合,不够十年用;七位大约 3.5 万亿,就绰绰有余了,这个数建议直接背下来。"
+   },
+   {
+    "start": 968,
+    "text": "生成方案主要有两种。第一种是对长链做哈希再截取七位,问题是会冲突,要查库重试;第二种是发号器,拿到自增 ID 再转 Base62,天然不冲突,但是短码连续,容易被人遍历。"
+   },
+   {
+    "start": 1245,
+    "text": "发号器别每次都去数据库取号,用号段模式,每台机器一次领一千个号放内存里。机器重启丢掉一段号没关系,3.5 万亿的空间浪费得起。注意雪花算法是 64 位的,转成 Base62 最长能到 11 位,短链就不短了。"
+   },
+   {
+    "start": 1530,
+    "text": "跳转用 301 还是 302 几乎必问。301 是永久重定向,浏览器会缓存,服务器压力小,但后续点击可能就统计不到了;要做点击分析就用 302。"
+   },
+   {
+    "start": 1788,
+    "text": "最后讲缓存穿透:有人拿不存在的短码狂刷,请求全打到数据库。可以在前面加布隆过滤器,误判率 1% 时每个元素大约要 10 个 bit,十亿条也就 1.2GB 左右内存。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "job1",
+  "cluster": "job"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "三年经验后端,简历投了60家只有4个面试,我是怎么把项目经历重写一遍的?",
+  "author": "林间有风",
+  "folder": "求职/简历",
+  "description": "作者复盘自己低回复率的后端简历,给出项目经历逐条改写的前后对比。重点是量化指标、技能栏分级和针对岗位描述调整顺序。",
+  "segments": [],
+  "paragraphs": [
+   "先说背景:双非本科,三年 Java 后端,去年九月投了 60 家只约到 4 场面试。后来请一位做过技术面试官的前同事看简历,他看了不到半分钟就说:你写的全是职责,不是结果。我花了一个周末重写,之后投的 35 家里约到了 11 场。样本不大,行情也有影响,但差别还是很明显。",
+   "最大的改动是项目描述。原来写的是「负责订单模块的开发与维护,使用 Redis 优化性能」。改完是「订单列表接口在大促期间 P99 达 800ms,定位为深分页和 N+1 查询,改用游标分页加批量查询,并缓存热点商家数据,P99 降至 120ms」。问题、定位、动作、结果,四个要素放进一条里。",
+   "没有漂亮数据怎么办?不要编,面试官追问两句压测怎么做的就露馅了。可以写规模和范围,比如日均订单量级、表的数据行数、接入了几个业务方;也可以写效率,比如发布从手工 40 分钟变成流水线 8 分钟。去翻监控、工单和周报,多半能找到真实数字。",
+   "技能栏我删掉了一半。以前写「精通 Java、MySQL、Kafka、K8s」,结果每次都被 K8s 问倒。现在只分两档:「熟练」放能扛住连续追问的,「了解」放用过但没深入的。「精通」两个字直接不用,它除了抬高面试官的预期,没有任何好处。",
+   "排版上,三年经验控制在一页,单栏,导出成文字可选中的 PDF,不要用图片版或者花哨的双栏模板,有些招聘系统解析时会把左右两栏串行。检查方法很简单:全选复制到记事本,如果顺序是乱的,机器读到的大概率也是乱的。",
+   "最后是针对岗位微调。我保留一份包含所有项目的母版,投递前对照岗位描述,把最相关的项目挪到第一个,并把同义词统一成对方的说法,比如对方写「消息队列」我就写「消息队列(Kafka)」。每份大约花十分钟,比海投同一份简历划算得多。"
+  ],
+  "id": "job2",
+  "cluster": "job"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "wechat",
+  "title": "月薪3万和3.3万,为什么我劝你选3万?谈offer前先算清这几笔账",
+  "author": "职场算账本",
+  "folder": "求职/谈薪",
+  "description": "用两个offer的实际对比,讲清年终奖、公积金基数和试用期工资怎么影响真实收入。文末附和HR沟通时可以直接用的话术。",
+  "segments": [],
+  "paragraphs": [
+   "上周有位读者拿到两个 offer 来问我:A 公司月薪 3 万、15 薪,公积金按全额工资缴 12%;B 公司月薪 3.3 万、13 薪,公积金按 1 万基数缴 5%。他第一反应是选 B,因为每个月多三千。我们把账摊开算一遍,结论正好相反。",
+   "先看税前现金:A 是 3 万乘 15,共 45 万;B 是 3.3 万乘 13,共 42.9 万。再看公司缴的公积金:A 每月 3600 元,一年 4.32 万;B 每月 500 元,一年 6000 元。加起来 A 约 49.3 万,B 约 43.5 万,差了将近 6 万。前提是 A 的年终能足额发放。",
+   "所以一定要问清年终的性质。15 薪是写进合同的固定薪资,还是「视绩效发放」?去年同级别实际发了几个月?年中入职是否按比例折算?发放前离职还有没有?如果 HR 只肯口头说「一般都有」,比较时建议按打折后的月数来算,别按满额计入。",
+   "年终奖还有个税的坑。选择单独计税时,3.6 万元是一个临界点:发 36000 元缴税 1080 元,发 36001 元适用 10% 税率,缴税约 3390 元,多拿一块钱反而少到手两千三百多。汇算清缴时可以在个税 App 里对比单独计税和并入综合所得,选税少的那种。",
+   "试用期也要写清楚。按劳动合同法,试用期工资不得低于合同约定工资的 80%,也不得低于当地最低工资标准;三年以上固定期限合同,试用期最长六个月。打八折拿六个月,3 万月薪就少了 3.6 万,这笔钱完全可以在谈判时争取成不打折。",
+   "沟通时别只说「能不能再高点」。可以这样讲:「我很想加入,目前另一个机会的年度总包是 49 万,如果贵司能把月薪调到 3.5 万,或者用签字费补上差额,我这周就可以确认。」给出数字、替代方案和明确的时间,HR 才好拿着去内部申请。谈定后,务必等书面 offer 到手再提离职。"
+  ],
+  "id": "job3",
+  "cluster": "job"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Design a Rate Limiter: System Design Mock Interview (Token Bucket vs Sliding Window)",
+  "author": "Whiteboard With Priya",
+  "folder": "Interview Prep",
+  "description": "A full walkthrough of the rate limiter question, comparing the main algorithms and handling race conditions in Redis. Includes the follow-up questions interviewers tend to ask at senior level.",
+  "segments": [
+   {
+    "start": 24,
+    "text": "The prompt is: design a rate limiter for a public API. Before drawing anything, ask whether you're limiting by user ID, IP address or API key, and whether the limits differ per endpoint."
+   },
+   {
+    "start": 178,
+    "text": "Let's start with fixed window, because it's the simplest: one counter per user per minute. The flaw is the boundary. With a limit of 100 per minute, someone can send 100 at 12:00:59 and 100 more at 12:01:00, so you've allowed double the limit in about a second."
+   },
+   {
+    "start": 421,
+    "text": "A sliding window log fixes that by storing a timestamp for every request, usually in a Redis sorted set. It's accurate, but memory grows with the limit, so at 10 million users and 100 requests each you could be holding a billion timestamps."
+   },
+   {
+    "start": 655,
+    "text": "The sliding window counter is the compromise. You keep the current and previous window counts and weight the previous one by how much it overlaps. Cloudflare wrote about this approach and reported that only 0.003 percent of 400 million requests were wrongly allowed or limited."
+   },
+   {
+    "start": 902,
+    "text": "Token bucket is my default answer. You have a bucket size, say 20, and a refill rate, say 10 per second, so short bursts are fine but the long-run average is capped. You only store two values per user: the token count and the last refill time."
+   },
+   {
+    "start": 1160,
+    "text": "Now the race condition. If two gateway servers both read one token left and both write zero, you've let two requests through. Put the read, refill and decrement in a single Lua script, because Redis runs scripts atomically."
+   },
+   {
+    "start": 1418,
+    "text": "What happens if Redis goes down? Say it out loud: for a general API I'd fail open and fall back to a rough local limit on each server, but for login or password reset endpoints I'd fail closed."
+   },
+   {
+    "start": 1642,
+    "text": "Finally, the client contract. Return HTTP 429 with a Retry-After header, and tell clients to use exponential backoff with jitter so they don't all come back at the same moment."
+   }
+  ],
+  "paragraphs": [],
+  "id": "job4",
+  "cluster": "job"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "One year working remotely from Lisbon for a US startup as a contractor: what I wish I'd asked before signing",
+  "author": "u/tagus_commit",
+  "folder": "Remote Work",
+  "description": "A developer in Portugal shares what they learned about contractor status, setting a rate, taxes and time zones after a year with a New York company. Includes a list of clauses to check before signing.",
+  "segments": [],
+  "paragraphs": [
+   "I'm a frontend dev in Lisbon and last year I joined a 25-person startup in New York. They had no Portuguese entity, so there were two options: hire me through an employer of record, or sign me as an independent contractor. An EOR makes you a local employee with a proper payslip, but it typically costs the company several hundred dollars a month on top of salary and employer contributions. They preferred contractor, and I said yes too quickly.",
+   "The first mistake was treating the contractor number like a salary. They offered $6,500 a month, which sounded great next to my old job. But there was no paid leave, no sick pay, no holiday or Christmas subsidy, and I bought my own laptop. In Portugal employees normally get 14 monthly payments, so I should have started from my old annual total, added social security, equipment and about 30 unpaid days off, and then worked out a rate.",
+   "On the US side, the paperwork was light. I filled in a W-8BEN, which certifies that I'm not a US person, and because I do all the work physically outside the US, the company doesn't withhold US tax. The Portuguese side was more work: registering as self-employed, issuing a receipt for every payment, and filing quarterly social security declarations. The rate is 21.4%, generally applied to 70% of service income, and first-time registrants usually get 12 months exempt. Pay an accountant for this.",
+   "Time zones are manageable if you negotiate them up front. Lisbon is normally five hours ahead of New York, so 9am to 1pm there is 2pm to 6pm for me. We agreed on that four-hour overlap in writing, and everything else is async. Before we wrote it down, I was getting pulled into 5pm Eastern calls, which is 10pm here. Now anything outside the overlap needs a day's notice.",
+   "Clauses I'd check next time: the notice period (mine was 7 days, and I got it changed to 30), payment terms (ask for net 15 or better), who carries currency risk, and whether the IP assignment covers side projects done on your own time. I invoice in dollars, and over the year the exchange rate moved enough that my income in euros was noticeably different from what I'd budgeted.",
+   "Last thing: read up on misclassification. If you have one client, fixed hours and a manager directing your daily work, local authorities may see you as an employee whatever the contract says, and that is a risk for the company as well. It's also a good argument for revisiting EOR status. I raised it at my 12-month review and we're switching this quarter. Not a lawyer, and the rules differ by country."
+  ],
+  "id": "job5",
+  "cluster": "job"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "越轴到底是不是错误？从《闪灵》厕所戏讲透180度轴线",
+  "author": "阿拓拉片室",
+  "folder": "镜头语言",
+  "description": "用《闪灵》《双塔奇兵》和小津安二郎的例子讲清180度轴线规则，以及什么时候可以故意越轴。后半段有双人对话的机位布置和补救方法。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "两个人面对面说话，他们之间有一条看不见的线，这就是轴线。所有机位放在线的同一侧，A永远朝右看，B永远朝左看，观众就不会迷路。"
+   },
+   {
+    "start": 142,
+    "text": "如果你把机器架到线的另一边，A突然也朝左看了，剪在一起就像两个人看着同一个方向说话。这就是新手最常见的越轴。"
+   },
+   {
+    "start": 365,
+    "text": "来看《闪灵》里杰克和格雷迪在红色厕所的那场戏。库布里克直接硬切到轴线另一侧，两个人左右位置瞬间对调，你会觉得不舒服，而这正是他要的效果。"
+   },
+   {
+    "start": 588,
+    "text": "再看《双塔奇兵》里咕噜和斯米戈尔的自言自语。镜头先绕着他移动，后面改成正反打，两个人格各朝一边看，一个演员就被剪成了两个人。"
+   },
+   {
+    "start": 824,
+    "text": "小津安二郎是另一个极端，他经常不理会180度规则，让演员几乎正对镜头说话，机位又很低，常用50毫米镜头。他靠构图和视线高度的统一来维持连贯感。"
+   },
+   {
+    "start": 1047,
+    "text": "那实拍想越轴又不想让观众出戏怎么办？三个办法：让摄影机在一个镜头里移过轴线，让演员走位改变轴线，或者中间插一个骑在轴线上的中性镜头。"
+   },
+   {
+    "start": 1263,
+    "text": "双人对话我建议先拍一个全景，把轴线定下来，再拍两个过肩，最后拍两个特写。同侧机位之间角度差至少30度，不然剪起来会像跳了一下。"
+   },
+   {
+    "start": 1436,
+    "text": "最后一个建议，开拍前在俯视图上画出两个人和那条线，把机位编号标上去。拍三个人以上的饭桌戏，这张图能救你的命。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "film1",
+  "cluster": "film"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "写小说时，怎么让主角的「想要」和「需要」真正打架？",
+  "author": "林间打字机",
+  "folder": "小说写作",
+  "description": "以《骆驼祥子》和《傲慢与偏见》为例，拆解人物外在目标与内在需求之间的冲突。文末附一套动笔前的自查问题。",
+  "segments": [],
+  "paragraphs": [
+   "很多人物写得扁，并不是因为设定太少，而是因为他只有一个目标，而且这个目标从头到尾没有代价。我自己的做法是把人物拆成两层：「想要」是他说得出口的目标，「需要」是他自己没意识到、甚至会否认的东西。两层方向一致，故事就只剩下闯关。",
+   "《骆驼祥子》是很好的教材。祥子的「想要」极其具体：一辆属于自己的车。他苦干三年凑够一百块，买下第一辆，结果连人带车被大兵抓走；第二次攒的钱被孙侦探敲诈一空；第三辆是用虎妞的钱买的，最后又为了给她办丧事卖掉。",
+   "注意老舍没有写「祥子渴望尊严」这种句子，他写的是车。车能被抢、能被卖、能算出价钱，所以每次失去都看得见。祥子以为只要够要强，单靠自己就能活得体面，而三次打击一点点拆掉的，正是这个信念。",
+   "《傲慢与偏见》走的是相反方向。伊丽莎白一直以自己的识人眼光为傲，她需要的却是承认自己会看错。达西那封信让她重新审视威克姆，她说出「直到此刻我才认识我自己」。转折来自她对自己的判断被推翻，而不是来自达西变得更讨喜。",
+   "落到操作上，动笔前我会回答四个问题：他想要的东西能不能拍成一张照片？他对世界抱着什么错误信念？这个信念过去怎样保护过他？哪一场戏会逼他在目标和真相之间二选一？第四个问题答不上来，大纲就先别往下写。",
+   "最后提醒一点：别让人物自己把「需要」讲出来。如果第三章他就对朋友说「其实我只是缺爱」，后面的戏就泄气了。让他做出错误的选择，让读者比他早半步看明白，这个落差才是读者追下去的动力。"
+  ],
+  "id": "film2",
+  "cluster": "film"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "异地录播客别再直接录会议软件了！双端录制保姆级流程",
+  "author": "小满的声音日记",
+  "folder": "播客制作",
+  "description": "两位主播不在同一个城市时，如何各自本地录音再合轨。包含录音参数、拍手对齐和时钟漂移的处理方法。",
+  "segments": [],
+  "paragraphs": [
+   "我和搭档一个在成都一个在上海，前几期直接录会议软件的声音，结果网络一卡就吞字，降噪还会把笑声吃掉。后来改成双端录制：会议软件只负责让我们听见对方，每个人在自己电脑上单独录自己的麦克风，音质立刻上了一个台阶。",
+   "参数统一成48kHz、24bit、单声道WAV，一小时大约520MB，硬盘先腾好空间。软件用Audacity就够了，Mac用户也可以用QuickTime录。最重要的是两边采样率要一致，不然后期导入还得多做一次转换。",
+   "两个人都必须戴耳机！外放的话，对方的声音会漏进你的麦克风，合轨之后就是一层回声，很难修干净。嘴离麦克风大约一拳到一拳半，稍微偏一点角度说话，能减少喷麦。录之前先各录30秒试听，确认选中的不是电脑自带麦克风。",
+   "开录后倒数三二一，两个人各自对着麦克风拍一下手，后期把两条轨道的波形尖峰对齐就行。因为网络有延迟，这一下只能粗对，之后要听一段一问一答再微调。结尾也拍一次，用来检查后面有没有跑偏。",
+   "录得久了，两台设备的时钟会有细微误差。假如相差万分之零点五，一小时就会错开约0.18秒，听起来像在抢话。解决方法是每隔15到20分钟找一处停顿，把其中一条轨切开重新对齐，不用整条拉伸。",
+   "最后一定要留备份：会议软件的云录制照样打开，万一有人忘记按录音键，至少还有一条能用的。录完先别关电脑，当场保存、改好文件名，例如「EP12_小满_原始」，上传网盘后再下线。我们就丢过一期，真的会哭。"
+  ],
+  "id": "film3",
+  "cluster": "film"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Your Second Act Is Sagging Because You Skipped the Midpoint",
+  "author": "Page Fifty-Five",
+  "folder": "Screenwriting",
+  "description": "A breakdown of what a midpoint does in a feature screenplay, using Jaws, Titanic and Parasite. Includes a quick test for fixing a flat second act.",
+  "segments": [
+   {
+    "start": 24,
+    "text": "If your script dies somewhere around page 50, the problem usually isn't your dialogue. It's that nothing in the middle changes what the story is about."
+   },
+   {
+    "start": 171,
+    "text": "Syd Field's Screenplay came out in 1979 with the three-act paradigm, and he later put real emphasis on the midpoint as the thing that links the two halves of act two. Blake Snyder went further in Save the Cat and pinned it to page 55 of a 110-page script."
+   },
+   {
+    "start": 402,
+    "text": "Take Jaws. About an hour in, the shark attacks on the Fourth of July and Brody's own son is in the water. After that he makes the mayor sign off on hiring Quint, and a movie about closing beaches becomes a movie about hunting a shark."
+   },
+   {
+    "start": 655,
+    "text": "Titanic runs three hours and fourteen minutes, and the ship hits the iceberg around the hour-forty mark. The romance doesn't stop, but now every scene has a clock on it."
+   },
+   {
+    "start": 893,
+    "text": "In Parasite, the midpoint is a doorbell. The Kims are drunk in the living room, the old housekeeper shows up in the rain, and the con comedy turns into a fight for survival once we see what's under the basement."
+   },
+   {
+    "start": 1138,
+    "text": "Notice what those three have in common. New information arrives, the stakes go up, and the hero can't return to the old plan. If your midpoint only does one of those, it's probably just a big scene."
+   },
+   {
+    "start": 1376,
+    "text": "Here's the test. Write one sentence for your hero's goal on page 40 and one for page 70. If the sentences and the tactics are identical, you haven't written a midpoint yet."
+   },
+   {
+    "start": 1590,
+    "text": "Don't treat page 55 as law, though. Give yourself a window of about ten pages, and fix the cause and effect before you start trimming scenes to hit a number."
+   }
+  ],
+  "paragraphs": [],
+  "id": "film4",
+  "cluster": "film"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: stop normalizing your podcast to 0 dB. Here's the loudness workflow I use for every episode",
+  "author": "u/quietroom_audio",
+  "folder": "Podcast stuff",
+  "description": "A walkthrough of LUFS targets, true peak limits and a two-pass ffmpeg command for podcast mastering. Also covers the mono vs stereo loudness trap.",
+  "segments": [],
+  "paragraphs": [
+   "I edit a handful of interview shows, and the most common issue I get handed is an episode that was peak normalized to 0 dB and is still too quiet. Peak normalization only looks at the single loudest sample. One laugh or desk bump sets the ceiling, and the actual speech stays wherever it was. What listeners perceive is much closer to integrated loudness, which is measured in LUFS.",
+   "The targets: Apple recommends around -16 LKFS, plus or minus 1 dB, with true peak no higher than -1 dBFS. LKFS and LUFS are the same thing in practice. Spotify's guidance is -14 LUFS. I deliver one file at -16 because pushing speech up to -14 usually means more limiting, and I don't think the difference is worth the squashed sound.",
+   "The mono trap: a mono file measured at -19 LUFS sounds about as loud as a stereo file at -16 when it plays through two speakers, because the same signal comes out of both. Some tools compensate for this and some don't. Check whether your meter has a dual mono option before you decide that your mono export is 3 dB too quiet.",
+   "My order is: cut the content, clean up noise, high-pass around 80 Hz, EQ, then compress each voice separately at about 3:1 for 3 to 6 dB of gain reduction. Match the speakers to each other by ear before touching the master. Loudness normalization applies to the whole mix, so it will not fix a host who is 5 dB louder than the guest.",
+   "For the final step I use ffmpeg's loudnorm filter in two passes. The first pass is loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json, which prints measured values. Feed those into the second pass as measured_I, measured_TP, measured_LRA and measured_thresh, and add linear=true. Set -ar 48000 on the output too, since the filter can upsample to 192 kHz internally in dynamic mode.",
+   "I aim for -1.5 dB true peak rather than -1 because MP3 encoding can push peaks slightly higher than they were in the WAV. After export, measure the MP3 itself, not the session. Then listen to two minutes on a phone speaker and two minutes in a car. If you reach for the volume knob when the speakers change, go back and fix the levels in the mix."
+  ],
+  "id": "film5",
+  "cluster": "film"
+ },
+ {
+  "kind": "video",
+  "lang": "zh",
+  "source": "bilibili",
+  "title": "双板零基础第一天怎么滑？从穿雪鞋到犁式转弯，一条视频讲完",
+  "author": "雪道边的老周",
+  "folder": "滑雪入门",
+  "description": "面向第一次上雪的双板新手，按顺序讲雪鞋松紧、平地滑行、摔倒起身、犁式刹车和犁式转弯。重点纠正身体后坐和内八过大导致板头交叉的问题。",
+  "segments": [
+   {
+    "start": 18,
+    "text": "先说雪鞋，雪鞋用的是蒙多码，也就是脚长的厘米数，脚长26厘米就先试26或者26.5。别按运动鞋的习惯买大一号，脚在里面晃，板子就不听你的。"
+   },
+   {
+    "start": 142,
+    "text": "穿的时候只穿一双滑雪袜，秋裤和雪裤的裤脚都不要塞进鞋里。站直的时候脚趾轻轻碰到鞋头，膝盖往前一顶，脚趾刚好离开一点，这个松紧就对了。"
+   },
+   {
+    "start": 305,
+    "text": "租板的时候要如实报身高、体重、年龄和滑雪水平，店员要靠这些数据加上鞋底长度来调固定器的脱离值。千万别为了面子说自己是中级，值调高了，摔倒时板子可能不脱。"
+   },
+   {
+    "start": 468,
+    "text": "上缓坡之前先在平地练单脚滑行，只穿一只板，左右各来回五趟。摔倒了怎么起来？把两只板平行放到身体的下坡侧，和滚落线垂直，再用手撑着站起来。"
+   },
+   {
+    "start": 690,
+    "text": "犁式刹车就是板头靠近、板尾推开，像一块切好的披萨。两个板头之间留大概一个拳头的距离，用脚后跟往外推板尾，同时让两只板的内刃吃住雪。"
+   },
+   {
+    "start": 915,
+    "text": "新手刹不住，十有八九是因为害怕往后坐。重心一靠后，板头就没有压力，越坐越快。小腿胫骨要一直贴着雪鞋的鞋舌，双手放在身体前面，眼睛看前方十米左右。"
+   },
+   {
+    "start": 1148,
+    "text": "会停了再学转弯。想往左转，就把压力慢慢加到右脚上，想往右转就压左脚，记住是外侧脚发力。不要靠甩肩膀去拧，上半身尽量朝着山下。"
+   },
+   {
+    "start": 1386,
+    "text": "最后说什么时候能上初级道：在练习区能连续做八到十个犁式转弯，并且想停就能停，再去坐缆车。滑的时候前面的人有优先权，要停就停在雪道边上，别停在坡的拐点下面。"
+   }
+  ],
+  "paragraphs": [],
+  "id": "trail1",
+  "cluster": "trail"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "zhihu",
+  "title": "露营睡垫的 R 值到底怎么看？为什么我睡袋很厚，半夜还是被冻醒？",
+  "author": "山野装备笔记",
+  "folder": "露营装备",
+  "description": "解释睡垫 R 值的含义、ASTM F3340 测试标准，以及不同季节该选多少。附蛋巢垫与充气垫叠加使用的思路。",
+  "segments": [],
+  "paragraphs": [
+   "先说结论：半夜背部发凉，多半不是睡袋的问题，而是睡垫的问题。羽绒靠蓬松锁住空气来保温，人躺上去以后，身下的羽绒被压扁，基本失去作用。这时候隔绝地面低温的主力就是睡垫，而衡量它隔热能力的指标就是 R 值，数字越大，热量往地面流失得越慢。",
+   "买的时候要看品牌有没有标注 ASTM F3340。这个标准大约从 2020 年开始被主流户外品牌采用，用一块热板和一块冷板夹住睡垫，测量维持温度需要多少能量。在此之前各家测法不同，数字不能直接横向比较。有些低价睡垫只写适用零下多少度，却不给 R 值和测试标准，参考意义很有限。",
+   "我自己的选择区间是这样的：夏季低海拔营地，R 值 1 到 2 就够；春秋三季使用，建议 3 到 4.5；地面结冻或者雪地露营，至少 5 以上。怕冷的人、体型偏瘦的人可以再往上加一档。注意这里看的是地面温度，不只是天气预报里的气温。",
+   "举几个常见型号做参照：Therm-a-Rest 的 Z Lite Sol 蛋巢垫 R 值为 2.0，优点是不怕扎破；同品牌的 NeoAir XLite NXT 是 4.5，常规尺寸约 370 克，适合重装徒步；XTherm NXT 达到 7.3，主要面向冬季。具体数值会随改款变化，下单前以官网当前页面为准。",
+   "R 值可以直接相加，这是最省钱的升级办法。比如一张 R 值 2.0 的蛋巢垫，加上一张 R 值 3.5 的充气垫，总和大约是 5.5，足以应付不少冬季营地。我习惯把泡沫垫放在下面，既能防扎，又能在充气垫半夜漏气时留一层保底。",
+   "最后提醒一个误区：厚不等于暖。很多 10 厘米厚的充气床里面没有保温棉，也没有反射层，空气在里面来回对流，R 值可能只有 1 左右。自驾露营用这类气垫床，天冷时一定要在上面再铺一层泡沫垫或羊毛毯，效果比多盖一床被子明显。"
+  ],
+  "id": "trail2",
+  "cluster": "trail"
+ },
+ {
+  "kind": "post",
+  "lang": "en",
+  "source": "reddit",
+  "title": "PSA: the number in your sleeping bag's name is probably not the temperature you'll be comfortable at",
+  "author": "u/coldsleeper_kit",
+  "folder": "Camping gear",
+  "description": "A breakdown of comfort, limit and extreme ratings on sleeping bags, and why a 20°F bag can leave you shivering at 25°F. Includes advice on fill power, damp down and storage.",
+  "segments": [],
+  "paragraphs": [
+   "I spent a miserable night at 24°F in a bag called a '20 degree' and finally read the label properly. Under the ISO 23537 standard (which replaced EN 13537), a bag gets several numbers, and brands often put the most flattering one in the product name. Mine had a limit rating of 20°F but a comfort rating of 32°F. I'm a cold sleeper, so I was effectively using a freezing-point bag well below freezing.",
+   "Quick definitions. Comfort is the temperature at which a standard cold sleeper can lie relaxed without feeling cold. Limit is where a standard warm sleeper, curled up, is just about in thermal balance. Extreme is a survival figure with a real risk of hypothermia, so ignore it when shopping. Many women's bags are named by the comfort number and many men's or unisex bags by the limit, which makes comparing names pretty misleading.",
+   "The lab test uses a heated manikin wearing a base layer and lying on a well-insulated pad. If your own pad is a thin summer model, you will not get the rated performance from the bag no matter how much down is in it. Wind, humidity, exhaustion and going to bed hungry all push your real-world number in the wrong direction too.",
+   "On fill power: 850 fill is not automatically warmer than 650 fill. Fill power measures how much volume an ounce of down occupies, so higher numbers mean less weight for the same warmth. Total warmth depends on fill power, fill weight and the bag's cut together. A bag with 20 oz of 650 down can easily be warmer than one with 12 oz of 850.",
+   "What I do now: take the coldest low I expect, then buy a bag whose comfort rating is about 10°F below it. I sleep in dry base layers and a beanie, eat something fatty before bed, and put a hot water bottle near my thighs. Check that the bottle seals properly first, because soaking a down bag is a much bigger problem than being chilly.",
+   "Last thing: don't store it in the stuff sack. Long-term compression damages loft. Hang it or keep it in the big mesh or cotton bag it came with. If it has gone flat, wash it with a down-specific cleaner and tumble dry on low with a few clean tennis balls until every clump is gone, which can take several hours."
+  ],
+  "id": "trail3",
+  "cluster": "trail"
+ },
+ {
+  "kind": "post",
+  "lang": "zh",
+  "source": "xiaohongshu",
+  "title": "下山膝盖疼？别急着买护膝，先把登山杖用对🥾",
+  "author": "阿茶爱爬山",
+  "folder": "徒步",
+  "description": "整理下山膝盖不适的常见原因，讲清登山杖长度、腕带用法和下坡步伐。附在家就能做的下台阶离心训练。",
+  "segments": [],
+  "paragraphs": [
+   "上个月走了一条累计下降 1200 米的线路，最后三公里膝盖前侧疼到只能侧着下台阶。回来问了做康复的朋友才明白，下坡时股四头肌一边被拉长一边用力，也就是离心收缩，肌肉一累，缓冲能力就下降，髌骨周围的压力随之变大。所以很多人上山没事，一下山就出问题。",
+   "登山杖真的有用，但要用两根。有研究在 25 度左右的下坡上做过测试，使用双杖时膝关节负荷大约能降低 12% 到 25%。前提是杖尖先落地、手臂真的在承重。如果只是拎着走，或者只拿一根放在身体一侧，效果会差很多。",
+   "长度这样调：平地站直，杖尖着地，手握手柄时小臂和地面大致平行，手肘约 90 度。上陡坡缩短 5 到 10 厘米，长下坡加长 5 到 10 厘米。外锁杖调好以后，用体重往下压一压，确认不会回缩再出发，伸缩杖也不要拉过最大刻度线。",
+   "腕带很多人都戴错了。正确做法是手从腕带下方往上穿，再连同带子一起握住手柄，这样力量可以通过手腕传到杖上，手指不用一直死死抓着。经过乱石堆或者容易卡杖的地方，要把手从腕带里退出来，避免摔倒时手腕被带着扭伤。",
+   "下坡的步子要小，膝盖保持微弯，不要伸直腿去砸地面。陡的土路可以走之字形，高台阶先把双杖点到下一级，再迈脚。鞋带在下山前重新系一次，脚踝处收紧，脚趾就不会一直往前顶。背包也尽量减重，少背两公斤，后半程的感觉完全不一样。",
+   "平时在家练下台阶：站在 15 到 20 厘米高的台阶上，单腿支撑，另一只脚用 3 秒慢慢下放，脚跟轻点地面再回来。每侧 10 次，做 3 组，每周 2 到 3 次，膝盖不要往内扣。如果出现肿胀、卡住、打软腿，或者休息两周还在疼，就别自己硬练了，去看运动医学科。"
+  ],
+  "id": "trail4",
+  "cluster": "trail"
+ },
+ {
+  "kind": "video",
+  "lang": "en",
+  "source": "youtube",
+  "title": "Stop Pumping Your Road Tires to 100 PSI (Do This Instead)",
+  "author": "Backlane Cycling",
+  "folder": "Road cycling",
+  "description": "How to find the right road bike tire pressure for your weight, tire width and road surface. Covers front versus rear split, hookless limits and a simple three-ride test.",
+  "segments": [
+   {
+    "start": 12,
+    "text": "If you're still running 100 psi because that's what someone told you in 2008, this video is for you. That advice came from 23 millimeter tires, and most new road bikes now ship with 28s or wider."
+   },
+   {
+    "start": 134,
+    "text": "Here's why harder isn't always faster. On a perfectly smooth drum, more pressure keeps lowering rolling resistance. On real asphalt, past a certain point the tire stops absorbing bumps and starts shaking you and the bike, and that costs energy."
+   },
+   {
+    "start": 322,
+    "text": "The biggest inputs are total system weight and actual tire width. Measure the tire with calipers once it's mounted, because a tire labeled 28 can come out at 30 on a wide rim, and a wider tire needs less pressure."
+   },
+   {
+    "start": 518,
+    "text": "As a starting point, I'm 75 kilos on an 8 kilo bike with 28 millimeter tubeless tires, and I run about 60 psi front and 64 rear. Use the free SRAM or Silca calculator for your own numbers, then adjust from there."
+   },
+   {
+    "start": 741,
+    "text": "The front goes slightly lower because more of your weight sits over the rear wheel. If you use butyl inner tubes instead of tubeless, add a few psi to protect against pinch flats."
+   },
+   {
+    "start": 926,
+    "text": "Now the safety part. If your rims are hookless, the ETRTO limit is 5 bar, which is about 72.5 psi, and the tire has to be approved for hookless use. Always follow the lowest maximum printed on either the rim or the tire."
+   },
+   {
+    "start": 1163,
+    "text": "Try this three-ride test. Pick a ten-minute loop with some rough road, start at the calculator number, then go 5 psi up, then 5 psi down. If the tire squirms in corners or you feel the rim hit, you've gone too low."
+   },
+   {
+    "start": 1375,
+    "text": "Two last tips. Use the same gauge every time, because pump gauges can disagree by several psi. And check before each ride, since a road tire loses roughly one and a half psi for every 10 degree Fahrenheit drop, on top of normal air loss."
+   }
+  ],
+  "paragraphs": [],
+  "id": "trail5",
+  "cluster": "trail"
+ }
+]

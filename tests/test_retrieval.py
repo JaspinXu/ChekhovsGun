@@ -286,7 +286,7 @@ class TestPlatforms:
 
 
 class Anisotropic(Embedder):
-    """An encoder with e5's habit of putting every text at cosine ~0.8 of every other."""
+    """An encoder that puts every text at cosine ~0.8 of every other, as multilingual-e5 does."""
 
     name = "pretend-neural"
     dimensions = 513
@@ -384,8 +384,20 @@ class TestOtherLanguage:
         assert self.relate(shelf, page, exclude_items={saved}) == []
 
     def test_needs_enough_saves_in_both_languages(self, shelf):
-        shelf.config.retrieval.cross_language_min_items = 9
-        assert self.relate(shelf, "间隔重复的原理：为什么有效") == []
+        for i in range(10, 14):
+            zh = SUBJECTS[i][0]
+            shelf.store.delete_item(f"github:someone/repo{i}")
+            shelf.capture(f"https://www.zhihu.com/p/{i + 1}", title=f"{zh}？一次讲清楚", text=f"{zh}，这里说说做法。")
+        assert self.relate(shelf, "间隔重复的原理：为什么有效") == [], "four English saves are no average"
+
+    def test_saves_in_the_page_language_are_not_all_matches(self, shelf):
+        # Every Chinese pair scores 0.8 with this encoder, every mixed pair 0:
+        # against the whole library's average each Chinese save stood far above
+        # the background.
+        page = shelf.embedder.embed_one("冰岛自驾怎么走，路线推荐")
+        _, background = shelf.store.dense_scan(page, 64, None, 8)
+        assert background["cjk"] > 0.75 and background["latin"] < 0.05 and background[""] < 0.5
+        assert set(shelf.store.dense_scan(page, 64, None, 9)[1]) == {""}
 
     def test_a_hashing_encoder_never_tries(self, shelf):
         hashed = Retriever(shelf.store, HashingEmbedder(), shelf.config.retrieval)

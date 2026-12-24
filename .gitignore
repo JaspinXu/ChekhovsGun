@@ -16,9 +16,8 @@ htmlcov/
 .idea/
 .vscode/
 
-# Extension build artefacts, plus the fetched encoder and the vendored
-# transformers.js runtime — both are large third-party payloads installed by
-# `npm run fetch-model`, not source.
+# Extension build artefacts, plus the on-device encoder and the runtime it
+# needs: large third-party files installed by `npm run fetch-model`, not source.
 node_modules/
 extension/models/
 extension/vendor/
