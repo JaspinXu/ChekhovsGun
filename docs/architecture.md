@@ -18,6 +18,8 @@ flowchart LR
     Local --> Core[纯 JavaScript 检索核心]
     Local --> DB[(IndexedDB)]
     Local --> Encoder[offscreen 本地模型 / 哈希回退]
+    Worker -. 可选，自己的密钥 .-> Explain[explain.js + llm.js：挑候选、讲一遍]
+    Explain -. 只有标题的收藏 .-> Fill[enrich.js：回原站取原文]
     Worker -. 可选 .-> Remote[RemoteEngine]
     Remote --> API[FastAPI + Engine]
     API --> SQL[(SQLite)]
@@ -25,17 +27,19 @@ flowchart LR
     Local --> Merge[结果层 RRF 去重]
     Remote --> Merge
     Merge --> UI[提醒卡片 / 主动搜索结果]
+    Explain --> UI
 ```
 
 | 目录 / 文件 | 职责 |
 | --- | --- |
 | `extension/core/` | 无 DOM、Chrome API 或网络依赖的分词、分块、身份、BM25、向量与置信度 |
 | `extension/platform/idb.js` | 条目、片段、向量、事件的持久化；修订号驱动内存索引失效 |
-| `extension/engine/` | 异步编码、存储与检索装配，后端失败降级，以及结果融合 |
+| `extension/engine/` | 异步编码、存储与检索装配，后端失败降级，以及结果融合；AI 讲解（`explain.js`、`llm.js`）和补原文（`enrich.js`） |
 | `extension/background.js` | 消息路由、页面身份补全、提醒冷却、配置和模型重建调度 |
 | `extension/recipes.js` / `content.js` | 已登录页面的 DOM 抽取、收藏按钮、收藏夹扫描、提醒卡片 |
 | `extension/popup.*` / `options.*` | 手动采集、主动搜索、状态解释和设置 |
-| `extension/library.*` | 收藏库页：浏览、筛选、标记已学完；空库时显示三步上手说明 |
+| `extension/library.*` | 收藏库页：浏览、筛选、标记已学完、导入导出；空库时由小契带着选一个网站一键导入 |
+| `extension/i18n.js` | 界面的中英文，所有页面、卡片和提示共用 |
 | `extension/offscreen.*` | 持有浏览器内语义模型，避免 service worker 重启时重复载入 |
 | `chekhovsgun/` | 可选的 Python 服务、命令行、同步及检索实现（下表详述） |
 | `scripts/` / `.github/workflows/` | 跨语言 fixtures、模型准备、打包和 CI / Release |
@@ -51,7 +55,7 @@ flowchart LR
 - 每次编码结果携带实际编码器签名。并发模型失败、开关切换或批量重建不能把神经向量
   标成哈希向量。不同空间的片段仍参与 BM25，第一次失败的查询也必须可降级。
 - 模型加载跨越异步操作，启动代次确保旧加载任务不会覆盖用户后来关闭模型的选择。
-- 收藏夹扫描默认只保存链接和标题。后端启用时通过 `/api/capture/batch` 尝试转发并补正文；
+- 收藏夹扫描默认只保存链接和标题（X 的列表带正文、TikTok 带文案，一起存）。后端启用时通过 `/api/capture/batch` 尝试转发并补正文；
   后端不可用时保留本地结果，当前没有持久化转发重试队列。
 - `npm run build` 和 Release 共用打包脚本，只压缩过滤后的文件集合，每次生成全新的 ZIP。
 
@@ -147,7 +151,7 @@ IDF 在只有几篇文档时没有意义，此时一个共享的常用词就足�
 和真正命中一样的分数。这条闸只拦弹窗，不拦主动搜索。
 
 ```
-查询文本
+查询文本 ─▶ 卡片只留当前平台的收藏（在取候选之前过滤）；主动搜索不限平台
   ├─▶ 向量召回 (top 160)  ─┐
   └─▶ BM25 召回  (top 160) ─┴─▶ RRF 融合 ─▶ 片段类型加权
                                               │
@@ -158,6 +162,8 @@ IDF 在只有几篇文档时没有意义，此时一个共享的常用词就足�
                               置信度门槛（哈希 0.33 / 模型 0.40）+ 相对分数门槛
                                                         │
                                           按 分数 × (0.2 + 0.8·置信度) 排序
+                                                        │
+                     一条都没有，且装了模型 ─▶ 换另一种语言的收藏再查一次（最多给一条）
 ```
 
 本地模型（e5）的余弦先扣掉「这次查询对全库的平均余弦」再进置信度，

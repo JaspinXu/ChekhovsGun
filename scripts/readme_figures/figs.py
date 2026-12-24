@@ -19,9 +19,9 @@ def pipeline(lang):
     # 1 capture
     p.append(f'''<div class="panel s1" style="left:{xs[0]}px;top:{py}px;width:{cw}px;height:{ph}px">
 {head(1,"收进来","Capture")}
-{blk(t("点网站自己的收藏按钮","Click the site's own save"),t("13 个站点内置规则","13 built-in site recipes"))}
-{blk(t("收藏夹一键扫描","One-click folder scan"),t("自动翻完，存量一次收齐","Auto-scrolls the whole backlog"))}
-{blk(t("工具栏 · 任意页面","Toolbar · any page"),t("activeTab：只在点击时授权","activeTab: granted per click"))}
+{blk(t("点网站自己的收藏按钮","Click the site's own save"),t("10 个平台，点完自动收","10 sites, saved as you click"))}
+{blk(t("收藏夹一键导入","One-click folder import"),t("8 个平台，存量一次收齐","8 sites, the whole backlog"))}
+{blk(t("工具栏 · 任意页面","Toolbar · any page"),t("16 个平台有专门规则，其他网站只在点击时授权","16 sites have their own recipe; others are read per click"))}
 <div class="lbl" style="margin-top:6px">{t("内容源","content sources")}</div>
 <div style="display:flex;flex-wrap:wrap;gap:6px">
 <span class="chip">{t("字幕","Subtitles")}</span><span class="chip">{t("高赞评论","Top comments")}</span><span class="chip">{t("网页正文","Page body")}</span><span class="chip dash">Whisper*</span></div>
@@ -42,39 +42,41 @@ def pipeline(lang):
     # 3 retrieve
     p.append(f'''<div class="panel s3" style="left:{xs[2]}px;top:{py}px;width:{cw}px;height:{ph}px">
 {head(3,"检索","Retrieve")}
-{blk(t("查询 = 当前页面","Query = current page"),t("标题 · 作者 · 标签 · 简介","title · author · tags · desc"))}
-<div class="row">{blk("BM25",t("精确术语","exact terms"))}{blk("Dense",t("同义改写","paraphrase"))}</div>
+{blk(t("查询 = 当前页面","Query = current page"),t("卡片只找同一个平台的收藏","saves from this site only"))}
+<div class="row">{blk("BM25",t("精确术语","wording"))}{blk("Dense",t("同义改写","meaning"))}</div>
 {DOWN}
-{blk(t("RRF 融合","RRF fusion"),t("0.6·向量 + 0.4·BM25 · k=60","0.6 dense + 0.4 BM25 · k=60"))}
+{blk(t("RRF 融合","RRF fusion"),t("0.6·向量 + 0.4·BM25 · k=60","0.6·dense + 0.4·BM25"))}
 {DOWN}
-{blk(t("每条收藏最多 4 段","≤ 4 chunks per save"),t("替代 MMR：同源片段是互证","not MMR: siblings corroborate"))}
+{blk(t("每条收藏最多 4 段","≤ 4 chunks per save"),t("替代 MMR：同源片段是互证","not MMR: they corroborate"))}
 {DOWN}
-{blk(t("置信度门控","Confidence gate"),t("conf ≥ 0.33（模型 0.40）· 收藏 ≥ 15 条","conf ≥ 0.33 (model 0.40) · library ≥ 15"),"hl")}
+{blk(t("置信度门控","Confidence gate"),t("conf ≥ 0.33（模型 0.40）· 收藏 ≥ 15 条","conf ≥ 0.33 (model 0.40), library ≥ 15"),"hl")}
+{blk(t("一条都没有？","Nothing found?"),t("装了模型就再查另一种语言","with model: other language"),"opt")}
 </div>''')
     # 4 surface
     p.append(f'''<div class="panel s4" style="left:{xs[3]}px;top:{py}px;width:{cw}px;height:{ph}px">
 {head(4,"提醒","Surface")}
 <div style="flex:none;position:relative;margin-top:26px;background:var(--card);border:1px solid var(--k4);border-radius:14px;box-shadow:var(--shadow)">
 {gull("carry",44,"position:absolute;right:14px;top:-40px")}
-<div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line)"><span style="font-size:11.5px;font-weight:600">你收藏过 1 条相关的</span><span style="font-size:12px;color:var(--faint);margin-left:auto">×</span></div>
+<div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line)"><span style="font-size:11.5px;font-weight:600">{t("你收藏过 1 条相关的","You saved 1 related thing")}</span><span style="font-size:12px;color:var(--faint);margin-left:auto">×</span></div>
 <div style="padding:8px 10px">
 <div style="font-weight:600;font-size:13px;line-height:1.3">How Vector Databases Actually Work</div>
-<div style="font-size:11px;color:var(--muted);margin-top:3px">YouTube · 3 个月前收藏</div>
+<div style="font-size:11px;color:var(--muted);margin-top:3px">YouTube · {t("3 个月前收藏","saved 3 months ago")}</div>
 <div style="font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.4;border-left:2px solid var(--beak);padding-left:7px">The real failure mode of pure vector search is <span style="color:var(--ink);background:var(--hl);font-weight:600">exact terminology</span>…</div>
 <div style="display:flex;align-items:center;gap:7px;margin:9px 0 3px;font-size:11px;white-space:nowrap">
-<span style="background:var(--beak);color:#2B1700;border:1px solid var(--lip);box-shadow:0 2px 0 var(--lip);border-radius:8px;padding:2px 8px;font-weight:700">跳到 16:40</span>
-<span style="border:1px solid var(--faint);box-shadow:0 2px 0 var(--line);border-radius:8px;padding:2px 8px;font-weight:600">学完了</span></div></div>
-<div style="display:flex;padding:6px 10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)">这个页面不再提醒<span style="margin-left:auto">收藏库</span></div>
+<span style="background:var(--beak);color:#2B1700;border:1px solid var(--lip);box-shadow:0 2px 0 var(--lip);border-radius:8px;padding:2px 8px;font-weight:700">{t("跳到 16:40","Jump to 16:40")}</span>
+<span style="border:1px solid var(--faint);box-shadow:0 2px 0 var(--line);border-radius:8px;padding:2px 8px;font-weight:600">{t("学完了","Got it")}</span></div></div>
+<div style="display:flex;padding:6px 10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)">{t("这个页面不再提醒","Not on this page")}<span style="margin-left:auto">{t("收藏库","Library")}</span></div>
 </div>
-{blk(t("视频 → 跳到那一秒","Video → the exact second"),t("深链带 t= 时间戳","deep link with t= timestamp"))}
-{blk(t("帖子 → 滚到那一段","Post → the exact passage"),t(":~:text= 滚动并高亮",":~:text= scroll + highlight"))}
+{blk(t("视频 → 跳到那一秒","Video → that second"),t("深链带 t= 时间戳","deep link with t= timestamp"))}
+{blk(t("帖子 → 滚到那一段","Post → that passage"),t(":~:text= 滚动并高亮",":~:text= scroll + highlight"))}
+{blk(t("AI 讲解（可选）","Optional AI explanation"),t("填自己的密钥才开：挑出真相关的，讲一遍","your own key: picks what truly fits and explains it"),"opt")}
 </div>''')
     # 5 close
     p.append(f'''<div class="panel s5" style="left:{xs[4]}px;top:{py}px;width:{cw}px;height:{ph}px">
 {head(5,"收口","Close the loop")}
-<div class="blk" style="text-align:center"><b>{t("还欠着","Active")}</b><span>{t("默认 · 会弹","default · may fire")}</span></div>
+<div class="blk" style="text-align:center"><b>{t("待看","To revisit")}</b><span>{t("默认 · 会弹","default · may fire")}</span></div>
 <div style="position:relative;height:26px"><svg width="{cw-28}" height="26" viewBox="0 0 {cw-28} 26"><path d="M{(cw-28)/2} 0 L{(cw-28)/2} 8 M{(cw-28)/2} 8 Q{(cw-28)/2} 14 {(cw-28)*0.27} 14 L{(cw-28)*0.25} 22 M{(cw-28)/2} 8 Q{(cw-28)/2} 14 {(cw-28)*0.73} 14 L{(cw-28)*0.75} 22" style="fill:none;stroke:var(--d5);stroke-width:1.5"></path></svg></div>
-<div class="row">{blk(t("已学完","Digested"),t("卡片一键","one click"),"hl")}{blk(t("不相关","Not relevant"),t("只在这一页不提","quiet on this page"))}</div>
+<div class="row">{blk(t("已学完","Learned"),t("卡片一键","one click"),"hl")}{blk(t("不相关","Not related"),t("只在这一页不提","quiet on this page"))}</div>
 <div style="margin-top:auto;border-top:1px dashed var(--k5);padding-top:10px">
 <div class="lbl" style="color:var(--d5)">{t("成功指标","success metric")}</div>
 <div class="serif" style="font-size:26px;font-weight:600;line-height:1.15;margin-top:2px">{t("学完率","Digested rate")}</div>
@@ -111,7 +113,7 @@ def pipeline(lang):
     x5=xs[4]+cw/2
     x4=xs[3]+cw/2
     ar.append(f'<path d="M{x5} {fy+2} C{x5} {fy+40} {x4} {fy+40} {x4} {fy+6}" style="stroke:var(--d5);stroke-width:1.8;fill:none" marker-end="url(#ahD)"></path>')
-    fb=f'<div class="abs mono" style="left:{(x4+x5)/2-110}px;top:{fy+34}px;width:220px;text-align:center;font-size:11.5px;color:var(--d5);background:var(--bg)">{t("学完了 / 不相关 → 不再打扰","digested / not relevant → quiet")}</div>'
+    fb=f'<div class="abs mono" style="left:{(x4+x5)/2-110}px;top:{fy+34}px;width:220px;text-align:center;font-size:11.5px;color:var(--d5);background:var(--bg)">{t("学完了 / 不相关 → 不再打扰","got it / not related → quiet")}</div>'
     # backend merge arrow into retrieve
     x3=xs[2]+cw/2
     ar.append(f'<path d="M{x3} {by-2} L{x3} {fy+4}" style="stroke:var(--muted);stroke-width:1.8;fill:none;stroke-dasharray:5 4" marker-end="url(#ah)"></path>')
@@ -120,7 +122,7 @@ def pipeline(lang):
     mg=f'<div class="abs mono" style="left:{x3+10}px;top:{fy+46}px;font-size:11.5px;color:var(--muted);background:var(--bg);padding:0 4px">{t("结果层 RRF · 按条目 ID / URL 去重","result-level RRF · dedup by id / URL")}</div>'
     sy=f'<div class="abs mono" style="left:{x1+50}px;top:{fy+46}px;font-size:11.5px;color:var(--muted);background:var(--bg);padding:0 4px">{t("已收藏条目","your saves")}</div>'
     svg=f'<svg class="ov" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{svg_defs()}{"".join(ar)}</svg>'
-    cap=f'''<div class="abs cap" style="left:40px;top:{H-38}px;width:{W-80}px"><b>{t("图 1","Figure 1")}.</b> {t("一次收藏的完整旅程：采集 → 本地索引 → 混合检索与置信度门控 → 在对的时刻提醒 → 以「学完」收口。* Whisper 由可选后端提供。","The life of one save: capture → local index → gated hybrid retrieval → a cue at the right moment → closed by “digested”. *Whisper comes from the optional backend.")}</div>'''
+    cap=f'''<div class="abs cap" style="left:40px;top:{H-38}px;width:{W-80}px"><b>{t("图 1","Figure 1")}.</b> {t("一次收藏的完整旅程：采集 → 本地索引 → 混合检索与置信度门控 → 在对的时刻提醒 → 以「学完」收口。* Whisper 由可选后端提供。","The life of one save: capture → local index → gated hybrid retrieval → a cue at the right moment → closed by “Got it”. *Whisper comes from the optional backend.")}</div>'''
     return W,H, frame+"".join(p)+band+note+svg+fb+mg+sy+cap
 
 # ---------------------------------------------------------------- RETRIEVAL
@@ -177,7 +179,7 @@ def retrieval(lang):
     mx=968
     o.append(f'''<div class="abs" style="left:{mx}px;top:84px;width:272px;display:flex;flex-direction:column;gap:12px">
 <div class="lbl">{t("合流","merge")}</div>
-<div class="blk" style="padding:14px"><div class="serif" style="font-size:17px;font-style:italic;line-height:1.35;white-space:nowrap">final = score × (0.2 + 0.8 · conf)</div><span>{t("低置信度的结果不会消失，只是被压到后面。","Low-confidence hits sink rather than vanish.")}</span></div>
+<div class="blk" style="padding:14px"><div class="serif" style="font-size:17px;font-style:italic;line-height:1.35;white-space:nowrap">final = score × (0.2 + 0.8 · conf)</div><span>{t("低置信度的结果先压到后面，再过下面的门槛。","Low-confidence hits sink first, then face the gate below.")}</span></div>
 </div>''')
     o.append(f'''<div class="abs" style="left:{mx}px;top:262px;width:272px;height:150px">
 <svg width="272" height="150" viewBox="0 0 272 150"><path d="M136 4 L266 75 L136 146 L6 75 Z" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"></path></svg>

@@ -59,12 +59,12 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | scripting | Injecting the content script into tabs that were already open when the extension was installed or updated, and reading the current page when the user saves it from the toolbar. |
 | offscreen | Runs the bundled on-device sentence-embedding model (ONNX Runtime WebAssembly) in an offscreen document, because the service worker cannot keep it loaded. |
 | alarms | Periodic local re-indexing of the library after an import or once the model has loaded. |
-| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, decides locally whether to show the reminder card, and reads a favourites list when the user asks to import it. Nothing is sent anywhere. |
+| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, decides locally whether to show the reminder card, and reads a favourites list when the user asks to import it. By default nothing is sent anywhere. The two exceptions are the optional features in the next row, both off until the user turns them on; with AI explanations on, the text of a save that has only a title is first fetched from the site it was saved on. |
 | Optional host permissions | `http://127.0.0.1/*`, `http://localhost/*`: only if the user turns on the optional companion program running on their own computer. `https://*/*`: requested at runtime for the single AI provider origin the user enters when they turn on optional AI explanations, and released when they turn it off. |
 
 **Remote code**：No, I am not using remote code.
 
-**Data usage**：只勾 *Website content*。说明：只有用户自己打开可选的 AI 讲解并填了自己的密钥后，才把当前页面的标题 / 简介和匹配到的收藏段落发给用户选的服务商；开发者不收集任何数据。三项 certify 全部勾选。
+**Data usage**：只勾 *Website content*。说明：只有用户自己打开可选的 AI 讲解并填了自己的密钥后，才把当前页面的平台 / 标题 / 作者 / 标签 / 简介，和最多 5 条候选收藏的标题 / 作者 / 匹配段落发给用户选的服务商；开发者不收集任何数据。三项 certify 全部勾选。
 
 **Privacy policy URL**：https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md
 
@@ -83,14 +83,14 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 
 【主要功能】
 • 不用换习惯：在支持的视频、问答、社区和代码网站上，照常按网站自己的按钮，这一页就存到本机；其他网页点工具栏图标存。支持哪些网站，见项目主页。
-• 把以前攒下的也带进来：在收藏库页选一个网站，它会打开你在那里的列表，自动往下翻，一条条存好。
+• 把以前攒下的也带进来：在收藏库页选一个网站，它会打开你在那里的列表，自动往下翻，一条条存好（有的网站要你先点开收藏夹）。
 • 提醒不打扰：卡片只列当前网站的内容；看完点「学完了」，它就不再出现。
 • 想找时能找到：标题、作者、正文里讲过的一句话都能搜，不分网站。
 • 自己掌握数据：按待看 / 已学完筛选，随时导出备份、导入恢复。
 • 可选 AI 讲解（默认关）：填上你自己的 API 密钥，卡片弹出时把相关内容现场讲一遍。
 
 【隐私】
-内容和索引只存在你电脑上的浏览器里，检索和语义模型都在本机运行。不用注册账号，没有遥测。只有你自己打开 AI 讲解时，才会把当前页面的标题、简介和匹配到的段落发给你选的服务商，不发网址。
+内容和索引只存在你电脑上的浏览器里，检索和语义模型都在本机运行。不用注册账号，没有遥测。只有你自己打开 AI 讲解时，才会把当前页面的标题、作者、标签、简介，和匹配到的收藏的标题、作者、段落发给你选的服务商，不发网址。
 
 【说明】
 • 存满 15 条之后卡片才开始弹，免得内容太少时乱打扰；搜索从第一条起就能用。
@@ -111,14 +111,14 @@ You find a great video or a brilliant answer, hit save, and never open it again.
 
 Features
 • No new habit: on supported video, Q&A, community and code sites you press the site's own button as usual, and the page is kept on your computer. Anywhere else, use the toolbar icon. The project page lists the supported sites.
-• Start with what you already have: pick a site on the library page and it opens your list there and works through it for you.
+• Start with what you already have: pick a site on the library page and it opens your list there and works through it for you (some sites need you to open the folder first).
 • Quiet reminders: a card shows only items from the site you are on; mark one as done and it stops coming back.
 • Find it when you need it: search titles, authors or any sentence in the text, across all sites.
 • Your data stays yours: filter by status, export a backup, import it again.
 • Optional AI explanations (off by default): with your own API key, the card explains the related items on the spot.
 
 Privacy
-The library and its index stay in the browser on your computer; search and the semantic model run locally. No account, no telemetry. Only if you turn on AI explanations are the page's title and description and the matched passages sent, to the provider you chose; addresses are never sent.
+The library and its index stay in the browser on your computer; search and the semantic model run locally. No account, no telemetry. Only if you turn on AI explanations are the page's title, author, tags and description, and the titles, authors and passages of matching saves, sent to the provider you chose; addresses are never sent.
 
 Good to know
 • The card starts appearing once the library holds 15 items, so a small one does not nag you; search works from the first.

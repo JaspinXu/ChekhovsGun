@@ -43,6 +43,14 @@ body { width: 1280px; }
 """
 
 
+# Panels have a fixed height, and English runs longer than Chinese.
+SPILLED = """() => [...document.querySelectorAll(".panel")].flatMap(panel => {
+  const floor = panel.getBoundingClientRect().bottom;
+  return [...panel.children].filter(child => child.getBoundingClientRect().bottom > floor)
+    .map(child => child.innerText.slice(0, 40));
+})"""
+
+
 def page(name: str, lang: str) -> str:
     width, height, body = FIGS[name](lang)
     html_lang = "zh-CN" if lang == "zh" else "en"
@@ -128,6 +136,9 @@ async def main(only: list[str]) -> None:
                 await tab.goto(source.as_uri())
                 await tab.evaluate("document.fonts.ready")
                 await tab.wait_for_timeout(150)
+                spilled = await tab.evaluate(SPILLED)
+                if spilled:
+                    raise SystemExit(f"{name}-{lang}: text runs out of its panel: {spilled}")
                 target = OUT / f"{name}-{lang}.png"
                 await tab.locator("#fig").screenshot(path=str(target))
                 print(target.name)

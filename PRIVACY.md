@@ -1,6 +1,6 @@
 # ChekhovsGun 隐私政策 / Privacy Policy
 
-更新日期 / Last updated: 2026-12-23
+更新日期 / Last updated: 2026-12-24
 
 [中文](#中文) · [English](#english)
 
@@ -16,7 +16,7 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。�
 
 ### 扩展读取哪些页面
 
-- 在内置支持的网站上（B 站、YouTube、知乎、小红书、抖音、TikTok、GitHub、X、微博、公众号文章、掘金、CSDN、简书、Reddit、Stack Overflow、Medium 等），扩展在本机读取你打开的内容页（标题、作者、简介或正文），用来在你点网站自己的「收藏」时收进来，以及判断要不要弹出提醒。在收藏夹页面，它只在你点「把这个收藏夹收进 ChekhovsGun」时读取列表。
+- 在内置支持的网站上（B 站、YouTube、知乎、小红书、抖音、TikTok、GitHub、X、微博、公众号文章、掘金、CSDN、简书、Reddit、Stack Overflow、Medium 等），扩展在本机读取你打开的内容页（标题、作者、简介或正文），用来在你点网站自己的「收藏」时收进来，以及判断要不要弹出提醒。收藏夹里的列表只在你要求时才读：在收藏夹页面点「把这个收藏夹收进 ChekhovsGun」（工具栏弹窗里也有），或在收藏库页点某个网站的「导入收藏」，这时它会打开你在那个网站的收藏列表，自动翻完。
 - 在其他网站上，只有你点工具栏的「收进 ChekhovsGun」时，才读取当前这一页。
 - 这些读取和检索都在你的浏览器里完成，不会发给开发者或任何第三方。
 
@@ -30,9 +30,9 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。�
 
    不发送网址（段落里出现的链接会去掉）、收藏夹名或你的其他收藏。服务商按它自己的隐私政策处理这些内容。打开 AI 讲解时，浏览器会请你授权访问该服务商的网址；关掉时扩展会交还这个权限。密钥只存在这台电脑上。
 
-   为了讲解只存了标题的收藏，扩展会在讲解前用你自己在这些网站上的登录状态，向 B 站、小红书、YouTube 的页面或接口取这一条的简介或正文，GitHub 走公开接口取 README。取回的内容只存在这台电脑上。
+   为了讲解只存了标题的收藏，扩展会在讲解前用你自己在这些网站上的登录状态，向 B 站、小红书、YouTube 的页面或接口取这一条的简介、字幕或正文，GitHub 走公开接口取 README。取回的内容存在这台电脑上，其中匹配到的段落按上面的限制发给你选的服务商。
 
-2. **本机后端（可选）**。如果你自己在电脑上运行了 ChekhovsGun 的配套程序，并在设置里打开「同时使用本机的 ChekhovsGun 服务」，扩展会把收藏发给 `127.0.0.1` 上的这个程序。数据仍然不离开这台电脑。
+2. **本机后端（可选）**。如果你自己在电脑上运行了 ChekhovsGun 的配套程序，并在设置里打开「同时使用本机的 ChekhovsGun 服务」，扩展会把收藏发给 `127.0.0.1` 上的这个程序。到这一步数据仍然不离开这台电脑；只有你又在那个程序的配置里填了远程的向量或 AI 服务，它才会把文字发给你填的服务商。
 
 ### 不做的事
 
@@ -62,8 +62,8 @@ ChekhovsGun is a browser extension (for Microsoft Edge, Google Chrome and others
 
 ### Which pages the extension reads
 
-- On the sites it supports out of the box (Bilibili, YouTube, Zhihu, Xiaohongshu, Douyin, TikTok, GitHub, X, Weibo, WeChat articles, Juejin, CSDN, Jianshu, Reddit, Stack Overflow, Medium and others), the extension reads the item page you open (title, author, description or body) on your computer, to save it when you press the site's own save button and to decide whether to show a reminder. On a favourites page it reads the list only when you press "把这个收藏夹收进 ChekhovsGun" (save this folder).
-- On any other site it reads the current page only when you press "收进 ChekhovsGun" (save) in the toolbar.
+- On the sites it supports out of the box (Bilibili, YouTube, Zhihu, Xiaohongshu, Douyin, TikTok, GitHub, X, Weibo, WeChat articles, Juejin, CSDN, Jianshu, Reddit, Stack Overflow, Medium and others), the extension reads the item page you open (title, author, description or body) on your computer, to save it when you press the site's own save button and to decide whether to show a reminder. It reads a favourites list only when you ask: by pressing "Save this whole list to ChekhovsGun" on that page (the toolbar popup has the same button), or a site's "Import" button on the library page, which opens your list on that site and goes through it.
+- On any other site it reads the current page only when you press the save button in the toolbar popup.
 - Reading and searching happen inside your browser and nothing is sent to the developer or to any third party.
 
 ### When the extension goes online
@@ -76,9 +76,9 @@ By default the extension sends your data to no server. Only the two cases below 
 
    No addresses (links inside passages are removed), folder names or other saves are sent. The provider handles this content under its own privacy policy. Switching the feature on asks you to grant access to that provider's address; switching it off gives the permission back. Your key stays on this computer.
 
-   To explain a save that holds only a title, the extension first fetches that item's description or text from Bilibili, Xiaohongshu or YouTube using your own signed-in session on those sites, and a repository's README from GitHub's public API. What it fetches stays on this computer.
+   To explain a save that holds only a title, the extension first fetches that item's description, subtitles or text from Bilibili, Xiaohongshu or YouTube using your own signed-in session on those sites, and a repository's README from GitHub's public API. What it fetches is kept on this computer; the passages that match are sent to the provider you chose, within the limits above.
 
-2. **Local backend (optional).** If you run ChekhovsGun's companion program on your own computer and turn on "同时使用本机的 ChekhovsGun 服务" (also use the local service) in the settings, the extension sends your saves to that program at `127.0.0.1`. The data still does not leave your computer.
+2. **Local backend (optional).** If you run ChekhovsGun's companion program on your own computer and turn on the local service in the settings, the extension sends your saves to that program at `127.0.0.1`. Up to here the data does not leave your computer; only if you also enter a remote embedding or AI service in that program's own configuration does it send text to the provider you entered.
 
 ### What it does not do
 

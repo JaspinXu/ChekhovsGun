@@ -51,7 +51,7 @@
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
-- 测试：`npm test` 400 项全过；`pytest` 480 项通过、3 项 strict xfail（哈希版的跨语言用例）。
+- 测试：`npm test` 和 `pytest` 都要全过（`pytest` 有 3 项 strict xfail，是哈希版的跨语言用例）；数量不写死。
 - 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
   o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 
@@ -60,7 +60,7 @@
 | 路径 | 内容 |
 | --- | --- |
 | `extension/core/` | 纯 JS 检索核心：分词、分块、BM25、哈希向量、RRF、置信度、URL 身份、深链接 |
-| `extension/engine/` | `local.js`（IndexedDB + 核心）、`remote.js`（后端）、`federate.js`（结果融合）、`embed-proxy.js` |
+| `extension/engine/` | `local.js`（IndexedDB + 核心）、`remote.js`（后端）、`federate.js`（结果融合）、`embed-proxy.js`、`explain.js` + `llm.js`（AI 讲解）、`enrich.js`（给只有标题的收藏补原文） |
 | `extension/platform/idb.js` | 唯一的存储实现；以后换平台只换这一个文件 |
 | `extension/background.js` | service worker：消息路由、冷却、静音、模型引导 |
 | `extension/content.js` + `recipes.js` | 站点规则、收藏按钮监听、收藏夹扫描、卡片（closed shadow root） |
@@ -140,6 +140,8 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
   漏了 `test/i18n.test.js` 会红。页面标记里的文字和 `placeholder` / `title` / `aria-label` 自动翻。worker 返回的中文错误在显示的地方过 `t()`。
   扩展起的收藏夹名（「抖音收藏」等，`i18n.js` 的 `FOLDERS`）存中文、显示时过 `folderName()`；用户自己的收藏夹名原样显示。
   默认跟随浏览器，弹窗和收藏库页脚一键切换（`storage.sync` 的 `language`）。不用 `chrome.i18n`：它只跟浏览器语言，扩展里切不了。
+- 改了功能、按钮名、平台数量、发给 AI 的内容或检索流程，同一次提交里对一遍「看不见」的地方：`scripts/readme_figures/figs.py` 里写死的字、`docs/architecture.md`、`PRIVACY.md`、
+  `docs/store/README.md`、`site/index.html` 的问答。图里的字搜版本号搜不到，2026-12-24 才发现流程图还写着 13 个站点。
 - 界面文案用中文，口语、具体（「这个页面不再提醒」「不相关」「学完了」）；不加多余说明文字，
   不用等宽大写小标签。
 - 界面只做浅色（`color-scheme: light`，不写深色主题）。颜色、字号、组件在 `extension/ui.css`；

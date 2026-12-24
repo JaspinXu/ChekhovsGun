@@ -195,7 +195,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 | **WeChat articles, Weibo, Jianshu, Reddit, Stack Overflow, Medium** | ⚪ Basic | Save from the extension icon | — | ✅ Scrolls to and highlights the passage | — |
 | **Any other site** | ⚪ Basic | Save from the extension icon (access for that one click) | — | No card; searchable | — |
 
-- 🟢 **Full**: every feature used again and again on real accounts, including AI explanations and platform separation.
+- 🟢 **Full**: every feature used on real accounts, platform separation included. Two gaps: TikTok's favourites scan has not been tried on a list with anything in it, and AI explanations were tested mostly on Bilibili, Douyin and Xiaohongshu.
 - 🔵 **Main features**: the save button and the scan clicked for real in a logged-in browser in 2026-12, checked and undone.
 - ⚪ **Basic**: a reading recipe, no save-button hook (WeChat's favourites live in the app, for one). WeChat articles and Medium publications on their own domains are not checked yet.
 - **AI explanations** work wherever a card pops. Fetching the original text only matters for saves scanned in as a bare title: Bilibili and Xiaohongshu fetch it first, YouTube its description, GitHub the README; X and TikTok scans already carry each post's text or caption; on Douyin the AI works from the title.
@@ -230,7 +230,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 <img src="docs/assets/v2/pipeline-en.png" alt="System overview: capture → index → retrieve → surface → close the loop; the optional Python backend joins through result-level RRF" width="100%">
 
 1. **Take things in**, two ways that meet in the same place:
-   - **The browser extension**, on its own, captures whatever you save on any site. It
+   - **The browser extension**, on its own, does the whole job. It
      reads the page your already-logged-in browser can see, so there are no credentials
      to hand over. There is also a one-click scan that walks an existing favourites
      folder and takes in the backlog you already have.
@@ -271,7 +271,7 @@ makes one model call as it pops up, which does two things:
 1. **Picks:** of the up to five candidates retrieval found, which ones are about the same specific
    thing as this page. Only those pop up; the rest stay quiet.
 2. **Explains:** the one worth learning from, out of its own text, naming the moment worth
-   rewatching. The text streams onto the card, capped at about 300 characters. Songs and sketches
+   rewatching. The text streams onto the card, capped at about 100 words (300 characters in Chinese). Songs and sketches
    still pop up, without an explanation.
 
 **To turn it on:** extension settings → *AI explanation (optional)* → unfold *Provider and key*. Pressing *DeepSeek* or *Claude* fills in
@@ -786,7 +786,7 @@ environment: without your explicit setting, no page content goes to any provider
 - **Can't find the extension icon:** click the puzzle-piece icon in the browser toolbar and
   pin ChekhovsGun.
 - **The card never appears:** it needs 15 saves first and only shows on a single item's page
-  on built-in sites, never on feed pages; see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
+  on built-in sites, not on feed pages (Douyin's one-video-at-a-time feed is the exception); see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
 - **The card pops up without an AI explanation:** the card says why (key refused, model not found,
   quota used up, timeout); press *Test it* in the settings to check, or *Try again*
   on the card. With no reason given, the save was judged a song, sketch or the like, which pops up
@@ -936,7 +936,8 @@ by hand once its notes are written.
   default 1.4 s debounce may still be too sensitive.
 - **Feeds are deliberately excluded.** The card only appears on an item's own page. On a
   Zhihu or Xiaohongshu home feed a dozen posts share the viewport, and guessing which one
-  you are reading turns the card into harassment.
+  you are reading turns the card into harassment. Douyin's feed shows one video at a time, so the
+  card does appear there.
 - Site recipes are selectors, and selectors rot. When one breaks, that site falls back to
   the generic reader rather than failing — but a specific recipe will always beat it, so
   `extension/recipes.js` is the file to fix.
