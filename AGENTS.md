@@ -22,6 +22,7 @@
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
 - 商店审核期间的修复先进 main（现在有一条：模型加载时的缓存警告），写在 `docs/history.md` 最上面的「未发布」；要不要撤回换包由用户定。
 - **本地**：`G:\ChekhovsGun` 有 clone（2026-12-12 拉回来做 0.7.0）；没有的话从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
+  Edge 和 Chrome 里加载的解压版 2026-12-24 应用户要求都移除了（收藏已先导出备份），等商店版过审再装、再导入。
 - **首次导入**：收藏库页按 recipe 的 `favorites.start` / `named` / `via` / `how` 给每个平台一个导入按钮；后台按标签页 id
   在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
