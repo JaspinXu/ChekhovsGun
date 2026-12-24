@@ -515,6 +515,26 @@ test("a quick restore keeps the encoder out of the import loop", async () => {
   assert.equal(stale.length, 1, "left for the re-embed alarm to upgrade");
 });
 
+test("an older backup does not cut down what the library already has", async () => {
+  const engine = freshEngine();
+  const full = "向量检索把意思相近的段落排在前面，关键词检索把写着同样字的段落排在前面。".repeat(12);
+  const { item } = await engine.capture({ ...capture(1, "混合检索", full), author: "" });
+  const row = { ...item, author: "老王", folder: "技术", title: "旧标题" };
+  const scanned = await engine.restore(row, [{ kind: "title", text: "混合检索", ordinal: 0 }]);
+  assert.equal(scanned.created, false);
+  await engine.restore(row, [{ kind: "title", text: "混合检索", ordinal: 0 }, { kind: "body", text: full.slice(0, 200), ordinal: 1 }]);
+  const body = (await engine.store.chunksOf(item.id)).filter((c) => c.kind === "body").map((c) => c.text).join("");
+  assert.ok(body.length >= full.length, "the longer text stays");
+  const now = await engine.store.getItem(item.id);
+  assert.equal(now.title, item.title);
+  assert.equal(now.author, "老王", "what was missing here is taken from the backup");
+  // The other way round, the fuller backup does replace a scanned title.
+  const other = freshEngine();
+  await other.capture({ ...capture(1, "混合检索", ""), body: "" });
+  await other.restore(item, await engine.store.chunksOf(item.id));
+  assert.ok((await other.store.chunksOf(item.id)).some((c) => c.kind === "body"));
+});
+
 test("samePlatform keeps relate and its shortlist to the page's own platform", async () => {
   const engine = freshEngine({ minLibraryItems: 3 });
   await engine.capture(capture(1, "向量数据库的工作原理", "混合检索把 BM25 和向量召回融合起来解决术语匹配。"));

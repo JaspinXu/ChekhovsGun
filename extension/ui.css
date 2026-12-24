@@ -46,9 +46,7 @@
   /* space, radius, shadow */
   --s-1: 4px;  --s-2: 8px;  --s-3: 12px;  --s-4: 16px;  --s-5: 24px;  --s-6: 40px;
   --r-sm: 10px;  --r-md: 14px;  --r-lg: 22px;  --r-pill: 999px;
-  --shadow-1: 0 1px 2px rgba(18, 40, 59, .07);
   --shadow-2: 0 14px 34px rgba(18, 40, 59, .16);
-  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus);
   --ease: cubic-bezier(.2, .8, .3, 1);
   --dur: .18s;
   --hit: 36px;            /* minimum control height, above the 24px floor */
@@ -70,7 +68,6 @@ p { margin: 0; }
 a { color: var(--accent-ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 code { font-size: .92em; background: var(--sunken); padding: 1px 5px; border-radius: 5px; }
-.sub { color: var(--ink-2); font-size: var(--fs-sm); }
 .hint { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.5; margin-top: var(--s-1); }
 .muted { color: var(--ink-3); }
 
@@ -167,7 +164,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
   padding: 9px 12px; border-radius: var(--r-md); font-size: var(--fs-xs); line-height: 1.55;
   color: var(--ink-2); background: var(--sunken); border: 1px solid var(--line);
 }
-.note.warm, .note.warn { color: var(--warn); background: var(--warn-tint); border-color: var(--warn-line); }
+.note.warm { color: var(--warn); background: var(--warn-tint); border-color: var(--warn-line); }
 .note.bad { color: var(--bad); background: var(--bad-tint); border-color: var(--bad-line); }
 .note.good { color: var(--good); background: var(--good-tint); border-color: var(--good-line); }
 .note a { color: inherit; font-weight: 600; }
@@ -180,9 +177,9 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 
 /* list rows: dividers only, no card around every row */
 .list { list-style: none; margin: 0; padding: 0; }
-.list > li, .row-item { padding: var(--s-3) 2px; border-top: 1px solid var(--line); }
+.list > li { padding: var(--s-3) 2px; border-top: 1px solid var(--line); }
 .list > li:last-child { border-bottom: 1px solid var(--line); }
-.row-item.done .title, .list > li.done .title { color: var(--ink-3); }
+.list > li.done .title { color: var(--ink-3); }
 .title { font-weight: 620; color: var(--ink); text-decoration: none; }
 a.title:hover { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-3); }

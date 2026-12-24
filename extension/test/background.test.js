@@ -805,13 +805,17 @@ test("automatic save still works when only the reminder card is switched off", a
 });
 
 test("export and import move through bounded pages, not one huge message", async () => {
-  const first = await send({ type: "exportPage", offset: 0, limit: 5 });
+  const { ids } = await send({ type: "exportIds" });
+  assert.ok(ids.length >= 16);
+  const first = await send({ type: "exportPage", ids: ids.slice(0, 5) });
   assert.equal(first.ok, true);
   assert.equal(first.rows.length, 5);
-  assert.ok(first.total >= 16);
   assert.ok(first.rows.every((row) => Array.isArray(row.chunks) && row.chunks.length));
-  const rest = await send({ type: "exportPage", offset: 5, limit: 1000 });
-  assert.equal(5 + rest.rows.length, first.total);
+  // A save made while the export runs moves the list along; the pages do not follow it.
+  await send({ type: "capture", payload: { url: "https://www.zhihu.com/p/991199", source: "zhihu", title: "导出时收的", text: "正文内容" } });
+  const rest = await send({ type: "exportPage", ids: [...ids.slice(5), "zhihu:gone"] });
+  assert.deepEqual([...first.rows, ...rest.rows].map((row) => row.id), ids);
+  await send({ type: "remove", itemId: "zhihu:991199" });
 
   const rows = [...first.rows, ...rest.rows];
   const target = rows[0];
@@ -822,7 +826,7 @@ test("export and import move through bounded pages, not one huge message", async
   assert.equal(result.added, 1);
   assert.equal(result.skipped, rows.length - 1);
   assert.equal(result.failed, 0);
-  assert.equal((await send({ type: "library" })).items.length, first.total);
+  assert.equal((await send({ type: "library" })).items.length, ids.length);
 });
 
 // ---- card cooldown: spent when a card is actually shown, with a rate limit

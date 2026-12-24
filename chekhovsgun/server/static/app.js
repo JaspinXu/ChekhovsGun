@@ -191,7 +191,7 @@
   const CAPTURE_CARD = `
     <div class="card">
       <h3><span class="dot web"></span>浏览器采集<span class="badge ok">随时可用</span></h3>
-      <p>在知乎、小红书、B站等网站点「收藏」，就会收进来。收藏夹页面上还能点「把这个收藏夹整个收进来」。</p>
+      <p>在知乎、小红书、B站等网站点「收藏」，就会收进来。收藏夹页面上还能点「把这个收藏夹收进 ChekhovsGun」。</p>
       <div class="actions">
         <button class="btn tiny" id="hydrate">补齐正文</button>
       </div>

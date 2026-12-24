@@ -198,7 +198,7 @@
       --surface: #fff; --ink: #12283b; --ink-2: #3c5468; --ink-3: #4f677a;
       --line: #eadfce; --edge: #b9cfdd; --line-strong: #6f8a9c; --sunken: #f5ecdd;
       --accent: #ffab2e; --accent-hover: #ffb84f; --accent-border: #cf7405;
-      --on-accent: #2b1700; --accent-ink: #0b5a8a; --accent-tint: #def0fb; --accent-line: #a4cfe9;
+      --on-accent: #2b1700; --accent-ink: #0b5a8a; --accent-tint: #def0fb;
       --hl: #ffe2a3; --good: #1d6b3f; --good-tint: #e2f5e9; --good-line: #a9dbbd; --focus: #2458c4;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
               "Microsoft YaHei", Roboto, sans-serif;
@@ -279,7 +279,6 @@
                      border-color: color-mix(in srgb, var(--c, var(--ink-2)) 30%, #fff); }
     .quote { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.65;
              border-left: 3px solid var(--accent); padding-left: 10px; overflow-wrap: anywhere; }
-    .ts { color: var(--accent-ink); font-variant-numeric: tabular-nums; margin-right: 6px; }
     mark { background: var(--hl); color: var(--ink); border-radius: 3px; padding: 0 1px; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }

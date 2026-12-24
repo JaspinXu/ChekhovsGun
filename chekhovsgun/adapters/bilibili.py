@@ -116,13 +116,13 @@ class BilibiliAdapter(SourceAdapter):
         if self.settings.configured:
             return ""
         return (
-            "还没填 B 站登录信息：在仪表盘「来源」里填 SESSDATA（和 UID），"
+            "还没填 B 站登录信息：在仪表盘「收进来」下面的「填写 B 站、YouTube 登录信息」里填 SESSDATA（和 UID），"
             "或在 config.toml 的 [bilibili] 里写 sessdata = \"…\"。"
             "SESSDATA 在已登录的 bilibili.com 页面按 F12 → Application → Cookies 里复制。"
         )
 
     def relogin_hint(self) -> str:
-        return "B 站登录已过期，请重新复制 SESSDATA（仪表盘「来源」里可以更新）"
+        return "B 站登录已过期，请重新复制 SESSDATA（在仪表盘「收进来」下面的「填写 B 站、YouTube 登录信息」里更新）"
 
     # ------------------------------------------------------------------- HTTP
     def _fetch_nav(self) -> dict:

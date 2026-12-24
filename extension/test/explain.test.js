@@ -123,6 +123,16 @@ test("links written into a description or passage are not sent", () => {
   assert.match(text, /路线图/);
 });
 
+test("nor are links in a title, an author or a tag", () => {
+  const link = "https://t.example/a1?u=me";
+  const text = buildExplainMessage(
+    { title: `看这个 ${link}`, author: `某人 ${link}`, tags: ["标签", link], description: "" },
+    [{ item: { title: `帖子 www.example.com/x`, author: link }, chunks: [] }]);
+  assert.doesNotMatch(text, /https?:|t\.example|www\./);
+  assert.match(text, /标题：看这个\n作者：某人\n标签：标签\n/);
+  assert.match(text, /《帖子》/);
+});
+
 test("at most five candidates are sent, numbered in order", () => {
   const many = Array.from({ length: 8 }, (_, i) => ({ item: { title: `收藏${i}` }, chunks: [] }));
   const text = buildExplainMessage(page, many);

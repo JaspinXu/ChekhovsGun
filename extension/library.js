@@ -441,21 +441,23 @@
     $("export").disabled = true;
     try {
       // Page by page: one message carrying the whole library hits Chrome's 64 MiB cap.
+      const list = await send({ type: "exportIds" });
+      if (!list.ok) {
+        notice(failText(list.error, t("导出")));
+        return;
+      }
       const parts = [];
-      let offset = 0;
-      let total = 0;
+      const total = list.ids.length;
       let count = 0;
-      do {
-        const page = await send({ type: "exportPage", offset, limit: EXPORT_PAGE });
+      for (let at = 0; at < total; at += EXPORT_PAGE) {
+        const page = await send({ type: "exportPage", ids: list.ids.slice(at, at + EXPORT_PAGE) });
         if (!page.ok) {
           notice(failText(page.error, t("导出")));
           return;
         }
-        total = page.total;
         for (const row of page.rows) parts.push((count ? "," : "") + JSON.stringify(row)), count += 1;
-        offset += EXPORT_PAGE;
-        notice(t("正在导出 {n} / {total}…", { n: Math.min(count, total), total }));
-      } while (offset < total);
+        notice(t("正在导出 {n} / {total}…", { n: Math.min(at + EXPORT_PAGE, total), total }));
+      }
       const head = JSON.stringify({ format: "chekhovsgun-library", version: 1, exportedAt: Date.now() / 1000 });
       const blob = new Blob([head.slice(0, -1), ',"items":[', ...parts, "]}"], { type: "application/json" });
       const link = el("a", { href: URL.createObjectURL(blob), download: `chekhovsgun-${day(Date.now() / 1000)}.json` });

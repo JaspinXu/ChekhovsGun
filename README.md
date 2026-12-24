@@ -358,7 +358,7 @@ chekhovsgun ingest --source youtube      # 不指定播放列表时同步 Liked
 
 Watch Later（`WL`）同步不了：YouTube Data API 从 2016 年起不再返回它的内容。想收稍后再看，在 YouTube 打开那个列表，用扩展的一键扫描。
 
-字幕推荐装上官方社区的库，覆盖率更高：
+字幕推荐装上社区维护的库，覆盖率更高：
 
 ```bash
 pip install -e ".[youtube]"
@@ -426,7 +426,7 @@ chekhovsgun items --status active          # 还欠着的
 chekhovsgun items --tag 注意力
 ```
 
-卡片上直接有「✓ 学完了」按钮；扩展的收藏库页和后端仪表盘里都能按状态筛。（命令行里的标志仍然叫 `--digested`，状态值仍然是 `digested`——那是 API 和脚本会用到的标识符，为了改个措辞去动它不值得。）
+卡片上直接有「学完了」按钮；扩展的收藏库页和后端仪表盘里都能按状态筛。（命令行里的标志仍然叫 `--digested`，状态值仍然是 `digested`——那是 API 和脚本会用到的标识符，为了改个措辞去动它不值得。）
 
 卡片上另外两个开关管的是「在哪儿别弹」，不改收藏本身的状态：
 
@@ -584,7 +584,7 @@ export CHEKHOVSGUN_LLM_MODEL=deepseek-chat                 # 不填是 gpt-4o-mi
 - **升级后收藏库是空的：** 多半是装成了另一个目录里的另一个扩展。回到旧目录加载，在旧的那个里点「导出」，再在新的里「导入」；升级前先导出是最稳的。
 - **升级后端程序后打不开新版 / 提示旧版还在运行：** 先在托盘图标上右键 →「退出」关掉旧版，再打开新版。如果提示端口被系统保留（不是被别的程序占用），在 `config.toml` 的 `[server]` 里把 `port` 改成别的数字，再到扩展设置里把「服务地址」改成同一个端口。
 - **选项页一直显示「还没连上」后端：** 后端是单独的程序，要先运行它，见
-  [可选的 Python 后端](#可选的-python-后端)。后端的日志是 `chekhovsgun.log`，在数据目录里（位置见下面的「数据放在哪」）。
+  [可选的 Python 后端](#可选的-python-后端)。Windows 打包版的日志是 `chekhovsgun.log`，在数据目录里（位置见下面的「数据放在哪」）；其他方式启动的，日志就在终端里。
 - **某个网站收不进来：** 站点规则会随网站改版失效，请[提交 Issue](https://github.com/JaspinXu/ChekhovsGun/issues/new/choose)，附上浏览器和系统、扩展版本、网址（涉及隐私可以只写域名）。
 
 没有解决？到 [GitHub Issues](https://github.com/JaspinXu/ChekhovsGun/issues) 反馈。
@@ -599,13 +599,13 @@ export CHEKHOVSGUN_LLM_MODEL=deepseek-chat                 # 不填是 gpt-4o-mi
 | 内容 | 位置 |
 | --- | --- |
 | 扩展的收藏库 | 浏览器 profile 里的 IndexedDB（`chekhovsgun`）——条目、分块、向量 |
-| 扩展的设置 | `chrome.storage.sync` |
+| 扩展的设置 | `chrome.storage.sync`；AI 讲解的设置和密钥只在本机的 `chrome.storage.local` |
 | 本地语义模型 | `extension/models/`，由 `npm run fetch-model` 拉取，不进仓库 |
 | 后端索引（可选） | `$CHEKHOVSGUN_HOME/index.db`（默认 `~/.chekhovsgun/`，Windows 在 `%LOCALAPPDATA%\chekhovsgun`，设了 `XDG_DATA_HOME` 就在它下面的 `chekhovsgun`） |
 | 后端配置 | 同目录下的 `config.toml`，或环境变量（见 `.env.example`） |
 | 凭据 | 只在你的环境变量/配置文件里；API 返回时一律打码 |
 
-默认采集与检索在本地运行。可选后端监听 `127.0.0.1`；平台同步会访问对应平台。若配置远程 embedding 或 LLM 服务，请求会向服务商发送文本。扩展偏好设置使用浏览器同步存储，收藏正文保存在本地 IndexedDB。没有遥测。
+默认采集与检索在本地运行。可选后端监听 `127.0.0.1`；平台同步会访问对应平台。若配置远程 embedding 或 LLM 服务，请求会向服务商发送文本。扩展偏好设置使用浏览器同步存储，AI 讲解的密钥不同步，收藏正文保存在本地 IndexedDB。没有遥测。
 
 </details>
 
@@ -633,7 +633,7 @@ coverage/confidence 的算术，全都必须逐字节一致。改了任何一边
 `tests/test_relevance.py` 是最值得看的一个文件：它把「该弹」和「不该弹」的具体例子钉死了。任何检索改动只要破坏了其中一条就会红。跨语言的几条用的是哈希编码器，它做不到，所以标成 strict xfail（预期失败）。
 
 想给后端加一个同步来源（知乎、Pocket……），只需要实现
-`chekhovsgun/adapters/base.py` 里的三个方法：列出收藏、取正文、认 URL。其余代码不知道 chunk 是从哪来的。
+`chekhovsgun/adapters/base.py` 里的方法：必须有的只有「列出收藏」（`list_saved`），取正文和认 URL 按需要加。其余代码不知道 chunk 是从哪来的。
 
 </details>
 

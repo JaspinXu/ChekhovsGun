@@ -192,6 +192,18 @@ function reId(pattern) {
   };
 }
 
+const questionPath = reId("/questions/(\\d+)");
+
+/**
+ * Every Stack Exchange site numbers its questions from 1, so anywhere but
+ * Stack Overflow itself the site is part of the id: question 4567 on Super
+ * User must not replace question 4567 on Math. Mirrors `_question_id` in `sites.py`.
+ */
+function questionId(path, host) {
+  const id = questionPath(path);
+  return id && host !== "stackoverflow.com" ? `${host}-${id}` : id;
+}
+
 // First path segments GitHub keeps for itself; anything else is an owner.
 const GITHUB_RESERVED =
   "about|account|apps|codespaces|collections|contact|customer-stories|dashboard|" +
@@ -240,7 +252,7 @@ const SITES = [
     id: reId("/status/(\\d+)") },
   { name: "medium", label: "Medium", hosts: ["medium.com"], id: reId("-([0-9a-f]{8,})$") },
   { name: "stackoverflow", label: "Stack Overflow",
-    hosts: ["stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com"], id: reId("/questions/(\\d+)") },
+    hosts: ["stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com"], id: questionId },
   { name: "github", label: "GitHub", hosts: ["github.com"], id: githubId },
   { name: "substack", label: "Substack", hosts: ["substack.com"], id: null },
   // Short-video sites without an adapter: the id is the aweme / item id in the
@@ -350,7 +362,7 @@ export async function identifyUrl(url) {
   } catch {
     parsed = null;
   }
-  let sourceId = site.id && parsed ? site.id(parsed.pathname) : "";
+  let sourceId = site.id && parsed ? site.id(parsed.pathname, host) : "";
   if (!sourceId && site.queryKey && parsed) {
     const named = queryValue(parsed.search, site.queryKey);
     sourceId = /^\d+$/.test(named) ? named : "";

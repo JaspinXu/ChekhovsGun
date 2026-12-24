@@ -254,7 +254,7 @@
   "canonical": "https://superuser.com/questions/123456/how-to-fix-windows-path",
   "stored": "https://superuser.com/questions/123456/how-to-fix-windows-path",
   "source": "stackoverflow",
-  "source_id": "123456",
+  "source_id": "superuser.com-123456",
   "media_kind": "post",
   "digest": "c0577b49d651701b",
   "platform": "stackoverflow"
@@ -264,9 +264,19 @@
   "canonical": "https://serverfault.com/questions/654321/nginx-reverse-proxy-timeout",
   "stored": "https://serverfault.com/questions/654321/nginx-reverse-proxy-timeout",
   "source": "stackoverflow",
-  "source_id": "654321",
+  "source_id": "serverfault.com-654321",
   "media_kind": "post",
   "digest": "512244b5f98d277e",
+  "platform": "stackoverflow"
+ },
+ {
+  "url": "https://math.stackexchange.com/questions/4567/why-is-it-so",
+  "canonical": "https://math.stackexchange.com/questions/4567/why-is-it-so",
+  "stored": "https://math.stackexchange.com/questions/4567/why-is-it-so",
+  "source": "stackoverflow",
+  "source_id": "math.stackexchange.com-4567",
+  "media_kind": "post",
+  "digest": "e625bc5e5a46ef88",
   "platform": "stackoverflow"
  },
  {

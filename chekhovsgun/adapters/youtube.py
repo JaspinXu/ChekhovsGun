@@ -126,13 +126,13 @@ class YouTubeAdapter(SourceAdapter):
         if self.settings.configured:
             return ""
         return (
-            "还没填 YouTube 信息：在仪表盘「来源」里填 API key 和播放列表 ID，"
+            "还没填 YouTube 信息：在仪表盘「收进来」下面的「填写 B 站、YouTube 登录信息」里填 API key 和播放列表 ID，"
             "或在 config.toml 的 [youtube] 里写 api_key = \"…\"、playlists = [\"PL…\"]。"
             "「稍后观看」YouTube 接口自 2016 年起返回空，同步不了。"
         )
 
     def relogin_hint(self) -> str:
-        return "YouTube 的 API key 或授权已失效，请在仪表盘「来源」里重新填写"
+        return "YouTube 的 API key 或授权已失效，请在仪表盘「收进来」下面的「填写 B 站、YouTube 登录信息」里重新填"
 
     # ------------------------------------------------------------------- HTTP
     def _auth(self) -> tuple[dict[str, str], dict[str, str]]:
@@ -196,7 +196,7 @@ class YouTubeAdapter(SourceAdapter):
             # only cost a request and reported nothing.
             return ["LL"]
         raise AdapterError(
-            "还没填播放列表：在仪表盘「来源」里填播放列表 ID（网址里 PL 开头的那串），"
+            "还没填播放列表：在仪表盘「收进来」下面的「填写 B 站、YouTube 登录信息」里填播放列表 ID（网址里 PL 开头的那串），"
             "或在 config.toml 的 [youtube] 里写 playlists = [\"PLxxxx\"]。"
         )
 

@@ -338,6 +338,7 @@ def site_fixtures() -> None:
         "https://stackoverflow.com/questions/4567/how-do-i",
         "https://superuser.com/questions/123456/how-to-fix-windows-path",
         "https://serverfault.com/questions/654321/nginx-reverse-proxy-timeout",
+        "https://math.stackexchange.com/questions/4567/why-is-it-so",
         "https://medium.com/@a/some-title-0123456789ab",
         "https://example.com/some/random/page?a=1&utm_medium=x",
         "https://m.weibo.cn/detail/4899887766",

@@ -271,8 +271,9 @@ class Indexer:
             if not chunks:
                 continue
             vectors = self.embedder.embed([c.text for c in chunks])
-            self.store.replace_chunks(item_id, chunks, vectors)
-            total += len(chunks)
+            # Only the vectors: the item may have been re-saved with a fuller text
+            # while the model was working, and that text must stay.
+            total += self.store.set_vectors(chunks, vectors)
             if progress:
                 item = self.store.get_item(item_id)
                 progress("reindex", {"item": item.title if item else item_id, "chunks": len(chunks)})

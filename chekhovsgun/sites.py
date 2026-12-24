@@ -147,21 +147,35 @@ class Site:
     label: str
     hosts: tuple[str, ...]
     media_kind: str
-    #: Returns a stable id from the canonical URL, or '' to fall back to a hash.
-    identifier: Callable[[str], str] | None = None
+    #: A stable id from the canonical URL's path and host, or '' to fall back to a hash.
+    identifier: Callable[[str, str], str] | None = None
     #: A query parameter that names the item when the path does not: Douyin
     #: plays a video over a feed at /jingxuan?modal_id=<id>.
     query_key: str = ""
 
 
-def _re_id(pattern: str) -> Callable[[str], str]:
+def _re_id(pattern: str) -> Callable[..., str]:
     compiled = re.compile(pattern)
 
-    def extract(path: str) -> str:
+    def extract(path: str, host: str = "") -> str:
         match = compiled.search(path)
         return "-".join(g for g in match.groups() if g) if match else ""
 
     return extract
+
+
+_question_path = _re_id(r"/questions/(\d+)")
+
+
+def _question_id(path: str, host: str) -> str:
+    """The question's number, with the site in front anywhere but Stack Overflow itself.
+
+    Every Stack Exchange site numbers its questions from 1: question 4567 on
+    Super User must not replace question 4567 on Math. Mirrors ``questionId``
+    in ``core/sites.js``.
+    """
+    number = _question_path(path)
+    return f"{host}-{number}" if number and host != "stackoverflow.com" else number
 
 
 #: First path segments GitHub keeps for itself; anything else is an owner.
@@ -179,7 +193,7 @@ _github_path = _re_id(
 )
 
 
-def _github_id(path: str) -> str:
+def _github_id(path: str, host: str = "") -> str:
     """``owner/repo``, or ``owner/repo/issues/12`` for a thread; GitHub ignores case.
 
     A starred repository is its own page; anything deeper but a thread (a file,
@@ -212,7 +226,7 @@ SITES: tuple[Site, ...] = (
          _re_id(r"/status/(\d+)")),
     Site("medium", "Medium", ("medium.com",), MEDIA_POST, _re_id(r"-([0-9a-f]{8,})$")),
     Site("stackoverflow", "Stack Overflow", ("stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com"),
-         MEDIA_POST, _re_id(r"/questions/(\d+)")),
+         MEDIA_POST, _question_id),
     Site("github", "GitHub", ("github.com",), MEDIA_POST, _github_id),
     Site("substack", "Substack", ("substack.com",), MEDIA_POST, None),
     # Short-video sites without an adapter: the id is the aweme / item id in
@@ -290,7 +304,7 @@ def identify(url: str) -> tuple[str, str, str]:
         return GENERIC_SOURCE, url_digest(canonical), MEDIA_POST
     source_id = ""
     if site.identifier is not None:
-        source_id = site.identifier(parts.path)
+        source_id = site.identifier(parts.path, host)
     if not source_id and site.query_key:
         named = dict(parse_qsl(parts.query)).get(site.query_key, "")
         source_id = named if named.isascii() and named.isdigit() else ""

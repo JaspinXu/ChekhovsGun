@@ -103,7 +103,6 @@ class BilibiliConfig:
     dedeuserid: str = ""
     buvid3: str = ""
     folders: list[str] = field(default_factory=list)  # media_id list; empty = all
-    include_seasons: bool = True
 
     @property
     def configured(self) -> bool:

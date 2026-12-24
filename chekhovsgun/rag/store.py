@@ -721,6 +721,23 @@ class Store:
             self._conn.commit()
             self._touch()
 
+    def set_vectors(self, chunks: Sequence[Chunk], vectors: np.ndarray) -> int:
+        """New vectors for passages that are still stored; returns how many were.
+
+        A chunk id is made from its text, so one that is gone was replaced
+        (and embedded) by a newer save.
+        """
+        with self._lock:
+            before = self._conn.total_changes
+            self._conn.executemany(
+                "UPDATE chunks SET embedding=?, dim=?, tokens=? WHERE id=?",
+                [(np.asarray(vector, dtype=np.float32).tobytes(), len(vector), " ".join(tokenize(chunk.text)), chunk.id)
+                 for chunk, vector in zip(chunks, vectors, strict=True)],
+            )
+            self._conn.commit()
+            self._touch()
+            return self._conn.total_changes - before
+
     def get_chunks(self, chunk_ids: Iterable[str]) -> dict[str, Chunk]:
         ids = list(dict.fromkeys(chunk_ids))
         if not ids:

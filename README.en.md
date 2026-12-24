@@ -799,8 +799,9 @@ environment: without your explicit setting, no page content goes to any provider
   by the system (not taken by another program), set `port` under `[server]` in `config.toml` to another
   number and enter the same port in the extension's "Service address" setting.
 - **The options page keeps saying the backend is not connected:** the backend is a separate
-  program and has to be running (see the optional Python backend). Its log is
-  `chekhovsgun.log` in the data directory (see "Where the data lives").
+  program and has to be running (see the optional Python backend). The packaged
+  Windows build logs to `chekhovsgun.log` in the data directory (see "Where the data lives");
+  started any other way, it logs to the terminal.
 - **A site won't capture:** site recipes break when a site is redesigned. Please
   [open an issue](https://github.com/JaspinXu/ChekhovsGun/issues/new/choose) with your browser, OS, extension version and the URL (the
   domain is enough if the page is private).
@@ -817,7 +818,7 @@ Still stuck? Report it on [GitHub Issues](https://github.com/JaspinXu/ChekhovsGu
 | What | Where |
 | --- | --- |
 | Extension library | IndexedDB (`chekhovsgun`) in your browser profile — items, chunks, vectors |
-| Extension settings | `chrome.storage.sync` |
+| Extension settings | `chrome.storage.sync`; the AI explanation's settings and key stay in this computer's `chrome.storage.local` |
 | On-device encoder | `extension/models/`, fetched by `npm run fetch-model`, never committed |
 | Backend index (optional) | `$CHEKHOVSGUN_HOME/index.db` (defaults to `~/.chekhovsgun/`, `%LOCALAPPDATA%\chekhovsgun` on Windows, or `chekhovsgun` under `XDG_DATA_HOME` when that is set) |
 | Backend config | `config.toml` in the same directory, or environment variables (see `.env.example`) |
@@ -826,7 +827,7 @@ Still stuck? Report it on [GitHub Issues](https://github.com/JaspinXu/ChekhovsGu
 Capture and retrieval run locally by default. The optional backend listens on
 `127.0.0.1`; platform sync contacts the relevant platforms. If you configure remote
 embedding or LLM providers, their requests send text to those providers. Extension
-preferences use browser sync storage; saved content stays in local IndexedDB. No telemetry.
+preferences use browser sync storage, except the AI explanation's key, which is not synced; saved content stays in local IndexedDB. No telemetry.
 
 </details>
 
@@ -861,8 +862,8 @@ what *should* fire and what *shouldn't*. Any retrieval change that breaks one of
 red. The cross-language cases run on the hashed encoder, which cannot do them, so they are
 marked strict xfail (expected to fail).
 
-Adding a sync source to the backend (Zhihu, Pocket…) means implementing three methods from
-`chekhovsgun/adapters/base.py`: list saves, fetch content, recognize a URL. The rest of
+Adding a sync source to the backend (Zhihu, Pocket…) means implementing `list_saved` from
+`chekhovsgun/adapters/base.py`; fetching content and recognizing a URL are optional. The rest of
 the code doesn't know where a chunk came from.
 
 </details>

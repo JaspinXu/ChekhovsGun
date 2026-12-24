@@ -291,6 +291,21 @@ export class LocalEngine {
     const item = await normalizeCapture(row);
     const existing = await this.store.getItem(item.id);
     const kept = passages.filter((p) => p && typeof p.text === "string" && p.text.trim());
+    if (existing && holdsMore(await this.store.chunksOf(item.id), kept)) {
+      // An older backup, or one from a browser that only scanned the list: the
+      // library already has more of this item. Take only what is missing here.
+      const stored = await this._write(
+        () => this.store.updateItem(item.id, (prev) => ({
+          ...prev,
+          author: prev.author || item.author,
+          folder: prev.folder || item.folder,
+          thumbnail: prev.thumbnail || item.thumbnail,
+          tags: prev.tags && prev.tags.length ? prev.tags : item.tags,
+        })),
+        (index, next) => next && index.setItem(next)
+      );
+      if (stored) return { created: false };
+    }
     // quick: hash vectors now (cheap); the re-embed alarm upgrades them later.
     const hash = quick && this.embedder.hash;
     const { vectors, signature } = hash
@@ -343,7 +358,8 @@ export class LocalEngine {
 
   async has(url) {
     const identity = await identifyUrl(url);
-    return Boolean(await this.store.getItem(makeItemId(identity.source, identity.sourceId)));
+    if (await this.store.getItem(makeItemId(identity.source, identity.sourceId))) return true;
+    return Boolean(await this.store.findItemByUrl(withoutTracking(url))); // saved when its site had another id
   }
 
   async stats() {
@@ -412,6 +428,15 @@ function wellFormedCapture(capture) {
       typeof s === "string" ? wellFormed(s) : { ...s, text: wellFormed(s.text || "") });
   }
   return out;
+}
+
+/** Whether these stored passages say more than those: the text itself first, then everything indexed. */
+function holdsMore(stored, incoming) {
+  const chars = (rows) => rows.reduce((sum, row) => sum + row.text.length, 0);
+  const body = (rows) => chars(rows.filter((row) => (row.kind || "body") === "body" || row.kind === "transcript"));
+  const had = body(stored);
+  const brings = body(incoming);
+  return had > brings || (had === brings && chars(stored) > chars(incoming));
 }
 
 async function normalizeCapture(capture) {

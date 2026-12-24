@@ -18,4 +18,6 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
 uv run --no-project --with playwright python scripts/store_figures/render.py
 ```
 
+`film/` holds the promo film (English, and the cut with Chinese subtitles) and its poster, rendered by `promo/` (see `promo/README.md`).
+
 Numbers in the README figures mirror `extension/core/config.js` and `extension/core/retrieve.js`: RRF 0.6/0.4 with k=60, at most 4 chunks per save, a confidence floor of 0.33 (0.40 with the neural model), score/top ≥ 0.45, and a library of at least 15 saves. Change them together.

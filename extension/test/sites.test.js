@@ -127,11 +127,17 @@ test("Bilibili's overseas locale prefix (/zh-Hans/video/BV…) is still the same
 
 test("superuser.com and serverfault.com identify as stackoverflow", async () => {
   assert.deepEqual(await identifyUrl("https://superuser.com/questions/123456/fix-path"), {
-    source: "stackoverflow", sourceId: "123456", mediaKind: "post",
+    source: "stackoverflow", sourceId: "superuser.com-123456", mediaKind: "post",
   });
   assert.deepEqual(await identifyUrl("https://serverfault.com/questions/654321/nginx-timeout"), {
-    source: "stackoverflow", sourceId: "654321", mediaKind: "post",
+    source: "stackoverflow", sourceId: "serverfault.com-654321", mediaKind: "post",
   });
   assert.equal(platformOf("web", "https://superuser.com/questions/123456/fix-path"), "stackoverflow");
   assert.equal(platformOf("web", "https://serverfault.com/questions/654321/nginx-timeout"), "stackoverflow");
+});
+
+test("the same question number on two Stack Exchange sites is two saves", async () => {
+  const ids = await Promise.all(["stackoverflow.com", "superuser.com", "math.stackexchange.com", "ja.stackoverflow.com"]
+    .map(async (host) => (await identifyUrl(`https://${host}/questions/4567/title`)).sourceId));
+  assert.deepEqual(ids, ["4567", "superuser.com-4567", "math.stackexchange.com-4567", "ja.stackoverflow.com-4567"]);
 });

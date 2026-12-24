@@ -422,7 +422,7 @@ def cmd_mark(engine: Engine, args: argparse.Namespace) -> int:
     if updated is None:
         print(style.red(f"no such item: {target}"), file=sys.stderr)
         return 1
-    labels = {"digested": style.green("已学完"), "muted": style.yellow("已静音"),
+    labels = {"digested": style.green("已学完"), "muted": style.yellow("不再提醒"),
               "active": "还欠着"}
     print(f"  {style.bold(updated['title'])}")
     print(style.dim(f"    {labels.get(updated['status'], updated['status'])}"
@@ -580,8 +580,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("mark", help="mark a save as digested/muted, or tag it")
     p.add_argument("target", help="an item id (source:id) or the video url")
     group = p.add_mutually_exclusive_group()
-    group.add_argument("--digested", action="store_true", help="你看完了，停止提醒（计入覆盖率）")
-    group.add_argument("--muted", action="store_true", help="别再拿这个烦我（不计入覆盖率）")
+    group.add_argument("--digested", action="store_true", help="你看完了，停止提醒（计入学完率）")
+    group.add_argument("--muted", action="store_true", help="别再拿这个烦我（不计入学完率）")
     group.add_argument("--active", action="store_true", help="放回「还欠着」")
     p.add_argument("--tag", action="append", help="add a tag (repeatable)")
     p.add_argument("--untag", action="append", help="remove a tag (repeatable)")

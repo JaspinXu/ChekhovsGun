@@ -50,7 +50,7 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
   crossLanguageMinItems: 8,
   /**
    * How far below the floor a save may sit and still be shown to the optional
-   * LLM review (extension/engine/review.js). Python does not run the review;
+   * LLM review (extension/engine/explain.js). Python does not run the review;
    * the number lives here so both sides agree on the config's shape.
    */
   llmReviewSlack: 0.12,
@@ -66,7 +66,3 @@ export const RETRIEVAL_DEFAULTS = Object.freeze({
    */
   minLibraryItems: 15,
 });
-
-export function withDefaults(overrides) {
-  return { ...RETRIEVAL_DEFAULTS, ...(overrides || {}) };
-}

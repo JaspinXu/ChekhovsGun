@@ -16,7 +16,7 @@ import { IdbStore } from "./platform/idb.js";
 import { HashingEmbedder } from "./core/embed-hash.js";
 import { deepLink } from "./core/deeplink.js";
 import { STATUS_ACTIVE, STATUS_DIGESTED, makeItemId } from "./core/ids.js";
-import { identifyUrl, platformOf, urlDigest } from "./core/sites.js";
+import { identifyUrl, platformOf, urlDigest, withoutTracking } from "./core/sites.js";
 import { LocalEngine } from "./engine/local.js";
 import { RemoteEngine } from "./engine/remote.js";
 import { FallbackEmbedder, ModelEmbedder } from "./engine/embed-proxy.js";
@@ -708,6 +708,8 @@ async function handleRelate(context, settings) {
   if (context.url) {
     const digest = await urlDigest(context.url);
     if (digest !== context.source_id) excludeItems.push(makeItemId(context.source, digest), makeItemId("web", digest));
+    const saved = await store.findItemByUrl(withoutTracking(context.url));
+    if (saved) excludeItems.push(saved.id); // under an id its site used to have
   }
 
   const llm = await loadLlm();
@@ -1011,14 +1013,18 @@ async function handleExport() {
   return { ok: true, data: { format: EXPORT_FORMAT, version: 1, exportedAt: Date.now() / 1000, items: rows } };
 }
 
-/** One page of the export: a runtime message is capped at 64 MiB, a library is not. */
-async function handleExportPage(offset, limit) {
-  const items = await store.allItems();
-  const start = Math.max(0, Number(offset) || 0);
-  const size = Math.min(Math.max(1, Number(limit) || 50), 200);
+/**
+ * One page of the export: a runtime message is capped at 64 MiB, a library is not.
+ * The page asks for ids it was given at the start (`exportIds`): counting through a
+ * list that a new save is pushing down writes one item twice and leaves another out.
+ */
+async function handleExportPage(ids) {
   const rows = [];
-  for (const item of items.slice(start, start + size)) rows.push(await exportRow(item));
-  return { ok: true, total: items.length, rows };
+  for (const id of (Array.isArray(ids) ? ids : []).slice(0, 200)) {
+    const item = await store.getItem(String(id));
+    if (item) rows.push(await exportRow(item)); // removed meanwhile: nothing to export
+  }
+  return { ok: true, rows };
 }
 
 /**
@@ -1296,8 +1302,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case "import":
           sendResponse(await handleImport(message.data, settings));
           break;
+        case "exportIds":
+          sendResponse({ ok: true, ids: (await store.allItems()).map((item) => item.id) });
+          break;
         case "exportPage":
-          sendResponse(await handleExportPage(message.offset, message.limit));
+          sendResponse(await handleExportPage(message.ids));
           break;
         case "importBatch":
           sendResponse(await handleImportBatch(message, settings));

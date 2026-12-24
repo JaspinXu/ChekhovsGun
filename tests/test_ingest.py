@@ -1,5 +1,5 @@
 from chekhovsgun.adapters.base import AdapterError, SourceAdapter
-from chekhovsgun.ingest import content_hash
+from chekhovsgun.ingest import Indexer, content_hash
 from chekhovsgun.models import Comment, SavedItem, Segment
 
 
@@ -113,6 +113,25 @@ def test_unconfigured_adapter_reports_its_hint(engine):
 def test_reindex_reembeds_every_chunk(seeded):
     before = seeded.store.stats()["chunks"]
     assert seeded.reindex() == before
+
+
+def test_reindex_does_not_bring_back_text_replaced_meanwhile(seeded):
+    """A page re-saved while the model is working keeps its new text."""
+    store, item_id = seeded.store, seeded.store.all_item_ids()[0]
+    item, embed = store.get_item(item_id), seeded.embedder.embed
+    fuller = [Segment(text="重新收的时候网页已经加载完了，这一段是后来才有的正文。", start=0, end=0)]
+    done = []
+
+    def slow_embed(texts):
+        vectors = embed(texts)
+        if not done:
+            done.append(True)
+            Indexer(seeded.config, store, seeded.embedder).index_item(item, fuller)
+        return vectors
+
+    seeded.embedder.embed = slow_embed
+    seeded.reindex()
+    assert "后来才有的正文" in "".join(c.text for c in store.item_chunks(item_id))
 
 
 def test_an_adapter_error_mid_listing_is_reported_not_raised(engine):
