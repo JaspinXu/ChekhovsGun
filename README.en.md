@@ -227,7 +227,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 
 ## How it works
 
-<img src="docs/assets/v2/pipeline-en.png" alt="System overview: capture → index → retrieve → surface → close the loop; the optional Python backend joins through result-level RRF" width="100%">
+<img src="docs/assets/v2/pipeline-en.webp" alt="The journey of one save, drawn as five islands: save, index, find then weigh, remind, learned; the boat beside them is the optional Python backend, for bulk sync, transcripts and full page text" width="100%">
 
 1. **Take things in**, two ways that meet in the same place:
    - **The browser extension**, on its own, does the whole job. It
@@ -608,7 +608,7 @@ This variable only affects the optional Python backend; in the extension the thr
 
 This is the part of the project that actually required thinking.
 
-<img src="docs/assets/v2/retrieval-en.png" alt="Retrieval: RRF ranks, an independent confidence gates, final order is score × (0.2 + 0.8·conf)" width="100%">
+<img src="docs/assets/v2/retrieval-en.webp" alt="First place is not enough to interrupt you: for a post about Schengen days and a post about bass fishing, the same saved Schengen explainer comes first, with rank scores of 0.0289 and 0.0273; its confidence of 0.36 passes the 0.33 gate and shows a card, 0.18 does not and stays quiet" width="100%">
 
 **Hybrid retrieval.** The default vector backend is a zero-dependency hashed n-gram
 encoder — it works straight out of a clone, with no API key and no model download. The
@@ -647,6 +647,16 @@ matter:
   rate on the evaluation set). The fix takes this query's mean cosine against the whole
   library as the background and only counts what rises above it. Under 15 saves that mean
   is unreliable, so nothing is subtracted.
+
+The arithmetic in one place, with the numbers the code uses:
+
+```text
+rank score  RRF   = 0.6 / (60 + vector rank) + 0.4 / (60 + BM25 rank)
+            score = best passage + 0.25 × the next three (title, description and comment passages × 0.92–1.06 first)
+confidence  conf  = 0.55 × (0.45·cos + 0.55·cov) + 0.45 × √(cos·cov)
+order             = score × (0.2 + 0.8 × conf)
+card shows        = conf ≥ 0.33 (0.40 with the local model), score at least 45% of the first, 15 saves or more
+```
 
 **Filter by platform before the pool is cut.** A card only searches the page's own
 platform. Each recall path keeps its top 160 passages before fusion; cutting first and

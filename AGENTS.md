@@ -89,7 +89,7 @@ npm run build                                        # dist/chekhovsgun-<版本>
 pip install -e ".[dev]" && pytest -q
 python scripts/gen_fixtures.py && git diff --exit-code extension/test/   # JS/Python 一致性
 uvx ruff@latest check chekhovsgun tests scripts packaging                # CI 用最新 ruff
-uv run --no-project --with playwright python scripts/readme_figures/render.py   # 重画 README 配图
+uv run --no-project --with playwright --with pillow python scripts/readme_figures/render.py   # 重画 README 配图，先 npm ci
 ```
 
 本机是 Windows；Git Bash 里跑 Python heredoc 改 CRLF 文件时先把 `\r\n` 归一化，或直接用编辑工具。
@@ -162,8 +162,11 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 - 浏览器支持：Chromium 116+（`minimum_chrome_version`，`runtime.getContexts` 要 116）；Firefox / Safari 不支持。
   安装步骤里 Chrome 和 Edge 的按钮名不同，改之前从本机浏览器的 `Locales/zh-CN.pak` 里 grep 核对原文。
 - 配图由 `scripts/readme_figures/` 从 HTML 渲染：只做浅色、不加角落小标注、能合并就合并。
-  现在只有 hero / pipeline / retrieval 三张，每张中英各一，放在 `docs/assets/v2/`。hero 是把 `site/` 的演示录成动态 WebP，
-  改了落地页就重跑 `render.py hero`。Playwright 报缺浏览器时固定成本机有的版本（`--with playwright==1.66.0`）。
+  现在只有 hero / pipeline / retrieval 三张 WebP，每张中英各一，放在 `docs/assets/v2/`，画风和落地页一套（日出的海、小契、粗描边）。
+  图里只讲一件事，字不小于 18px（README 里会缩到三分之二）；公式和参数写在 README 正文里，别再往图里塞。
+  pipeline 的小岛和船在 `art/`，是 Codex 照 `gull.js` 的姿势画在纯绿底上再抠出来的，字全由代码排；retrieval 的分数由 `example.mjs` 现跑引擎，
+  两个例子必须和收藏同一平台（卡片按平台隔离），例子不成立时脚本会报错。hero 是把 `site/` 的演示录成动态 WebP，逐帧定住时间点拍，
+  改了落地页就重跑 `render.py hero`，录完看一眼帧数（约 20 帧，只剩几帧说明小契没飞起来）。Playwright 报缺浏览器时固定成本机有的版本（`--with playwright==1.66.0`）。
 - 图标的源文件是 `packaging/icon.svg`（16、20、24 px 用去掉描边的简化版），改了要同步 `extension/icons/`、`packaging/`、
   `chekhovsgun/server/static/icon.png`。
 - 宣传片（75 秒，英文旁白）2026-12-24 按日出配色和现在的卡片重渲过。由 `promo/` 渲染，卡片样式、小契、英文文案直接读 `extension/`；卡片、功能或 README 的说法变了，
