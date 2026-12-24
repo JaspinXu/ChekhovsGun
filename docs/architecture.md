@@ -36,7 +36,7 @@ flowchart LR
 | --- | --- |
 | `extension/core/` | 无 DOM、Chrome API 或网络依赖的分词、分块、身份、BM25、向量与置信度 |
 | `extension/platform/idb.js` | 条目、片段、向量、事件的持久化；修订号驱动内存索引失效 |
-| `extension/engine/` | 异步编码、存储与检索装配，后端失败降级，以及结果融合；AI 讲解（`explain.js`、`llm.js`）和补原文（`enrich.js`） |
+| `extension/engine/` | 异步编码、存储与检索装配，后端失败降级，以及结果融合；AI 讲解（`explain.js`、`llm.js`）、补原文（`enrich.js`）和今天翻哪一条旧的（`revisit.js`） |
 | `extension/background.js` | 消息路由、页面身份补全、提醒冷却、配置和模型重建调度 |
 | `extension/recipes.js` / `content.js` | 已登录页面的 DOM 抽取、收藏按钮、收藏夹扫描、提醒卡片 |
 | `extension/lists.js` | 直接读 B 站、知乎、GitHub 自己的收藏列表：全部收藏夹，带简介或全文、作者和收藏时间；收藏库页和站内的扫描按钮共用 |

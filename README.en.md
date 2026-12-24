@@ -114,6 +114,9 @@ unpacked build on the extensions page.
 - **When you search on the site itself** for something you already saved, the card shows up on the
   results page, before you go looking for it all over again (Bilibili, YouTube, Zhihu, Xiaohongshu,
   Douyin, TikTok, GitHub, X, Juejin, Jianshu, Medium).
+- **One old save a day**, for the pile nothing you scroll past ever brings back: it sits in the
+  popup and on top of the library page, with what you saved on this day in another year first.
+  Open it, mark it *Got it*, or ask for another one. It waits there; it never notifies.
 - **To see what you have**, open the library from the extension icon: every save is
   there, searchable by title, author, folder or a line said inside it (videos come with the
   moment, one click jumps there), and filterable by state and source. Until you have 15 saves,

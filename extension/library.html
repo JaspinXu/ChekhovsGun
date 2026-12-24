@@ -104,6 +104,15 @@
   .toolbar select { max-width: 100%; }
   #notice { margin: 10px 0; min-height: 1.6em; font-size: var(--fs-sm); color: var(--ink-2); }
 
+  /* One out of the pile: a list of hundreds is nowhere to start. */
+  .revisit { margin-bottom: 18px; padding: 16px 24px 18px; border-radius: var(--r-lg); background: var(--pick); }
+  .revisit h2 { font-size: var(--fs-sm); font-weight: 700; color: var(--pick-ink); }
+  .revisit ul { list-style: none; margin: 6px 0 0; padding: 0; }
+  .revisit .item { border: 0; padding: 0; }
+  .revisit .title { font-size: 18px; }
+  .revisit .about { margin: 8px 0 0; max-width: 46em; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .revisit .actions { margin-top: 12px; }
+
   #list { padding: 0 24px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
   #list:empty { display: none; }
   #list > li:first-child { border-top: 0; }
@@ -231,6 +240,10 @@
     <select id="source"><option value="">全部来源</option></select>
   </div>
   <p id="notice" role="status" aria-live="polite"></p>
+  <section class="revisit" id="revisit" aria-labelledby="revisit-when" hidden>
+    <h2 id="revisit-when">翻一条旧的</h2>
+    <ul id="revisit-item"></ul>
+  </section>
   <p class="sr" id="announce" aria-live="polite"></p>
 
   <ul class="list" id="list"></ul>

@@ -18,6 +18,7 @@ import { deepLink } from "./core/deeplink.js";
 import { STATUS_ACTIVE, STATUS_DIGESTED, makeItemId } from "./core/ids.js";
 import { identifyUrl, platformOf, urlDigest, withoutTracking } from "./core/sites.js";
 import { LocalEngine, NEAR, SURE } from "./engine/local.js";
+import { dayOf, pick } from "./engine/revisit.js";
 import { RemoteEngine } from "./engine/remote.js";
 import { FallbackEmbedder, ModelEmbedder } from "./engine/embed-proxy.js";
 import { federate } from "./engine/federate.js";
@@ -707,6 +708,18 @@ async function openDemo() {
   return { ok: true };
 }
 
+/** The old save turned up today; `past` is the one to go past ("换一条"). */
+async function handleRevisit({ past = "" }) {
+  const day = dayOf(new Date());
+  const { revisit } = await chrome.storage.local.get(["revisit"]);
+  const passed = revisit?.day === day ? revisit.passed : [];
+  if (past) await chrome.storage.local.set({ revisit: { day, passed: [...passed, past] } });
+  const items = await store.allItems();
+  // Went past them all: start over rather than say there is nothing.
+  const turned = pick(items, { passed: past ? [...passed, past] : passed }) || pick(items);
+  return { ok: true, ...turned };
+}
+
 /** The demo this page was opened for, or null. */
 async function demoOn(key) {
   const { demo } = await chrome.storage.session.get("demo");
@@ -1377,6 +1390,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           break;
         case "library":
           sendResponse({ ok: true, items: await store.allItems() });
+          break;
+        case "revisit":
+          sendResponse(await handleRevisit(message));
           break;
         case "passages":
           sendResponse({ ok: true, chunks: await store.chunksOf(message.itemId) });

@@ -887,6 +887,24 @@ test("a site's own search page brings back what was saved there, minutes after a
   }
 });
 
+test("the old save turned up is the same until it is gone past or learned, and a web page cannot ask for it", async () => {
+  // Older than anything else in this library, so only these two and what other tests imported can come up.
+  const rows = [1, 2].map((n) => ({ source: "zhihu", url: `https://zhuanlan.zhihu.com/p/77000${n}`, title: `旧的 ${n}`, saved_at: 1500000000 + n * 86400, chunks: [] }));
+  assert.equal((await send({ type: "importBatch", rows })).added, 2);
+  const first = (await send({ type: "revisit" })).item;
+  assert.equal((await send({ type: "revisit" })).item.id, first.id);
+  const second = (await send({ type: "revisit", past: first.id })).item;
+  assert.notEqual(second.id, first.id);
+  assert.equal((await send({ type: "revisit" })).item.id, second.id, "and stays gone past");
+  await send({ type: "mark", itemId: second.id, status: "digested" });
+  const third = (await send({ type: "revisit" })).item;
+  assert.notEqual(third.id, second.id, "learned: not turned up again");
+  assert.equal(third.status, "active");
+  assert.equal((await sendFrom(CONTENT_SCRIPT, { type: "revisit" })).ok, false);
+  await send({ type: "mark", itemId: second.id, status: "active" });
+  delete storage.local.revisit;
+});
+
 test("a cooldown set to 0 in settings also lifts the gap between pages", async () => {
   // 0 means "remind me every time"; a hidden 5-minute gap would quietly overrule it.
   storage.session = {};

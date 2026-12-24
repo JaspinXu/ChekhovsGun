@@ -64,7 +64,7 @@
 | 路径 | 内容 |
 | --- | --- |
 | `extension/core/` | 纯 JS 检索核心：分词、分块、BM25、哈希向量、RRF、置信度、URL 身份、深链接 |
-| `extension/engine/` | `local.js`（IndexedDB + 核心）、`remote.js`（后端）、`federate.js`（结果融合）、`embed-proxy.js`、`explain.js` + `llm.js`（AI 讲解）、`enrich.js`（给只有标题的收藏补原文） |
+| `extension/engine/` | `local.js`（IndexedDB + 核心）、`remote.js`（后端）、`federate.js`（结果融合）、`embed-proxy.js`、`explain.js` + `llm.js`（AI 讲解）、`enrich.js`（给只有标题的收藏补原文）、`revisit.js`（今天翻哪一条旧的） |
 | `extension/platform/idb.js` | 唯一的存储实现；以后换平台只换这一个文件 |
 | `extension/background.js` | service worker：消息路由、冷却、静音、模型引导 |
 | `extension/lists.js` | B 站、知乎、GitHub 自己的收藏列表；只在用户点导入 / 扫描时读，一次一个请求、间隔 250 ms |

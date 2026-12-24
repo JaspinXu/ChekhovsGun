@@ -285,6 +285,39 @@
       ...sources.map((s) => el("option", { value: s, textContent: t("{site}（{n}）", { site: label(s), n: items.filter((i) => i.source === s).length }) })));
     select.value = sources.includes(current) ? current : "";
     render();
+    await turnUp();
+  }
+
+  // ------------------------------------------------------------ one at a time
+  // Picked by the worker (engine/revisit.js), so the popup shows the same one.
+  let turned = null;
+  async function turnUp(past = "") {
+    const found = welcoming ? null : await send({ type: "revisit", past });
+    turned = found?.item ? found : null;
+    drawTurned();
+  }
+
+  function drawTurned() {
+    // Someone looking for something, or at one site, is not asking for this.
+    const show = turned && !welcoming && status !== "digested" && !$("source").value && !$("filter").value.trim();
+    $("revisit").hidden = !show;
+    if (!show) return;
+    const { item, years } = turned;
+    $("revisit-when").textContent = years ? t("{n} 年前的今天，你收藏了这条", { n: years }) : t("翻一条旧的");
+    const li = row(item);
+    const href = safeUrl(item.url);
+    const another = el("button", { type: "button", className: "quiet small", textContent: t("换一条") });
+    another.addEventListener("click", async () => {
+      another.disabled = true;
+      await turnUp(item.id);
+      $("revisit").querySelector("[data-another]")?.focus();
+    });
+    another.dataset.another = "";
+    const actions = li.querySelector(".actions");
+    actions.querySelector("button").after(another); // next to "学完了", away from "删除"
+    if (href) actions.prepend(el("a", { className: "button primary small", href, target: "_blank", rel: "noopener noreferrer", textContent: t("打开") }));
+    if (item.description) actions.before(el("p", { className: "about", textContent: item.description }));
+    $("revisit-item").replaceChildren(li);
   }
 
   /** The status and source filters, without the typed words. */
@@ -377,6 +410,7 @@
   }
 
   function render() {
+    if (turned) drawTurned();
     const rows = visible();
     const query = $("filter").value.trim();
     const hits = found.query && found.query === query ? found.hits : new Map();

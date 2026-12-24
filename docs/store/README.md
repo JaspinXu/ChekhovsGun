@@ -86,6 +86,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 • 把以前攒下的也带进来：在收藏库页选一个网站，以前存的一次收完，告诉你进来几条，再从里面挑两条相关的，让你马上看一次提醒长什么样（有的网站会打开你的列表，自己往下翻）。
 • 提醒不打扰：卡片只列当前网站的内容；看完点「学完了」，它就不再出现。
 • 搜东西时也会告诉你：在支持的网站里搜索，要是早就收藏过，结果页上直接弹出来，不用再找一遍。
+• 每天翻一条旧的：弹窗和收藏库页上放着今天这一条，往年今天收的优先。它只待在那里，不推送。
 • 想找时能找到：标题、作者、正文里讲过的一句话都能搜，不分网站。
 • 自己掌握数据：按待看 / 已学完筛选，随时导出备份、导入恢复。
 • 可选 AI 讲解（默认关）：填上你自己的 API 密钥，卡片弹出时把相关内容现场讲一遍。
@@ -115,6 +116,7 @@ Features
 • Start with what you already have: pick a site on the library page and everything you saved there comes in at once. It tells you how many arrived, then picks two related ones so you can see a reminder right away (some sites open your list and scroll through it).
 • Quiet reminders: a card shows only items from the site you are on; mark one as done and it stops coming back.
 • It answers your searches too: look for something on a supported site and, if you already saved it, the card shows up on the results page.
+• One old save a day: the popup and the library page turn up something you saved long ago, this day in another year first. It waits there and never notifies.
 • Find it when you need it: search titles, authors or any sentence in the text, across all sites.
 • Your data stays yours: filter by status, export a backup, import it again.
 • Optional AI explanations (off by default): with your own API key, the card explains the related items on the spot.

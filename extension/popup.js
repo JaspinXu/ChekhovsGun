@@ -158,6 +158,7 @@
   });
 
   // ------------------------------------------------------------- state
+  const listening = t("在听着呢，刷到相关的就叼给你。");
   let searchVersion = 0;
   $("search-query").addEventListener("input", () => {
     searchVersion += 1;
@@ -247,7 +248,7 @@
     // strength", and that is worth saying out loud rather than leaving the user
     // to wonder why results feel shallow.
     if (settings.enabled === false) note(t("提醒关着，我先睡会儿。"), "asleep");
-    else note(t("在听着呢，刷到相关的就叼给你。"), "carry");
+    else note(listening, "carry");
     const parts = [];
     if (stats.model) {
       const pct = Math.round((stats.vectorCoverage || 0) * 100);
@@ -265,5 +266,23 @@
     $("tech").textContent = parts.join(t("，"));
   }
 
-  refresh();
+  /** Nothing else to say: turn up an old save, the one the library page shows too. */
+  async function turnUp(past = "") {
+    const { item, years } = await send({ type: "revisit", past });
+    if (!/^https?:\/\//i.test(item?.url || "") || $("note").textContent !== listening) return;
+    note(years ? t("{n} 年前的今天，你收了：", { n: years }) : t("翻到一条旧的："), "carry");
+    const link = Object.assign(document.createElement("a"), {
+      href: item.url, target: "_blank", rel: "noopener noreferrer", textContent: item.title || t("未命名收藏"),
+    });
+    const another = Object.assign(document.createElement("button"), { type: "button", textContent: t("换一条") });
+    another.addEventListener("click", async () => {
+      note(listening, "carry");
+      await turnUp(item.id);
+      $("note").querySelector("button")?.focus();
+    });
+    $("note").append(link, another);
+  }
+
+  await refresh();
+  turnUp();
 })();
