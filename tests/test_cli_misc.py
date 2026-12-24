@@ -170,6 +170,18 @@ def test_cli_allows_non_video_sources_for_search_and_items():
         parser.parse_args(["ingest", "--source", "zhihu"])
 
 
+def test_a_mistyped_source_is_not_an_empty_library(engine, capsys):
+    engine.capture("https://www.zhihu.com/question/1/answer/2", title="检索的取舍", text="向量检索与倒排索引的取舍。" * 10)
+    parser = cli.build_parser()
+    for argv in (["search", "检索", "--source", "zhihuu"], ["items", "--source", "zhihuu"]):
+        args = parser.parse_args(argv)
+        assert args.func(engine, args) == 2
+        assert "Your library has: zhihu" in capsys.readouterr().err
+    args = parser.parse_args(["items", "--source", "zhihu"])
+    assert args.func(engine, args) == 0
+    assert "检索的取舍" in capsys.readouterr().out
+
+
 def test_tray_quit_closes_engine(config):
     from chekhovsgun.tray import TrayApp
 

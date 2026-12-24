@@ -34,21 +34,34 @@ const HEAD_CHARS = 160;
 // EXPLAIN_CHARS whatever it is in the middle of.
 const ENOUGH_CHARS = 240;
 export const EXPLAIN_CHARS = 300;
-const SENTENCE_END = /[。！？!?]["”’」』）)]*/g;
+// About the same amount said in letters. The room between the two is wider: so are the sentences.
+const ENOUGH_LETTERS = 430;
+const EXPLAIN_LETTERS = 700;
+// A full stop counts once something follows it: "3." may be the start of 3.5.
+const SENTENCE_END = /[。！？!?]["”’」』）)]*|\.["”’)]*(?=\s)/g;
+
+function lengths(text) {
+  // A Chinese title quoted in an English explanation does not make it a Chinese one.
+  const wide = (text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length;
+  return wide > text.length * 0.3
+    ? { enough: ENOUGH_CHARS, most: EXPLAIN_CHARS }
+    : { enough: ENOUGH_LETTERS, most: EXPLAIN_LETTERS };
+}
 
 /**
  * Where an explanation that has told `told` and now has `next` should stop:
  * the end index in `next`, or -1 to go on.
  */
 function stopAt(told, next) {
-  if (cpLength(next) < ENOUGH_CHARS) return -1;
+  const { enough, most } = lengths(next);
+  if (cpLength(next) < enough) return -1;
   for (const match of next.matchAll(SENTENCE_END)) {
     const end = match.index + match[0].length;
-    if (end > told.length && cpLength(next.slice(0, end)) >= ENOUGH_CHARS) {
-      return cpLength(next.slice(0, end)) <= EXPLAIN_CHARS ? end : -2;
+    if (end > told.length && cpLength(next.slice(0, end)) >= enough) {
+      return cpLength(next.slice(0, end)) <= most ? end : -2;
     }
   }
-  return cpLength(next) > EXPLAIN_CHARS ? -2 : -1;
+  return cpLength(next) > most ? -2 : -1;
 }
 
 export const SYSTEM_PROMPT = `你是 ChekhovsGun，陪用户刷视频、看帖子的学习伙伴。用户正在看一个页面，下面给你这个页面，以及从用户自己的收藏里检索到的几条候选（带编号）和其中匹配上的原文段落。先判断，再讲解。
@@ -95,8 +108,16 @@ export function titleOnly(hit) {
   return !(hit.chunks || []).some((chunk) => chunk.kind !== "title" && String(chunk.text || "").trim());
 }
 
-/** The only text that leaves the browser. */
-export function buildExplainMessage(context, candidates) {
+// Last, where a model heeds it: "in the page's language", in the middle of a Chinese prompt,
+// still got Chinese from DeepSeek on an English page.
+const IN_ENGLISH = "\n\nWrite the explanation in English, whatever language the page and the saves are in: one paragraph, "
+  + "70 to 100 words, never over 110. The first line stays exactly in its own format, in Chinese: 相关：<编号>；可讲：<编号>";
+
+const PAGE_LANGUAGE = "- 用页面的语言回答（中文页面用简体中文）。";
+const SYSTEM_ENGLISH = SYSTEM_PROMPT.replace(PAGE_LANGUAGE, "- 讲解一律用英文写，不管页面和收藏是什么语言。");
+
+/** The only text that leaves the browser. `english`: the card it goes on is in English. */
+export function buildExplainMessage(context, candidates, { english = false } = {}) {
   const page = [
     context.source ? `平台：${clip(context.source, 40)}` : "",
     `标题：${clip(context.title, 300)}`,
@@ -126,7 +147,7 @@ export function buildExplainMessage(context, candidates) {
       : `${head}\n（这条只存了标题，没有原文段落）`;
   }).join("\n\n");
 
-  return `<page>\n${defuse(page)}\n</page>\n\n<saved>\n${defuse(saved)}\n</saved>`;
+  return `<page>\n${defuse(page)}\n</page>\n\n<saved>\n${defuse(saved)}\n</saved>${english ? IN_ENGLISH : ""}`;
 }
 
 /** Whether the explanation is switched on and the provider is complete enough to call. */
@@ -192,7 +213,7 @@ export async function* explainEvents(llm, message, count, {
     const end = stopAt(told, next);
     let piece = text;
     if (end >= 0) piece = next.slice(told.length, end);
-    if (end === -2) piece = `${cpSlice(next, 0, EXPLAIN_CHARS - 1).slice(told.length)}…`;
+    if (end === -2) piece = `${cpSlice(next, 0, lengths(next).most - 1).slice(told.length)}…`;
     enough = end !== -1;
     told += piece;
     if (piece) yield { type: "text", text: piece };
@@ -222,7 +243,7 @@ export async function* explainEvents(llm, message, count, {
     if (rest) yield* say(rest);
   };
   // Leaving the loop early (enough said) lets go of the provider's stream.
-  for await (const piece of stream(llm, { system: SYSTEM_PROMPT, user: message, maxTokens, fetchImpl, signal })) {
+  for await (const piece of stream(llm, { system: message.endsWith(IN_ENGLISH) ? SYSTEM_ENGLISH : SYSTEM_PROMPT, user: message, maxTokens, fetchImpl, signal })) {
     if (decided) yield* say(piece);
     else {
       buffer += piece;

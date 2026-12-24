@@ -635,12 +635,14 @@ test("what was deleted or finished here does not come back from the local servic
   });
   const original = globalThis.fetch;
   const calls = [];
+  const asked = [];
   const remoteHit = (id) => ({
     item: { id, source: "zhihu", source_id: id.split(":")[1], title: id, url: `https://www.zhihu.com/p/${id}` },
     chunks: [], confidence: 0.9,
   });
   globalThis.fetch = async (url, options = {}) => {
     calls.push(`${options.method || "GET"} ${url}`);
+    if (url.endsWith("/api/relate")) asked.push(JSON.parse(options.body));
     return { ok: true, json: async () => url.endsWith("/healthz") ? { ok: true } : {
       hits: [remoteHit(deleted.item.id), remoteHit(finished.item.id), remoteHit("zhihu:only-remote"),
         { item: { id: "youtube:elsewhere1", source: "youtube", source_id: "elsewhere1", title: "另一个平台的",
@@ -657,6 +659,10 @@ test("what was deleted or finished here does not come back from the local servic
       type: "relate",
       context: { url: "https://www.zhihu.com/p/remote-check", source: "zhihu", title: "随便一个页面" },
     });
+    // Where only the title counts (a GitHub repository), the backend is not given the README either.
+    await send({ type: "relate", context: { url: "https://github.com/a/b", source: "github", title: "a/b: 工具", description: "赞助商", title_alone: true } });
+    assert.deepEqual(asked.map((context) => context.description || ""), ["", ""]);
+    assert.equal(asked[1].title, "a/b: 工具");
     const ids = result.hits.map((hit) => hit.item.id);
     assert.ok(ids.includes("zhihu:only-remote"), "the backend's own saves still show");
     assert.ok(!ids.includes("youtube:elsewhere1"), "but only from this page's platform");
@@ -668,6 +674,12 @@ test("what was deleted or finished here does not come back from the local servic
     assert.ok(found.includes(finished.item.id), "学完了 only stops reminders: it can still be found");
     assert.ok(calls.some((call) => call.startsWith("DELETE ") && call.includes(encodeURIComponent(deleted.item.id))),
       "the delete is forwarded too");
+    // Collected again by a folder scan: it is a save like any other, the backend's passages included.
+    await send({ type: "captureBatch", payload: { origin: "scan", items: [
+      { url: "https://www.zhihu.com/p/gone-1", source: "zhihu", title: "删掉的" },
+    ] } });
+    const back = await send({ type: "search", query: "随便搜点什么" });
+    assert.ok(back.hits.some((hit) => hit.item.id === deleted.item.id), "taken back in, it is found again");
   } finally {
     globalThis.fetch = original;
     await chrome.storage.sync.set({ useBackend: false });
@@ -1194,6 +1206,46 @@ test("AI explanation: a title-only Bilibili save is filled in from Bilibili once
   }, { site });
   await send({ type: "remove", itemId: `bilibili:${bvid}` });
   assert.equal(storage.local[`filled:bilibili:${bvid}`], undefined, "deleting the save deletes what was kept for it");
+});
+
+test("AI explanation: it speaks the language of the interface, and follows when that changes", async () => {
+  const context = cardContext("ex-lang", ON_TOPIC);
+  await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
+    await send({ type: "relate", context });
+    assert.doesNotMatch(calls[0].user, /in English/);
+    await chrome.storage.sync.set({ language: "en" });
+    await send({ type: "relate", context });
+    assert.equal(calls.length, 2, "the Chinese one is not shown again under an English card");
+    assert.match(calls[1].user, /in English/);
+  });
+  await chrome.storage.sync.set({ language: "auto" });
+});
+
+test("AI explanation: a site that says it is too busy is left alone for a while", async () => {
+  const bvid = "BV1Ex4y1Q7Zy";
+  await send({ type: "captureBatch", payload: { origin: "scan", items: [{
+    url: `https://www.bilibili.com/video/${bvid}`, source: "bilibili", title: "注意力机制 Transformer 讲解",
+  }] } });
+  let asked = 0;
+  const site = async (url) => {
+    if (!url.includes("bilibili.com")) return null;
+    asked += 1;
+    return { ok: false, status: 412 };
+  };
+  const page = (id) => ({ source: "bilibili", source_id: id, title: "Transformer 注意力机制到底在算什么", url: `https://www.bilibili.com/video/${id}` });
+  const realNow = Date.now;
+  try {
+    await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async () => {
+      for (const id of ["BV1Ab411c7Ya", "BV1Ab411c7Yb", "BV1Ab411c7Yc"]) await send({ type: "relate", context: page(id) });
+      assert.equal(asked, 1, "one refusal is enough: asking on every page keeps the block going");
+      Date.now = () => realNow() + 16 * 60 * 1000;
+      await send({ type: "relate", context: page("BV1Ab411c7Yd") });
+      assert.equal(asked, 2, "and it is asked again later: the save is not written off");
+    }, { site });
+  } finally {
+    Date.now = realNow;
+    await send({ type: "remove", itemId: `bilibili:${bvid}` });
+  }
 });
 
 test("AI explanation: a title-only YouTube save brings its description, without the links in it", async () => {

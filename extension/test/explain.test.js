@@ -377,6 +377,44 @@ test("an explanation that runs long is cut at a sentence and the stream is let g
   assert.equal(short.at(-1).text, "短讲解。");
 });
 
+test("an explanation in English has room for whole sentences and ends on one", async () => {
+  const long = Array.from({ length: 40 }, (_, i) => `Point ${i} costs 3.5 times less when the index is warm. `);
+  const events = await collect(OPENAI, openaiEvents(["相关：1；可讲：1\n", ...long]), 1);
+  const text = events.filter((event) => event.type === "text").map((event) => event.text).join("");
+  assert.ok(text.length > 400 && text.length <= 700, `${text.length} characters`);
+  assert.match(text, /warm\.$/, "not at the point of 3.5, and not in the middle of a word");
+});
+
+test("the English interface asks for English, and leaves the Chinese prompt as it was", () => {
+  const zh = buildExplainMessage(page, candidates);
+  const en = buildExplainMessage(page, candidates, { english: true });
+  assert.ok(en.startsWith(zh) && en.length > zh.length);
+  assert.match(en.slice(zh.length), /in English/);
+  assert.match(en.slice(zh.length), /相关：.*可讲：/, "the decision line stays as the parser reads it");
+  assert.doesNotMatch(zh, /in English/);
+});
+
+test("on a Chinese page under an English card, nothing in the request still asks for Chinese", async () => {
+  const systems = [];
+  const fetchImpl = async (_url, init) => {
+    systems.push(JSON.parse(init.body).messages[0].content);
+    return body(openaiEvents(["相关：无；可讲：无"]));
+  };
+  for (const english of [true, false]) {
+    for await (const _ of explainEvents(OPENAI, buildExplainMessage(page, candidates, { english }), 1, { fetchImpl })) { /* read it all */ }
+  }
+  assert.doesNotMatch(systems[0], /用页面的语言回答/);
+  assert.match(systems[0], /一律用英文/);
+  assert.equal(systems[1], SYSTEM_PROMPT, "the Chinese interface's prompt is untouched");
+});
+
+test("a Chinese title in an English explanation does not cut it to a Chinese length", async () => {
+  const long = Array.from({ length: 20 }, (_, i) => `《混合检索讲解》 makes point ${i} about merging lists by rank. `);
+  const events = await collect(OPENAI, openaiEvents(["相关：1；可讲：1\n", ...long]), 1);
+  const text = events.filter((event) => event.type === "text").map((event) => event.text).join("");
+  assert.ok(text.length > 400, `${text.length} characters`);
+});
+
 test("testConnection explains failures in plain Chinese", async () => {
   const llm = { provider: "anthropic", apiKey: "k" };
   const ok = await testConnection(llm, { fetchImpl: async () => ({ ok: true, json: async () => ({ content: [{ type: "text", text: "ok" }] }) }) });

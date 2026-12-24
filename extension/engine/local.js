@@ -19,6 +19,8 @@ import { identifyUrl, platformOf, withoutTracking } from "../core/sites.js";
 
 // How long a page's query vectors are shared between calls (see _queryVectors).
 const QUERY_MEMO_MS = 5000;
+// A re-save with less than this share of the text we hold is a glimpse of it, not an edit.
+const THINNER = 0.5;
 
 export class LocalEngine {
   /**
@@ -215,9 +217,16 @@ export class LocalEngine {
     const item = await normalizeCapture(capture);
     const segments = segmentsOf(capture);
     const existing = await this.store.getItem(item.id);
-    if (!segments.length && existing && existing.hasTranscript) {
+    // A teaser, or nothing, where the first save had the whole description: a
+    // video card in a feed, a page still loading. The full one stays, on the
+    // item and in what is indexed (without captions it is most of a video).
+    if (existing && item.description.length < (existing.description || "").length * THINNER) {
+      item.description = existing.description;
+    }
+    if (existing && existing.hasTranscript && (await this._isThinner(item.id, segments))) {
       // A re-save from a page whose text did not load (a lazy feed card, a
-      // video whose subtitles are behind a login) must not wipe the passages
+      // video whose subtitles are behind a login), or showing a fraction of it
+      // (a timeline's teaser of a long post), must not wipe the passages
       // indexed the first time. Refresh what the page did tell us and keep
       // the rest.
       const stored = await this._write(
@@ -260,6 +269,16 @@ export class LocalEngine {
     if (!stored) return { item: null, chunks: 0, created: false };
     await this.store.logEvent("capture", { itemId: item.id, source: item.source });
     return { item: stored, chunks: rows.length, created: !existing };
+  }
+
+  /** Whether these segments are less than half the text already indexed: the backend's `_is_thinner`. */
+  async _isThinner(itemId, segments) {
+    if (!segments.length) return true;
+    const body = (await this.store.chunksOf(itemId)).filter((c) => c.kind === "body" || c.kind === "transcript");
+    if (!body.length) return false;
+    const chars = (rows) => rows.reduce((sum, row) => sum + row.text.length, 0);
+    const had = Math.max(1, chars(body) - this.config.chunkOverlapChars * (body.length - 1));
+    return chars(segments) < had * THINNER;
   }
 
   /**

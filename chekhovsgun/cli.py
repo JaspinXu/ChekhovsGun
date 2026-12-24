@@ -320,7 +320,20 @@ def _run_demo(engine: Engine) -> int:
     return 0
 
 
+def _unknown_source(engine: Engine, name: str) -> bool:
+    """Say so when nothing was ever saved from ``name``: a typo would look like an empty result."""
+    if not name:
+        return False
+    have = sorted(engine.store.stats()["by_source"])
+    if name in have:
+        return False
+    print(f"Nothing saved from {name!r}. Your library has: {', '.join(have) or 'nothing yet'}", file=sys.stderr)
+    return True
+
+
 def cmd_search(engine: Engine, args: argparse.Namespace) -> int:
+    if _unknown_source(engine, args.source):
+        return 2
     hits = engine.search(args.query, limit=args.limit, sources={args.source} if args.source else None)
     if args.json:
         print(json.dumps([hit.to_dict() for hit in hits], ensure_ascii=False, indent=2))
@@ -362,6 +375,8 @@ def cmd_relate(engine: Engine, args: argparse.Namespace) -> int:
 
 
 def cmd_items(engine: Engine, args: argparse.Namespace) -> int:
+    if _unknown_source(engine, args.source):
+        return 2
     items = engine.store.list_items(
         source=args.source, query=args.query, status=args.status, tag=args.tag, limit=args.limit
     )

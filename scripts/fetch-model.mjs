@@ -91,7 +91,8 @@ async function vendorRuntime() {
   }
 }
 
-const FETCH_TIMEOUT_MS = 5 * 60 * 1000;
+/** Give up when nothing has arrived for this long. Not a limit on the whole file: 120 MB may take a while. */
+const STALL_MS = 60 * 1000;
 
 async function download(file) {
   const target = join(MODEL_DIR, file);
@@ -103,12 +104,14 @@ async function download(file) {
   await mkdir(dirname(target), { recursive: true });
   const url = `https://huggingface.co/${REPO}/resolve/${REVISION}/${file}`;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const giveUp = () => controller.abort(new Error(`nothing arrived for ${STALL_MS / 1000} s while fetching ${file}`));
+  let timer = setTimeout(giveUp, STALL_MS);
   const partial = `${target}.part`;
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) throw new Error(`${response.status} ${response.statusText} for ${file}`);
-    const expectedHeader = response.headers.get("content-length");
+    // The length of a compressed answer is not the file's.
+    const expectedHeader = response.headers.get("content-encoding") ? null : response.headers.get("content-length");
     const expectedBytes = expectedHeader && /^\d+$/.test(expectedHeader.trim())
       ? Number(expectedHeader.trim())
       : null;
@@ -116,7 +119,17 @@ async function download(file) {
     // Write to a temporary name first: a half-downloaded .onnx that looks
     // complete would fail at load time with a confusing error, and the popup
     // would report a broken model rather than a missing one.
-    await pipeline(Readable.fromWeb(response.body), createWriteStream(partial));
+    await pipeline(
+      Readable.fromWeb(response.body),
+      async function* alive(chunks) {
+        for await (const chunk of chunks) {
+          clearTimeout(timer);
+          timer = setTimeout(giveUp, STALL_MS);
+          yield chunk;
+        }
+      },
+      createWriteStream(partial)
+    );
     const { size } = await stat(partial);
     if (expectedBytes !== null && size !== expectedBytes) {
       throw new Error(`incomplete download for ${file}: got ${size} bytes, expected ${expectedBytes}`);

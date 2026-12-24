@@ -57,6 +57,34 @@ test("re-capturing the same URL does not duplicate the item", async () => {
   assert.equal((await engine.store.getItem("zhihu:3")).title, "改过的标题");
 });
 
+test("a re-save that shows a fraction of the text leaves the rest indexed", async () => {
+  const engine = freshEngine();
+  const paragraphs = ["混合检索把 BM25 和向量召回融合起来。", "分块策略比编码器更重要，重叠是为了不切断句子。", "倒数排名融合不需要调权重。"];
+  await engine.capture(capture(5, "检索的取舍", paragraphs.join("\n\n")));
+  const before = (await engine.store.chunksOf("zhihu:5")).length;
+  // The same post in a timeline: its first line only.
+  const again = await engine.capture({ ...capture(5, "检索的取舍（更新）", "混合检索把 BM25"), folder: "稍后看" });
+  assert.equal(again.created, false);
+  assert.equal((await engine.store.chunksOf("zhihu:5")).length, before, "no passage was lost");
+  const item = await engine.store.getItem("zhihu:5");
+  assert.deepEqual([item.title, item.folder], ["检索的取舍（更新）", "稍后看"], "what the page did say is taken");
+  assert.equal((await engine.search("倒数排名融合")).length, 1);
+  // An edited post of about the same length does replace it.
+  await engine.capture(capture(5, "检索的取舍", "改写之后，这篇讲的是缓存一致性协议。\n\n总线嗅探和目录协议各有代价，核数多了以后总线会先扛不住。"));
+  assert.equal((await engine.search("缓存一致性协议")).length, 1);
+  assert.ok(!(await engine.store.chunksOf("zhihu:5")).some((c) => c.text.includes("倒数排名融合")));
+});
+
+test("a video saved again from a card keeps its description searchable", async () => {
+  const engine = freshEngine();
+  const video = { source: "youtube", sourceId: "aircAruvnKk", url: "https://www.youtube.com/watch?v=aircAruvnKk", title: "Neural networks", mediaKind: "video" };
+  await engine.capture({ ...video, excerpt: "We derive backpropagation from the chain rule, step by step." });
+  await engine.capture({ ...video, excerpt: "" });
+  assert.equal((await engine.search("backpropagation chain rule")).length, 1);
+  await engine.capture({ ...video, excerpt: "We derive…" });
+  assert.equal((await engine.search("backpropagation chain rule")).length, 1, "nor does a teaser replace it");
+});
+
 test("relate stays silent until the library is big enough", async () => {
   // Confidence leans on IDF, which means nothing over a handful of documents.
   const engine = freshEngine();

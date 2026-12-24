@@ -20,7 +20,7 @@
   0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
-- **main 上有还没发布的修复**（AI 候选漏掉跨语言那条、扫描中途离开收藏夹、英文界面残留的中文等），见 `docs/history.md` 的「未发布」。
+- **main 上有还没发布的修复**（信息流里再收一次会盖掉正文、AI 候选漏掉跨语言那条、扫描中途离开收藏夹、英文界面残留的中文等），见 `docs/history.md` 的「未发布」。
   两家商店审核 0.9.0 期间不上传新包、不撤回，随下一版一起发。
 - **本地**：`G:\ChekhovsGun` 有 clone（2026-12-12 拉回来做 0.7.0）；没有的话从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
 - **首次导入**：收藏库页按 recipe 的 `favorites.start` / `named` / `via` / `how` 给每个平台一个导入按钮；后台按标签页 id

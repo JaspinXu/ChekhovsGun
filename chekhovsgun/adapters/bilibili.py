@@ -94,6 +94,7 @@ class BilibiliAdapter(SourceAdapter):
         self._cdn_client = HttpClient(
             headers={
                 "User-Agent": config.user_agent,
+                "Referer": "https://www.bilibili.com/",
                 "Accept": "application/json, text/plain, */*",
             },
             timeout=config.request_timeout,

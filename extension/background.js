@@ -106,6 +106,8 @@ const ENRICH_TIMEOUT_MS = 4000;
 const MAX_ENRICH = 3;
 /** A save the site had nothing more for is asked again after a week, not every page. */
 const ENRICH_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
+/** A site that says it is too busy (412, 429, 5xx) is left alone this long: asking on every page keeps a block going. */
+const ENRICH_BUSY_MS = 15 * 60 * 1000;
 const MAX_EXPLANATIONS = 30;
 
 /** Running calls, per page. Lost with the worker; `explanations` in session storage is not. */
@@ -251,8 +253,12 @@ async function filledShortlist(shortlist, context) {
   if (!fillable.length) return shortlist;
   const stored = await chrome.storage.local.get(fillable.map((hit) => filledKey(hit.item.id)));
   const tried = await recall("enrichTried");
+  // For this browser session, not on disk; and not in the worker, which Chrome ends after 30 idle seconds.
+  const { enrichBusy = {} } = await chrome.storage.session.get(["enrichBusy"]);
+  const busy = {};
   const due = fillable
     .filter((hit) => !stored[filledKey(hit.item.id)])
+    .filter((hit) => !(Date.now() - (enrichBusy[hit.item.source] || 0) < ENRICH_BUSY_MS))
     .filter((hit) => !(Date.now() - (tried[hit.item.id] || 0) < ENRICH_RETRY_MS))
     .slice(0, MAX_ENRICH);
   if (due.length) {
@@ -272,7 +278,9 @@ async function filledShortlist(shortlist, context) {
       } catch (error) {
         // Out of time, or a site too busy to answer, is not the site's
         // answer: ask again next time.
-        if (!controller.signal.aborted && !error?.retry) nothing.push(hit.item.id);
+        if (!error?.retry) {
+          if (!controller.signal.aborted) nothing.push(hit.item.id);
+        } else if (/^HTTP \d/.test(error.message)) busy[hit.item.source] = Date.now(); // not for a dropped connection
       }
     }));
     clearTimeout(timer);
@@ -281,6 +289,7 @@ async function filledShortlist(shortlist, context) {
       Object.assign(stored, fresh);
     }
     for (const id of nothing) await remember("enrichTried", id);
+    if (Object.keys(busy).length) await chrome.storage.session.set({ enrichBusy: { ...enrichBusy, ...busy } });
   }
   return shortlist.map((hit) => {
     const filled = stored[filledKey(hit.item.id)];
@@ -291,6 +300,14 @@ async function filledShortlist(shortlist, context) {
       chunks: [...(hit.chunks || []), ...closestPassages(filled.passages, context)],
     };
   });
+}
+
+/** Whether the card is in English: the same rule as the interface's (i18n.js). */
+async function cardInEnglish() {
+  const { language } = await chrome.storage.sync.get({ language: "auto" });
+  if (language === "zh" || language === "en") return language === "en";
+  const browser = chrome.i18n?.getUILanguage?.() || "zh";
+  return !/^zh\b/i.test(browser);
 }
 
 /**
@@ -307,7 +324,8 @@ async function decide(llm, key, context, asked, excludeItems, limit) {
   if (!shortlist.length) return null;
 
   const ids = shortlist.map((hit) => hit.item.id);
-  const signature = JSON.stringify([context.title, ids, llm.provider, llm.baseUrl, llm.model]);
+  const english = await cardInEnglish();
+  const signature = JSON.stringify([context.title, ids, llm.provider, llm.baseUrl, llm.model, ...(english ? ["en"] : [])]);
   const pickIds = (list) => pickRelated(shortlist, list.map((id) => ids.indexOf(id)).filter((i) => i >= 0), limit);
   const stored = await readExplanation(key);
   if (stored && stored.signature === signature && Array.isArray(stored.related)) {
@@ -319,7 +337,7 @@ async function decide(llm, key, context, asked, excludeItems, limit) {
     ? running
     : startJob(key, llm, {
       signature, ids, count: ids.length,
-      message: buildExplainMessage(context, await filledShortlist(shortlist, context)),
+      message: buildExplainMessage(context, await filledShortlist(shortlist, context), { english }),
     });
   let head;
   let timer;
@@ -724,7 +742,9 @@ async function handleRelate(context, settings) {
     // A card only ever brings back saves from the page's own platform: a
     // GitHub star has no business interrupting a Bilibili video.
     local.relate(asked, { limit: settings.maxItems, excludeItems, samePlatform: true }),
-    settings.useBackend ? remote.relate(context, { limit: settings.maxItems }) : [],
+    settings.useBackend
+      ? remote.relate(context.title_alone ? { ...context, description: "" } : context, { limit: settings.maxItems })
+      : [],
     explainOn
       ? decide(llm, key, normalized, asked, excludeItems, settings.maxItems).catch((error) => {
         console.warn("[chekhovsgun] AI decision failed, using the plain result:", error && error.name);
@@ -774,15 +794,24 @@ async function handleRelate(context, settings) {
  * So a remote hit for an item deleted here, or not active here, is dropped.
  */
 async function keptRemote(hits) {
+  const kept = [];
+  for (const hit of await notRemoved(hits)) {
+    const id = hit.item && hit.item.id;
+    const mine = id ? await store.getItem(id) : null;
+    if (mine && (mine.status || STATUS_ACTIVE) !== STATUS_ACTIVE) continue;
+    kept.push(hit);
+  }
+  return kept;
+}
+
+/** Without what was deleted here and has not come back since, by a save, a folder scan or an import. */
+async function notRemoved(hits) {
   if (!hits.length) return hits;
   const removed = await recall("removedItems");
   const kept = [];
   for (const hit of hits) {
     const id = hit.item && hit.item.id;
-    if (id && removed[id]) continue;
-    const mine = id ? await store.getItem(id) : null;
-    if (mine && (mine.status || STATUS_ACTIVE) !== STATUS_ACTIVE) continue;
-    kept.push(hit);
+    if (!id || !removed[id] || (await store.getItem(id))) kept.push(hit);
   }
   return kept;
 }
@@ -927,8 +956,7 @@ async function handleSearch(message, settings) {
   ]);
   // Deleted here stays deleted, whatever the backend still holds (see
   // keptRemote); a save marked 学完了 can still be searched for.
-  const removed = remoteHits.length ? await recall("removedItems") : {};
-  const hits = federate(localHits, remoteHits.filter((hit) => !removed[hit.item && hit.item.id]), { limit });
+  const hits = federate(localHits, await notRemoved(remoteHits), { limit });
   if (hits.length) return { ok: true, hits: hits.map(toWire), loose: false };
   const near = await local.search(message.query, {
     limit: Math.min(limit, NEAR_LIMIT), minScore: NEAR_CONFIDENCE,

@@ -18,7 +18,7 @@ jobs:
   versions:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # The version lives in five places (AGENTS.md, 发布 step 1). A tag that
@@ -65,11 +65,11 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -143,7 +143,7 @@ jobs:
           python -c "import platform; print('Architecture:', platform.machine())"
           python -c "import zipfile; from pathlib import Path; binary = Path('${{ matrix.binary }}'); archive = zipfile.ZipFile('dist/${{ matrix.artifact }}.zip', 'w', zipfile.ZIP_DEFLATED); archive.write(binary, binary.name); archive.close()"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: dist/${{ matrix.artifact }}.zip
@@ -152,10 +152,10 @@ jobs:
     needs: [ci, versions]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - run: npm ci
@@ -173,7 +173,7 @@ jobs:
           npm run fetch-model
       - name: Package the with-model extension
         run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: chekhovsgun-extension
           path: dist/*.zip
@@ -187,7 +187,7 @@ jobs:
     steps:
       # Only this workflow's packages: the ci job uploads a lite zip of its own
       # under the name "extension", which must not end up in the release.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: "{ChekhovsGun-*,chekhovsgun-extension}"
           path: artifacts
