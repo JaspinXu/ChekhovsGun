@@ -42,6 +42,9 @@ async function loadPipeline() {
 
     env.allowRemoteModels = false;
     env.allowLocalModels = true;
+    // The files are already on this disk, and Cache refuses chrome-extension:// anyway:
+    // every load left a warning that lit up "Errors" on the extensions page.
+    env.useBrowserCache = false;
     env.localModelPath = chrome.runtime.getURL(MODEL_ROOT);
     env.backends.onnx.wasm.wasmPaths = chrome.runtime.getURL(VENDOR);
     // Threads need SharedArrayBuffer and cross-origin isolation, which an
