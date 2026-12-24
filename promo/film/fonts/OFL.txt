@@ -1,9 +1,6 @@
 noto-sans-sc.woff2: a subset of Noto Sans SC (variable), Version 2.04.
 Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
-noto-serif-sc.woff2: a subset of Noto Serif SC (variable), Version 2.02.
-Copyright 2017-2023 Adobe (http://www.adobe.com/).
-
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org

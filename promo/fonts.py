@@ -1,11 +1,9 @@
-"""Cuts the Chinese fonts the film draws with (Noto Sans SC and Noto Serif SC, SIL OFL 1.1: film/fonts/OFL.txt) down to
-the characters the film's files hold, as film/fonts/noto-sans-sc.woff2 and noto-serif-sc.woff2. Run it after changing
-any Chinese text (film.js, the Chinese lines): a character left out falls back to a system font, which shows only by eye.
+"""Cuts the Chinese font the film draws with (Noto Sans SC, SIL OFL 1.1: film/fonts/OFL.txt) down to the characters
+the film's files hold, as film/fonts/noto-sans-sc.woff2. Run it after changing any Chinese text (film.js, the Chinese lines): a character left out falls back to a system font, which shows only by eye.
 
-    python promo/fonts.py [--from <folder with NotoSansSC-VF.ttf and NotoSerifSC-VF.ttf>]
+    python promo/fonts.py [--from <folder with NotoSansSC-VF.ttf>]
 
-The variable fonts come with Windows 11 (C:/Windows/Fonts) or from https://fonts.google.com/noto/specimen/Noto+Sans+SC
-and https://fonts.google.com/noto/specimen/Noto+Serif+SC.
+The variable font comes with Windows 11 (C:/Windows/Fonts) or from https://fonts.google.com/noto/specimen/Noto+Sans+SC.
 Needs fonttools and brotli (pip install fonttools brotli).
 """
 import argparse
@@ -16,7 +14,7 @@ from fontTools import subset
 
 HERE = Path(__file__).resolve().parent
 FILES = ["film/film.js", "voice/zh/lines.json"]
-FONTS = [("NotoSansSC-VF.ttf", "noto-sans-sc.woff2"), ("NotoSerifSC-VF.ttf", "noto-serif-sc.woff2")]
+FONTS = [("NotoSansSC-VF.ttf", "noto-sans-sc.woff2")]
 
 
 def main() -> None:

@@ -3,7 +3,7 @@
 // Bilibili (so it names none of them: the sites in it are YouTube, Zhihu, GitHub, Juejin and CSDN). The card and the save
 // toast are the extension's own: their CSS is read from extension/content.js at load and they sit in a shadow root, as
 // on a real page. The sites around them are drawn plainly, not copied. Every cut sits on a bar of the music ("Inspiring
-// Happy Acoustic Folk", 104 BPM).
+// Happy Acoustic Folk", 104 BPM). The gull is extension/gull.js, the card's English comes from extension/i18n.js.
 
 // ---------------------------------------------------------------- music grid
 const BAR = 2.30768, TRACK0 = 0.0616;
@@ -42,21 +42,37 @@ function shadowLayer(parent) {
     q: s => root.querySelector(s),
   };
 }
+const gull = mood => self.ChekhovsGunGull(mood);
+// the interface's words as the extension shows them: Chinese is the key, extension/i18n.js has the English
+function ui(zh, values = {}) {
+  const s = ZH ? zh : self.ChekhovsGunI18n.EN[zh];
+  if (!s) throw new Error(`extension/i18n.js has no "${zh}"`);
+  return s.replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, k, one, many) => (one == null ? values[k] : `${values[k]} ${values[k] === 1 ? one : many}`));
+}
 // extension/content.js render(): the same classes and order
-const SAVED = L({ title: "How Vector Databases Actually Work", src: "YouTube", author: "Engineering Deep Dives", when: "23 天前收藏",
-  quote: "The real failure mode of pure vector search is <mark>exact terminology</mark>: an embedding smooths “KV cache” into a generic phrase…", go: "跳到 16:40" },
-{ title: "向量数据库到底怎么工作", src: "YouTube", author: "工程深度讲堂", when: "23 天前收藏",
-  quote: "纯向量检索真正的软肋是<mark>专有名词</mark>：嵌入会把「KV cache」抹成一个泛泛的说法……", go: "跳到 16:40" });
+const SAVED = L({ title: "How Vector Databases Actually Work", author: "Engineering Deep Dives",
+  quote: "The real failure mode of pure vector search is <mark>exact terminology</mark>: an embedding smooths “KV cache” into a generic phrase…" },
+{ title: "向量数据库到底怎么工作", author: "工程深度讲堂",
+  quote: "纯向量检索真正的软肋是<mark>专有名词</mark>：嵌入会把「KV cache」抹成一个泛泛的说法……" });
 function cardHtml({ explain = null } = {}) {
   const i = SAVED;
-  const ex = explain == null ? "" : `<div class="explain"><p class="who">AI 讲解</p><p class="say${explain ? "" : " wait"}">${explain || "正在想…"}</p></div>`;
-  return `<section class="root"><header><button class="toggle"><span class="mark"></span><span class="brand">你收藏过 1 条相关的</span></button>` +
+  const ex = explain == null ? "" : `<div class="explain"><p class="who">${ui("AI 讲解")}</p><p class="say${explain ? "" : " wait"}">${explain || ui("正在想…")}</p></div>`;
+  return `<section class="root"><div class="perch">${gull("carry")}</div><header><button class="toggle"><span class="brand">${ui("你收藏过 {n} 条相关的", { n: 1 })}</span></button>` +
     `<button class="iconbtn">×</button></header><div class="body">${ex}<div class="item"><p class="t"><a>${i.title}</a></p>` +
-    `<div class="meta"><span class="src">${i.src}</span><span>${i.author}</span><span>${i.when}</span></div><p class="quote">${i.quote}</p>` +
-    `<div class="actions"><a class="go">${i.go}</a><button class="btn digest">学完了</button><button class="linkish unrelated">不相关</button></div></div></div>` +
-    `<div class="foot"><button class="linkish">这个页面不再提醒</button><span class="spacer"></span><button class="linkish">收藏库</button></div></section>`;
+    `<div class="meta"><span class="src" data-src="youtube">YouTube</span><span>${i.author}</span><span>${ui("{n} 天前收藏", { n: 23 })}</span></div><p class="quote">${i.quote}</p>` +
+    `<div class="actions"><a class="go">${ui("跳到 {at}", { at: "16:40" })}</a><button class="btn digest">${ui("学完了")}</button><button class="linkish unrelated">${ui("不相关")}</button></div></div></div>` +
+    `<div class="foot"><button class="linkish">${ui("这个页面不再提醒")}</button><span class="spacer"></span><button class="linkish">${ui("收藏库")}</button></div></section>`;
 }
-const toastHtml = (head, lede) => `<div class="toast" style="left:0;right:auto;bottom:0"><span class="mark"></span><div><div class="head">${head}</div><div class="lede">${lede}</div></div></div>`;
+// and toast()
+const toastHtml = (head, lede) => `<div class="toast done" style="left:0;right:auto;bottom:0"><span class="small-gull">${gull("happy")}</span><div><div class="head">${head}</div><div class="lede">${lede}</div></div></div>`;
+
+// the gull stands this far above the card (content.js .perch)
+const PERCH = 61;
+// content.js @keyframes land, by time
+function landOn(card, t, t0) {
+  const k = prog(t, t0, 0.6 * 0.78, easeOut);
+  css(card.q(".perch"), { opacity: k, transform: `translate(${(1 - k) * 150}px, ${(1 - k) * -60}px) rotate(${(1 - k) * 14}deg) scaleY(${1 - 0.07 * kick(t, [t0 + 0.47], 0.14)})` });
+}
 
 // ---------------------------------------------------------------- a browser window
 // The page is laid out at its own CSS width `vw` and scaled to the window; view(z, cx, cy) zooms by z on page point (cx, cy).
@@ -101,8 +117,6 @@ const ICON = {
   star: '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>',
   starOn: '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>',
 };
-// the README's mark: a bookmark whose notch throws three sparks (scripts/readme_figures/style.py)
-const MARK = '<svg viewBox="0 0 32 32"><path d="M8 3h13a2 2 0 0 1 2 2v19l-8.5-5.5L6 24V5a2 2 0 0 1 2-2z" fill="none" stroke="#C8452A" stroke-width="2.2" stroke-linejoin="round"/><path d="M14.5 22.5v6.5M10 21.5l-3.2 5M19 21.5l3.2 5" fill="none" stroke="#C8452A" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 // A video page: the player (a talk's slide), its title, the channel and buttons, and a sidebar.
@@ -146,19 +160,44 @@ function topHead(root, text, { top = 70, size = 62 } = {}) {
   const a = words(root, text, { size, top, center: true });
   return { at(t, t0, out = null) { rise(a.ws, t, t0, { out }); } };
 }
-const scenePaper = (root, washes = F([["#f2c9a3", 760, 1250, -260, .28], ["#e9d9a6", 700, -260, 620, .26]], [["#f2c9a3", 760, 560, -220, .28], ["#e9d9a6", 700, -300, 1180, .26]])) =>
-  paper(root, "#F6F3EC", "rgba(60,45,20,.10)", washes);
-const FIELD = F([["#f4c9a8", 940, -280, -320, .55], ["#f0d79a", 860, 1280, 500, .5], ["#e8b4a0", 700, 1240, -360, .38], ["#d6e2c4", 620, -200, 620, .32]],
-  [["#f4c9a8", 900, -320, -160, .55], ["#f0d79a", 860, 420, 1240, .5], ["#e8b4a0", 700, 560, -260, .38], ["#d6e2c4", 640, -260, 980, .32]]);
-// the mark and the wordmark, centred as one group (upright: the mark above the wordmark)
+const scenePaper = (root, washes = F([["#ffd9a0", 760, 1250, -260, .5], ["#b9def4", 760, -280, 600, .5]], [["#ffd9a0", 760, 560, -220, .5], ["#b9def4", 760, -320, 1160, .5]])) =>
+  paper(root, "#fdf7ee", "rgba(18,40,59,.07)", washes);
+// The title and the end card: the extension's sunrise (ui.css .horizon), the sun coming up behind the waves by `rise`.
+const FIELD = F([["#ffd3a1", 1000, 1040, 240, .8], ["#ffc3a8", 760, 1300, -200, .45], ["#bfe3f7", 980, -320, -320, .8], ["#ffe6bd", 700, -160, 420, .6]],
+  [["#ffd3a1", 940, 300, 900, .8], ["#ffc3a8", 700, 540, -140, .45], ["#bfe3f7", 940, -340, -220, .8], ["#ffe6bd", 700, -260, 900, .6]]);
+const SEA = F(250, 420), SUN = F(230, 260);
+function sunrise(root) {
+  const sky = aurora(root, "#fdf4e6", FIELD);
+  const sun = css(el("div", "sun", null, root), { width: SUN + "px", height: SUN + "px", left: F(1500, 700) + "px" });
+  // each wave is drawn wider than the frame and slides by one of its own lengths
+  const wave = (y, a, len) => { let d = `M${-len} ${y}`; for (let x = -len; x < SW + len; x += len) d += `q${len / 4} ${-a} ${len / 2} 0t${len / 2} 0`; return d + `V${SEA}H${-len}z`; };
+  const W3 = [["#8ccbee", 34, 20, 640, 13], ["#4aa6d9", SEA * .36, 18, 560, -10], ["#1f8ac4", SEA * .62, 15, 720, 8]];
+  const sea = css(el("div", "sea", `<svg width="${SW}" height="${SEA}" viewBox="0 0 ${SW} ${SEA}">${W3.map(([c, y, a, l]) => `<path d="${wave(y, a, l)}" fill="${c}"/>`).join("")}</svg>`, root), { top: SH - SEA + "px" });
+  const ps = [...sea.querySelectorAll("path")];
+  return (t, rise = 1) => {
+    sky(t);
+    sun.style.top = SH - SEA + 20 - SUN * lerp(.2, .78, rise) + "px";
+    ps.forEach((p, i) => p.setAttribute("transform", `translate(${(t * W3[i][4]) % W3[i][3]} ${Math.sin(t * .9 + i) * 4})`));
+  };
+}
+// the gull and the wordmark, centred as one group (upright: the gull above the wordmark). land(k): 0 it is still out over
+// the sea with the save in its beak, 1 it stands beside the name
 function brand(root, top) {
-  const m = css(el("div", "abs mark", MARK, root), { top: top + F(10, 0) + "px", width: "150px", height: "150px" });
+  const G = 190, m = css(el("div", "gullbox", null, root), { top: top + F(-22, -30) + "px", width: G + "px" });
   const wm = css(el("div", "wordmark", "ChekhovsGun", root), { top: top + F(0, 170) + "px" });
+  let mood = "";
   return {
     m, wm,
     center() {
-      if (V) { m.style.left = (SW - 150) / 2 + "px"; wm.style.left = (SW - wm.offsetWidth) / 2 + "px"; return; }
-      const gx = (1920 - (150 + 30 + wm.offsetWidth)) / 2; m.style.left = gx + "px"; wm.style.left = gx + 180 + "px";
+      if (V) { m.style.left = (SW - G) / 2 + "px"; wm.style.left = (SW - wm.offsetWidth) / 2 + "px"; return; }
+      const gx = (1920 - (G + 34 + wm.offsetWidth)) / 2; m.style.left = gx + "px"; wm.style.left = gx + G + 34 + "px";
+    },
+    land(t, t0, d = 0.9, after = "carry") {
+      const k = prog(t, t0, d, easeOut), now = k < 0.96 ? "fly" : after;
+      if (now !== mood) { mood = now; m.innerHTML = gull(now); }
+      const flap = k < 0.96 ? Math.sin((t - t0) * 16) * 7 : 0, squash = 1 - 0.08 * kick(t, [t0 + d * 0.96], 0.22);
+      css(m, { opacity: clamp((t - t0) / 0.12), transformOrigin: "50% 95%",
+        transform: `translate(${(1 - k) * F(-620, -520)}px, ${-Math.sin(k * Math.PI) * 90 - (1 - k) * 160 + flap}px) rotate(${(1 - k) * -10}deg) scaleY(${squash})` });
     },
   };
 }
@@ -244,12 +283,14 @@ scene("hook", CUT.hook, CUT.stage, function (root) {
 // the floor's below it.
 const STG = F({ at: [960, 440], z: 1.25, push: 1.1 }, { at: [540, 820], z: 1.45, push: 1.05 });
 scene("stage", CUT.stage, CUT.title, function (root) {
-  if (V) css(el("div", "fill", null, root), { background: "linear-gradient(rgb(159,103,44) 0 50%, rgb(113,58,14) 50% 100%)" });
+  if (V) css(el("div", "fill", null, root), { background: "linear-gradient(#feefdf 0 50%, #86401f 50% 100%)" });
   this.img = img(root, "stage.jpg");
   this.glow = css(el("div", "abs", null, root), { width: "760px", height: "760px", borderRadius: "50%", mixBlendMode: "screen",
     background: "radial-gradient(closest-side, rgba(255,214,140,.85), rgba(255,214,140,0))" });
   this.spark = el("div", "abs", null, root);
-  this.spark.innerHTML = `<svg class="spark" width="${SW}" height="${SH}"><g stroke="#C8452A" stroke-width="15" stroke-linecap="round" fill="none"><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/></g></svg>`;
+  // orange with the drawing's navy outline: each spark twice
+  const three = (c, w) => `<g stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none">${'<path pathLength="1"/>'.repeat(3)}</g>`;
+  this.spark.innerHTML = `<svg class="spark" width="${SW}" height="${SH}">${three("#12283b", 32)}${three("#ffab2e", 17)}</svg>`;
   this.paths = [...this.spark.querySelectorAll("path")];
   this.plate = el("div", "plate", L('<span class="display" style="font-size:52px">A gun on the wall in Act I <span class="accent">goes off in Act III.</span></span>',
     '<span class="display" style="font-size:54px;line-height:1.3">第一幕挂着的枪，<br><span class="accent">第三幕一定会响。</span></span>'), root);
@@ -261,15 +302,15 @@ scene("stage", CUT.stage, CUT.title, function (root) {
   css(this.img, { width: 1536 * z + "px", left: ax - 768 * z + "px", top: ay - 520 * z + "px" });
   const gk = window_(t, W.gun - 0.05, CUT.title + 0.2, 0.15, 1.0);
   css(this.glow, { left: ax - 380 + "px", top: ay - 380 + "px", opacity: gk, transform: `scale(${lerp(0.7, 1.15, prog(t, W.gun - 0.05, 0.6))})` });
-  // the README mark's three sparks, thrown from the notch (image point (768, 643), measured)
-  const ny = ay + 123 * z, u = 15 * z;
+  // three sparks, thrown from the notch (image point (768, 645), measured)
+  const ny = ay + 125 * z, u = 15 * z;
   const d = prog(t, W.gun, 0.35, easeOut), o = 1 - prog(t, CUT.title - 0.5, 0.4);
   [[0, 4, 0, 10.5], [-4.5, 3, -7.7, 8], [4.5, 3, 7.7, 8]].forEach(([x0, y0, x1, y1], i) => {
-    const p = this.paths[i];
-    p.setAttribute("d", `M${ax + x0 * u} ${ny + y0 * u} L${ax + x1 * u} ${ny + y1 * u}`);
-    p.style.strokeDasharray = "1";
-    p.style.strokeDashoffset = 1 - d;
-    p.style.opacity = o * (t >= W.gun ? 1 : 0);
+    for (const p of [this.paths[i], this.paths[i + 3]]) {
+      // drawn by length, not by dashes: a dash's round cap would show before it starts
+      p.setAttribute("d", `M${ax + x0 * u} ${ny + y0 * u} L${ax + lerp(x0, x1, d) * u} ${ny + lerp(y0, y1, d) * u}`);
+      p.style.opacity = o * (t >= W.gun ? 1 : 0);
+    }
   });
   this.plate.style.left = (SW - this.plate.offsetWidth) / 2 + "px";
   fadeUp(this.plate, s, 0.35, { dy: 20 });
@@ -278,14 +319,14 @@ scene("stage", CUT.stage, CUT.title, function (root) {
 // 3. Title.
 const MOTTO = L("Just *save* it.", "你只管|*收藏。*");
 scene("title", CUT.title, CUT.act1, function (root) {
-  this.bg = aurora(root, "#F7F3EA", FIELD);
-  this.b = brand(root, F(320, 560));
-  this.line = words(root, MOTTO, { size: F(100, 104), top: F(585, 1000), center: true });
+  this.bg = sunrise(root);
+  this.b = brand(root, F(270, 520));
+  this.line = words(root, MOTTO, { size: F(100, 104), top: F(530, 960), center: true });
 }, function (t) {
   const s = t - CUT.title;
-  this.bg(t);
+  this.bg(t, prog(s, 0, 2.6, ease) * 0.6);
   this.b.center();
-  pop(this.b.m, s, 0.1, { from: 0.4 });
+  this.b.land(s, 0.05);
   fadeUp(this.b.wm, s, 0.25, { dy: 30 });
   rise(this.line.ws, s, 1.0);
 });
@@ -295,7 +336,7 @@ const SITES = L([
   ["YouTube", "How Vector Databases Actually Work", "youtube.com", ["mark", "Save"], ["markOn", "Watch later"]],
   ["Bilibili", "【硬核】一小时讲透向量检索", "bilibili.com", ["star", "收藏"], ["starOn", "已收藏"]],
   ["GitHub", "qdrant / qdrant", "github.com", ["star", "Star"], ["starOn", "Starred"]],
-  ["X", "Hybrid search beats pure vectors. Here's why", "x.com", ["mark", "Bookmark"], ["markOn", "Bookmarked"]],
+  ["X", "Hybrid search beats pure vectors", "x.com", ["mark", "Bookmark"], ["markOn", "Bookmarked"]],
   ["Rednote", "RAG 入门笔记：从切块到重排", "xiaohongshu.com", ["star", "收藏"], ["starOn", "已收藏"]],
 ], [
   ["YouTube", "向量数据库到底怎么工作", "youtube.com", ["mark", "保存"], ["markOn", "稍后观看"]],
@@ -317,7 +358,7 @@ scene("act1", CUT.act1, CUT.act2, function (root) {
   // the toast: across, under the headline; upright, where the headline was
   const box = css(el("div", "abs", null, root), { left: F(100, 180) + "px", top: F(650, 270) + "px", width: 720 / 1.6 + "px", height: 200 / 1.6 + "px", transformOrigin: "0 0", transform: "scale(1.6)" });
   this.toast = shadowLayer(box);
-  this.toast.set(toastHtml("已收进 ChekhovsGun", `${SITES[4][1]} · 之后刷到相关内容会提醒你`));
+  this.toast.set(toastHtml(ui("已收进 ChekhovsGun"), ui("刷到相关的，我就叼回来给你")));
   this.cur = cursor(root);
 }, function (t) {
   this.bg(t);
@@ -399,8 +440,8 @@ scene("act2", CUT.act2, CUT.act3, function (root) {
   fadeUp(this.idx, t, 29.1);
   // "right in your browser": the browser's edge lights up
   const z = window_(t, 29.6, 40, 0.4, 0.3);
-  this.zone.style.borderColor = `rgba(200,69,42,${0.25 + 0.65 * z})`;
-  this.zl.style.color = z > 0.5 ? "var(--rust)" : "var(--ink-2)";
+  this.zone.style.borderColor = `rgba(11,90,138,${0.3 + 0.7 * z})`;
+  this.zl.style.color = z > 0.5 ? "var(--sea)" : "var(--ink-2)";
   this.chips.forEach((n, i) => fadeUp(n, t, W.chips[i], { dy: 18 }));
 });
 
@@ -426,7 +467,7 @@ scene("act3", CUT.act3, CUT.post, function (root) {
   this.card.set(cardHtml());
   this.b = this.w.page();
   this.vb = videoPage(this.b, WIN3.vw, { pw: PW, ...TALK, cap: L("The real failure mode of pure vector search is exact terminology", "纯向量检索真正的软肋是专有名词"), side: !V });
-  this.ring = css(el("div", "abs", null, root), { borderRadius: "14px", border: "4px solid var(--rust)", boxShadow: "0 0 0 8px rgba(200,69,42,.16)" });
+  this.ring = css(el("div", "abs", null, root), { borderRadius: "14px", border: "4px solid var(--beak)", boxShadow: "0 0 0 8px rgba(255,171,46,.28)" });
   this.cur = cursor(root);
 }, function (t) {
   const C = W.card, K = W.click;
@@ -442,7 +483,8 @@ scene("act3", CUT.act3, CUT.post, function (root) {
   // the card rises in; the view closes in on it, then pulls back after the click
   this.card.host.style.opacity = prog(t, C, 0.3);
   this.card.host.style.transform = `translateY(${(1 - prog(t, C, 0.3, easeOut)) * 14}px)`;
-  const ch = this.card.q(".root").offsetHeight, cx = WIN3.vw - 20 - 186, cy = this.w.vh - 20 - ch / 2;
+  landOn(this.card, t, C + 0.18);
+  const ch = this.card.q(".root").offsetHeight + PERCH, cx = WIN3.vw - 20 - 186, cy = this.w.vh - 20 - ch / 2;
   const mid = [WIN3.vw / 2, this.w.vh / 2];
   this.w.view(...camAt([[CUT.act3, 1, ...mid], [C + 0.21, 1, ...mid], [C + 0.86, 1.75, cx, cy], [K + 0.18, 1.75, cx, cy], [K + 0.73, 1, ...mid]], t));
   const go = this.card.q(".go").getBoundingClientRect();
@@ -451,7 +493,8 @@ scene("act3", CUT.act3, CUT.post, function (root) {
 });
 
 // 7. On a post: the passage scrolled to and lit; then, with an AI key, the card explains the link.
-const EXPLAIN = "你正在看的这段在讲为什么向量检索之外还要加 BM25。你 23 天前收藏的那期在 16:40 讲了原因：嵌入会把「KV cache」这种专有名词抹成泛泛的说法，关键词检索正好补上。";
+const EXPLAIN = L("This part covers why vector search needs BM25 beside it. The talk you saved 23 days ago gives the reason at 16:40: embeddings blur exact terms like “KV cache”, and keyword search fills that gap.",
+  "你正在看的这段在讲为什么向量检索之外还要加 BM25。你 23 天前收藏的那期在 16:40 讲了原因：嵌入会把「KV cache」这种专有名词抹成泛泛的说法，关键词检索正好补上。");
 const ARTICLE = L(`<div class="by"><div class="av"></div>Search Notes <span>@search_notes</span></div>
 <h1>Hybrid search in practice</h1>
 <p>Most retrieval bugs are not model bugs. They are ranking bugs: the right passage is in the index, it just never makes the top five.</p>
@@ -489,7 +532,7 @@ scene("post", CUT.post, CUT.quiet, function (root) {
   this.card = shadowLayer(this.ui);
   // the view closes in on the card at its final height (the explanation streams in)
   this.card.set(cardHtml({ explain: EXPLAIN }));
-  this.ch = this.card.q(".root").offsetHeight;
+  this.ch = this.card.q(".root").offsetHeight + PERCH;
 }, function (t) {
   this.bg(t);
   for (const h of this.heads) h.h.at(t, h.a, h.o);
@@ -506,8 +549,10 @@ scene("post", CUT.post, CUT.quiet, function (root) {
   this.card.host.style.opacity = prog(t, 49.85, 0.3);
   this.card.host.style.transform = `translateY(${(1 - prog(t, 49.85, 0.3, easeOut)) * 14}px)`;
   const cx = WIN3.vw - 20 - 186, cy = this.w.vh - 20 - this.ch / 2;
+  // as close as the whole card and the gull on it allow
+  const z = Math.min(1.7, this.w.vh / (this.ch + 44));
   // the article column is narrow: read it closer up
-  this.w.view(...(t < 49.6 ? [F(1.3, 1.25), WIN3.vw / 2, 300] : camAt([[49.6, 1.55, cx, cy], [50.4, 1.7, cx, cy]], t)));
+  this.w.view(...(t < 49.6 ? [F(1.3, 1.25), WIN3.vw / 2, 300] : camAt([[49.6, z - 0.12, cx, cy], [50.4, z, cx, cy]], t)));
 });
 
 // 8. When nothing fits it stays quiet: only this site's saves are candidates, and a match must clear the bar.
@@ -530,13 +575,15 @@ scene("quiet", CUT.quiet, CUT.end, function (root) {
     const lb = css(el("div", "site3", s, root), { left: x + "px", top: QY.site + "px" });
     return { st, lb };
   });
-  this.ring = css(el("div", "abs", null, root), { left: X - 12 + "px", top: QY.ring + "px", width: "164px", height: "196px", borderRadius: "18px", border: "4px solid var(--rust)",
-    boxShadow: "0 0 0 8px rgba(200,69,42,.14)" });
+  this.ring = css(el("div", "abs", null, root), { left: X - 12 + "px", top: QY.ring + "px", width: "164px", height: "196px", borderRadius: "18px", border: "4px solid var(--beak)",
+    boxShadow: "0 0 0 8px rgba(255,171,46,.24)" });
   this.mlab = css(el("div", "mlab", L("How well the best one matches", "最像的那条有多像"), root), { left: X + "px", top: QY.mlab + "px" });
   this.meter = css(el("div", "meter", '<div class="v"></div><div class="tick"></div>', root), { left: X + "px", top: QY.meter + "px", width: "800px" });
   this.meter.querySelector(".tick").style.left = "46%";
   this.mv = this.meter.querySelector(".v");
-  this.no = css(el("div", "mlab", L("Below the bar: no card.", "不到门槛：不弹卡片。"), root), { left: X + "px", top: QY.no + "px", color: "var(--rust)", fontSize: "36px" });
+  this.no = css(el("div", "mlab", L("Below the bar: no card.", "不到门槛：不弹卡片。"), root), { left: X + 112 + "px", top: QY.no + "px", color: "var(--accent)", fontSize: "36px" });
+  // the gull keeps listening, beak shut
+  this.hush = css(el("div", "gullbox", gull("calm"), root), { left: X + "px", top: QY.no - 38 + "px", width: "92px" });
 }, function (t) {
   this.bg(t);
   this.h.at(t, CUT.quiet + 0.3);
@@ -554,20 +601,21 @@ scene("quiet", CUT.quiet, CUT.end, function (root) {
   fadeUp(this.meter, t, W.match);
   this.mv.style.width = 22 * prog(t, W.match + 0.2, 0.7, ease) + "%";
   fadeUp(this.no, t, W.match + 1.0);
+  fadeUp(this.hush, t, W.match + 1.0);
 });
 
 // 9. End card.
 scene("end", CUT.end, END, function (root) {
-  this.bg = aurora(root, "#F7F3EA", FIELD);
-  this.b = brand(root, F(230, 400));
-  this.line = words(root, MOTTO, { size: F(96, 100), top: F(470, 800), center: true });
-  this.m1 = css(el("div", "meta", L("Free and open source · for Chrome and Edge", "免费开源 · 支持 Chrome 和 Edge"), root), { top: F(690, 1010) + "px" });
-  this.m2 = css(el("div", "meta mono", L("github.com/JaspinXu/ChekhovsGun", "GitHub 搜 ChekhovsGun"), root), { top: F(760, 1080) + "px" });
+  this.bg = sunrise(root);
+  this.b = brand(root, F(170, 380));
+  this.line = words(root, MOTTO, { size: F(96, 100), top: F(400, 780), center: true });
+  this.m1 = css(el("div", "meta", L("Free and open source · for Chrome and Edge", "免费开源 · 支持 Chrome 和 Edge"), root), { top: F(590, 985) + "px" });
+  this.m2 = css(el("div", "meta mono", L("github.com/JaspinXu/ChekhovsGun", "GitHub 搜 ChekhovsGun"), root), { top: F(656, 1055) + "px" });
 }, function (t) {
   const s = t - CUT.end;
-  this.bg(t);
+  this.bg(t, 0.6 + 0.4 * prog(s, 0, 5, ease));
   this.b.center();
-  pop(this.b.m, s, 0.15, { from: 0.4 });
+  this.b.land(s, 0.1, 0.9, "happy");
   fadeUp(this.b.wm, s, 0.3, { dy: 30 });
   rise(this.line.ws, s, 1.75);
   fadeUp(this.m1, s, 2.85, { dy: 20 });
@@ -579,9 +627,9 @@ scene("end", CUT.end, END, function (root) {
 // and 1280×960. Wide sizes put the words left of the card; the rest stack them.
 scene("cover", 0, 1, function (root) {
   const wide = SW / SH > 1.5, u = Math.min(SW / (wide ? 1920 : 1080), SH / (wide ? 1080 : 1240));
-  aurora(root, "#F7F3EA", [["#f4c9a8", SW * .8, -SW * .25, -SH * .2, .55], ["#f0d79a", SW * .75, SW * .55, SH * .45, .5],
-    ["#e8b4a0", SW * .6, SW * .6, -SH * .25, .38], ["#d6e2c4", SW * .55, -SW * .2, SH * .6, .32]]);
-  const brandRow = css(el("div", "abs coverbrand", `<span class="mark">${MARK}</span><b>ChekhovsGun</b>`, root), { fontSize: 50 * u + "px" });
+  aurora(root, "#fdf4e6", [["#ffd3a1", SW * .85, SW * .5, SH * .4, .8], ["#ffc3a8", SW * .6, SW * .6, -SH * .25, .45],
+    ["#bfe3f7", SW * .85, -SW * .3, -SH * .25, .8], ["#ffe6bd", SW * .6, -SW * .2, SH * .6, .6]]);
+  const brandRow = css(el("div", "abs coverbrand", `<span class="mark">${gull("carry")}</span><b>ChekhovsGun</b>`, root), { fontSize: 50 * u + "px" });
   const size = (wide ? 116 : 108) * u;
   const title = css(el("div", "abs covertitle display", L("Saved it.<br>Never <span class=\"accent\">opened it?</span>", "收藏从未停止，<br>学习从未<span class=\"accent\">开始？</span>"), root), { fontSize: size + "px" });
   const tag = css(el("div", "abs covertag", L("Free · Chrome and Edge · Just save it", "你只管收藏，它在你刷到相关内容时提醒你"), root), { fontSize: 34 * u + "px" });
@@ -590,7 +638,7 @@ scene("cover", 0, 1, function (root) {
   const box = css(el("div", "abs", null, root), { width: cw + "px", height: ch0 + "px", transformOrigin: "0 0" });
   const card = shadowLayer(box);
   card.set(cardHtml());
-  const ch = card.q(".root").offsetHeight + 40;
+  const ch = card.q(".root").offsetHeight + 40 + PERCH;
   box.style.height = ch + "px";
   const tw = wide ? SW * 0.5 : SW - 140 * u;
   title.style.fontSize = Math.min(size * 1.15, (size * tw) / title.offsetWidth) + "px";

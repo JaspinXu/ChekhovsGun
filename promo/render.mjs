@@ -5,6 +5,7 @@
 //   node promo/render.mjs --out <dir> --every 15                  one frame in 15 (a contact sheet), no mp4
 //   node promo/render.mjs --out <dir> --at 12.5,40                single frames at these seconds
 //   node promo/render.mjs --out <dir> --mix-only --mp4 <file>     re-mix and re-mux over frames already rendered
+//   node promo/render.mjs --out <dir> --mp4 <file> --audio <film.mp4>  new pictures over a finished film's sound (same timeline)
 //   --cut zh                                                      the Chinese cut (upright 1080×1920, for Douyin, Xiaohongshu, Bilibili)
 //   node promo/render.mjs --cut zh --cover 1080x1440 --png <file>  a cover at that size (the film's cover page) as PNG
 // Needs Chrome (CHROME=… to point elsewhere) and playwright-core (PLAYWRIGHT=… or `npm i -g playwright-core`), Python 3
@@ -116,14 +117,17 @@ if (audits.length) for (const x of audits.sort((a, b) => a.t - b.t)) console.log
 
 const mp4 = arg("mp4");
 if (mp4 && (frames.length === total || flag("mix-only"))) {
-  const mix = path.join(out, "mix.wav");
-  const py = spawnSync(process.env.PYTHON || "python", [path.join(HERE, "mix.py"), "--timeline", timeline, "--out", mix], { stdio: "inherit" });
-  if (py.status !== 0) process.exit(1);
+  const kept = arg("audio");
+  const mix = kept ? path.resolve(kept) : path.join(out, "mix.wav");
+  if (!kept) {
+    const py = spawnSync(process.env.PYTHON || "python", [path.join(HERE, "mix.py"), "--timeline", timeline, "--out", mix], { stdio: "inherit" });
+    if (py.status !== 0) process.exit(1);
+  }
   // tv range, High@4.0: a plain -pix_fmt yuv420p comes out full-range yuvj420p at level 5.0, which some players refuse
-  const ff = spawnSync("ffmpeg", ["-y", "-v", "error", "-framerate", String(tl.fps), "-i", path.join(out, "%05d.jpg"), "-i", mix,
+  const ff = spawnSync("ffmpeg", ["-y", "-v", "error", "-framerate", String(tl.fps), "-i", path.join(out, "%05d.jpg"), "-i", mix, "-map", "0:v", "-map", "1:a",
     "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p", "-color_range", "tv", "-c:v", "libx264", "-preset", "slow", "-crf", arg("crf", "18"),
     "-profile:v", "high", "-level:v", "4.0", "-refs", "4", "-maxrate", "12M", "-bufsize", "18M", "-movflags", "+faststart",
-    "-c:a", "aac", "-b:a", "192k", ...(tl.comment ? ["-metadata", `comment=${tl.comment}`] : []), "-shortest", path.resolve(mp4)], { stdio: "inherit" });
+    ...(kept ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "192k"]), ...(tl.comment ? ["-metadata", `comment=${tl.comment}`] : []), "-shortest", path.resolve(mp4)], { stdio: "inherit" });
   if (ff.status !== 0) process.exit(1);
   console.log("wrote", mp4, (fs.statSync(mp4).size / 1048576).toFixed(1), "MB");
 }
