@@ -106,3 +106,35 @@ test("numbers are filled in, with the noun in the right number", () => {
   assert.equal(t("一句没有翻译的话"), "一句没有翻译的话");
   assert.equal(load({ browser: "zh-CN" }).t("你收藏过 {n} 条相关的", { n: 3 }), "你收藏过 3 条相关的");
 });
+
+test("the language list names each language in itself, whatever the page's language", () => {
+  const list = read("options.html").match(/<select id="language"[\s\S]*?<\/select>/)[0];
+  assert.match(list, /<option value="zh"[^>]*\btranslate="no"[^>]*>中文</);
+  assert.match(list, /<option value="en"[^>]*\btranslate="no"[^>]*>English</);
+  // apply() on a page with one marked and one unmarked node.
+  const node = (data, marked) => ({ data, parentElement: { closest: (s) => (marked && s === '[translate="no"]' ? {} : null) } });
+  const nodes = [node("English", true), node("提醒", false)];
+  let next = 0;
+  const sandbox = {
+    chrome: { i18n: { getUILanguage: () => "en-US" }, storage: { sync: { get: async () => ({ language: "en" }) }, onChanged: { addListener() {} } } },
+    location: { protocol: "chrome-extension:", reload() {} },
+    localStorage: { getItem: () => "en", setItem() {} },
+    NodeFilter: { SHOW_TEXT: 4 },
+    document: { documentElement: { querySelectorAll: () => [] }, createTreeWalker: () => ({ nextNode: () => nodes[next++] || null }) },
+  };
+  vm.runInNewContext(read("i18n.js"), sandbox);
+  assert.equal(nodes[0].data, "English");
+  assert.equal(nodes[1].data, "Reminders");
+});
+
+test("a folder the scan named is shown in your language; one you named stays yours", () => {
+  const { folderName, EN } = load();
+  assert.equal(folderName("抖音收藏"), "Douyin favourites");
+  assert.equal(folderName("提醒"), "提醒", "a word in the dictionary, but your own folder's name");
+  assert.equal(load({ browser: "zh-CN" }).folderName("抖音收藏"), "抖音收藏");
+  // Every fixed name a recipe gives a folder is one of them.
+  for (const [, name] of read("recipes.js").matchAll(/folder: \(\) =>[^,]*?"([^"]*[\u4e00-\u9fff][^"]*)"/g)) {
+    assert.ok(Object.hasOwn(EN, name), name);
+    assert.notEqual(folderName(name), name, name);
+  }
+});

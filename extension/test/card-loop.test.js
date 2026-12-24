@@ -440,3 +440,16 @@ test("a favourites page nobody opened for an import does not scan", async () => 
   assert.equal(page.count("captureBatch"), 0);
   assert.equal(page.log.assigned, undefined);
 });
+
+test("an import that reached an empty list lets you go: it does not send you back there", async () => {
+  const me = { textContent: "我", href: "https://www.xiaohongshu.com/user/profile/abc" };
+  const page = boot({
+    host: "www.xiaohongshu.com", path: "/user/profile/abc", search: "?tab=fav", handlers: intent(true),
+  });
+  page.document.querySelectorAll = (selector) => (selector.includes("/user/profile/") ? [me] : []);
+  await sleep(3000 / SPEED + 120);
+  page.loc.pathname = "/explore"; // the list is empty, so you go and look around
+  page.loc.search = "";
+  await sleep(3000 / SPEED + 120);
+  assert.equal(page.log.assigned, undefined, "still on the page you chose");
+});

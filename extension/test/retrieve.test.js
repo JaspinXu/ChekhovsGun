@@ -524,3 +524,12 @@ test("a save filed under web before its site had a name counts for that platform
   const hits = retriever.relate(page, { sources: new Set(["github"]) });
   assert.deepEqual(hits.map((hit) => hit.item.id), ["web:0123456789abcdef"]);
 });
+
+test("the AI's shortlist opens with the save in the other language the plain card would show", () => {
+  const retriever = new Retriever(libraryFor(bilingual, BOTH), bilingual);
+  const page = { title: "间隔重复的原理：为什么有效" };
+  const [first, ...rest] = retriever.relateCandidates(page, { slack: 1, limit: 3 }).map((hit) => hit.item.id);
+  assert.equal(first, "t:9", "near misses in the page's own language must not hide it");
+  assert.ok(rest.length > 0 && rest.length <= 2 && !rest.includes("t:9"), "within the limit, and once");
+  assert.deepEqual(retriever.relateCandidates(page, { slack: 1, excludeItems: ["t:9"] }).filter((hit) => hit.item.id === "t:9"), []);
+});

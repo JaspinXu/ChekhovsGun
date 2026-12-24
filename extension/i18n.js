@@ -25,6 +25,8 @@
     "小红书收藏": "RedNote collection", "X 书签": "X bookmarks",
     "点主页上的「收藏」标签": "Press the Favorites tab on your profile",
     "点开一个收藏夹": "Open one of your collections",
+    "没扫完：你中途离开了收藏夹": "Not finished: you left the folder midway",
+    "回到收藏夹再扫一次就能收全，已经有的不会重复。": "Go back and scan again for the rest; nothing is saved twice.",
 
     // ---- shared
     "，": ", ",
@@ -300,6 +302,11 @@
     });
   }
 
+  // The names a scan gives a folder itself (recipes.js). A folder you named
+  // keeps your name, even when it happens to be a word in the dictionary.
+  const FOLDERS = new Set(["收藏夹", "B站收藏夹", "YouTube 稍后观看", "抖音收藏", "TikTok 收藏", "知乎收藏夹", "小红书收藏", "X 书签"]);
+  const folderName = (name) => (FOLDERS.has(name) ? t(name) : name || "");
+
   const ATTRIBUTES = ["placeholder", "title", "aria-label", "href"];
   /** Translate a page's own markup. Text that comes from saves is never in the dictionary's place: it is drawn later. */
   function apply(root) {
@@ -307,6 +314,7 @@
     root.lang = "en";
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement?.closest('[translate="no"]')) continue;
       const [, before, words, after] = node.data.match(/^(\s*)([\s\S]*?)(\s*)$/);
       const key = words.replace(/\s+/g, " ");
       if (key && Object.hasOwn(EN, key)) node.data = before + EN[key] + after;
@@ -342,5 +350,5 @@
   }
 
   if (ownPage) apply(document.documentElement);
-  globalThis.ChekhovsGunI18n = { t, ready, language: () => language, EN };
+  globalThis.ChekhovsGunI18n = { t, folderName, ready, language: () => language, EN };
 })();

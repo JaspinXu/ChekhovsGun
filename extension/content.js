@@ -96,7 +96,7 @@
   };
 
   // Both languages (i18n.js); read when something is shown, so a switch applies to the next card.
-  const { t } = globalThis.ChekhovsGunI18n;
+  const { t, folderName, language } = globalThis.ChekhovsGunI18n;
 
   const SOURCE_LABEL = {
     youtube: "YouTube", bilibili: "B站", douyin: "抖音", tiktok: "TikTok", zhihu: "知乎", xiaohongshu: "小红书",
@@ -609,7 +609,7 @@
   async function scanAndSave(spec) {
     // The walk itself (scrolling, next page) lives in recipes.js, next to the
     // selectors it depends on; this side only reports and saves.
-    const { items } = await scanFolder(spec, {
+    const { items, left: cut } = await scanFolder(spec, {
       onProgress: (found, pages) =>
         // Hidden tabs throttle the scroll timers and lazy lists stop loading.
         toast(t("正在扫描收藏夹…"), pages > 1
@@ -620,6 +620,10 @@
     });
     const rows = [...new Map(items.map((entry) => [entry.url, entry])).values()];
 
+    if (!rows.length && cut) {
+      toast(t("没扫完：你中途离开了收藏夹"), t("回到收藏夹再扫一次就能收全，已经有的不会重复。"), { ms: 6000 });
+      return;
+    }
     if (!rows.length) {
       toast(t("没找到可以收的条目"), t("这个收藏夹可能是空的，也可能是网站改版了"), { ms: 4200 });
       return;
@@ -640,6 +644,11 @@
       for (const key of ["added", "skipped", "updated", "failed"]) total[key] += result[key] || 0;
       total.backend = total.backend || Boolean(result.backend);
       last = result;
+    }
+    if (cut) {
+      toast(t("没扫完：你中途离开了收藏夹"),
+        t("已经收进 {n} 条，", { n: total.added }) + t("回到收藏夹再扫一次就能收全，已经有的不会重复。"), { ms: 8000 });
+      return;
     }
     const known = total.skipped + total.updated;
     // What the user wants to know next: does it start working now?
@@ -663,13 +672,16 @@
       if (existing) existing.remove();
       return;
     }
-    if (existing) return;
+    // In the language it was drawn in: a switch draws it again.
+    if (existing && existing.lang === language()) return;
+    if (existing) existing.remove();
     const settings = await send({ type: "settings" });
     if (!settings) return;
     if (settings.sites && settings.sites[recipe.name] === false) return;
     if (scanning || document.getElementById("chekhovsgun-scan") || !recipe.favorites.isPage()) return;
     const mount = document.createElement("div");
     mount.id = "chekhovsgun-scan";
+    mount.lang = language();
     mount.style.cssText = "all:initial;position:fixed;z-index:2147482000;";
     const root = mount.attachShadow({ mode: "closed" });
     root.innerHTML = `<style>${CSS}</style><button class="scan">${t("把这个收藏夹收进 ChekhovsGun")}</button>`;
@@ -716,9 +728,22 @@
     // "opening" again on every page.
     const HINT = "chekhovsgun-import-hint";
     const hinted = Boolean(sessionStorage.getItem(HINT));
+    // The way there is only taken once. A list that turns out to be empty is
+    // the end of it: going on from there is you looking around, and must not
+    // send you back.
+    const ARRIVED = "chekhovsgun-import-arrived";
+    let arrived = Boolean(sessionStorage.getItem(ARRIVED));
+    const onList = () => {
+      try {
+        return Boolean(spec.isPage());
+      } catch (error) {
+        return false;
+      }
+    };
     if (!hinted) toast(t("正在打开你的{what}…", { what: t(spec.named || "收藏夹") }), t("打开后会自动扫描，扫完之前别切走这个标签页"), { sticky: true });
     const finish = () => {
       sessionStorage.removeItem(HINT);
+      sessionStorage.removeItem(ARRIVED);
       return send({ type: "importIntent", recipe: recipe.name, done: true });
     };
     // Keep watching after the first 15 seconds: picking a collection (Zhihu)
@@ -732,20 +757,18 @@
         scanFavourites();
         return;
       }
-      const next = onward();
+      if (!arrived && onList()) {
+        arrived = true;
+        sessionStorage.setItem(ARRIVED, "1");
+      }
+      const next = arrived ? "" : onward();
       if (next && next !== location.href) {
         location.assign(next);
         return;
       }
       if (!told && waited >= IMPORT_WAIT_MS) {
         told = true;
-        let page = false;
-        try {
-          page = Boolean(spec.isPage());
-        } catch (error) {
-          page = false;
-        }
-        if (page) {
+        if (onList()) {
           toast(t("这个收藏夹里还没看到条目"), t("还在等它加载；是空的话，换一个收藏夹"), { ms: 8000 });
         } else if (!hinted) {
           // Not there yet: a sign-in page, or a step left to the user. Say so once.
@@ -799,7 +822,7 @@
               <span class="src" data-src="${escapeHtml(item.source || "web")}">${escapeHtml(label(item.source))}</span>
               ${badge}
               ${item.author ? `<span>${escapeHtml(item.author)}</span>` : ""}
-              ${item.folder ? `<span>${escapeHtml(item.folder)}</span>` : ""}
+              ${item.folder ? `<span>${escapeHtml(folderName(item.folder))}</span>` : ""}
               ${when ? `<span>${when}</span>` : ""}
             </div>
             ${quoteHtml}
@@ -1117,6 +1140,7 @@
   };
   let lastHref = where();
   let lastFavourites = onFavourites();
+  let spoken = language();
   const poll = setInterval(() => {
     if (orphaned()) {
       clearInterval(poll);
@@ -1129,10 +1153,11 @@
     if (now !== lastHref) {
       lastHref = now;
       schedule();
-    } else if (favourites !== lastFavourites) {
+    } else if (favourites !== lastFavourites || spoken !== language()) {
       mountScanButton();
     }
     lastFavourites = favourites;
+    spoken = language();
   }, 1200);
 
   schedule();

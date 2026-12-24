@@ -6,7 +6,7 @@
  * page, because "nothing pops up yet" needs explaining before it happens. */
 (async () => {
   "use strict";
-  const { t, ready, language } = self.ChekhovsGunI18n;
+  const { t, folderName, ready, language } = self.ChekhovsGunI18n;
   await ready;
   const $ = (id) => document.getElementById(id);
   const PAGE = 100;
@@ -208,7 +208,7 @@
   function visible() {
     const query = $("filter").value.trim().toLowerCase();
     return items.filter((item) => passes(item) &&
-      (!query || [item.title, item.author, item.folder].some((v) => (v || "").toLowerCase().includes(query))));
+      (!query || [item.title, item.author, item.folder, folderName(item.folder)].some((v) => (v || "").toLowerCase().includes(query))));
   }
 
   // ------------------------------------------------------------ search the text
@@ -343,7 +343,7 @@
     const meta = el("div", { className: "meta" },
       from,
       item.author ? el("span", { textContent: item.author }) : null,
-      item.folder ? el("span", { textContent: item.folder }) : null,
+      item.folder ? el("span", { textContent: folderName(item.folder) }) : null,
       item.savedAt ? el("time", { dateTime: day(item.savedAt), title: day(item.savedAt), textContent: savedAgo(item.savedAt) }) : null,
       done ? el("span", { className: "badge done", textContent: t("已学完") }) : null,
       item.hasTranscript ? null : el("span", thin(item)));

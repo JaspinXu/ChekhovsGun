@@ -1466,6 +1466,10 @@
    * It takes the whole folder wherever you were in it: first back to page one
    * (`back` is the button that leads there, or one page closer), then up to
    * the top, since a virtual list has dropped the cards above you.
+   *
+   * These are single-page apps, so you can walk off to another page while the
+   * scan runs, and a home feed has the same cards as the folder. The scan ends
+   * there, with `left` true: what it has is the folder's, the feed is not.
    */
   async function scanFolder(spec, options = {}) {
     const {
@@ -1478,6 +1482,20 @@
     } = options;
     const folder = typeof spec.folder === "function" ? spec.folder() : spec.folder || "";
     const seen = new Map();
+    const onList = () => {
+      try {
+        return Boolean(spec.isPage());
+      } catch (error) {
+        return false;
+      }
+    };
+    const watched = typeof spec.isPage === "function" && onList();
+    /** Off the folder's page, and not just for the moment a list takes to redraw. */
+    const gone = async () => {
+      if (!watched || onList()) return false;
+      await sleep(settleMs);
+      return !onList();
+    };
     const root = () => (typeof spec.scope === "function" && spec.scope()) || document;
     const firstHref = () =>
       root().querySelector(spec.item)?.querySelector(spec.link)?.href || "";
@@ -1562,7 +1580,10 @@
 
     let idle = 0;
     let pages = 1;
+    let left = false;
     for (let round = 0; round < maxRounds; round += 1) {
+      left = await gone();
+      if (left) break;
       collect();
       onProgress(seen.size, pages);
       if (!atBottom()) {
@@ -1591,8 +1612,9 @@
       pages += 1;
       idle = 0;
     }
-    collect();
-    return { items: [...seen.values()], pages };
+    left = left || (await gone());
+    if (!left) collect();
+    return { items: [...seen.values()], pages, left };
   }
 
   /** True while a read still shows the previous page's title and text. */

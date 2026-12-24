@@ -663,6 +663,9 @@ test("what was deleted or finished here does not come back from the local servic
     assert.ok(ids.includes("web:0123456789abcdef"), "a save filed under web counts by its address");
     assert.ok(!ids.includes(deleted.item.id), "deleted here stays deleted");
     assert.ok(!ids.includes(finished.item.id), "学完了 here stays quiet");
+    const found = (await send({ type: "search", query: "随便搜点什么" })).hits.map((hit) => hit.item.id);
+    assert.ok(found.includes("zhihu:only-remote") && !found.includes(deleted.item.id), "nor does a search bring it back");
+    assert.ok(found.includes(finished.item.id), "学完了 only stops reminders: it can still be found");
     assert.ok(calls.some((call) => call.startsWith("DELETE ") && call.includes(encodeURIComponent(deleted.item.id))),
       "the delete is forwarded too");
   } finally {

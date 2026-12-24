@@ -20,6 +20,8 @@
   0.6.2：`_locales` 和第三方许可证，为上架商店；0.6.1：YouTube、X、GitHub、TikTok 做到「完整」；
   0.6：卡片只用当前平台的收藏；0.5：可选 AI 讲解；0.4：抖音、TikTok、GitHub），见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
+- **main 上有还没发布的修复**（AI 候选漏掉跨语言那条、扫描中途离开收藏夹、英文界面残留的中文等），见 `docs/history.md` 的「未发布」。
+  两家商店审核 0.9.0 期间不上传新包、不撤回，随下一版一起发。
 - **本地**：`G:\ChekhovsGun` 有 clone（2026-12-12 拉回来做 0.7.0）；没有的话从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
 - **首次导入**：收藏库页按 recipe 的 `favorites.start` / `named` / `via` / `how` 给每个平台一个导入按钮；后台按标签页 id
   在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
@@ -49,7 +51,7 @@
 - **平台隔离（0.6）**：卡片和 AI 讲解的候选只用当前平台的收藏（`samePlatform` / `same_platform`），主动搜索搜全部。
   平台由 `platformOf(source, url)` / `platform_of` 认（`web` 下的旧收藏按网址认回），过滤在 `denseScan` /
   `lexicalSearch` 截取候选之前做；评测的 `samePlatform` 基线由 `--gate` 一起检查。
-- 测试：`npm test` 394 项全过；`pytest` 480 项通过、3 项 strict xfail（哈希版的跨语言用例）。
+- 测试：`npm test` 400 项全过；`pytest` 480 项通过、3 项 strict xfail（哈希版的跨语言用例）。
 - 后端 LLM 请求体（`llm/explain.py` 的 `request_body`）和扩展 `engine/llm.js` 用同一套规则：OpenAI 自家地址和
   o 系列 / GPT-5 用 `max_completion_tokens`，推理模型不发温度。改一边要改另一边。
 
@@ -136,6 +138,7 @@ uv run --no-project --with playwright python scripts/readme_figures/render.py   
 
 - **界面有中英两种语言**（0.9.0 起）：代码里照写中文，包一层 `t("…")`，数字用 `{n}`，英文单复数用 `{n|thing|things}`，再在 `i18n.js` 的 `EN` 里加英文；
   漏了 `test/i18n.test.js` 会红。页面标记里的文字和 `placeholder` / `title` / `aria-label` 自动翻。worker 返回的中文错误在显示的地方过 `t()`。
+  扩展起的收藏夹名（「抖音收藏」等，`i18n.js` 的 `FOLDERS`）存中文、显示时过 `folderName()`；用户自己的收藏夹名原样显示。
   默认跟随浏览器，弹窗和收藏库页脚一键切换（`storage.sync` 的 `language`）。不用 `chrome.i18n`：它只跟浏览器语言，扩展里切不了。
 - 界面文案用中文，口语、具体（「这个页面不再提醒」「不相关」「学完了」）；不加多余说明文字，
   不用等宽大写小标签。

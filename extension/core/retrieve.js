@@ -386,8 +386,20 @@ export class Retriever {
    * title-only save), but the bar is `slack` below the floor. The result is a
    * shortlist for the optional LLM review, not a decision: `relate` itself is
    * untouched, so without a key nothing changes.
+   *
+   * What `relate` would show must be on it, the save in the other language
+   * included: the review replaces the plain result, so a save it never saw
+   * would lose its card to near misses in the page's own language.
    */
   relateCandidates(context, { limit = 5, excludeItems = null, slack = null, sources = null } = {}) {
+    const near = this._candidatesByWords(context, { limit, excludeItems, slack, sources });
+    if (this._relateByWords(context, { limit, excludeItems, sources }).length) return near;
+    const [across] = this._relateAcrossLanguages(context, { excludeItems, sources });
+    if (!across) return near;
+    return [across, ...near.filter((hit) => hit.item.id !== across.item.id)].slice(0, limit);
+  }
+
+  _candidatesByWords(context, { limit, excludeItems, slack, sources }) {
     const cfg = this.config;
     const exclude = this.relateExclusions(context, excludeItems);
     const margin = slack === null ? cfg.llmReviewSlack : slack;

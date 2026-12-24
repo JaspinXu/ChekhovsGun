@@ -1135,3 +1135,40 @@ test("X (new layout): the bookmark's state is its aria-pressed, read from the po
   assert.equal(x.saved(inPost(on.post)), true, "already bookmarked: clicking it un-bookmarks, never a save");
   assert.ok(x.saveButtons.includes("[data-engagement-action='bookmark'] button"));
 });
+
+test("a scan stops when you leave the folder, and keeps only what the folder listed", async () => {
+  const card = (id) => {
+    const anchor = { href: `https://www.xiaohongshu.com/explore/${id}`, textContent: id };
+    return { querySelector: () => anchor };
+  };
+  const at = { path: "/user/profile/me" };
+  // Discover has the same cards as the 收藏 tab, and no tab to scope the scan to.
+  const findAll = (selector) => (selector.includes("note") ? (at.path === "/explore" ? [card("feedA")] : [card("mine")]) : []);
+  const tab = { textContent: "收藏", querySelectorAll: findAll, querySelector: (s) => findAll(s)[0] || null, getBoundingClientRect: () => ({ height: 400 }) };
+  const page = load({ host: "www.xiaohongshu.com", findAll, find: (s) => findAll(s)[0] || null });
+  const spec = {
+    ...page.recipeFor("www.xiaohongshu.com").favorites,
+    isPage: () => at.path === "/user/profile/me",
+    scope: () => (at.path === "/user/profile/me" ? tab : null),
+    row: undefined,
+    title: undefined,
+  };
+  const { items, left } = await page.scanFolder(spec, {
+    stepMs: 0, settleMs: 0, pageTimeoutMs: 0, onProgress: () => { at.path = "/explore"; },
+  });
+  assert.deepEqual(Array.from(items, (item) => item.url), ["https://www.xiaohongshu.com/explore/mine"]);
+  assert.equal(left, true);
+  at.path = "/user/profile/me";
+  assert.equal((await page.scanFolder(spec, { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 })).left, false);
+});
+
+test("a list redrawn between two pages is not taken for leaving", async () => {
+  const anchor = { href: "https://example.com/1", textContent: "one" };
+  const row = { querySelector: () => anchor };
+  const { scanFolder } = load({ findAll: () => [row], find: () => row });
+  const answers = [true, true, false]; // gone for one look, then back
+  const { items, left } = await scanFolder(
+    { item: "li", link: "a", folder: "f", isPage: () => (answers.length ? answers.shift() : true) },
+    { stepMs: 0, settleMs: 0, pageTimeoutMs: 0 });
+  assert.deepEqual([items.length, left], [1, false]);
+});

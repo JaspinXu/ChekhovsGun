@@ -900,7 +900,10 @@ async function handleSearch(message, settings) {
     local.search(message.query, { limit }),
     settings.useBackend ? remote.search(message.query, { limit }) : [],
   ]);
-  const hits = federate(localHits, remoteHits, { limit });
+  // Deleted here stays deleted, whatever the backend still holds (see
+  // keptRemote); a save marked 学完了 can still be searched for.
+  const removed = remoteHits.length ? await recall("removedItems") : {};
+  const hits = federate(localHits, remoteHits.filter((hit) => !removed[hit.item && hit.item.id]), { limit });
   if (hits.length) return { ok: true, hits: hits.map(toWire), loose: false };
   const near = await local.search(message.query, {
     limit: Math.min(limit, NEAR_LIMIT), minScore: NEAR_CONFIDENCE,
