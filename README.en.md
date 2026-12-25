@@ -200,7 +200,8 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 | **TikTok** | 🟢 Full | ✅ Favorites (a video's page, the For You feed, a video opened from a profile) | ✅ Favorites (tab in front) | ✅ Opens the video | Not needed: the caption is the whole text |
 | **Zhihu** | 🔵 Main features | ✅ 收藏 (on a question page, saves that answer) | ✅ All collections, with the full text | ✅ Scrolls to and highlights the passage | — |
 | **Juejin, CSDN** | 🔵 Main features | ✅ 收藏 (pick a folder in the picker) | — | ✅ Scrolls to and highlights the passage | — |
-| **WeChat articles, Weibo, Jianshu, Reddit, Stack Overflow, Medium** | ⚪ Basic | Save from the extension icon | — | ✅ Scrolls to and highlights the passage | — |
+| **Weibo, Jianshu, Medium** | 🔵 Main features | ✅ Weibo: 收藏 in a post's menu, in timelines and search results too; Jianshu: 收藏文章 under … at the bottom; Medium: the bookmark, in lists too | — | ✅ Scrolls to and highlights the passage | — |
+| **WeChat articles, Reddit, Stack Overflow** | ⚪ Basic | Save from the extension icon | — | ✅ Scrolls to and highlights the passage | — |
 | **Any other site** | ⚪ Basic | Save from the extension icon (access for that one click) | — | No card; searchable | — |
 
 - 🟢 **Full**: every feature used on real accounts, platform separation included. Two gaps: TikTok's favourites scan has not been tried on a list with anything in it, and AI explanations were tested mostly on Bilibili, Douyin and Xiaohongshu.

@@ -161,6 +161,7 @@
   const SITES = [
     ["B", "#c02d64", "B 站", "Bilibili"], ["书", "#cb1f37", "小红书", "RedNote"], ["抖", "#161823", "抖音", "Douyin"], ["知", "#0a62c9", "知乎", "Zhihu"], ["▶", "#c4281c", "YouTube"],
     ["X", "#1b1b1b", "X"], ["G", "#24292f", "GitHub"], ["T", "#0b7377", "TikTok"], ["掘", "#1a60dc", "掘金", "Juejin"], ["C", "#c23a1d", "CSDN"],
+    ["微", "#b84a00", "微博", "Weibo"], ["简", "#b8493a", "简书", "Jianshu"], ["M", "#2a2a2a", "Medium"],
   ];
   $("tiles").append(...SITES.map(([letter, tint, zh, english = zh]) => {
     const li = document.createElement("li"), logo = document.createElement("b");

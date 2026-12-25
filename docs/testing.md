@@ -18,6 +18,9 @@
   测卡片时从扩展的 service worker 用 `chrome.tabs.update` 打开页面，看 `chrome.storage.session` 的 `shots` / `explanations`。
 - 在真实浏览器里测 AI 讲解：密钥只放在本机只听 127.0.0.1 的转发进程里，浏览器设置填占位符；测完删 `llmReview`、
   `filled:*`，交还 127.0.0.1 权限。
+- 自动化点击前别用 `scrollIntoView`：抖音的播放器会跟着动，第一下点空；B 站的工具栏在页面脚本加载完之前点了没反应。
+  核对有没有收进来要按人的速度点：选择框开着超过两分钟再选，扩展已经不等了（`PICKER_WAIT_MS`），不是漏收。
+- 菜单项、按钮在鼠标底下会多一个类名（简书的 `…-item-active`），用脚本 `element.click()` 测不出来，要用真的鼠标事件（CDP `Input.dispatchMouseEvent`）。
 - TikTok 用 CDP 直接打开视频地址会被拦成 403；从主页网格点开（弹层模式）或在推荐流里测。X 的书签页在 `/i/history`。
 - 抖音、TikTok 的标签页在后台不渲染；Edge 的「睡眠标签页」会冻结后台标签页，`executeScript` 卡住，
   重载扩展时的注入也落空。先激活标签页、刷新页面，再读。

@@ -30,6 +30,9 @@
  *               is what "只需要收藏" hangs on
  *   isSave      (button) => false for a control the saveButtons selector
  *               matches but that saves nothing (another item in the same menu)
+ *   saveLabel   the words of a menu item that reads otherwise once the item is
+ *               saved (收藏 → 取消收藏): a click on these words is a save, and
+ *               neither isSave nor saved is needed
  *   saved       (button) => true | false | null, the site's own word on
  *               whether the item that button belongs to is saved; without it
  *               the button's ARIA state, icon or class is read
@@ -96,6 +99,7 @@
     const piece = s.slice(0, limit);
     return /[\uD800-\uDBFF]$/.test(piece) ? piece.slice(0, -1) : piece;
   };
+  const oneLine = (value) => String(value || "").replace(/\s+/g, " ").trim();
   const firstText = (...selectors) => firstTextIn(document, ...selectors);
   function firstTextIn(root, ...selectors) {
     for (const selector of selectors) {
@@ -604,7 +608,6 @@
     const href = card.querySelector("a[href*='/watch?v='], a[href*='/shorts/']")?.getAttribute("href") || "";
     const id = (href.match(/[?&]v=([A-Za-z0-9_-]{11})/) || href.match(/\/shorts\/([A-Za-z0-9_-]{11})/) || [])[1];
     if (!id) return null;
-    const oneLine = (value) => value.replace(/\s+/g, " ").trim();
     const title = oneLine(firstTextIn(card, "a.ytLockupMetadataViewModelTitle", "#video-title", "h3"));
     if (!title) return null;
     return {
@@ -614,6 +617,61 @@
       body: "",
       tags: [],
       thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    };
+  };
+
+  // A Weibo post's 收藏 is in the ⌄ menu at its top right, which is drawn
+  // inside the post, on its own page and in every timeline (checked 2026-12).
+  // The item reads 取消收藏 once the post is saved. The results on
+  // s.weibo.com are an older page: a menu of links, and a folded post's
+  // whole text beside it, hidden.
+  const WEIBO_MENU_ITEM = "article [class*='_more_'] .woo-pop-item-main";
+  const WEIBO_FOUND_ITEM = "a[action-type='feed_list_favorite']";
+  /** Its words, then those of the post it passes on; not the 展开 where a long one is folded. */
+  const weiboWords = (post, selector) => Array.from(post.querySelectorAll(selector), (node) =>
+    (node.innerText || node.textContent || "").replace(/\u200b|O?网页链接/g, "")
+      .replace(/\s*(\.{3}|…)?\s*(展开|收起)c?d?\s*$/u, (_, dots, link) => (link === "展开" ? "…" : "")).trim()).filter(Boolean);
+  const weiboPost = (item) => {
+    const post = item.closest("article, .card-wrap");
+    // The time under the author's name links to the post; the one it passes on has its own, further down.
+    const link = post?.querySelector("a[class*='_time_'][href], .from a[href]")?.getAttribute("href") || "";
+    const id = link.match(/weibo\.com\/(\d+)\/(\w+)/);
+    const whole = post ? weiboWords(post, "[node-type='feed_list_content_full']") : [];
+    const words = whole.length || !post ? whole : weiboWords(post, "[class*='_wbtext_'], [node-type='feed_list_content']");
+    if (!id || !words.length) return null;
+    const topics = words.join("\n").match(/#[^#\n]{1,60}#/g) || [];
+    return {
+      url: `https://weibo.com/${id[1]}/${id[2]}`,
+      title: cut(oneLine(words[0]), 120),
+      author: firstTextIn(post, "header [class*='_name_']", "[class*='_name_']", "a.name"),
+      body: words.join("\n"),
+      tags: [...new Set(topics.map((topic) => topic.slice(1, -1).trim()))].slice(0, 10),
+      thumbnail: post.querySelector("img[class*='_focusImg_'], [node-type='feed_list_media_prev'] img")?.getAttribute("src") || "",
+    };
+  };
+
+  // Medium's bookmark saves to the Reading list at once and opens the lists
+  // under it. Its label never changes; the icon does: an outline with a plus
+  // until the story is in a list, filled after (checked 2026-12). A list of
+  // stories, search or the end of another story, has one on every card.
+  const MEDIUM_CARD = "article[data-testid='post-preview']";
+  const MEDIUM_SAVE = "button[aria-label='Add to list bookmark button']";
+  const mediumCard = (button) => {
+    const card = button?.closest?.(MEDIUM_CARD);
+    const title = oneLine(card?.querySelector("h2")?.textContent);
+    // On the author's own subdomain or a publication's domain, the whole address is given.
+    const link = (card?.querySelector("a[href]:has(h2)")?.getAttribute("href") || "")
+      .match(/^(https:\/\/[^/?#]+)?(\/[^?#]*-[0-9a-f]{8,})(?:[?#]|$)/);
+    if (!title || !link) return null;
+    return {
+      url: `${link[1] || "https://medium.com"}${link[2]}`,
+      title,
+      author: Array.from(card.querySelectorAll("a[href^='/@']"), (a) => (a.querySelector("h2") ? "" : oneLine(a.textContent))).find(Boolean) || "",
+      body: oneLine(card.querySelector("h3")?.textContent),
+      tags: [],
+      // The author's face is square and small; the story's picture comes in two sizes.
+      thumbnail: Array.from(card.querySelectorAll("img"), (img) => img.getAttribute("src") || "")
+        .filter((src) => !/resize:fill:(\d\d):\1\//.test(src)).pop() || "",
     };
   };
 
@@ -1161,6 +1219,10 @@
         return ((after || links[0])?.textContent || "").trim();
       },
       body: () => readGeneric(),
+      // In the … menu of the bar at the bottom; 已收藏 once saved (checked
+      // 2026-12). Its class says "active" under the mouse, saved or not.
+      saveButtons: ["li.ant-dropdown-menu-item"],
+      saveLabel: "收藏文章",
     },
     {
       name: "weibo",
@@ -1176,6 +1238,11 @@
       author: () => firstText("article header [class*='_name_']", "[class*='head_name']", ".username"),
       body: () =>
         firstText("[class*='_wbtext_']", "[class*='detail_wbtext']", ".weibo-text") || readGeneric(),
+      searched: () => (location.hostname === "s.weibo.com"
+        ? typedInto(/^\/(weibo|realtime|hot|article|video|pic)\/?$/, "q", /#/g)() : ""),
+      saveButtons: [WEIBO_MENU_ITEM, WEIBO_FOUND_ITEM],
+      saveLabel: "收藏",
+      savedItem: weiboPost,
     },
     {
       name: "reddit",
@@ -1312,6 +1379,13 @@
         if (paragraphs.length) return paragraphs.join("\n");
         const node = document.querySelector("article");
         return node ? blockText(node) : readGeneric();
+      },
+      saveButtons: [MEDIUM_SAVE],
+      savedItem: mediumCard,
+      savesPage: (button) => !button.closest(MEDIUM_CARD),
+      saved: (button) => {
+        const icon = button.querySelector("path")?.getAttribute("d") || "";
+        return /^M17\.5 1\.25/.test(icon) ? false : /^M7\.5 3\.75/.test(icon) ? true : null;
       },
     },
   ];
@@ -1458,6 +1532,16 @@
       if (typeof el.className === "string" && ACTIVE.test(el.className)) return true;
     }
     return null;
+  }
+
+  /**
+   * What a click on one of the recipe's save buttons is, from the button
+   * alone: true (a save, its words say so), false (not one), or null, when
+   * only what happens next can tell (clickSaved).
+   */
+  function clickMeans(recipe, button) {
+    if (recipe.saveLabel) return oneLine(button.textContent) === recipe.saveLabel;
+    return recipe.isSave && !recipe.isSave(button) ? false : null;
   }
 
   /**
@@ -1671,6 +1755,6 @@
   self.ChekhovsGunRecipes = {
     staleRead,
     RECIPES, GENERIC, recipeFor, readPage, readSaved, readGeneric, blockText, cut, scanFolder,
-    ariaState, savedState, clickSaved,
+    ariaState, savedState, clickMeans, clickSaved,
   };
 })();

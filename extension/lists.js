@@ -17,26 +17,35 @@
   "use strict";
 
   const PAUSE_MS = 250; // between two requests
+  const REST = 8; // pauses before the one more try a hiccup gets
   const SLICE = 10; // saves handed over at a time: each is read by the model, and the count should move
   const TIMEOUT_MS = 20000;
   const { blockText, cut } = self.ChekhovsGunRecipes;
 
   const signedOut = () => Object.assign(new Error("signed out"), { signedOut: true });
 
-  /** One request at a time, a breath apart. Anything but an answer throws. */
+  /**
+   * One request at a time, a breath apart. Anything but an answer throws, after
+   * one more try where it may be a hiccup (the network, a busy server): a long
+   * list is a hundred requests. A site that refuses is not asked twice.
+   */
   function asker(fetchImpl, pauseMs) {
     let last = 0;
-    return async (url, init = {}) => {
-      const wait = last + pauseMs - Date.now();
+    const ask = async (url, init, pauses) => {
+      const wait = last + pauseMs * pauses - Date.now();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       try {
-        const response = await fetchImpl(url, { credentials: "include", signal: AbortSignal.timeout(TIMEOUT_MS), ...init });
-        if (response.status === 401) throw signedOut();
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response;
+        return await fetchImpl(url, { credentials: "include", signal: AbortSignal.timeout(TIMEOUT_MS), ...init });
       } finally {
         last = Date.now();
       }
+    };
+    return async (url, init = {}) => {
+      let response = await ask(url, init, 1).catch(() => null);
+      if (!response || response.status === 429 || response.status >= 500) response = await ask(url, init, REST);
+      if (response.status === 401) throw signedOut();
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response;
     };
   }
 

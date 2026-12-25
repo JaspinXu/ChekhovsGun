@@ -29,7 +29,7 @@ function load(answer, location = { search: "", pathname: "/" }) {
     },
     fetch: async (url, init) => {
       asked.push([url, init]);
-      const body = answer(url);
+      const body = answer(url); // may throw: no network
       const status = typeof body === "number" ? body : 200;
       return { status, ok: status < 400, json: async () => body, text: async () => body };
     },
@@ -126,6 +126,20 @@ test("a list that stops halfway says how far it got", async () => {
     if (url.includes("pn=2")) return 412;
     return { code: 0, data: { info: { title: "夹", media_count: 80 }, has_more: true, medias: [video(1)] } };
   }, { folder: "1" }), (error) => !error.signedOut && error.count.added === 1 && error.count.total === 80);
+});
+
+test("a hiccup gets one more try; a refusal does not", async () => {
+  const list = { code: 0, data: { has_more: false, medias: [video(1)] } };
+  const once = (first) => { let n = 0; return () => { n += 1; if (n > 1) return list; if (first instanceof Error) throw first; return first; }; };
+  for (const first of [502, 429, new TypeError("Failed to fetch")]) {
+    const { count, asked } = await collect("bilibili", once(first), { folder: "1" });
+    assert.deepEqual([count.added, asked.length], [1, 2], String(first));
+  }
+  for (const always of [502, 403, 412]) { // 412: Bilibili asking to slow down
+    const { lists, asked } = load(() => always);
+    await assert.rejects(lists.collect("bilibili", { pauseMs: 0, folder: "1", save: async () => ({}) }), new RegExp(`HTTP ${always}`));
+    assert.equal(asked.length, always === 502 ? 2 : 1);
+  }
 });
 
 test("the folder a page shows is only named where its list is the whole of it", () => {

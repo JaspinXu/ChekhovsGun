@@ -44,7 +44,7 @@
     },
   };
 
-  const { recipeFor, readPage, readSaved, scanFolder, ariaState, savedState, clickSaved } =
+  const { recipeFor, readPage, readSaved, scanFolder, ariaState, savedState, clickMeans, clickSaved } =
     self.ChekhovsGunRecipes;
   const recipe = recipeFor();
   const DEBOUNCE_MS = 1400;
@@ -524,11 +524,13 @@
       (event) => {
         const target = event.target?.closest?.(selector);
         if (!target || !isControl(target)) return;
+        let means;
         try {
-          if (recipe.isSave && !recipe.isSave(target)) return;
+          means = clickMeans(recipe, target);
         } catch (error) {
           return;
         }
+        if (means === false) return;
         // A save the recipe can pin to one item on the page (a post in a
         // timeline) stores that item, wherever the page is.
         let own = null;
@@ -574,13 +576,14 @@
           }
           return !now || now.url === own.url;
         };
-        clickSaved({
+        // Its words said it was not saved yet: read now, as its menu is about to go.
+        (means ? Promise.resolve(true) : clickSaved({
           read,
           before: read(),
           toggle: ariaState(target),
           waitMs: recipe.saveWaitMs || 3000,
           stillHere: () => click === latestClick && pageKey() === key && sameItem(),
-        }).then((saved) => {
+        })).then((saved) => {
           if (saved) captureThisPage("save-click", target, from, own || undefined);
         });
       },

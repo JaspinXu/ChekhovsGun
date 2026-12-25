@@ -1016,6 +1016,108 @@ test("YouTube: of a card's menu, only 保存到“稍后观看” is a save, and
   assert.equal(list.recipeFor("www.youtube.com").isSave(item("从“稍后观看”中移除")), false, "on the list itself it removes");
 });
 
+test("Weibo: 收藏 in a post's own menu saves that post, wherever it is shown", () => {
+  const words = (s) => ({ innerText: s, textContent: s });
+  const attrs = (o) => ({ getAttribute: (n) => o[n] ?? null });
+  const post = (texts, whole = []) => tree({
+    find: {
+      "a[class*='_time_'][href], .from a[href]": attrs({ href: "//weibo.com/2803301701/Rxyqm4EeI?refer_flag=1" }),
+      "[class*='_name_']": { textContent: " 人民日报 " },
+      "img[class*='_focusImg_'], [node-type='feed_list_media_prev'] img": attrs({ src: "https://wx4.example/a.jpg" }),
+    },
+    findAll: {
+      "[class*='_wbtext_'], [node-type='feed_list_content']": texts.map(words),
+      "[node-type='feed_list_content_full']": whole.map(words),
+    },
+  });
+  const item = (label, on) => ({ ...tree({ closest: { article: on } }), textContent: label });
+  const { recipeFor, readSaved, clickMeans } = load({ host: "weibo.com", path: "/rmrb", title: "@人民日报 的个人主页" });
+  const weibo = recipeFor("weibo.com");
+  assert.deepEqual(Array.from(weibo.saveButtons), ["article [class*='_more_'] .woo-pop-item-main", "a[action-type='feed_list_favorite']"]);
+  for (const [label, saves] of [["收藏", true], [" 收藏\n", true], ["取消收藏", false], ["分享", false], ["取消关注", false]])
+    assert.equal(clickMeans(weibo, item(label)), saves, label);
+
+  const page = readSaved(weibo, item("收藏", post(["【#神舟天舟怎么区分#】四种飞船\n重磅“出镜”"])));
+  assert.equal(page.url, "https://weibo.com/2803301701/Rxyqm4EeI");
+  assert.equal(page.title, "【#神舟天舟怎么区分#】四种飞船 重磅“出镜”");
+  assert.equal(page.author, "人民日报");
+  assert.deepEqual(Array.from(page.tags), ["神舟天舟怎么区分"]);
+  assert.equal(page.thumbnail, "https://wx4.example/a.jpg");
+
+  const shared = weibo.savedItem(item("收藏", post(["说得对", "北京养犬新规公布：一户一犬，遛狗、乘电梯\n \u200b\u200b...展开"])));
+  assert.equal(shared.title, "说得对");
+  assert.equal(shared.body, "说得对\n北京养犬新规公布：一户一犬，遛狗、乘电梯…", "what it passes on is what it is about; 展开 is a link");
+  assert.equal(weibo.savedItem(item("收藏", post([]))), null, "nothing written, nothing to file");
+  assert.equal(weibo.savedItem(item("收藏", null)), null);
+
+  // The older page of search results: the whole of a folded post is there, hidden, with its own link at the end.
+  const found = weibo.savedItem(item("收藏", post(["四种飞船 展开c"], ["四种飞船 梦舟：新一代载人飞船O网页链接 收起d"])));
+  assert.equal(found.body, "四种飞船 梦舟：新一代载人飞船");
+});
+
+test("Weibo: what was typed into its search is the q of s.weibo.com, topics without their marks", () => {
+  const asked = (host, path, search) => load({ host, path, search }).recipeFor(host).searched();
+  assert.equal(asked("s.weibo.com", "/weibo", "?q=" + encodeURIComponent("#神舟天舟#")).trim(), "神舟天舟");
+  assert.equal(asked("s.weibo.com", "/realtime", "?q=" + encodeURIComponent("空气炸锅")), "空气炸锅");
+  assert.equal(asked("s.weibo.com", "/top/summary", "?q=x"), "", "the trending list");
+  assert.equal(asked("weibo.com", "/hot/weibo", "?q=x"), "");
+});
+
+test("Medium: the bookmark saves the story of its card, or the page's own; its icon says whether it was saved", () => {
+  const outline = "M17.5 1.25C17.5 1.11739 17.4 1", filled = "M7.5 3.75C6.96957 3.75 6.4 3";
+  const attrs = (o) => ({ getAttribute: (n) => o[n] ?? null });
+  const card = tree({
+    find: {
+      h2: { textContent: "Breaking Bread:\n From Sourdough Starters" },
+      h3: { textContent: "A slow Sunday" },
+      "a[href]:has(h2)": attrs({ href: "/@countertop/breaking-bread-d0ef124bc0f8?source=search_post---1" }),
+    },
+    findAll: {
+      "a[href^='/@']": [
+        { textContent: "", querySelector: () => null },
+        { textContent: "Dani", querySelector: () => null },
+        { textContent: "Breaking Bread", querySelector: () => ({}) },
+      ],
+      img: ["resize:fill:20:20/face.jpeg", "resize:fill:80:53/a.jpeg", "resize:fill:160:107/a.jpeg"].map((src) => attrs({ src: `https://miro.example/v2/${src}` })),
+    },
+  });
+  const button = (icon, on = null) => tree({ closest: { "article[data-testid='post-preview']": on }, find: { path: attrs({ d: icon }) } });
+  const { recipeFor, readSaved } = load({ host: "medium.com", path: "/search", title: "Medium" });
+  const medium = recipeFor("medium.com");
+  const page = readSaved(medium, button(outline, card));
+  assert.equal(page.url, "https://medium.com/@countertop/breaking-bread-d0ef124bc0f8");
+  assert.equal(page.title, "Breaking Bread: From Sourdough Starters");
+  assert.equal(page.author, "Dani");
+  assert.equal(page.excerpt, "A slow Sunday");
+  assert.equal(page.thumbnail, "https://miro.example/v2/resize:fill:160:107/a.jpeg");
+  const at = (href) => medium.savedItem(button(outline, tree({ find: { h2: { textContent: "T" }, "a[href]:has(h2)": attrs({ href }) } })))?.url;
+  assert.equal(at("https://dani.medium.com/sunday-toast-d0ef124bc0f8?source=x"), "https://dani.medium.com/sunday-toast-d0ef124bc0f8");
+  assert.equal(at("https://itnext.io/rust-in-go-0a1b2c3d4e5f"), "https://itnext.io/rust-in-go-0a1b2c3d4e5f", "a publication on its own domain");
+  assert.equal(at("/@countertop"), undefined, "a person is not a story");
+  assert.equal(medium.savedItem(button(outline)), null, "the story's own bookmark reads the page");
+  assert.equal(medium.savesPage(button(outline)), true);
+  assert.equal(medium.savesPage(button(outline, card)), false);
+  assert.equal(medium.saved(button(outline)), false);
+  assert.equal(medium.saved(button(filled)), true, "saved already: the click only opens the lists");
+  assert.equal(medium.saved(button("M1 1h2")), null, "a new icon says nothing");
+});
+
+test("Jianshu: of the … menu, only 收藏文章 is a save, whatever its class says under the mouse", () => {
+  const { recipeFor, clickMeans, savedState } = load({ host: "www.jianshu.com", path: "/p/eb6f90db9b4f" });
+  const jianshu = recipeFor("www.jianshu.com");
+  const item = (label) => ({ ...el({ cls: "ant-dropdown-menu-item ant-dropdown-menu-item-active", box: [96, 38] }), textContent: label });
+  assert.equal(savedState(item("收藏文章")), true, "why its words decide, and not its class");
+  for (const [label, saves] of [["收藏文章", true], ["已收藏", false], ["收入专题", false], ["举报文章", false]])
+    assert.equal(clickMeans(jianshu, item(label)), saves, label);
+});
+
+test("without words of its own a save button has to be watched, unless the recipe rules it out", () => {
+  const { clickMeans } = load();
+  assert.equal(clickMeans({}, {}), null);
+  assert.equal(clickMeans({ isSave: () => true }, {}), null);
+  assert.equal(clickMeans({ isSave: () => false }, {}), false);
+});
+
 test("TikTok: a 收藏 in the For You feed saves the video the overlay is showing", () => {
   const caption = {
     innerText: "Why RAG beats fine-tuning #ai #rag",
