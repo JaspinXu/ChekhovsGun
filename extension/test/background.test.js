@@ -100,7 +100,16 @@ function installChromeStub() {
   globalThis.indexedDB = new IDBFactory();
   return {
     storage,
-    fireAlarm: (name) => Promise.all(alarmListeners.map((fn) => fn({ name }))),
+    /** An alarm comes a minute after what was done last, unless a test says otherwise. */
+    fireAlarm: async (name, ms = 60_000) => {
+      const { now } = Date;
+      Date.now = () => now() + ms;
+      try {
+        await Promise.all(alarmListeners.map((fn) => fn({ name })));
+      } finally {
+        Date.now = now;
+      }
+    },
     install: (details) => Promise.all(installListeners.map((fn) => fn(details))),
     /** Play the card's end of a `chrome.runtime.connect` port. */
     connect(name, sender) {
@@ -760,6 +769,22 @@ test("one re-embed alarm keeps converting past a single batch", async () => {
 
   assert.equal((await side.chunksNeedingEmbedding(status.embedder, 10_000)).length, 0,
     "every stale chunk is converted by the one alarm");
+});
+
+test("the re-embed alarm leaves the encoder to an import that is still running", async () => {
+  const { IdbStore } = await import("../platform/idb.js");
+  const side = new IdbStore(globalThis.indexedDB);
+  const all = await side.chunksNeedingEmbedding("no-such-encoder", 10_000);
+  await side.putVectors(all.map((c) => ({ id: c.id, vector: new Float32Array(4).fill(0.5) })), "old-encoder:4");
+  const row = { url: "https://www.zhihu.com/p/still-importing", title: "导入还在继续" };
+  assert.equal((await send({ type: "captureBatch", payload: { items: [row], origin: "scan" } })).added, 1);
+  const { status } = await send({ type: "status" });
+  const left = async () => (await side.chunksNeedingEmbedding(status.embedder, 10_000)).length;
+
+  await fireAlarm("chekhovsgun-reembed", 2_000);
+  assert.equal(await left(), all.length, "someone is watching that import");
+  await fireAlarm("chekhovsgun-reembed", 20_000);
+  assert.equal(await left(), 0);
 });
 
 test("re-embed failures are counted across worker restarts", async () => {

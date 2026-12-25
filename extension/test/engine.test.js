@@ -215,6 +215,33 @@ test("reembedBatch upgrades chunks and then reports it is done", async () => {
   assert.equal((await engine.index()).vectorCoverage, 1, "every chunk is comparable again");
 });
 
+test("of a save from a list the model reads the start at once, and the alarm does the rest", async () => {
+  const engine = freshEngine();
+  const read = [];
+  engine.setEmbedder({
+    usingModel: true,
+    hash: new HashingEmbedder(),
+    signature: "pretend-model:4",
+    embedWithSignature: async (texts) => {
+      read.push(...texts);
+      return { vectors: texts.map(() => Float32Array.from([1, 0, 0, 0])), signature: "pretend-model:4" };
+    },
+  });
+  const long = Array.from({ length: 30 }, (_, i) => `第 ${i} 段讲的是${"很长的正文内容，".repeat(20)}`).join("\n\n");
+  const listed = await engine.capture(capture(1, "长文的标题", `${long}\n\n结尾提到了量子纠缠。`), { quick: true });
+  assert.ok(listed.chunks > 5);
+  assert.deepEqual([read.length, listed.later], [2, listed.chunks - 2]);
+  assert.match(read[0], /长文的标题/);
+  assert.equal((await engine.search("量子纠缠")).length, 1, "the rest is found by its words meanwhile");
+
+  assert.equal(await engine.reembedBatch(100), listed.later);
+  assert.equal((await engine.index()).vectorCoverage, 1);
+
+  read.length = 0;
+  const own = await engine.capture(capture(2, "你自己存的一篇", long));
+  assert.deepEqual([read.length, own.later], [own.chunks, 0], "one you save yourself is read whole");
+});
+
 test("stats report what the popup needs to explain itself", async () => {
   const engine = freshEngine({ minLibraryItems: 2 });
   await engine.capture(capture(1, "标题", "正文内容在这里面。"));

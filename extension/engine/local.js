@@ -22,6 +22,8 @@ import { identifyUrl, platformOf, withoutTracking } from "../core/sites.js";
 const QUERY_MEMO_MS = 5000;
 // A re-save with less than this share of the text we hold is a glimpse of it, not an edit.
 const THINNER = 0.5;
+// Of a save from a list, this many passages go through the model at once: its title, and where the text starts.
+const FIRST_PASSAGES = 2;
 
 /**
  * Someone who typed a question is better served by the closest saves, said to
@@ -312,8 +314,12 @@ export class LocalEngine {
    *
    * @param {object} capture `{source, sourceId, title, url, ...}` plus either
    *   `segments` (timed or untimed passages) or `body` text.
+   * @param {{quick?: boolean}} options `quick`, for one of hundreds: the model
+   *   reads how it starts, and `later` passages get their vectors from the
+   *   re-embed alarm. A long article takes seconds to read; its title and first
+   *   lines are what most reminders go by, and keywords find the rest meanwhile.
    */
-  async capture(capture) {
+  async capture(capture, { quick = false } = {}) {
     capture = wellFormedCapture(capture);
     const item = await normalizeCapture(capture);
     const segments = segmentsOf(capture);
@@ -344,18 +350,22 @@ export class LocalEngine {
         (index, next) => next && index.setItem(next)
       );
       await this.store.logEvent("capture", { itemId: item.id, source: item.source });
-      return { item: stored, chunks: null, created: false };
+      return { item: stored, chunks: null, created: false, later: 0 };
     }
     const chunks = chunkItem(item, segments, this.config, capture.comments || []);
 
-    const { vectors, signature } = await this._embed(onOneLine(chunks));
+    const texts = onOneLine(chunks);
+    const hash = quick && this.embedder.usingModel && this.embedder.hash;
+    const first = hash ? FIRST_PASSAGES : texts.length;
+    const { vectors, signature } = await this._embed(texts.slice(0, first));
+    const hashed = texts.length > first ? await hash.embed(texts.slice(first)) : [];
     const rows = chunks.map((chunk, i) => ({
       ...chunk,
       // Computed once here because tokenising the candidate set on every query
       // was the single largest cost in the Python hot path.
       tokens: tokenize(chunk.text),
-      vector: vectors[i],
-      embedder: signature,
+      vector: i < first ? vectors[i] : hashed[i - first],
+      embedder: i < first ? signature : hash.signature,
     }));
 
     // Embedding takes a while. If the user deleted the item meanwhile, writing
@@ -368,9 +378,9 @@ export class LocalEngine {
       ),
       (index, merged) => merged ? signature === this._indexSignature && index.replaceItem(merged, rows) !== false : false
     );
-    if (!stored) return { item: null, chunks: 0, created: false };
+    if (!stored) return { item: null, chunks: 0, created: false, later: 0 };
     await this.store.logEvent("capture", { itemId: item.id, source: item.source });
-    return { item: stored, chunks: rows.length, created: !existing };
+    return { item: stored, chunks: rows.length, created: !existing, later: hashed.length };
   }
 
   /** Whether these segments are less than half the text already indexed: the backend's `_is_thinner`. */

@@ -453,15 +453,20 @@ async function bootstrapModel() {
   // catches up. Every worker start comes through here, and re-creating the
   // alarm would push its next run back each time; a worker restarting every
   // minute would then never convert anything.
-  if (await chrome.alarms.get(REEMBED_ALARM)) return;
-  if ((await store.chunksNeedingEmbedding(embedder.signature, 1)).length) {
-    chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
-  }
+  if ((await store.chunksNeedingEmbedding(embedder.signature, 1)).length) await embedTheRest();
+}
+
+/** Passages were left with hash vectors: the alarm gives them the model's. One already running keeps its rhythm. */
+async function embedTheRest() {
+  if (!(await chrome.alarms.get(REEMBED_ALARM))) chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
 }
 
 /** How long one alarm keeps re-embedding: far inside MV3's 5-minute event limit. */
 const REEMBED_BUDGET_MS = 20_000;
 const REEMBED_MAX_FAILURES = 5;
+/** When the last item of a list came in, and how long after that an import counts as still running. */
+let importingAt = 0;
+const IMPORT_PAUSE_MS = 10_000;
 const RETRY = -1; // what LocalEngine.reembedBatch returns when the encoder moved
 
 /**
@@ -486,6 +491,8 @@ async function countReembedFailure() {
  */
 async function reembedStep() {
   const started = Date.now();
+  // An import is waiting for the same encoder, with someone watching. Next minute, then.
+  if (started - importingAt < IMPORT_PAUSE_MS) return;
   do {
     // Re-embedding converts the library to whatever space the embedder is in
     // *now*. If the model was wanted but has just failed, that space is the
@@ -1008,9 +1015,12 @@ async function handleCaptureBatch(payload, settings) {
   let failed = 0;
   const accepted = [];
   let updated = 0;
+  let later = 0;
+  const fromList = payload?.origin === "scan";
   for (const listed of rows) {
+    if (fromList) importingAt = Date.now();
     // A list that does not say when each was saved leaves the day it came in.
-    const row = payload.origin === "scan" && !listed.saved_at ? { ...listed, imported: true } : listed;
+    const row = fromList && !listed.saved_at ? { ...listed, imported: true } : listed;
     try {
       const known = await local.has(row.url);
       if (known && !(await local.lacks(row))) {
@@ -1018,7 +1028,7 @@ async function handleCaptureBatch(payload, settings) {
         accepted.push(row);
         continue;
       }
-      await local.capture(row);
+      later += (await local.capture(row, { quick: fromList })).later;
       if (known) updated += 1;
       else added += 1;
       accepted.push(row);
@@ -1028,6 +1038,7 @@ async function handleCaptureBatch(payload, settings) {
     }
   }
   cache.clear();
+  if (later) await embedTheRest();
   if (settings.useBackend && accepted.length) {
     remote.forwardCapture({ items: accepted, origin: payload?.origin || "scan" }).catch(() => {});
   }
@@ -1142,9 +1153,7 @@ async function importRows(rows, settings, { quick = true, resume = false } = {})
     }
   }
   cache.clear();
-  if (quick && added + updated && embedder.usingModel && !(await chrome.alarms.get(REEMBED_ALARM))) {
-    chrome.alarms.create(REEMBED_ALARM, { periodInMinutes: 1 });
-  }
+  if (quick && added + updated && embedder.usingModel) await embedTheRest();
   if (settings.useBackend) {
     // The backend re-reads pages itself; it only needs to know which.
     const urls = rows.filter((row) => row && row.url).map((row) => ({ url: row.url, title: row.title }));

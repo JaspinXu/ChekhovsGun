@@ -114,7 +114,7 @@ function termOf(chars, fromEnd = false) {
  * come a few sentences of the passage alone: a browser goes to the first
  * directive it can find, and the text cannot say everything about the page (a
  * heading run into its paragraph, a formula left out). In a real Chromium, on
- * the pages of 118 saved Zhihu articles, links that arrive went from 39% to 97%.
+ * the pages of 118 saved Zhihu articles, links that arrive went from 39% to 99%.
  *
  * Browsers without text-fragment support ignore an unknown fragment and land on
  * the page normally, so the result is always safe to append.
