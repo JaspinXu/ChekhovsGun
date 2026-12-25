@@ -24,9 +24,11 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。�
 
 默认情况下扩展不向任何服务器发送你的数据。只有下面两种情况，并且都要你自己打开：
 
+（另外，卡片上弹出 B 站、YouTube 的收藏时，扩展会用你自己的登录状态，向那个网站取这一条视频的字幕或简介，每条只取一次，用来找到讲这件事的那一秒。取回的内容只存在这台电脑上，不发给别人。）
+
 1. **AI 讲解（可选，默认关）**。你在设置页填上自己的 AI 服务商（OpenAI 兼容接口或 Anthropic）的地址、模型和密钥，并打开开关之后，卡片弹出时扩展会把下面这些发给**你选的服务商**：
    - 当前页面的平台、标题、作者、标签和最多 600 字的简介；
-   - 最多 5 条候选收藏的标题和作者，以及最多 3 段匹配到的段落（每段最多 500 字，视频带时间点）。
+   - 最多 5 条候选收藏的标题和作者，以及每条最多 3 段匹配到的段落（每段最多 500 字，视频带时间点）。
 
    不发送网址（段落里出现的链接会去掉）、收藏夹名或你的其他收藏。服务商按它自己的隐私政策处理这些内容。打开 AI 讲解时，浏览器会请你授权访问该服务商的网址；关掉时扩展会交还这个权限。密钥只存在这台电脑上。
 
@@ -70,9 +72,11 @@ ChekhovsGun is a browser extension (for Microsoft Edge, Google Chrome and others
 
 By default the extension sends your data to no server. Only the two cases below do, and you have to turn each on yourself:
 
+(Apart from that, when a card brings up a Bilibili or YouTube save, the extension uses your own signed-in session to fetch that video's subtitles or description from the site itself, once per save, to find the second that covers the subject. What it fetches stays on this computer and goes to no one else.)
+
 1. **AI explanations (optional, off by default).** After you enter your own AI provider's address, model and key (an OpenAI-compatible API or Anthropic) in the settings and switch the feature on, each card sends **to the provider you chose**:
    - the current page's platform, title, author, tags and up to 600 characters of its description;
-   - the titles and authors of up to 5 candidate saves, and up to 3 matched passages (up to 500 characters each, with timestamps for videos).
+   - the titles and authors of up to 5 candidate saves, and up to 3 matched passages of each (up to 500 characters each, with timestamps for videos).
 
    No addresses (links inside passages are removed), folder names or other saves are sent. The provider handles this content under its own privacy policy. Switching the feature on asks you to grant access to that provider's address; switching it off gives the permission back. Your key stays on this computer.
 

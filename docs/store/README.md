@@ -141,7 +141,7 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
    a. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json (17 public GitHub repos).
    b. Click the toolbar icon, then "Library", then "Import backup", and choose the file. It reports "17 added".
    c. Wait about a minute while the on-device model indexes them.
-   d. Open https://github.com/huggingface/transformers.js . Within a few seconds a card appears at the bottom right: "You saved N related things", with the saved repository and passage. "Got it" = done, "Not related" and "Not on this page" = stop reminding here.
+   d. Open https://github.com/huggingface/transformers.js . Within a few seconds a card appears at the bottom right: "You saved N related things", with the saved repository and passage. "Got it" = done, "Not related" and "No reminders here" = nothing more on this page.
 2. Saving: on any article page, click the toolbar icon, then "Save to ChekhovsGun".
 3. Search: click the toolbar icon and type in "Search your saves", e.g. "onnx".
 4. The site buttons on the library page import the user's own favourites and need a signed-in account on that site; not needed for review.

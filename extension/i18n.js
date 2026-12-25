@@ -47,7 +47,7 @@
     "你收藏过 {n} 条相关的": "You saved {n|related thing|related things}",
     "关闭": "Close",
     "以后打开这个页面不再弹出": "Never show the card on this page again",
-    "这个页面不再提醒": "Not on this page",
+    "这个页面不再提醒": "No reminders here",
     "以后搜这个词不再弹出": "Never show the card for this search again",
     "搜这个不再提醒": "Not for this search", "搜这个不会再提醒": "No more reminders for this search",
     "在收藏库里搜": "Search my library",

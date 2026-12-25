@@ -22,7 +22,7 @@ Why a gull? He also wrote *The Seagull*, and gulls love to carry things off. Thi
 
 </div>
 
-## Install it in 30 seconds
+## Install it
 
 ### Edge
 
@@ -54,8 +54,8 @@ will not install. Firefox, Safari and phone browsers are not supported; see
 
 **Two packages:** `with-model` (about 62 MB) carries the on-device semantic model and finds more;
 the store build is this one. `lite` (about 200 KB) runs on keyword retrieval only. You can also clone
-this repo and load its `extension/` directory. To get a new version first on Edge, load the unpacked
-build there too (`edge://extensions`, "Developer mode" is in the left sidebar); the store waits for
+this repo and load its `extension/` directory. To get new versions sooner on Edge, load the unpacked
+build instead of the store one (`edge://extensions`, "Developer mode" is in the left sidebar); the store waits for
 review and is usually a few days behind.
 
 Pages that were already open are picked up automatically; if one does not react, refresh it.
@@ -98,31 +98,32 @@ unpacked build on the extensions page.
 
 - **Click a site's own 收藏 / save / bookmark button** and the page comes in; which button
   counts on which platform is in the [platform table](#supported-platforms). Where saving opens
-  a folder picker (Bilibili, Juejin, CSDN) it counts once you press 确定, not when you close it;
+  a folder picker (Bilibili, Juejin, CSDN) it counts once you confirm a folder, not when you close it;
   un-saving never brings anything in.
 - **To bring in what you already saved**, the library page that opens after installing has a
   button per platform. Bilibili, Zhihu and GitHub come in right there, every folder at once, with
   the description (the whole text on Zhihu), the author and the day you saved each one; the others
   open your saved items and scroll to the end by themselves. It then tells you what arrived (how
   many are new, already there, or gone from the site) and picks two related ones, so you can see a
-  reminder right away — this is how you bring in the backlog you already have. Or open a
+  reminder right away. Or open a
   favourites page yourself and press *Save this whole list to ChekhovsGun* in the corner.
   Which folders it reads is in the [platform table](#supported-platforms) too.
-- **Anywhere else**, click the extension icon and press *Save to ChekhovsGun*. That uses `activeTab`:
-  on sites outside the built-in recipes, access is granted for that one click only. On the
-  recipe sites the extension reads the item pages you open, locally, to decide whether to
-  pop up.
+- **Anywhere else**, click the extension icon and press *Save to ChekhovsGun*. On a
+  site that is not in the platform table, access is granted for that one click only (`activeTab`).
+  On the sites in the table the extension reads the item pages you open, on your computer, to
+  decide whether to show a card.
 - **When you land on something related**, a card pops up in the corner listing what you saved
   on this platform; to look across platforms, use *Search your saves* under the extension icon.
 - **When you search on the site itself** for something you already saved, the card shows up on the
   results page, before you go looking for it all over again (Bilibili, YouTube, Zhihu, Xiaohongshu,
-  Douyin, TikTok, GitHub, X, Juejin, Jianshu, Medium).
-- **One old save a day**, for the pile nothing you scroll past ever brings back: it sits in the
-  popup and on top of the library page, with what you saved on this day in another year first.
+  Douyin, TikTok, GitHub, X, Weibo, Juejin, Jianshu, Medium).
+- **One old save a day**, for saves that nothing you scroll past ever brings back: it sits in the
+  toolbar popup and at the top of the library page, starting with what you saved on this day in an
+  earlier year.
   Open it, mark it *Got it*, or ask for another one. It waits there; it never notifies.
 - **To see what you have**, open the library from the extension icon: every save is
-  there, searchable by title, author, folder or a line said inside it (videos come with the
-  moment, one click jumps there), and filterable by state and source. Until you have 15 saves,
+  there, searchable by title, author, folder or a line said inside it (with the optional backend,
+  videos come with the moment, one click jumps there), and filterable by state and source. Until you have 15 saves,
   the page opens with a getting-started guide: the one-click imports and how many saves to go.
 - **To have AI walk you through it** (optional, off by default), see
   [Let AI walk you through it](#let-ai-walk-you-through-it-optional).
@@ -130,14 +131,14 @@ unpacked build on the extensions page.
 > [!IMPORTANT]
 > The card stays quiet until your library holds 15 saves. That is deliberate, not a bug —
 > see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
-> The popup tells you how many more you need. Open the extension icon and use the search box to search from save one.
+> Click the extension icon to see how many more you need; the search box there works from the first save.
 
 > [!NOTE]
 > Some sites use one button for both saving and un-saving. Where the control exposes its
 > state we read it; where it doesn't, a click is treated as a save.
 
-Adding a site: one recipe in `extension/recipes.js`, its domains in the `content_scripts.matches`
-of `manifest.json` (without them only the toolbar button works there), and a switch in `LABELS`
+Adding a site: one recipe in `extension/recipes.js`, its domains in both `host_permissions` and
+`content_scripts.matches` of `manifest.json` (without them only the toolbar button works there), and a switch in `LABELS`
 in `options.js`; if it needs its own URL identity, change `extension/core/sites.js` and
 `chekhovsgun/sites.py` together. A site with no recipe still works
 through the toolbar button: the generic reader picks out the element carrying the most
@@ -172,7 +173,7 @@ already saved this", and hands you the passage. Videos and posts both.
 - [The life of a save](#the-life-of-a-save)
 - [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted)
 - [How retrieval works (and why)](#how-retrieval-works-and-why)
-- [That little "read"](#that-little-read)
+- [The backend's one-line explanation](#the-backends-one-line-explanation)
 - [Command line](#command-line)
 - [Troubleshooting](#troubleshooting)
 - [Where the data lives](#where-the-data-lives)
@@ -194,10 +195,10 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 
 | Platform | Support | Its own save button saves here | One-click folder scan | Card while you browse, and where it opens | Original text fetched for the AI |
 | --- | --- | --- | --- | --- | --- |
-| **Bilibili** | 🟢 Full | ✅ 收藏 (counts once you press 确定 in the picker) | ✅ All favourite folders, with descriptions | ✅ The second that covers it, when there are subtitles | ✅ Description and subtitles |
+| **Bilibili** | 🟢 Full | ✅ 收藏 (counts once you press 确定 in the picker) | ✅ All favourite folders, with descriptions | ✅ The second that covers it, when there are subtitles (most videos that explain something have AI ones) | ✅ Description and subtitles |
 | **Xiaohongshu / rednote** | 🟢 Full | ✅ 收藏 | ✅ The profile's 收藏 tab | ✅ Opens the note | ✅ The note's text |
 | **Douyin** | 🟢 Full | ✅ 收藏, with the video's 章节要点 | ✅ 我的 > 收藏 (tab in front) | ✅ Opens the video | — |
-| **YouTube** | 🟢 Full | ✅ Ticking a playlist under *Save*, or *Save to Watch later*; also from video cards on Home, search and the sidebar | ✅ Playlists | ✅ The second that covers it, when there are subtitles | ✅ Description |
+| **YouTube** | 🟢 Full | ✅ Ticking a playlist under *Save*, or *Save to Watch later*; also from video cards on Home, search and the sidebar | ✅ Playlists (the import button takes Watch later; open any other playlist to scan it) | ✅ The second that covers it, when the description lists chapters | ✅ Description |
 | **X** | 🟢 Full | ✅ Bookmark (on the post's page or in a timeline, Articles too) | ✅ Bookmarks | ✅ Scrolls to and highlights the passage | Not needed: the scan keeps each post's text |
 | **GitHub** | 🟢 Full | ✅ Star (a repository's page, and the lists on Trending, search and Stars) | ✅ Stars, with descriptions | ✅ Highlights the passage in the README | ✅ README |
 | **TikTok** | 🟢 Full | ✅ Favorites (a video's page, the For You feed, a video opened from a profile) | ✅ Favorites (tab in front) | ✅ Opens the video | Not needed: the caption is the whole text |
@@ -210,7 +211,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 - 🟢 **Full**: every feature used on real accounts, platform separation included. Two gaps: TikTok's favourites scan has not been tried on a list with anything in it, and AI explanations were tested mostly on Bilibili, Douyin and Xiaohongshu.
 - 🔵 **Main features**: the save button and the scan clicked for real in a logged-in browser in 2026-12, checked and undone.
 - ⚪ **Basic**: a reading recipe, no save-button hook (WeChat's favourites live in the app, for one). WeChat articles and Medium publications on their own domains are not checked yet.
-- **AI explanations** work wherever a card pops. Fetching the original text only matters for imported saves: the subtitles from Bilibili, the text from Xiaohongshu, the description from YouTube, the README from GitHub; Zhihu, X and TikTok imports already carry the text or caption; on Douyin the AI works from the title.
+- **AI explanations** work on every platform that shows cards, but not on search results. The original text is fetched for saves that hold only a title and for Bilibili videos: the subtitles from Bilibili, the text from Xiaohongshu, the description from YouTube, the README from GitHub; Zhihu, X and TikTok imports already carry the text or caption; on Douyin the AI works from the title.
 - Site redesigns break recipes; if one stops working, please [open an issue](https://github.com/JaspinXu/ChekhovsGun/issues).
 
 ---
@@ -220,8 +221,8 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 <table>
 <tr>
 <td width="33%" valign="top"><b>Bookmarking is the only step</b><br>Click the site's own save button and that page is in. Nothing to export, nothing to file, no reading list to revisit.</td>
-<td width="33%" valign="top"><b>It finds you while you scroll, or search</b><br>The extension recognizes the page you're on, or what you searched for on the site, looks through what you saved on <b>this platform</b>, and pops a card on a hit — a video seeks to the second that covers it, a post scrolls to and highlights the passage that does.</td>
-<td width="33%" valign="top"><b>Take in the backlog at once</b><br>Press a platform and everything you piled up there comes in: Bilibili, Zhihu and GitHub with the description or full text and the day you saved it; the others are scrolled to the end, titles and links first.</td>
+<td width="33%" valign="top"><b>It finds you while you scroll, or search</b><br>The extension recognizes the page you're on, or what you searched for on the site, looks through what you saved on <b>this platform</b>, and shows a card on a hit: a post scrolls to the passage and highlights it, a video with subtitles or chapters starts at that second.</td>
+<td width="33%" valign="top"><b>Take in the backlog at once</b><br>Press a platform and what you piled up there comes in: Bilibili, Zhihu and GitHub with the description or full text and the day you saved it; the others are scrolled to the end, titles and links first (on YouTube that is Watch later).</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><b>Hybrid retrieval, built for Chinese</b><br>A BM25 inverted index and vector recall run side by side, fused by rank with RRF, with a separate confidence score deciding whether this is worth interrupting you at all. Chinese is split into character unigrams + bigrams; counters such as 一个 or 三次 do not count as evidence.</td>
@@ -229,9 +230,9 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 <td width="33%" valign="top"><b>Four content sources</b><br>Subtitles (Bilibili CC and AI tracks, YouTube player tracks), top comments, local Whisper transcription as a fallback, and heuristic article extraction for posts.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><b>The life of a save</b><br>"Got it" on the card retires a save; "Not related" silences it on that page only. The digested rate — not the number of popups — is the success metric, and a re-sync never overwrites your own marks.</td>
+<td width="33%" valign="top"><b>The life of a save</b><br>"Got it" on the card retires a save; "Not related" silences it on that page only. What counts for us is how much you have learned, not how often a card pops up. A re-sync never overwrites your own marks.</td>
 <td width="33%" valign="top"><b>Local by default</b><br>Saves and retrieval stay on-device. Optional platform sync and remote AI providers use network requests; no telemetry.</td>
-<td width="33%" valign="top"><b>16 platforms built in</b><br>Bilibili, Douyin, Xiaohongshu, YouTube, X, GitHub and TikTok are the most complete, Zhihu, Juejin and CSDN next; see <a href="#supported-platforms">Supported platforms</a>. A new site starts as one entry in <code>extension/recipes.js</code>.</td>
+<td width="33%" valign="top"><b>16 platforms built in</b><br>Bilibili, Douyin, Xiaohongshu, YouTube, X, GitHub and TikTok are the most complete, followed by Zhihu, Juejin, CSDN, Weibo, Jianshu and Medium; see <a href="#supported-platforms">Supported platforms</a>. A new site starts as one entry in <code>extension/recipes.js</code>.</td>
 </tr>
 </table>
 
@@ -266,7 +267,7 @@ The division of labour:
 
 | Layer | Technology and responsibility |
 | --- | --- |
-| Extension | Chrome / Edge Manifest V3; per-site capture recipes, generic article extraction, cards and options page |
+| Extension | Chrome / Edge Manifest V3; per-site capture recipes, generic article extraction, cards and settings page |
 | Retrieval core | Dependency-free JavaScript (`extension/core/`); tokenization, chunking, BM25, vectors, RRF, confidence |
 | Extension storage | IndexedDB — items, chunks and vectors all stay in the browser profile |
 | Semantic model | Optional local bekko-embedding-v1-a8m (4 layers, 384 dimensions), run in-browser by onnxruntime-web |
@@ -302,7 +303,7 @@ Pick a model without reasoning: a reasoning model thinks before it answers, and 
 several seconds longer.
 
 **All that is sent:** the current page's platform, title, author, tags and description, and the title, author and
-matched passages of at most five candidate saves. No addresses, no other saves, no folder names.
+matched passages of at most five candidate saves. No links, no other saves, no folder names.
 The key stays on this computer and is not synced with your browser profile. Any failure (a wrong
 key, a timeout, an unreadable reply) keeps the plain retrieval result; the card still pops up,
 says what went wrong and offers *Try again*.
@@ -342,15 +343,15 @@ time is the page itself: Douyin draws its caption about 4.7 s after load.
 
 ## Turn on semantic search
 
-Out of the box the extension retrieves with BM25 plus a hashed embedder — no download,
-works offline, good at exact terms. What it handles badly is a *paraphrase*: the same idea
+Without the on-device model (the `lite` zip, or a fresh clone) the extension retrieves with BM25
+plus a hashed encoder: no download, works offline, good at exact terms. What it handles badly is a *paraphrase*: the same idea
 told in different words.
 
 A 73 MB on-device model fills that gap. On the [evaluation set](eval/README.md) it lifts the hit
 rate from 62% to 92% at the same 4.8% false-popup rate; on 12 other topics that nothing was tuned
 on, from 28% to 78%. It also lets a Chinese page find an English save, and the other way round.
 
-The `with-model` zip from Releases already has it; nothing to do. Running from a source
+The store build and the `with-model` zip from Releases already have it; nothing to do. Running from a source
 checkout, the model is not committed to the repo, so fetch it once:
 
 ```bash
@@ -371,7 +372,7 @@ anywhere.
 
 The extension works independently. The optional Python backend adds:
 
-- **Body hydration** for supported links captured by folder scans
+- **Full text** for links taken in by folder scans; pages behind a login or drawn by scripts may not come through
 - **Whisper transcription** for videos with no subtitle track
 - **Bulk sync** of YouTube playlists / Liked and Bilibili favourite folders / 稍后再看
   through their APIs, with subtitles and top comments
@@ -405,9 +406,9 @@ extensions run local programs).
    chekhovsgun tray      # background daemon + tray icon, opens the dashboard
    ```
 
-Then tick *Also use the ChekhovsGun service on this computer* in the extension's options page, which is also where
-the loopback permission is requested — a standalone install never asks for network access it
-does not use. While the service is not running, the options page says how to start it, and
+Then tick *Also use the ChekhovsGun service on this computer* in the extension's settings, and
+allow it when the browser asks for access to this computer's address; without the backend the
+extension never asks. While the service is not running, the settings say how to start it, and
 switches to *Connected* within seconds once it is up.
 
 When both are running, each retrieves independently and only the ranked lists are merged
@@ -439,7 +440,7 @@ pretending you just scrolled onto:
 <details open>
 <summary><b>Bilibili</b></summary>
 
-Bilibili has no public API, so it uses the cookie from your browser. On a logged-in
+Bilibili has no public API, so the backend uses the cookie from your browser. On a logged-in
 bilibili.com page press F12 → Application → Cookies and copy `SESSDATA`:
 
 ```bash
@@ -540,9 +541,9 @@ pipeline rather than living inside an adapter — it works given any URL, so a t
 gets it for free.
 
 **Page text** is what makes posts work at all. The extension reads the article out of the
-page it is already looking at; for links collected by a folder scan, the server fetches
-them afterwards and runs the same extraction. That extractor is a heuristic rather than a
-dependency, and it rests on one rule: *the element carrying the most text that is not
+page it is already looking at; for links collected by a folder scan, the backend on
+your computer fetches them afterwards and runs the same extraction. That extractor is our own, with
+no library behind it, and it rests on one rule: *the element carrying the most text that is not
 inside links is the article.* Navigation, sidebars, related-post rails and comment threads
 all fail that test because they are mostly anchors. One detail that is easy to get wrong —
 its length thresholds weight a CJK character as 2.5 latin ones, because a threshold tuned
@@ -571,7 +572,7 @@ chekhovsgun items --status active          # what you still owe yourself
 chekhovsgun items --tag attention
 ```
 
-The card has a "Got it" (digested) button right on it; the extension's library page and
+The card has a "Got it" button right on it (`digested` in the API and on the command line); the extension's library page and
 the backend dashboard both filter by state.
 
 Two more controls on the card decide *where* not to pop up, without touching the save's state:
@@ -579,19 +580,19 @@ Two more controls on the card decide *where* not to pop up, without touching the
 - **Not related**: this save stays out of *this page*, and is retrieved as usual
   everywhere else. It is also the only "that was wrong" signal the product gets, so it is
   logged locally.
-- **Not on this page**: nothing pops up on this page again. The options page
+- **No reminders here**: nothing pops up on this page again. The settings
   can undo all of them at once.
 
 Two design details: **muting stops interruptions but not retrieval** — it still shows up
 when you search deliberately; and **re-syncing never overwrites your marks**. `upsert`
 deliberately leaves the `status` / `user_tags` / `note` columns alone, otherwise a nightly
-sync would resurrect everything you'd already digested.
+sync would bring back everything you had already learned.
 
 ---
 
 ## The popup waits until it can be trusted
 
-Below **15 saves the card never fires**, and the extension icon shows how many more you need.
+**Below 15 saves the card never fires**; click the extension icon to see how many more you need.
 
 This is not caution for its own sake. Confidence leans on IDF, and IDF means nothing over
 a handful of documents: in a three-item library every word looks rare, so a page about
@@ -614,8 +615,6 @@ This variable only affects the optional Python backend; in the extension the thr
 ---
 
 ## How retrieval works (and why)
-
-This is the part of the project that actually required thinking.
 
 <img src="docs/assets/v2/retrieval-en.webp" alt="First place is not enough to interrupt you: for a post about Schengen days and a post about bass fishing, the same saved Schengen explainer comes first, with rank scores of 0.0289 and 0.0273; its confidence of 0.36 passes the 0.33 gate and shows a card, 0.18 does not and stays quiet" width="100%">
 
@@ -763,7 +762,7 @@ The things that made it fast, all measured rather than guessed:
 
 ---
 
-## That little "read"
+## The backend's one-line explanation
 
 The backend's `relate` (CLI, dashboard and `/api/relate`) writes a sentence for each hit,
 explaining how the save relates to what you're watching and what you'd gain from going back.
@@ -788,7 +787,7 @@ environment: without your explicit setting, no page content goes to any provider
 | Command | What it does |
 | --- | --- |
 | `chekhovsgun demo` | Load sample data and run one retrieval |
-| `chekhovsgun status` | Inventory, digestion rate, which sources are configured |
+| `chekhovsgun status` | How many saves you have, the share you have learned, which sources are configured |
 | `chekhovsgun ingest [--source X] [--limit N] [--force]` | Sync bookmarks |
 | `chekhovsgun ingest --whisper` / `--no-comments` / `--no-transcripts` | Force local transcription / skip comments / titles and descriptions only |
 | `chekhovsgun import <file>` | Import from json/jsonl/csv/txt |
@@ -796,7 +795,7 @@ environment: without your explicit setting, no page content goes to any provider
 | `chekhovsgun hydrate` | Fetch the article text of saves stored as bare links |
 | `chekhovsgun search "query"` | Search your own saves |
 | `chekhovsgun relate <url>` | Simulate: what would pop up on this video |
-| `chekhovsgun mark <url> --digested` | Mark digested / muted / tagged |
+| `chekhovsgun mark <url> --digested` | Mark as learned / stop reminding / tag |
 | `chekhovsgun items --status active` | List what you still owe yourself |
 | `chekhovsgun tray` | Background daemon with a tray icon |
 | `chekhovsgun serve [--open]` | Foreground server + dashboard |
@@ -806,16 +805,16 @@ environment: without your explicit setting, no page content goes to any provider
 
 ## Troubleshooting
 
-- **Capture does nothing, right after installing or upgrading:** pages you already have
+- **A save button does nothing, right after installing or upgrading:** pages you already have
   open are picked up automatically; if one still ignores a save click, refresh that page.
 - **Can't find the extension icon:** click the puzzle-piece icon in the browser toolbar and
   pin ChekhovsGun.
-- **The card never appears:** it needs 15 saves first and only shows on a single item's page
-  on built-in sites, not on feed pages (Douyin's one-video-at-a-time feed is the exception); see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
+- **The card never appears:** it needs 15 saves first, and on built-in sites it only shows on a single
+  item's page or on the site's own search results, not on feed pages (Douyin's one-video-at-a-time feed is the exception); see [The popup waits until it can be trusted](#the-popup-waits-until-it-can-be-trusted).
 - **The card pops up without an AI explanation:** the card says why (key refused, model not found,
   quota used up, timeout); press *Test it* in the settings to check, or *Try again*
-  on the card. With no reason given, the save was judged a song, sketch or the like, which pops up
-  without an explanation.
+  on the card. With no reason given, either the save was judged a song, sketch or the like, or
+  you are on a site's search results, where cards come without an explanation.
 - **Library is empty after an upgrade:** most likely you loaded the new package from a
   different folder, which is a different extension. Load the old folder again, press Export backup
   there, then Import backup in the new one. Exporting before an upgrade is the safe way.
@@ -823,8 +822,8 @@ environment: without your explicit setting, no page content goes to any provider
   (right-click its tray icon, Quit), then open the new one. If the message says the port is reserved
   by the system (not taken by another program), set `port` under `[server]` in `config.toml` to another
   number and enter the same port in the extension's "Service address" setting.
-- **The options page keeps saying the backend is not connected:** the backend is a separate
-  program and has to be running (see the optional Python backend). The packaged
+- **The settings keep saying "Not connected to the local service yet":** the local service is the
+  optional Python backend, a separate program that has to be running (see [The optional Python backend](#the-optional-python-backend)). The packaged
   Windows build logs to `chekhovsgun.log` in the data directory (see "Where the data lives");
   started any other way, it logs to the terminal.
 - **A site won't capture:** site recipes break when a site is redesigned. Please
@@ -932,7 +931,11 @@ by hand once its notes are written.
   remind you of a Zhihu answer on the same subject; looking across platforms is what search is
   for. Sites outside the built-in recipes count as one platform, "web", and the extension
   neither reads nor pops a card on them, so what you save there is found by search only.
-- Standalone video capture stores titles and descriptions; subtitles, top comments and Whisper transcripts come from optional backend sync.
+- For a video the extension keeps the title and description. The second to jump to is looked up once a card
+  is on screen, from Bilibili's subtitles or the chapters in a YouTube description; with neither, the video
+  plays from the start. On 45 questions about 13 videos it picked the right passage 36 times and was off by
+  at most one passage (about a minute) 42 times. Top comments, YouTube subtitles and Whisper transcripts
+  come from the optional backend's sync.
 - **AI explanations can get details wrong** (see [above](#let-ai-walk-you-through-it-optional)), and
   now and then explain a trailer or a top-ten list that should only pop up. Douyin saves
   that hold only a title are not filled in before explaining, and YouTube ones only with their description
@@ -941,11 +944,11 @@ by hand once its notes are written.
   like a tutorial.
 - Folder scanning turns pages and handles virtualized lists, but cannot see entries the site
   itself no longer returns (deleted or made private): a Xiaohongshu 收藏 tab showing 190 yields 149.
-  Standalone mode does not fetch article bodies in the background.
+  Without the backend, article bodies are not fetched in the background.
 - Medium publications on their own domains (such as itnext.io) are outside the built-in
   recipes' hosts; save them from the extension icon.
-- Until you run `npm run fetch-model`, the extension retrieves with BM25 plus a hashed
-  encoder, which has no real semantics, so most paraphrased content goes unmatched.
+- Without the on-device model (the `lite` zip, or a clone before `npm run fetch-model`), the extension
+  retrieves with BM25 plus a hashed encoder, which has no real semantics, so most paraphrased content goes unmatched.
 - **Cross-language matching needs the on-device model, and misses a fair share of bare titles.** Of
   the 52 evaluation pages looking for a save in the other language, it finds 46 when the saves hold
   their text and 31 when they hold only a title; the hashed vectors share no features across the two
@@ -960,7 +963,8 @@ by hand once its notes are written.
   that's expected, and they're skipped.
 - The extension works on YouTube Shorts, but the vertical feed switches fast and the
   default 1.4 s debounce may still be too sensitive.
-- **Feeds are deliberately excluded.** The card only appears on an item's own page. On a
+- **Feeds are deliberately excluded.** The card appears only on an item's own page or on the
+  site's own search results. On a
   Zhihu or Xiaohongshu home feed a dozen posts share the viewport, and guessing which one
   you are reading turns the card into harassment. Douyin's feed shows one video at a time, so the
   card does appear there.
