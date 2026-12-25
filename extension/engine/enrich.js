@@ -30,6 +30,7 @@ import { chunkSegments, chunkText } from "../core/chunker.js";
 import { contextAsQuery } from "../core/retrieve.js";
 import { cpSlice, tokenize } from "../core/text.js";
 import { titleOnly } from "./explain.js";
+import { chaptersOf } from "./moment.js";
 
 const BVID = /^BV[0-9A-Za-z]{10}$/;
 const API = "https://api.bilibili.com";
@@ -70,6 +71,10 @@ export function canEnrich(hit) {
   return false;
 }
 
+/** Whether its site can say what is said when in this video: Bilibili's subtitles, chapters in a YouTube description. */
+export const timed = (item) => (item.source === "bilibili" && BVID.test(item.sourceId || "")) ||
+  (item.source === "youtube" && VIDEO_ID.test(item.sourceId || ""));
+
 /**
  * What the site says about a save, or null: see fetchBilibili /
  * fetchXiaohongshu / fetchYoutube / fetchGithub. Throws when the site is
@@ -94,12 +99,18 @@ export function pickTrack(tracks) {
   return [...(tracks || [])].sort((a, b) => rank(a) - rank(b))[0] || null;
 }
 
-/** Subtitle files live on Bilibili's own hosts; anything else is not fetched. */
-function subtitleUrl(raw) {
+/**
+ * Subtitle files live on Bilibili's own hosts; anything else is not fetched.
+ * An AI one is named after its video, `aid` then `cid` (checked 2026-12, 11 of
+ * 11; a translated one has a bare hash): another video's is not taken.
+ */
+function subtitleUrl(raw, { aid, cid }) {
   try {
     const url = new URL(String(raw || "").startsWith("//") ? `https:${raw}` : String(raw || ""));
     const host = url.hostname;
     const ours = host === "hdslb.com" || host.endsWith(".hdslb.com") || host.endsWith(".bilibili.com");
+    const name = url.pathname.split("/").pop();
+    if (/\/ai_subtitle\/prod\//.test(url.pathname) && /^\d{12}/.test(name) && !name.startsWith(`${aid}${cid}`)) return "";
     return url.protocol === "https:" && ours ? url.href : "";
   } catch {
     return "";
@@ -142,7 +153,7 @@ export async function fetchBilibili(bvid, { fetchImpl = globalThis.fetch.bind(gl
       { credentials: "include" }
     );
     const track = pickTrack(player && player.data && player.data.subtitle && player.data.subtitle.subtitles);
-    const url = track && subtitleUrl(track.subtitle_url || track.subtitle_url_v2);
+    const url = track && subtitleUrl(track.subtitle_url || track.subtitle_url_v2, data);
     // The subtitle file is on a CDN that needs no cookie, so none is sent.
     if (url) segments = parseSubtitle(await json(url, { credentials: "omit" }));
   } catch (error) {
@@ -321,7 +332,7 @@ export async function fetchGithub(repo, { fetchImpl = globalThis.fetch.bind(glob
 const DESCRIPTION_KEPT = 2000;
 const TEXT_KEPT = 30_000;
 
-/** What is kept for a filled-in save: its description, text and subtitle passages, bounded. */
+/** What is kept for a filled-in save: its description, text and subtitle passages (or listed chapters), bounded. */
 export function passagesOf(itemId, found) {
   const passages = [];
   if (found.description) passages.push({ kind: "description", text: cpSlice(found.description, 0, DESCRIPTION_KEPT), start: 0 });
@@ -334,6 +345,7 @@ export function passagesOf(itemId, found) {
     kept += chunk.text.length;
     passages.push({ kind: "transcript", text: chunk.text, start: chunk.start || 0 });
   }
+  if (!kept) for (const { text, start } of chaptersOf(found.description)) passages.push({ kind: "transcript", text, start });
   return passages;
 }
 

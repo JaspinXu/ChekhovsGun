@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { canEnrich, fetchBilibili, parseSubtitle, pickTrack } from "../engine/enrich.js";
+import { canEnrich, fetchBilibili, parseSubtitle, passagesOf, pickTrack, timed } from "../engine/enrich.js";
 
 const titleOnly = (source, sourceId) => ({ item: { source, sourceId, title: "t" }, chunks: [{ kind: "title", text: "t" }] });
 
@@ -86,6 +86,32 @@ test("no subtitles still gives the description; a '-' description is no descript
   const found = await fetchBilibili("BV11M4y1k7de", { fetchImpl });
   assert.equal(found.description, "");
   assert.deepEqual(found.segments, []);
+});
+
+test("another video's AI subtitles are not taken: the file is named after its video", async () => {
+  const named = (name) => site({
+    view: { code: 0, data: { ...VIEW.data, aid: 115936552027154, cid: 35536109963 } },
+    player: { code: 0, data: { subtitle: { subtitles: [{ lan: "ai-zh", ai_status: 2, subtitle_url: `//aisubtitle.hdslb.com/bfs/ai_subtitle/prod/${name}?auth_key=1` }] } } },
+    subtitle: { body: [{ from: 1, to: 2, content: "字幕一句" }] },
+  });
+  const segments = async (name) => (await fetchBilibili("BV11M4y1k7de", { fetchImpl: named(name).fetchImpl })).segments.length;
+  assert.equal(await segments("115936552027154355361099636783b14466962eb88267"), 1);
+  assert.equal(await segments("1140264324372492848437303d7f99ff111f4bf3934bf"), 0);
+  assert.equal(await segments("cad3808625a8483f03031136608ec866"), 1, "a translated one has no number to compare");
+});
+
+test("without subtitles, the chapters a description lists say what is said when", () => {
+  const description = "学注意力\n0:00 开场\n1:20 查询和键\n4:05 为什么除以根号 d";
+  const spoken = (found) => passagesOf("youtube:x", { description, body: "", ...found }).filter((p) => p.kind === "transcript");
+  assert.deepEqual(spoken({ segments: [] }).map(({ start, text }) => [start, text]), [[0, "开场"], [80, "查询和键"], [245, "为什么除以根号 d"]]);
+  assert.deepEqual(spoken({ segments: [{ text: "真正的字幕写着更多的话", start: 7, end: 9 }] }).map(({ start }) => start), [7]);
+});
+
+test("only Bilibili and YouTube videos are asked what is said when", () => {
+  assert.equal(timed({ source: "bilibili", sourceId: "BV11M4y1k7de" }), true);
+  assert.equal(timed({ source: "youtube", sourceId: "dQw4w9WgXcQ" }), true);
+  assert.equal(timed({ source: "bilibili", sourceId: "ep12" }), false);
+  assert.equal(timed({ source: "douyin", sourceId: "7393478402948336938" }), false);
 });
 
 test("a subtitle address off Bilibili's hosts is not fetched", async () => {

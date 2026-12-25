@@ -26,7 +26,8 @@ import { providerOrigin, testConnection } from "./engine/llm.js";
 import {
   MAX_CANDIDATES, buildExplainMessage, explainConfigured, explainEvents, pickRelated, plainText,
 } from "./engine/explain.js";
-import { canEnrich, closestPassages, fetchFill, passagesOf } from "./engine/enrich.js";
+import { canEnrich, closestPassages, fetchFill, passagesOf, timed } from "./engine/enrich.js";
+import { chaptersOf, momentFor } from "./engine/moment.js";
 
 const DEFAULTS = {
   enabled: true,
@@ -107,6 +108,8 @@ const DECISION_WAIT_MS = 20_000;
 const EXPLAIN_TIMEOUT_MS = 60_000;
 /** Filling in title-only saves must not hold the card up for long. */
 const ENRICH_TIMEOUT_MS = 4000;
+/** The second to jump to is looked up behind a card that is already up. A video took 1.4 to 4.5 s (2026-12). */
+const MOMENTS_TIMEOUT_MS = 12_000;
 const MAX_ENRICH = 3;
 /** A save the site had nothing more for is asked again after a week, not every page. */
 const ENRICH_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
@@ -247,14 +250,10 @@ function startJob(key, llm, entry, { restart = false } = {}) {
 const filledKey = (itemId) => `filled:${itemId}`;
 
 /**
- * The shortlist as the explanation sees it: a title-only save that its site
- * can fill in gets the passages closest to this page. New ones are fetched
- * (a few, briefly) and kept, so a save is asked about once. The card itself
- * shows the shortlist as retrieval found it.
+ * What the sites said about these saves, by `filledKey`. New ones are fetched
+ * (a few, briefly) and kept, so a save is asked about once.
  */
-async function filledShortlist(shortlist, context) {
-  const fillable = shortlist.filter(canEnrich);
-  if (!fillable.length) return shortlist;
+async function filledIn(fillable, timeoutMs = ENRICH_TIMEOUT_MS) {
   const stored = await chrome.storage.local.get(fillable.map((hit) => filledKey(hit.item.id)));
   const tried = await recall("enrichTried");
   // For this browser session, not on disk; and not in the worker, which Chrome ends after 30 idle seconds.
@@ -267,7 +266,7 @@ async function filledShortlist(shortlist, context) {
     .slice(0, MAX_ENRICH);
   if (due.length) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ENRICH_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     const nothing = [];
     const fresh = {};
     await Promise.all(due.map(async (hit) => {
@@ -295,6 +294,18 @@ async function filledShortlist(shortlist, context) {
     for (const id of nothing) await remember("enrichTried", id);
     if (Object.keys(busy).length) await chrome.storage.session.set({ enrichBusy: { ...enrichBusy, ...busy } });
   }
+  return stored;
+}
+
+/**
+ * The shortlist as the explanation sees it: a title-only save that its site
+ * can fill in gets the passages closest to this page. The card itself shows
+ * the shortlist as retrieval found it.
+ */
+async function filledShortlist(shortlist, context) {
+  const fillable = shortlist.filter(canEnrich);
+  if (!fillable.length) return shortlist;
+  const stored = await filledIn(fillable);
   return shortlist.map((hit) => {
     const filled = stored[filledKey(hit.item.id)];
     if (!filled || !canEnrich(hit)) return hit;
@@ -306,6 +317,31 @@ async function filledShortlist(shortlist, context) {
       chunks: [...own, ...closestPassages(told ? filled.passages.filter((p) => p.kind !== "description") : filled.passages, context)],
     };
   });
+}
+
+/**
+ * The second at which each video on a card gets to what this page is about,
+ * by item id: from the chapters its description lists, else from its own site,
+ * asked once per save (Bilibili's subtitles, a YouTube description). Asked for
+ * when the card is already up, so nothing waits for it; a video without an
+ * answer is left out and its button stays 打开.
+ */
+async function momentsOf(itemIds, context) {
+  const videos = [];
+  for (const id of itemIds.slice(0, MAX_ENRICH)) {
+    const item = await store.getItem(String(id));
+    if (item && timed(item)) videos.push({ item, listed: chaptersOf(item.description) });
+  }
+  const stored = await filledIn(videos.filter(({ listed }) => !listed.length), MOMENTS_TIMEOUT_MS);
+  const moments = {};
+  for (const { item, listed } of videos) {
+    const passages = listed.length ? listed
+      : (stored[filledKey(item.id)]?.passages || []).filter((passage) => passage.kind === "transcript");
+    const found = await momentFor(passages, context, embedder.usingModel ? (texts) => embedder.embed(texts) : null);
+    if (!found) continue;
+    moments[item.id] = { ...found, deep_link: safeDeepLink({ item, chunks: [], timestamps: [found.start] }) };
+  }
+  return moments;
 }
 
 /** Whether the card is in English: the same rule as the interface's (i18n.js). */
@@ -1176,7 +1212,7 @@ async function handleImportBatch(message, settings) {
 
 /** Messages a content script may send. Everything else needs an extension page. */
 const CONTENT_SCRIPT_TYPES = new Set([
-  "relate", "shown", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "openLibrary",
+  "relate", "moments", "shown", "capture", "captureBatch", "settings", "mute", "dismiss", "mark", "openLibrary",
   "importIntent", "demoFind", "demoOpen",
 ]);
 
@@ -1278,6 +1314,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse(message.context?.query
             ? await handleSearched(message.context, settings)
             : await handleRelate(message.context || {}, settings));
+          break;
+        case "moments":
+          sendResponse({ ok: true, moments: await momentsOf(Array.isArray(message.itemIds) ? message.itemIds : [], message.context || {}) });
           break;
         case "shown":
           await markShown(String(message.key || ""), Array.isArray(message.itemIds) ? message.itemIds : []);

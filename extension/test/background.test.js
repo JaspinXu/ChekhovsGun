@@ -1277,6 +1277,50 @@ test("AI explanation: a title-only Bilibili save is filled in from Bilibili once
   assert.equal(storage.local[`filled:bilibili:${bvid}`], undefined, "deleting the save deletes what was kept for it");
 });
 
+test("the second to jump to: found behind the card from the video's own subtitles, asked for once, not indexed", async () => {
+  const bvid = "BV1Ex4y1Q8Zz";
+  const asked = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const address = new URL(String(url));
+    asked.push(address.pathname);
+    const json = (data) => ({ ok: true, status: 200, json: async () => data });
+    if (address.pathname.endsWith("/view")) return json({ code: 0, data: { aid: 1, cid: 2, title: "t", desc: "-", duration: 900, owner: { name: "UP" } } });
+    if (address.pathname.endsWith("/v2")) return json({ code: 0, data: { subtitle: { subtitles: [{ lan: "ai-zh", ai_status: 2, subtitle_url: "//aisubtitle.hdslb.com/s.json" }] } } });
+    if (address.hostname.endsWith("hdslb.com")) {
+      return json({ body: [[0, "大家好今天讲注意力机制先说它解决什么问题"], [100, "每个词都有查询向量键向量和值向量"], [200, "点积为什么要除以根号维度一高点积就变大"], [300, "多个头各看各的最后拼起来"]]
+        .map(([from, content]) => ({ from, to: from + 90, content })) });
+    }
+    return { ok: false, status: 404 };
+  };
+  try {
+    await send({ type: "captureBatch", payload: { origin: "scan", items: [
+      { url: `https://www.bilibili.com/video/${bvid}`, source: "bilibili", title: "注意力机制讲解" },
+      { url: "https://www.zhihu.com/question/1/answer/2", source: "zhihu", title: "注意力机制" },
+    ] } });
+    await send({ type: "capture", payload: { url: "https://www.youtube.com/watch?v=dQw4w9WgXc1", source: "youtube", media_kind: "video",
+      title: "Attention explained", text: "", excerpt: "Attention\n0:00 Intro\n1:23 Query and key vectors\n5:10 Why divide by the square root" } });
+    const ids = [`bilibili:${bvid}`, "youtube:dQw4w9WgXc1", "zhihu:1-2"];
+    const ask = (title) => sendFrom(CONTENT_SCRIPT, { type: "moments", itemIds: ids, context: { title } });
+    const { moments } = await ask("点积为什么要除以根号 d");
+    assert.equal(moments[ids[0]].start, 200);
+    assert.equal(moments[ids[0]].deep_link, `https://www.bilibili.com/video/${bvid}?t=200`);
+    assert.match(moments[ids[0]].text, /除以根号/);
+    assert.equal(moments[ids[1]], undefined, "nothing in it about this: 打开 stays");
+    assert.equal(moments[ids[2]], undefined, "an answer has a passage, not a second");
+    assert.ok(!asked.includes("/watch"), "its description was kept with the save: YouTube is not asked");
+    const english = await ask("Query and key vectors in attention");
+    assert.equal(english.moments[ids[1]].start, 83);
+    assert.equal(english.moments[ids[1]].deep_link, "https://www.youtube.com/watch?v=dQw4w9WgXc1&t=83s");
+    assert.equal(asked.filter((path) => path.endsWith("/view")).length, 1, "once per save");
+    const passages = await send({ type: "passages", itemId: ids[0] });
+    assert.ok(!JSON.stringify(passages).includes("除以根号"), "kept beside the library, not in its index");
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const itemId of [`bilibili:${bvid}`, "youtube:dQw4w9WgXc1", "zhihu:1-2"]) await send({ type: "remove", itemId });
+  }
+});
+
 test("AI explanation: it speaks the language of the interface, and follows when that changes", async () => {
   const context = cardContext("ex-lang", ON_TOPIC);
   await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {

@@ -925,6 +925,7 @@
     root.getElementById("library").addEventListener("click", () => send({ type: "openLibrary", query: context.query }));
 
     if (result.explain) explainInto(root, contextKey, result.explain);
+    momentsInto(root, context, hits);
 
     const settle = (row) => {
       row.classList.add("done");
@@ -952,6 +953,33 @@
         settle(row);
       });
     });
+  }
+
+  /**
+   * The card is up; where in its videos this comes up is found meanwhile, and
+   * turns 打开 into 跳到 12:20. A video already carrying its second keeps it.
+   */
+  async function momentsInto(root, context, hits) {
+    const itemIds = hits.filter((hit) => hit.item.media_kind !== "post" && !(hit.timestamps || []).length).map((hit) => hit.item.id);
+    if (!itemIds.length) return;
+    const mine = card;
+    const { title, author, description, tags, query } = context;
+    const { moments = {} } = await send({ type: "moments", itemIds, context: { title: title || query, author, description, tags } });
+    if (card !== mine) return;
+    for (const row of root.querySelectorAll(".item:not(.done)")) {
+      const moment = moments[row.dataset.item];
+      const href = moment && safeUrl(moment.deep_link);
+      const go = row.querySelector("a.go");
+      if (!href || !go) continue;
+      go.textContent = t("跳到 {at}", { at: stamp(moment.start) });
+      for (const link of [go, row.querySelector(".t a")]) if (link) link.href = href;
+      let quote = row.querySelector(".quote");
+      if (!quote) {
+        quote = Object.assign(document.createElement("p"), { className: "quote" });
+        row.querySelector(".actions").before(quote);
+      }
+      quote.innerHTML = highlight(excerpt(moment.text, moment.terms), moment.terms);
+    }
   }
 
   const EXPLAIN_ERRORS = {
