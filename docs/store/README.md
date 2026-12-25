@@ -20,7 +20,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | CRX ID（商店版的扩展 ID） | ooppfjehdnakmggegiljfjnpeohedkgg |
 | 商店地址 | <https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg> |
 | 上线 | 0.6.2，2026-12-10 提交，2026-12-15 上线 |
-| 在架版本 | 0.7.0（2026-12-15 提交，2026-12-23 核对已上线）；审核中的是 0.9.1（2026-12-24 提交，最多 7 个工作日；同一天先后提交过 0.8.3、0.9.0，都撤回换成了新的） |
+| 在架版本 | 0.7.0（2026-12-15 提交，2026-12-23 核对已上线）；审核中的是 0.10.0（2026-12-25 提交，最多 7 个工作日；之前的 0.8.3、0.9.0、0.9.1 都没审完就撤回换成了新的） |
 
 更新版本：Extension overview 点「Update」→ Packages 上传新包 → Store listings 改文字和截图 → Publish 页重填审核说明再提交。审核期间旧版本照常在线。
 
@@ -28,10 +28,12 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 
 - 图片一选好就上传并保存，文字要点「Save draft」才保存。传完图片后页面偶尔会自己跳到 Properties：回到 Store listings 再点进去，已经传好的图片还在，没保存的文字会丢。
 - 换成语言不同的包（比如加了 `_locales`），商店页按新包的语言重建，旧语言页的文字和图片都没了，要重填。
-- 每次提交都要重新填 Notes for certification（不到 2000 字符），下面那段是 1916 个字符，加内容要先删别的。
+- 每次提交都要重新填 Notes for certification（不到 2000 字符），下面那段是 1974 个字符，加内容要先删别的。
 - 搜索词输入框第一次点击偶尔没拿到焦点，填完核对一遍是不是 7 个。
 - 刚上线时商店搜索搜不到（2026-12-15 上线当天，搜名字、中英文搜索词在各市场都是 0 条），详情页链接照常能打开。索引要等一阵，社区说法约两周，官方没给时间。核对用接口 `https://microsoftedge.microsoft.com/addons/v4/getfilteredorderedsearch?hl=zh-CN&gl=SG&filteredCategories=Edge-Extensions&sortBy=Relevance&pgNo=1&Query=ChekhovsGun`，看 `extensionList` 里有没有本扩展的 CRX ID。在这之前推广一律给详情页链接。
 - 一个版本在审核时不能再发新的（「Your extension is in-review」）：先在 Extension overview 点「Cancel submission」，等 5–10 分钟刷新，再发新版本。新版本的包、文字和截图可以先存成草稿，撤回不影响它：先传包，再撤回，空档最短（2026-12-24 实际约 4 分钟就能提交）。语言没变的包不用重填商店页。
+- 换完图片也要再点一次「Save draft」，不然离开页面会弹「离开此网站」。Privacy 页的「Save & Continue」在页面最上面，改完滚回去点，跳到 Store listings 才算存上。
+- 功能多了联网请求，权限理由、两种语言的介绍、审核说明要一起改：填的内容必须和 `PRIVACY.md` 一致（0.10.0 差点漏掉「取字幕」）。
 - 截图不能原地替换：删掉（悬停后点垃圾桶，再 Confirm）再「Add Image」，新图排在最后。换中间几张时，把它们和后面的都删掉，按顺序重新加。
 
 ## Properties
@@ -59,7 +61,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | scripting | Injecting the content script into tabs that were already open when the extension was installed or updated, and reading the current page when the user saves it from the toolbar. |
 | offscreen | Runs the bundled on-device sentence-embedding model (ONNX Runtime WebAssembly) in an offscreen document, because the service worker cannot keep it loaded. |
 | alarms | Periodic local re-indexing of the library after an import or once the model has loaded. |
-| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, decides locally whether to show the reminder card (on the site's own search results page, from the words in its address), and, when the user asks to import a favourites list, reads it from the page or asks the site for it with the user's own signed-in session. By default nothing is sent anywhere. The two exceptions are the optional features in the next row, both off until the user turns them on; with AI explanations on, the text of a save that has only a title is first fetched from the site it was saved on. |
+| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, and decides locally whether to show the reminder card (on the site's own search results page, from the words in its address). When the user asks to import a favourites list, it reads it from the page or asks the site for it with the user's own signed-in session. When the card lists a saved video, it asks that video's own site for its subtitles or description, once per video, to link to the right second. What it reads is kept in the browser and never reaches the developer. It goes to someone else only if the user turns on AI explanations with their own provider and key (off by default); the text of a save that has only a title is then first fetched from the site it was saved on. |
 | Optional host permissions | `http://127.0.0.1/*`, `http://localhost/*`: only if the user turns on the optional companion program running on their own computer. `https://*/*`: requested at runtime for the single AI provider origin the user enters when they turn on optional AI explanations, and released when they turn it off. |
 
 **Remote code**：No, I am not using remote code.
@@ -92,7 +94,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 • 可选 AI 讲解（默认关）：填上你自己的 API 密钥，卡片弹出时把相关内容现场讲一遍。
 
 【隐私】
-内容和索引只存在你电脑上的浏览器里，检索和语义模型都在本机运行。不用注册账号，没有遥测。只有你自己打开 AI 讲解时，才会把当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和匹配到的收藏的标题、作者、段落发给你选的服务商，不发网址。
+内容和索引只存在你电脑上的浏览器里，检索和语义模型都在本机运行。不用注册账号，没有遥测。卡片上出现收藏过的视频时，会用你自己的登录状态向那个网站取它的字幕或简介，用来找到那一秒，取回的也只存在本机。只有你自己打开 AI 讲解时，才会把当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和匹配到的收藏的标题、作者、段落发给你选的服务商，不发网址。
 
 【说明】
 • 存满 15 条之后卡片才开始弹，免得内容太少时乱打扰；搜索从第一条起就能用。
@@ -122,7 +124,7 @@ Features
 • Optional AI explanations (off by default): with your own API key, the card explains the related items on the spot.
 
 Privacy
-The library and its index stay in the browser on your computer; search and the semantic model run locally. No account, no telemetry. Only if you turn on AI explanations are the page's platform, title, author, tags and description (for a post, the start of its text), and the titles, authors and passages of matching saves, sent to the provider you chose; links are never sent.
+The library and its index stay in the browser on your computer; search and the semantic model run locally. No account, no telemetry. When a card lists a saved video, the extension asks that site for its subtitles or description with your own signed-in session, to find the right second; what it gets stays on your computer too. Only if you turn on AI explanations are the page's platform, title, author, tags and description (for a post, the start of its text), and the titles, authors and passages of matching saves, sent to the provider you chose; links are never sent.
 
 Good to know
 • The card starts appearing once the library holds 15 items, so a nearly empty one does not bother you with bad guesses; search works from the first.
@@ -146,14 +148,15 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
 3. Search: click the toolbar icon and type in "Search your saves", e.g. "onnx".
 4. The site buttons on the library page import the user's own favourites and need a signed-in account on that site; not needed for review.
 5. "AI explanation (optional)" in the settings is off by default and needs the user's own API key; not needed for review.
+6. When a card lists a saved video, the extension asks that video's site for its subtitles or description, to link to the right second.
 
 Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm are unmodified files from npm onnxruntime-web 1.22.0 (MIT). models/bekko-a8m is converted from hotchpotch/bekko-embedding-v1-a8m (MIT) on Hugging Face by scripts/model/convert.py in the source repository. License texts: vendor/LICENSE-onnxruntime-web.txt, models/bekko-a8m/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
 
-## Chrome 应用商店（0.9.1 于 2026-12-24 提交，待审核）
+## Chrome 应用商店（0.10.0 于 2026-12-25 提交，待审核）
 
 0.8.3 于 2026-12-24 提交，当天被退回：违规代码 Yellow Argon，「产品说明中有过多关键字」，引用的是介绍里那串网站名（中英文各一句）。
-只有这一条，代码、权限和账号都没问题。上面的介绍已改成不列网站名，名单留给项目主页；同一天连同 0.9.0 的包重新提交，之后又撤回换成 0.9.1。通过后自动公开。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`（通过后的商店地址是 <https://chromewebstore.google.com/detail/gbhalclhhjeddoiflkfkijlhafihgcfp>）。因为用了多个网站的主机权限，后台提示可能要深入审核，最长几个星期。
+只有这一条，代码、权限和账号都没问题。上面的介绍已改成不列网站名，名单留给项目主页；同一天连同 0.9.0 的包重新提交，之后又撤回换成 0.9.1、0.10.0。通过后自动公开。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`（通过后的商店地址是 <https://chromewebstore.google.com/detail/gbhalclhhjeddoiflkfkijlhafihgcfp>）。因为用了多个网站的主机权限，后台提示可能要深入审核，最长几个星期。
 
 后台：<https://chrome.google.com/webstore/devconsole>。开发者账号要用户本人注册（一次性 5 美元、两步验证）。上传同一个 with-model 包；
 描述、单一用途、权限理由、隐私政策网址都用上面的，下面只写不一样的。
@@ -169,7 +172,7 @@ Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm a
 
 审核中要换包：商品详情页右上角「⋮」→「取消审核」（变回草稿，填过的都在）→ 文件包页「上传新的软件包」→ 刷新到显示新版本号 → 商品详情页「提请审核」。
 
-后台的坑：Test instructions 最多 500 字符，点了「修改」才能输入；上传包后可能报「这个应用已在等待上传」，刷新一下，包其实已经传上了；
+后台的坑：Test instructions 最多 500 字符，点了「修改」才能输入，写的按钮名要和新版一致（0.10.0 起是「Import backup」）；上传包后可能报「这个应用已在等待上传」，刷新一下，包其实已经传上了；
 删截图有一个「移除」确认框；图片一张一张传，传完核对顺序和张数。
 
 **Test instructions**
