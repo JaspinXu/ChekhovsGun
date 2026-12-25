@@ -17,6 +17,9 @@
 Free and open source. Your data stays on your computer. No account, no API key.
 The interface is in English and Chinese. It follows your browser, and you can switch it in the settings.
 
+Chekhov said that a gun hanging on the wall in the first act has to go off later. So should what you save, hence the name.<br>
+Why a gull? He also wrote *The Seagull*, and gulls love to carry things off. This one brings them back.
+
 </div>
 
 ## Install it in 30 seconds
