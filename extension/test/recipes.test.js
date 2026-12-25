@@ -1186,6 +1186,32 @@ test("TikTok: a video opened from a profile's grid is read from its layer, not t
   assert.equal(tiktok.saved(icon("currentColor", "rgba(255, 255, 255, 0.9)")), false);
 });
 
+test("TikTok: a video opened from the search results is read from the overlay over them, not from the search", () => {
+  const caption = (s) => ({ innerText: s, textContent: s, querySelectorAll: (q) => (q === "a" ? [...s.matchAll(/#\w+/g)].map(([t]) => ({ textContent: t })) : []) });
+  let user = "groovyfoodiess", said = caption("Soy garlic wings #airfryer");
+  const overlay = tree();
+  overlay.querySelector = (s) => (s === "a[data-e2e='video-author-avatar']" ? { getAttribute: () => `/@${user}` }
+    : s === "[data-e2e='video-desc']" ? said : null);
+  const { recipeFor, readPage } = load({
+    host: "www.tiktok.com", path: "/@groovyfoodiess/video/7393478402948336938", search: "?q=air%20fryer%20wings",
+    title: "Find 'air fryer wings' on TikTok | TikTok Search",
+    find: (s) => (s === "[data-e2e='anchoring-chrome-host']" ? overlay
+      : s === "a[href*='/7393478402948336938'] img" ? { getAttribute: (n) => (n === "src" ? "https://p16.example/cover.jpeg" : null) } : null),
+  });
+  const tiktok = recipeFor("www.tiktok.com");
+  const page = readPage(tiktok);
+  assert.equal(page.title, "Soy garlic wings");
+  assert.equal(page.url, "https://www.tiktok.com/@groovyfoodiess/video/7393478402948336938", "without what was searched");
+  assert.equal(page.author, "groovyfoodiess");
+  assert.deepEqual(Array.from(page.tags), ["airfryer"]);
+  assert.equal(page.thumbnail, "https://p16.example/cover.jpeg");
+  said = null;
+  assert.equal(tiktok.title(), "groovyfoodiess 的视频", "no caption: never the search");
+  user = "someoneelse";
+  said = caption("The video before this one");
+  assert.notEqual(tiktok.title(), "The video before this one", "the address has moved on, the overlay has not yet");
+});
+
 /**
  * A post in X's newer layout (checked 2026-12): no data-testid anywhere. The
  * post is div[role=article] with its own path in data-href; words are

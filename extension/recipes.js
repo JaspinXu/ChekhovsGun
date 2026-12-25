@@ -461,9 +461,21 @@
   // (checked 2026-12): the address is the video's, the tab title stays the
   // profile's, and the caption and actions carry browse-* names.
   const TIKTOK_BROWSE_DESC = "[data-e2e='browse-video-desc']";
-  const tiktokBrowsing = () => Boolean(tiktokId() && document.querySelector(TIKTOK_BROWSE_DESC));
+  // Opened from the search results it plays over them in the feed's own
+  // overlay (below) instead, and the tab title stays the search's. Moving on
+  // to the next video changes the address first: an overlay that still names
+  // another author is the video before.
+  const TIKTOK_OVERLAY = "[data-e2e='anchoring-chrome-host']";
+  const tiktokOver = () => {
+    const overlay = document.querySelector(TIKTOK_OVERLAY);
+    const author = attr("a[data-e2e='video-author-avatar']", "href", overlay).match(/^\/@[^/?#]+/)?.[0];
+    return author && location.pathname.startsWith(`${author}/`) ? overlay : null;
+  };
+  const tiktokBrowsing = () => Boolean(tiktokId() &&
+    (document.querySelector(TIKTOK_BROWSE_DESC) || (!tiktokActive() && tiktokOver())));
   const tiktokCaption = () => splitCaption(tiktokActive()?.querySelector("[data-e2e='video-desc']") ||
-    (tiktokId() ? document.querySelector(TIKTOK_BROWSE_DESC) : null));
+    (tiktokId() ? document.querySelector(TIKTOK_BROWSE_DESC) ||
+      tiktokOver()?.querySelector("[data-e2e='video-desc']") : null));
   // The bookmark only changes colour: its icon turns #FACE15 when saved, on
   // the icon in the feed, on the icon's path in the browse layer.
   const tiktokSaved = (button) => {
@@ -480,7 +492,6 @@
   // 更多 button carrying the video's id. A 收藏 there saves that video. The
   // older layout put the actions inside each video's card and changed the
   // address as the feed scrolled, which the page itself covers.
-  const TIKTOK_OVERLAY = "[data-e2e='anchoring-chrome-host']";
   const tiktokShown = (button) => {
     const overlay = button?.closest?.(TIKTOK_OVERLAY);
     if (!overlay) return null;
@@ -899,6 +910,8 @@
       hosts: ["tiktok.com"],
       noGeneric: true,
       isDetail: () => Boolean(tiktokId()),
+      // Opened from the search results, the address keeps what was searched.
+      url: () => (tiktokId() ? `https://www.tiktok.com${location.pathname.match(/^\/@[^/]+\/\w+\/\d+/)[0]}` : ""),
       searched: typedInto(/^\/search(\/|$)/, "q"),
       title: () => tiktokCaption().title || (tiktokBrowsing()
         ? `${location.pathname.match(/^\/@([^/]+)/)?.[1]} 的视频`
