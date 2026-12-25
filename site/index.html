@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChekhovsGun：你只管收藏，该看的时候它自己回来</title>
-<meta name="description" content="Chrome 和 Edge 扩展。你照常点收藏，刷到相关内容时，收藏过的那一条自己跳出来，直接带你到讲这件事的那一秒。免费、开源，数据只在你的电脑上。">
+<meta name="description" content="Chrome 和 Edge 扩展。你照常点收藏，刷到相关内容时，收藏过的那一条自己跳出来；视频有字幕或章节时，直接带你到讲这件事的那一秒。免费、开源，数据只在你的电脑上。">
 <meta property="og:title" content="ChekhovsGun：你只管收藏，该看的时候它自己回来">
 <meta property="og:description" content="刷到相关内容时，收藏过的那一条自己跳出来。Chrome 和 Edge 扩展，免费、开源、只在本机运行。">
 <meta property="og:image" content="https://jaspinxu.github.io/ChekhovsGun/share.png">
@@ -19,7 +19,7 @@
 <header class="nav" id="nav">
   <a class="home" href="./"><img src="icon128.png" width="34" height="34" alt=""><b>ChekhovsGun</b></a>
   <nav>
-    <a class="button small primary get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a>
+    <a class="button small primary get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install for free</span></a>
     <a href="https://github.com/JaspinXu/ChekhovsGun">GitHub</a>
     <button type="button" class="flat" id="lang" aria-label="Switch to English">English</button>
   </nav>
@@ -28,9 +28,9 @@
 <main id="main">
   <section class="hero">
     <h1><span lang="zh-CN">你只管收藏。<br>该看的时候，它自己回来。</span><span lang="en">Just hit save.<br>It comes back when it matters.</span></h1>
-    <p class="lede"><span lang="zh-CN">刷到相关内容时，你收藏过的那一条自己跳出来，带你到讲这件事的那一秒。</span><span lang="en">Scroll onto something related and the thing you once saved shows up, at the exact second that explains it.</span></p>
+    <p class="lede"><span lang="zh-CN">刷到相关内容时，你收藏过的那一条自己跳出来，带你到讲这件事的那一秒（视频要有字幕或章节）。</span><span lang="en">Scroll onto something related and the thing you once saved shows up, at the second that explains it when the video has subtitles or chapters.</span></p>
     <div class="cta">
-      <a class="button primary get" id="get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a>
+      <a class="button primary get" id="get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install for free</span></a>
       <a class="button" href="https://github.com/JaspinXu/ChekhovsGun"><span lang="zh-CN">看源码</span><span lang="en">See the source</span></a>
     </div>
     <p class="fine" id="get-note" role="status"><span lang="zh-CN">电脑上的 Edge 和 Chrome。不用注册。界面有中文和英文。</span><span lang="en">For Edge and Chrome on a computer. No account. In English and Chinese.</span></p>
@@ -94,19 +94,19 @@
 
   <section class="sites">
     <h2><span lang="zh-CN">就在你本来逛的网站上。</span><span lang="en">On the sites you already use.</span></h2>
-    <p class="lede"><span lang="zh-CN">点它们自己的收藏按钮，就收进来了。以前攒下的，也能一键导入。</span><span lang="en">Press their own save button and it is in. What you piled up before can be imported in one go.</span></p>
+    <p class="lede"><span lang="zh-CN">点它们自己的收藏按钮，就收进来了。以前攒下的，大多能一键导入。</span><span lang="en">Press their own save button and it is in. Most of what you piled up before can be imported in one go.</span></p>
     <ul class="tiles" id="tiles"></ul>
-    <p class="fine"><span lang="zh-CN">公众号、Reddit、Stack Overflow 这些，还有别的任何网页：点一下工具栏上的小契就能收。</span><span lang="en">Reddit, Stack Overflow, WeChat articles and any other page: press the gull in your toolbar.</span></p>
+    <p class="fine"><span lang="zh-CN">公众号、Reddit、Stack Overflow 这些，还有别的任何网页：点工具栏上的海鸥图标，再点「收进 ChekhovsGun」。</span><span lang="en">Reddit, Stack Overflow, WeChat articles and any other page: press the gull in your toolbar, then “Save to ChekhovsGun”.</span></p>
   </section>
 
   <section class="why">
     <div>
       <img class="scene" src="scene-second.webp" width="1080" height="720" alt="" loading="lazy" />
-      <p><span lang="zh-CN"><b>带你到那一秒。</b>视频直接跳到讲这件事的时间点，帖子滚到那一段并高亮。不用从头再看一遍。</span><span lang="en"><b>Straight to the second.</b> Videos open at the moment that explains it, posts scroll to the passage and highlight it.</span></p>
+      <p><span lang="zh-CN"><b>带你到那一秒。</b>视频有字幕或章节时，从讲这件事的那一秒打开；帖子滚到那一段并高亮。不用从头再看一遍。</span><span lang="en"><b>Straight to the second.</b> Videos with subtitles or chapters open at the second that explains it, posts scroll to the passage and highlight it.</span></p>
     </div>
     <div>
       <img class="scene" src="scene-quiet.webp" width="1080" height="720" alt="" loading="lazy" />
-      <p><span lang="zh-CN"><b>拿不准，就不出声。</b>收藏满 15 条才开始提醒。点一下「不相关」，它在这一页就不再说话。</span><span lang="en"><b>Quiet unless it is sure.</b> It waits until you have 15 saves. Say “not related” and it stays silent on that page.</span></p>
+      <p><span lang="zh-CN"><b>拿不准，就不出声。</b>收藏满 15 条才开始提醒。点一下「不相关」，那一条在这一页就不再出现。</span><span lang="en"><b>Quiet unless it is sure.</b> It waits until you have 15 saves. Press “Not related” and that save stays off that page.</span></p>
     </div>
     <div>
       <img class="scene" src="scene-home.webp" width="1080" height="720" alt="" loading="lazy" />
@@ -129,14 +129,14 @@
       <ol>
         <li><div><b><span lang="zh-CN">下载，解压到一个不会删的文件夹</span><span lang="en">Download it and unzip it into a folder you will keep</span></b>
           <span lang="zh-CN">比如「文档」里。以后删了这个文件夹，扩展就没了。</span><span lang="en">Your Documents, say. Delete the folder and the extension goes with it.</span></div>
-          <a class="button small primary" id="zip" href="https://github.com/JaspinXu/ChekhovsGun/releases/latest"><span lang="zh-CN">下载（86 MB）</span><span lang="en">Download (86 MB)</span></a></li>
+          <a class="button small primary" id="zip" href="https://github.com/JaspinXu/ChekhovsGun/releases/latest"><span lang="zh-CN">下载（约 62 MB）</span><span lang="en">Download (62 MB)</span></a></li>
         <li><div><b><span lang="zh-CN">在地址栏打开扩展管理页</span><span lang="en">Open the extensions page from the address bar</span></b>
           <code>chrome://extensions</code></div>
           <button type="button" class="small" id="copy"><span lang="zh-CN">复制地址</span><span lang="en">Copy address</span></button></li>
         <li><div><b><span lang="zh-CN">打开右上角的「开发者模式」</span><span lang="en">Turn on “Developer mode”, top right</span></b>
           <span lang="zh-CN">Chrome 只在这个模式下允许从文件夹安装。</span><span lang="en">Chrome only installs from a folder in this mode.</span></div></li>
         <li><div><b><span lang="zh-CN">点「加载未打包的扩展程序」，选刚才的文件夹</span><span lang="en">Press “Load unpacked” and pick that folder</span></b>
-          <span lang="zh-CN">装好会自动打开收藏库，小契带你导入第一批收藏，导完马上能试一次提醒。</span><span lang="en">Your library opens, the gull helps you import your first saves, and you can try a reminder on them right away.</span></div></li>
+          <span lang="zh-CN">装好会自动打开收藏库，海鸥小契带你导入第一批收藏，导完马上能试一次提醒。</span><span lang="en">Your library opens, the gull helps you import your first saves, and you can try a reminder on them right away.</span></div></li>
       </ol>
     </div>
   </section>
@@ -144,15 +144,15 @@
   <section class="faq">
     <h2><span lang="zh-CN">你可能想问</span><span lang="en">You might ask</span></h2>
     <details><summary><span lang="zh-CN">要钱吗？</span><span lang="en">Does it cost anything?</span></summary><p><span lang="zh-CN">免费，MIT 开源。想让 AI 把收藏讲一遍的话，可以填你自己的密钥，费用由你和那家服务商结算；默认是关的。</span><span lang="en">It is free and MIT licensed. If you want an AI to explain a save, you can add your own key and pay that provider directly. This is off by default.</span></p></details>
-    <details><summary><span lang="zh-CN">它会把我看过的东西传出去吗？</span><span lang="en">Does it send what I read anywhere?</span></summary><p><span lang="zh-CN">不会。你打开的页面、在网站里搜的词，它都只在本机看，用来判断要不要提醒，结果存在浏览器里。只有你自己打开 AI 讲解后，才会把当前页面的标题、作者、标签、简介，和最多 5 条候选收藏的标题、作者、段落发给你选的服务商。</span><span lang="en">No. The pages you open and what you search for on a site are read on your machine only, to decide whether to speak up, and everything is stored in your browser. Only if you switch on AI explanations does it send the page’s title, author, tags and description, plus the titles, authors and passages of up to 5 candidate saves, to the provider you chose.</span> <a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md"><span lang="zh-CN">隐私政策</span><span lang="en">Privacy policy</span></a></p></details>
-    <details><summary><span lang="zh-CN">装好了，怎么没有提醒？</span><span lang="en">I installed it. Why is nothing happening?</span></summary><p><span lang="zh-CN">收藏满 15 条才会开始，太少的时候容易乱提醒。在收藏库里点一下你常用的平台，一次就能导入够数，导完可以马上用自己的收藏试一次。它也只在同一个平台里提醒：刷 B 站时，只提醒你在 B 站收藏过的。</span><span lang="en">It starts at 15 saves, because with fewer it would guess badly. Import from a site you use and you will be past that in one go, with a reminder to try on your own saves. It also stays within a site: on YouTube it only brings back YouTube saves.</span></p></details>
+    <details><summary><span lang="zh-CN">它会把我看过的东西传出去吗？</span><span lang="en">Does it send what I read anywhere?</span></summary><p><span lang="zh-CN">不会。你打开的页面、在网站里搜的词，它都只在本机看，用来判断要不要提醒，结果存在浏览器里。只有你自己打开 AI 讲解后，才会把当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和最多 5 条候选收藏的标题、作者、段落发给你选的服务商。</span><span lang="en">No. The pages you open and what you search for on a site are read on your machine only, to decide whether to speak up, and everything is stored in your browser. Only if you switch on AI explanations does it send the page’s platform, title, author, tags and description (for a post, the start of its text), plus the titles, authors and passages of up to 5 candidate saves, to the provider you chose.</span> <a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md"><span lang="zh-CN">隐私政策</span><span lang="en">Privacy policy</span></a></p></details>
+    <details><summary><span lang="zh-CN">装好了，怎么没有提醒？</span><span lang="en">I installed it. Why is nothing happening?</span></summary><p><span lang="zh-CN">收藏满 15 条才会开始，太少的时候容易乱提醒。在收藏库里点一下你常用的平台，一次就能导入够数，导完可以马上用自己的收藏试一次。它也只在同一个平台里提醒：刷 B 站时，只提醒你在 B 站收藏过的。</span><span lang="en">It starts at 15 saves, because with fewer it would guess badly. Import from a site you use and you will be past that in one go, then you can try a reminder on your own saves. It also stays within a site: on YouTube it only brings back YouTube saves.</span></p></details>
     <details><summary><span lang="zh-CN">手机上能用吗？</span><span lang="en">Does it work on a phone?</span></summary><p><span lang="zh-CN">不能，手机浏览器装不了这类扩展。但你在手机上收藏的，回到电脑上一键导入就有了。</span><span lang="en">No, phone browsers cannot run this kind of extension. Things you save on your phone can still be imported on your computer.</span></p></details>
     <details><summary><span lang="zh-CN">为什么叫这个名字？</span><span lang="en">Why the name?</span></summary><p><span lang="zh-CN">契诃夫说过，第一幕挂在墙上的枪，后面就一定要开火。你收藏的东西也该这样。小契是只海鸥，因为他还写过一部《海鸥》。</span><span lang="en">Chekhov held that a gun on the wall in the first act has to go off later. Your saves should too. The mascot is a gull because he also wrote The Seagull.</span></p></details>
   </section>
 
   <section class="again">
     <h2><span lang="zh-CN">放心收藏，小契替你记着。</span><span lang="en">Save away. The gull remembers.</span></h2>
-    <div class="cta"><a class="button primary get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install, free</span></a></div>
+    <div class="cta"><a class="button primary get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install for free</span></a></div>
     <div class="flight">
       <video id="flight" src="fly.mp4" poster="fly.webp" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
       <button type="button" id="flight-toggle" aria-pressed="false"><span class="sr"><span lang="zh-CN">播放动画</span><span lang="en">Play animation</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="stop" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>

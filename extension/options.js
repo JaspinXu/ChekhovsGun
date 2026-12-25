@@ -136,7 +136,7 @@
       const granted = await chrome.permissions.request(LOOPBACK).catch(() => false);
       if (!granted) {
         $("useBackend").checked = false;
-        $("backendState").textContent = t("没有授权访问本机地址，已保持关闭。");
+        $("backendState").textContent = t("没有授权访问本机地址，所以没打开。");
         return;
       }
     }
@@ -197,7 +197,7 @@
     const page = KEY_PAGES.find((entry) => entry.test());
     $("keyHelp").hidden = !page;
     if (page) {
-      $("keyHelp").replaceChildren(t("还没有密钥？到"),
+      $("keyHelp").replaceChildren(t("还没有密钥？到 "),
         Object.assign(document.createElement("a"), { href: page.url, target: "_blank", rel: "noopener", textContent: t(page.name) }),
         t("创建一个，粘贴到下面的「密钥」里，再点「测试一下」。"));
     }
@@ -224,7 +224,7 @@
   async function allowProvider() {
     const origin = llmOrigin();
     if (!origin) {
-      $("llmState").textContent = t("接口地址要以 https:// 开头。");
+      $("llmState").textContent = t("接口地址以 https:// 开头，本机的用 http://。");
       return false;
     }
     const granted = await chrome.permissions.request({ origins: [origin] }).catch(() => false);
@@ -365,11 +365,11 @@
       const pct = Math.round((status.vectorCoverage || 0) * 100);
       $("modelState").textContent =
         pct >= 100
-          ? t("已就绪：{model}。换了说法的内容也更容易对上。", { model: status.model })
-          : t("已加载 {model}，正在给已有收藏重建索引 {n}%，没建好的部分照样按关键词匹配。", { model: status.model, n: pct });
+          ? t("已就绪，换了说法的内容也更容易对上。")
+          : t("已加载，正在给已有收藏重建索引 {n}%，没建好的部分照样按关键词匹配。", { n: pct });
     } else if (!status.modelInstalled) {
       $("modelState").textContent =
-        t("这是不带模型的轻量版，按关键词匹配，照常可用。想要语义匹配，把 Releases 里的 with-model.zip 解压覆盖到现在这个目录，再在扩展页点刷新。");
+        t("这是不带模型的轻量版，按关键词匹配，照常可用。想要语义匹配，把 Releases 里的 with-model 包解压、覆盖到现在这个文件夹，再到扩展管理页点刷新。");
     } else if (status.modelLoading) {
       $("modelState").textContent = t("模型加载中，几秒后就绪。");
       setTimeout(refreshState, 3000);
@@ -394,8 +394,8 @@
     $("backendHelp").hidden = !waiting;
     if ($("useBackend").checked) {
       $("backendState").textContent = status.backend
-        ? t("已连上本机服务。")
-        : t("还没连上本机服务，扩展本身照常可用。");
+        ? t("已连上本地服务。")
+        : t("还没连上本地服务，扩展本身照常可用。");
     } else {
       $("backendState").textContent = permissionLost
         ? t("这台电脑还没授权访问本机地址，已先关掉。要用就重新勾选，并在弹出的提示里允许。")

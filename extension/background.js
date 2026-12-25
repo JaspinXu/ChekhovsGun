@@ -759,8 +759,11 @@ async function handleRevisit({ past = "" }) {
   if (past) await chrome.storage.local.set({ revisit: { day, passed: [...passed, past] } });
   const items = await store.allItems();
   // Went past them all: start over rather than say there is nothing.
-  const turned = pick(items, { passed: past ? [...passed, past] : passed }) || pick(items);
-  return { ok: true, ...turned };
+  const turned = pick(items, { passed: past ? [...passed, past] : passed })
+    || pick(items, { passed: past ? [past] : [] }) || pick(items);
+  // Whether "换一条" has anything else to bring.
+  const another = Boolean(turned && pick(items, { passed: [turned.item.id] }));
+  return { ok: true, another, ...turned };
 }
 
 /** The demo this page was opened for, or null. */
@@ -1206,7 +1209,7 @@ async function handleImport(data, settings) {
 }
 
 async function handleImportBatch(message, settings) {
-  if (!Array.isArray(message.rows)) return { ok: false, error: "导入的数据格式不对" };
+  if (!Array.isArray(message.rows)) return { ok: false, error: "导入的数据格式不对。" };
   return importRows(message.rows, settings, { resume: Boolean(message.resume) });
 }
 
@@ -1326,7 +1329,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           const payload = fromPage ? fromPagePayload(message.payload, sender) : message.payload;
           sendResponse(payload
             ? await handleCapture(payload, settings)
-            : { ok: false, error: "this page cannot save that address" });
+            : { ok: false, error: "这条在别的网站上，打开它再收" });
           break;
         }
         case "captureBatch": {

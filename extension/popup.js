@@ -15,7 +15,7 @@
  */
 (async () => {
   "use strict";
-  const { t, ready, language } = self.ChekhovsGunI18n;
+  const { t, ours, ready, language } = self.ChekhovsGunI18n;
   await ready;
   const $ = (id) => document.getElementById(id);
 
@@ -106,7 +106,7 @@
   } else if (peek.isDetail === false) {
     // A feed holds many items; saving "the page" would store the feed itself.
     $("capture").disabled = true;
-    $("capture").textContent = t("先打开一条具体内容再收");
+    $("capture").textContent = t("先点开其中一条再收");
   } else {
     const known = await send({ type: "has", url: peek.page.url });
     if (known.ok && known.saved) {
@@ -138,7 +138,7 @@
     if (saved.ok === false) {
       button.textContent = IDLE_LABEL;
       button.disabled = false;
-      note(t(saved.error || "没能收进来，再试一次。"), "calm", true);
+      note(t(ours(saved.error) || "没能收进来，再试一次。"), "calm", true);
       return;
     }
     button.textContent = saved.state === "updated" ? t("已更新 ✓") : t("已收进 ChekhovsGun ✓");
@@ -158,7 +158,7 @@
   });
 
   // ------------------------------------------------------------- state
-  const listening = t("在听着呢，刷到相关的就叼给你。");
+  const listening = t("我盯着呢，刷到相关的就叼给你。");
   let searchVersion = 0;
   $("search-query").addEventListener("input", () => {
     searchVersion += 1;
@@ -178,7 +178,7 @@
     const result = await send({ type: "search", query, limit: 5 });
     if (version !== searchVersion) return;
     if (!result.ok) {
-      $("search-state").textContent = t(result.error || "没搜成，再试一次");
+      $("search-state").textContent = t(ours(result.error) || "没搜成，再试一次");
       return;
     }
     const hits = result.hits || [];
@@ -211,7 +211,7 @@
   async function refresh() {
     const result = await send({ type: "status" });
     if (!result.ok) {
-      note(t(result.error || "收藏库打不开了，试试重新加载扩展。"), "calm", true);
+      note(t(ours(result.error) || "收藏库打不开了，试试重新加载扩展。"), "calm", true);
       return;
     }
     const stats = result.status;
@@ -240,8 +240,9 @@
     const digested = stats.digested || 0;
     const rate = Math.round((digested / stats.items) * 100);
     $("count").textContent = t("{n} 条收藏，已学完 {done} 条", { n: stats.items, done: digested });
-    $("rate").textContent = t("学完率 {n}%", { n: rate });
-    $("bar").style.width = `${rate}%`;
+    const barely = digested > 0 && !rate; // something learned must not read as nothing
+    $("rate").textContent = t("学完率 {n}%", { n: barely ? "<1" : rate });
+    $("bar").style.width = `${barely ? 1 : rate}%`;
     $("horizon").style.setProperty("--rise", String(rate / 100)); // the sun climbs as you learn
 
     // The encoder is the one piece that can be "working, but not at full
@@ -262,13 +263,13 @@
     } else {
       parts.push(t("轻量版：按关键词匹配"));
     }
-    if (stats.backend) parts.push(t("已接上本地服务"));
+    if (stats.backend) parts.push(t("已连上本地服务"));
     $("tech").textContent = parts.join(t("，"));
   }
 
   /** Nothing else to say: turn up an old save, the one the library page shows too. */
   async function turnUp(past = "") {
-    const { item, years } = await send({ type: "revisit", past });
+    const { item, years, another: more } = await send({ type: "revisit", past });
     if (!/^https?:\/\//i.test(item?.url || "") || $("note").textContent !== listening) return;
     note(years ? t("{n} 年前的今天，你收了：", { n: years }) : t("翻到一条旧的："), "carry");
     const link = Object.assign(document.createElement("a"), {
@@ -280,7 +281,8 @@
       await turnUp(item.id);
       $("note").querySelector("button")?.focus();
     });
-    $("note").append(link, another);
+    $("note").append(link);
+    if (more) $("note").append(another);
   }
 
   await refresh();

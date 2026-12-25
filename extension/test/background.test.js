@@ -926,6 +926,7 @@ test("the old save turned up is the same until it is gone past or learned, and a
   assert.notEqual(third.id, second.id, "learned: not turned up again");
   assert.equal(third.status, "active");
   assert.equal((await sendFrom(CONTENT_SCRIPT, { type: "revisit" })).ok, false);
+  assert.equal((await send({ type: "revisit" })).another, true, "there is something to change to");
   await send({ type: "mark", itemId: second.id, status: "active" });
   delete storage.local.revisit;
 });

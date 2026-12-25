@@ -44,7 +44,7 @@
     <div class="perch" id="gull"></div>
     <div class="name">
       <h1>设置</h1>
-      <p class="lede">收藏、索引和检索都在这个浏览器里完成，不会发到别处。改动自动保存。</p>
+      <p class="lede">收藏、索引和检索都在这个浏览器里完成，默认不往外发。改动自动保存。</p>
     </div>
     <a class="help" href="https://github.com/JaspinXu/ChekhovsGun#遇到问题" target="_blank" rel="noopener">遇到问题？</a>
   </div>
@@ -90,7 +90,7 @@
 
   <fieldset>
     <legend>语义模型</legend>
-    <label class="check"><input type="checkbox" id="useModel" />有模型时用它来判断相关性</label>
+    <label class="check"><input type="checkbox" id="useModel" />用语义模型判断相不相关</label>
     <p class="hint" id="modelState" role="status" aria-live="polite">正在检查…</p>
   </fieldset>
 
@@ -100,12 +100,12 @@
     <p class="hint">AI 先挑掉不相关的，再讲能学到东西的那几条。用你自己的密钥，只存在这台电脑上；不打开就不会联网。</p>
     <details class="fold" id="llmSetup">
     <summary>选服务商，填密钥</summary>
-    <p class="hint">发给服务商的只有：当前页面的平台、标题、作者、标签、简介，和最多 5 条候选收藏的标题、作者、匹配到的原文段落；不发网址，不发别的收藏。只存了标题的收藏（扫描收藏夹收来的），会先去 B 站、小红书、YouTube、GitHub 取简介、字幕或正文，存在本机。</p>
+    <p class="hint">发给服务商的只有：当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和最多 5 条候选收藏的标题、作者、匹配到的原文段落；不发网址，不发别的收藏。只存了标题的收藏和没存字幕的 B站收藏，会先去 B站、小红书、YouTube、GitHub 取简介、字幕或正文，存在本机。</p>
     <p class="hint">搞笑、音乐这类照常提醒，只是不讲。讲的细节可能有出入，以原视频、原帖为准。选不带推理的模型（如 deepseek-chat）会快很多。</p>
     <p class="field" id="presetLabel">选一家，地址和模型自动填好</p>
     <div class="presets" role="group" aria-labelledby="presetLabel">
       <button type="button" class="small" data-preset="deepseek">DeepSeek（推荐，最快）</button>
-      <button type="button" class="small" data-preset="claude">Claude（误弹最少）</button>
+      <button type="button" class="small" data-preset="claude">Claude（弹错最少）</button>
       <button type="button" class="small" data-preset="custom">其他（自己填）</button>
     </div>
     <p class="hint" id="keyHelp" hidden></p>
@@ -132,7 +132,7 @@
   <fieldset>
     <legend>本地服务（可选）</legend>
     <label class="check"><input type="checkbox" id="useBackend" />同时使用本机的 ChekhovsGun 服务</label>
-    <p class="hint">不开也完全能用。开了之后多出：给扫描到的链接补正文、Whisper 本地转写、YouTube 播放列表和 B 站收藏夹批量同步，两边的结果合并去重。</p>
+    <p class="hint">不开也完全能用。开了还能给扫描到的链接补正文、用 Whisper 在本地转写、批量同步 YouTube 播放列表和 B站收藏夹。</p>
     <div id="serverRow" hidden>
       <label class="field" for="serverUrl">服务地址</label>
       <input type="text" id="serverUrl" autocomplete="off" inputmode="url" placeholder="http://127.0.0.1:8700" spellcheck="false" />
@@ -140,8 +140,7 @@
     <p class="hint" id="backendState" role="status" aria-live="polite"></p>
     <p class="note warm" id="backendHelp" hidden>它是一个单独的程序，扩展没法替你启动。到
       <a href="https://github.com/JaspinXu/ChekhovsGun/releases/latest" target="_blank" rel="noopener">Releases</a>
-      下载你系统的包（Windows 是 <code>ChekhovsGun-windows.zip</code>），解压后双击 <code>ChekhovsGun.exe</code>，
-      托盘里出现图标就好，这里会自动变成「已连上」。从源码装的运行 <code>chekhovsgun tray</code>。</p>
+      下载你系统的包（Windows 是 <code>ChekhovsGun-windows.zip</code>），解压后双击 <code>ChekhovsGun.exe</code>，托盘里出现图标就好，这里会自动变成「已连上」。从源码装的运行 <code>chekhovsgun tray</code>。</p>
   </fieldset>
 </main>
 <script src="i18n.js"></script>

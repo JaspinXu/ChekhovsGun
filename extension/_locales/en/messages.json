@@ -3,6 +3,6 @@
     "message": "ChekhovsGun"
   },
   "extensionDescription": {
-    "message": "Reminds you of what you saved when you scroll onto something related, and jumps to the exact second or passage. Just save it."
+    "message": "Brings back what you saved when something related comes up: the passage, or the second if a video has subtitles or chapters."
   }
 }

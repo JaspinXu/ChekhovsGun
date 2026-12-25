@@ -47,7 +47,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 
 **Single purpose**
 
-> Resurface pages the user saved on websites: when the user later views related content, show a small card listing their own matching saves, and let them search those saves. Everything is stored and processed locally in the browser.
+> Resurface pages the user saved on websites: when the user later views related content, show a small card listing their own matching saves, and let them search those saves. By default everything is stored and processed locally in the browser.
 
 **Permission justification**
 
@@ -79,11 +79,11 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 ```text
 你只需要收藏。
 
-刷到一个讲得特别好的视频、一条写得特别透的回答，点了收藏，然后就再也没打开过。ChekhovsGun 把这件事反过来：你照常点网站自己的「收藏」，它把那一页收进本地；之后你刷到相关内容时，右下角弹出一张卡片「你收藏过 N 条相关的」，点一下，视频直接跳到讲这件事的那一秒，帖子滚动到并高亮讲这件事的那一段。
+刷到一个讲得特别好的视频、一条写得特别透的回答，点了收藏，然后就再也没打开过。ChekhovsGun 把这件事反过来：你照常点网站自己的「收藏」，它把那一页收进本地；之后你刷到相关内容时，右下角弹出一张卡片「你收藏过 N 条相关的」，点一下，帖子滚动到讲这件事的那一段并高亮；视频打开，有字幕或章节时直接从讲这件事的那一秒开始。
 
 【主要功能】
 • 不用换习惯：在支持的视频、问答、社区和代码网站上，照常按网站自己的按钮，这一页就存到本机；其他网页点工具栏图标存。支持哪些网站，见项目主页。
-• 把以前攒下的也带进来：在收藏库页选一个网站，以前存的一次收完，告诉你进来几条，再从里面挑两条相关的，让你马上看一次提醒长什么样（有的网站会打开你的列表，自己往下翻）。
+• 把以前攒下的也带进来：在收藏库页选一个网站，以前存的一次收完，告诉你进来几条，再从里面挑两条相关的，让你马上看一次提醒长什么样（有的网站会打开你的列表，自动往下翻）。
 • 提醒不打扰：卡片只列当前网站的内容；看完点「学完了」，它就不再出现。
 • 搜东西时也会告诉你：在支持的网站里搜索，要是早就收藏过，结果页上直接弹出来，不用再找一遍。
 • 每天翻一条旧的：弹窗和收藏库页上放着今天这一条，往年今天收的优先。它只待在那里，不推送。
@@ -92,7 +92,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 • 可选 AI 讲解（默认关）：填上你自己的 API 密钥，卡片弹出时把相关内容现场讲一遍。
 
 【隐私】
-内容和索引只存在你电脑上的浏览器里，检索和语义模型都在本机运行。不用注册账号，没有遥测。只有你自己打开 AI 讲解时，才会把当前页面的标题、作者、标签、简介，和匹配到的收藏的标题、作者、段落发给你选的服务商，不发网址。
+内容和索引只存在你电脑上的浏览器里，检索和语义模型都在本机运行。不用注册账号，没有遥测。只有你自己打开 AI 讲解时，才会把当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和匹配到的收藏的标题、作者、段落发给你选的服务商，不发网址。
 
 【说明】
 • 存满 15 条之后卡片才开始弹，免得内容太少时乱打扰；搜索从第一条起就能用。
@@ -109,23 +109,23 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 ```text
 Just save it.
 
-You find a great video or a brilliant answer, hit save, and never open it again. ChekhovsGun turns that around: you keep pressing the site's own save button as usual, and it keeps that page on your computer. Later, when you scroll onto something related, a card appears in the corner: "You saved N related things". One click jumps a video to the exact second, or scrolls a post to the exact passage and highlights it.
+You find a great video or a brilliant answer, hit save, and never open it again. ChekhovsGun turns that around: you keep pressing the site's own save button as usual, and it keeps that page on your computer. Later, when you scroll onto something related, a card appears in the corner: "You saved N related things". One click scrolls a post to the exact passage and highlights it, or opens the video, at the exact second when it has subtitles or chapters.
 
 Features
 • No new habit: on supported video, Q&A, community and code sites you press the site's own button as usual, and the page is kept on your computer. Anywhere else, use the toolbar icon. The project page lists the supported sites.
-• Start with what you already have: pick a site on the library page and everything you saved there comes in at once. It tells you how many arrived, then picks two related ones so you can see a reminder right away (some sites open your list and scroll through it).
-• Quiet reminders: a card shows only items from the site you are on; mark one as done and it stops coming back.
+• Start with what you already have: pick a site on the library page and what you saved there comes in at once (on some sites it opens your list and scrolls through it). It tells you how many arrived, then picks two related ones so you can see a reminder right away.
+• Quiet reminders: a card shows only items from the site you are on; press "Got it" on one and it stops coming back.
 • It answers your searches too: look for something on a supported site and, if you already saved it, the card shows up on the results page.
-• One old save a day: the popup and the library page turn up something you saved long ago, this day in another year first. It waits there and never notifies.
+• One old save a day: the popup and the library page show something you saved long ago, starting with this day in earlier years. It waits there and never notifies.
 • Find it when you need it: search titles, authors or any sentence in the text, across all sites.
 • Your data stays yours: filter by status, export a backup, import it again.
 • Optional AI explanations (off by default): with your own API key, the card explains the related items on the spot.
 
 Privacy
-The library and its index stay in the browser on your computer; search and the semantic model run locally. No account, no telemetry. Only if you turn on AI explanations are the page's title, author, tags and description, and the titles, authors and passages of matching saves, sent to the provider you chose; addresses are never sent.
+The library and its index stay in the browser on your computer; search and the semantic model run locally. No account, no telemetry. Only if you turn on AI explanations are the page's platform, title, author, tags and description (for a post, the start of its text), and the titles, authors and passages of matching saves, sent to the provider you chose; links are never sent.
 
 Good to know
-• The card starts appearing once the library holds 15 items, so a small one does not nag you; search works from the first.
+• The card starts appearing once the library holds 15 items, so a nearly empty one does not bother you with bad guesses; search works from the first.
 • The interface is in English and Chinese. It follows your browser, and you can switch it in the settings.
 • Open source, with the list of supported sites: https://github.com/JaspinXu/ChekhovsGun
 ```
@@ -178,8 +178,8 @@ Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm a
 The interface follows the browser's language (English or Chinese). No login needed.
 1. Download https://raw.githubusercontent.com/JaspinXu/ChekhovsGun/main/docs/store/review-library.json
 2. Toolbar icon > Library > Import backup, choose the file: 17 added.
-3. Wait about 1 minute for local indexing.
-4. Open https://github.com/huggingface/transformers.js : a reminder card appears at the bottom right.
+3. Wait a minute for local indexing.
+4. Open https://github.com/huggingface/transformers.js : a card appears at the bottom right.
 AI explanations are optional and need the user's own key. No remote code; the WebAssembly is bundled.
 ```
 

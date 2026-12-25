@@ -208,14 +208,19 @@
       });
     });
   } else if (/Edg\//.test(ua)) {
-    label("免费装到 Edge", "Add to Edge, free");
+    label("免费装到 Edge", "Add to Edge for free");
     gets.forEach((get) => { get.href = document.querySelector("#pane-edge a").href; });
   } else if (/Chrome\//.test(ua)) {
-    label("免费装到 Chrome", "Add to Chrome, free");
+    label("免费装到 Chrome", "Add to Chrome for free");
     choose($("tab-chrome"));
   }
 
   new IntersectionObserver(([e]) => $("nav").classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0)).observe($("get"));
+
+  // The header needs its background as soon as anything can slide under it, well before the button leaves.
+  const scrolled = () => $("nav").classList.toggle("scrolled", window.scrollY > 0);
+  addEventListener("scroll", scrolled, { passive: true });
+  scrolled();
 
   $("copy").addEventListener("click", async () => {
     const ok = await copy("chrome://extensions");

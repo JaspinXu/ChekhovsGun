@@ -437,6 +437,16 @@ const folder = (signedIn) => (url) => (/web-interface\/nav/.test(url) ? { code: 
       { type: 2, attr: 0, bvid: "BV1aa411c7mA", title: "讲注意力的视频", intro: "从点积讲起", upper: { name: "某人" }, fav_time: 1600000000 },
       { type: 2, attr: 9, bvid: "BV1aa411c7mB", title: "已失效视频", fav_time: 1600000001 }] } });
 
+test("a list with nothing to save says so, not how many the library holds", async () => {
+  const page = boot({
+    host: "space.bilibili.com", path: "/", handlers: intent(true),
+    api: (url) => (/medias|resource/.test(url) ? { code: 0, data: { info: { title: "空" }, has_more: false, medias: [] } } : folder(true)(url)),
+  });
+  await sleep(3000 / SPEED + 120);
+  assert.equal(page.count("captureBatch"), 0);
+  assert.ok(page.log.toasts.at(-1).includes("这个收藏夹里没有能收的"), page.log.toasts.at(-1));
+});
+
 test("where the site's own list answers, an import takes it from there, days and all", async () => {
   const page = boot({
     host: "space.bilibili.com", path: "/", api: folder(true),

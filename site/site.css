@@ -42,7 +42,7 @@ button:active, .button:active { translate: 0 4px; box-shadow: 0 0 0 var(--lip); 
 
 .nav { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 12px clamp(18px, 4vw, 44px); border-bottom: 1px solid transparent; transition: background-color .2s, border-color .2s; }
 /* When the install button has scrolled away, the bar brings it along. */
-.nav.on { background: var(--sand); border-color: var(--rule); }
+.nav.on, .nav.scrolled { background: var(--sand); border-color: var(--rule); }
 .nav .get { visibility: hidden; opacity: 0; translate: 0 -8px; transition: opacity .15s, translate .15s, visibility .15s, background-color .18s, box-shadow .1s; }
 .nav.on .get { visibility: visible; opacity: 1; translate: 0 0; transition-duration: .22s, .22s, .22s, .18s, .1s; }
 .nav.on .get:active { translate: 0 3px; transition-duration: .1s; }

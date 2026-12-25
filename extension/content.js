@@ -96,7 +96,7 @@
   };
 
   // Both languages (i18n.js); read when something is shown, so a switch applies to the next card.
-  const { t, folderName, savedAgo, language } = globalThis.ChekhovsGunI18n;
+  const { t, ours, folderName, savedAgo, language } = globalThis.ChekhovsGunI18n;
 
   const SOURCE_LABEL = {
     youtube: "YouTube", bilibili: "B站", douyin: "抖音", tiktok: "TikTok", zhihu: "知乎", xiaohongshu: "小红书",
@@ -438,7 +438,7 @@
       return result;
     }
     if (!result || result.ok === false) {
-      toast(t("没能收进来"), t((result && result.error) || "扩展刚更新过？刷新一下页面再试"), { ms: 4200 });
+      toast(t("没能收进来"), t(ours(result && result.error) || "扩展刚更新过？刷新一下页面再试"), { ms: 4200 });
       return result;
     }
     if (result.state === "skipped") {
@@ -644,8 +644,8 @@
       onProgress: (found, pages) =>
         // Hidden tabs throttle the scroll timers and lazy lists stop loading.
         toast(t("正在扫描收藏夹…"), pages > 1
-          ? t("已找到 {n} 条（第 {page} 页），扫完之前别切走这个标签页", { n: found, page: pages })
-          : t("已找到 {n} 条，扫完之前别切走这个标签页", { n: found }), {
+          ? t("已找到 {n} 条（第 {page} 页），扫完之前别离开这个标签页", { n: found, page: pages })
+          : t("已找到 {n} 条，扫完之前别离开这个标签页", { n: found }), {
           sticky: true,
         }),
     });
@@ -667,8 +667,8 @@
         payload: { items: rows.slice(start, start + SCAN_BATCH), origin: "scan" },
       });
       if (!result || result.ok === false) {
-        const done = total.added ? t("已经收进 {n} 条，", { n: total.added }) : "";
-        toast(t("没能全部收进来"), done + t(result?.error || "扩展刚更新过？刷新一下页面再试"), { ms: 6000 });
+        const done = total.added ? t("已经收进 {n} 条。", { n: total.added }) : "";
+        toast(t("没能全部收进来"), done + t(ours(result?.error) || "扩展刚更新过？刷新一下页面再试"), { ms: 6000 });
         return;
       }
       for (const key of ["added", "skipped", "updated", "failed"]) total[key] += result[key] || 0;
@@ -676,7 +676,7 @@
     }
     if (cut) {
       toast(t("没扫完：你中途离开了收藏夹"),
-        t("已经收进 {n} 条，", { n: total.added }) + t("回到收藏夹再扫一次就能收全，已经有的不会重复。"), { ms: 8000 });
+        t("已经收进 {n} 条。", { n: total.added }) + t("回到收藏夹再扫一次就能收全，已经有的不会重复。"), { ms: 8000 });
       return;
     }
     await report(total);
@@ -687,7 +687,8 @@
     const left = (last.minLibraryItems || 0) - (last.itemCount || 0);
     const next = left > 0
       ? t("收藏库共 {n} 条，再收 {left} 条开始提醒", { n: last.itemCount, left })
-      : t("收藏库共 {n} 条，刷到相关内容会提醒你", { n: last.itemCount ?? t("很多") });
+      // No count: nothing was sent to be saved.
+      : last.itemCount == null ? t("这个收藏夹里没有能收的") : t("收藏库共 {n} 条，刷到相关内容会提醒你", { n: last.itemCount });
     const { found } = left > 0 || !added ? {} : (await send({ type: "demoFind", source: recipe.name })) || {};
     toast(
       t("收进来 {n} 条", { n: added }),
@@ -774,7 +775,7 @@
         return false;
       }
     };
-    if (!hinted) toast(t("正在打开你的{what}…", { what: t(spec.named || "收藏夹") }), t("打开后会自动扫描，扫完之前别切走这个标签页"), { sticky: true });
+    if (!hinted) toast(t("正在打开「{what}」…", { what: t(spec.named || "收藏夹") }), t("打开后会自动扫描，扫完之前别离开这个标签页"), { sticky: true });
     const finish = () => {
       sessionStorage.removeItem(HINT);
       sessionStorage.removeItem(ARRIVED);
@@ -818,7 +819,7 @@
         } else if (!hinted) {
           // Not there yet: a sign-in page, or a step left to the user. Say so once.
           sessionStorage.setItem(HINT, "1");
-          toast(spec.how ? t(spec.how) : t("打开你的{what}", { what: t(spec.named || "收藏夹") }),
+          toast(spec.how ? t(spec.how) : t("打开「{what}」", { what: t(spec.named || "收藏夹") }),
             t("到了收藏夹会自动开始扫描；还没登录的话，先登录"), { ms: 9000 });
         }
       }
@@ -873,7 +874,7 @@
             ${quoteHtml}
             <div class="actions">
               ${primaryAction(hit, quote)}
-              <button class="btn digest" title="${t("看完了，以后不再因为它提醒你")}">${t("学完了")}</button>
+              <button class="btn digest" title="${t("看完了，以后不再提醒这一条")}">${t("学完了")}</button>
               <button class="linkish unrelated" title="${t("它和这个页面没关系，在这里别再提它")}">${t("不相关")}</button>
             </div>
           </div>`;
@@ -1132,7 +1133,7 @@
     if (result && result.gated && result.itemCount > 0 && !stale
         && !sessionStorage.getItem("chekhovsgun-gate-hint")) {
       sessionStorage.setItem("chekhovsgun-gate-hint", "1");
-      toast(t("这里先不提醒"), t("收藏再多一些，刷到相关内容时才会提醒你"), { ms: 4200 });
+      toast(t("还没开始提醒"), t("收藏满 15 条后，刷到相关内容才会提醒你"), { ms: 4200 });
     }
     if (!result || !result.fired || !(result.hits || []).length || stale) return;
     render(result, context, settings || {});

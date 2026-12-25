@@ -6,7 +6,7 @@
  * page, because "nothing pops up yet" needs explaining before it happens. */
 (async () => {
   "use strict";
-  const { t, folderName, savedAgo, ready, language } = self.ChekhovsGunI18n;
+  const { t, ours, folderName, savedAgo, ready, language } = self.ChekhovsGunI18n;
   await ready;
   const $ = (id) => document.getElementById(id);
   const PAGE = 100;
@@ -114,7 +114,7 @@
 
   async function openFavourites(recipe) {
     const result = await send({ type: "importStart", recipe: recipe.name, url: recipe.favorites.start });
-    if (!result.ok) receipt(t(result.error || "没能打开那个页面"), "bad");
+    if (!result.ok) receipt(t(ours(result.error) || "没能打开那个页面"), "bad");
   }
 
   /** Every folder of yours on that site, straight from its own list. */
@@ -128,13 +128,13 @@
       if (items.length < minItems) catchUp(); // the gull walks along until reminders start
     };
     show({ seen: 0, total: 0 });
-    receipt(t("正在收{site}…", { site }));
+    receipt(t("{site}：正在收…", { site }));
     try {
       const count = await lists.collect(recipe.name, {
         save: (items) => send({ type: "captureBatch", payload: { items, origin: "scan" } }), onProgress: show,
       });
       const { added, updated, skipped, gone, failed } = count;
-      receipt(t("{site}收好了：", { site }) + [
+      receipt(t("{site}：收好了，", { site }) + [
         (added || !(updated || skipped)) && t("新收 {n} 条", { n: added }),
         updated && t("补全 {n} 条", { n: updated }),
         skipped && t("{n} 条早就有了", { n: skipped }),
@@ -146,7 +146,7 @@
     } catch (error) {
       const { added = 0, updated = 0 } = error.count || {};
       console.warn("[chekhovsgun] the list did not come in", error);
-      if (added + updated) receipt(t("{site}没收完，已经收进 {n} 条。过一会儿再点一次，会接着收。", { site, n: added + updated }), "warm");
+      if (added + updated) receipt(t("{site}：还没收完，先收进了 {n} 条。过一会儿再点一次，会接着收。", { site, n: added + updated }), "warm");
       else {
         // Not signed in, or the site keeps its list to itself today: go there.
         $("receipt").hidden = true;
@@ -177,7 +177,7 @@
   }
   $("try-go").addEventListener("click", async () => {
     const result = await send({ type: "demoOpen" });
-    if (!result.ok) receipt(t(result.error || "没能打开那个页面"), "bad");
+    if (!result.ok) receipt(t(ours(result.error) || "没能打开那个页面"), "bad");
   });
 
   function renderGoal() {
@@ -249,7 +249,7 @@
       send({ type: "library" }), send({ type: "status" }), send({ type: "settings" })]);
     if (token !== loadToken) return; // a newer load is on its way
     if (!result.ok) {
-      $("summary").textContent = t(result.error || "读不到收藏库");
+      $("summary").textContent = t(ours(result.error) || "读不到收藏库");
       return;
     }
     if (state.ok && state.status?.minLibraryItems) minItems = state.status.minLibraryItems;
@@ -305,15 +305,15 @@
     $("revisit-when").textContent = years ? t("{n} 年前的今天，你收藏了这条", { n: years }) : t("翻一条旧的");
     const li = row(item);
     const href = safeUrl(item.url);
-    const another = el("button", { type: "button", className: "quiet small", textContent: t("换一条") });
-    another.addEventListener("click", async () => {
+    const another = turned.another && el("button", { type: "button", className: "quiet small", textContent: t("换一条") });
+    another?.addEventListener("click", async () => {
       another.disabled = true;
       await turnUp(item.id);
       $("revisit").querySelector("[data-another]")?.focus();
     });
-    another.dataset.another = "";
+    if (another) another.dataset.another = "";
     const actions = li.querySelector(".actions");
-    actions.querySelector("button").after(another); // next to "学完了", away from "删除"
+    if (another) actions.querySelector("button").after(another); // next to "学完了", away from "删除"
     if (href) actions.prepend(el("a", { className: "button primary small", href, target: "_blank", rel: "noopener noreferrer", textContent: t("打开") }));
     if (item.description) actions.before(el("p", { className: "about", textContent: item.description }));
     $("revisit-item").replaceChildren(li);
@@ -447,6 +447,22 @@
     }
   }
 
+  /**
+   * The list is drawn again after a row is learned or deleted, taking the
+   * keyboard's place with it: remember where `li` was, and give back the same
+   * button of whichever row is there now.
+   */
+  function placeOf(li, act) {
+    const list = li.parentElement;
+    const rows = () => [...list.querySelectorAll("li.item:not(.empty)")];
+    const at = rows().indexOf(li);
+    return () => {
+      const now = rows();
+      const row = now[Math.min(at, now.length - 1)] || $("list").querySelector("li.item:not(.empty)");
+      (row?.querySelector(`[data-act="${act}"]`) || $("filter")).focus();
+    };
+  }
+
   const titleOnly = (item) => !item.hasTranscript && !item.description;
 
   function row(item, hit = null) {
@@ -469,10 +485,13 @@
       titleOnly(item) ? el("span", { className: "thin", textContent: t("只有标题"), title: t("收的时候没读到正文。打开原页面再收一次可以补上。") }) : null);
 
     const toggle = el("button", { type: "button", className: "small", textContent: paused ? t("恢复提醒") : t("学完了") });
+    toggle.dataset.act = "toggle";
     toggle.addEventListener("click", async () => {
+      const refocus = placeOf(li, "toggle");
       toggle.disabled = true;
       await send({ type: "mark", itemId: item.id, status: paused ? "active" : "digested" });
       await load();
+      refocus();
       if (!paused) celebrate(items.filter((i) => i.status === "digested").length);
       else notice("");
     });
@@ -506,16 +525,19 @@
     // Deleting is the one irreversible action here: it asks inline, in place,
     // rather than through a browser dialog that blocks the whole page.
     const remove = el("button", { type: "button", className: "quiet small remove", textContent: t("删除") });
+    remove.dataset.act = "remove";
     remove.addEventListener("click", () => {
       const confirm = el("button", { type: "button", className: "danger small", textContent: t("确认删除") });
       const cancel = el("button", { type: "button", className: "quiet small", textContent: t("取消") });
       remove.replaceWith(confirm, cancel);
       cancel.addEventListener("click", () => { confirm.remove(); cancel.replaceWith(remove); remove.focus(); });
       confirm.addEventListener("click", async () => {
+        const refocus = placeOf(li, "remove");
         confirm.disabled = true;
         await send({ type: "remove", itemId: item.id });
         notice(t("已删除「{title}」", { title: (item.title || "").slice(0, 30) }));
         await load();
+        refocus();
       });
       confirm.focus();
     });
@@ -547,7 +569,7 @@
   const failText = (error, what) =>
     /exceeded maximum allowed size|Extension context invalidated|message port closed/i.test(error || "")
       ? t("{what}时数据太大或扩展刚被更新，请刷新这个页面后重试。", { what })
-      : t(error) || t("{what}失败", { what });
+      : t(ours(error)) || t("{what}失败。", { what });
 
   const EXPORT_PAGE = 50;
   const IMPORT_BATCH = 25;
@@ -624,7 +646,7 @@
         for (const key of Object.keys(totals)) totals[key] += result[key] || 0;
       }
       localStorage.removeItem("importInterrupted");
-      const more = (totals.skipped ? t("，{n} 条已存在已跳过", { n: totals.skipped }) : "")
+      const more = (totals.skipped ? t("，跳过 {n} 条已有的", { n: totals.skipped }) : "")
         + (totals.failed ? t("，{n} 条没能导入", { n: totals.failed }) : "");
       notice(t("导入完成：新增 {added} 条，更新 {updated} 条{more}。", { added: totals.added, updated: totals.updated, more }));
       await load();

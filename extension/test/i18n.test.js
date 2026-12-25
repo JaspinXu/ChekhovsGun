@@ -104,9 +104,16 @@ test("numbers are filled in, with the noun in the right number", () => {
   const { t } = load();
   assert.equal(t("你收藏过 {n} 条相关的", { n: 1 }), "You saved 1 related thing");
   assert.equal(t("你收藏过 {n} 条相关的", { n: 3 }), "You saved 3 related things");
-  assert.equal(t("服务返回了错误（HTTP 500）。"), "The service returned an error (HTTP 500).");
+  assert.equal(t("服务商返回了错误（HTTP 500）。"), "The provider returned an error (HTTP 500).");
   assert.equal(t("一句没有翻译的话"), "一句没有翻译的话");
   assert.equal(load({ browser: "zh-CN" }).t("你收藏过 {n} 条相关的", { n: 3 }), "你收藏过 3 条相关的");
+});
+
+test("an error is shown only when it was written for the user", () => {
+  const { ours } = load();
+  assert.equal(ours("这条在别的网站上，打开它再收"), "这条在别的网站上，打开它再收");
+  assert.equal(ours("Could not establish connection."), "");
+  assert.equal(ours(undefined), "");
 });
 
 test("the language list names each language in itself, whatever the page's language", () => {

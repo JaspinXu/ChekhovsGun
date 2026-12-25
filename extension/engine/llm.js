@@ -236,7 +236,7 @@ export async function testConnection(llm, {
     if (/HTTP 40[13]/.test(msg)) return { ok: false, message: "密钥被拒绝了，检查密钥是否填对、有没有这个模型的权限。" };
     if (/HTTP 404/.test(msg)) return { ok: false, message: "找不到这个地址或模型，检查地址和模型名。" };
     if (/HTTP 429/.test(msg)) return { ok: false, message: "请求太频繁，或者额度用完了。" };
-    if (/HTTP \d+/.test(msg)) return { ok: false, message: `服务返回了错误（${msg}）。` };
+    if (/HTTP \d+/.test(msg)) return { ok: false, message: `服务商返回了错误（${msg}）。` };
     return { ok: false, message: "连不上，检查地址、网络，以及是否允许访问这个网站。" };
   }
 }
