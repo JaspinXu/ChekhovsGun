@@ -106,7 +106,8 @@ button:active, .button:active { translate: 0 4px; box-shadow: 0 0 0 var(--lip); 
 .sites .lede { margin-top: 12px; }
 .tiles { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 30px; max-width: 760px; margin: 44px auto 34px; }
 .tiles li { width: 104px; font-size: 15px; font-weight: 600; line-height: 1.4; }
-.tiles b { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 10px; border-radius: 20px; font-size: 30px; font-weight: 800; color: #fff; background: var(--tint-of, var(--ink)); box-shadow: 0 5px 0 color-mix(in srgb, var(--tint-of, var(--ink)) 70%, #000); }
+.tiles svg { width: 100%; height: 100%; }
+.tiles b { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 10px; border-radius: 20px; overflow: hidden; background: var(--tint-of, var(--ink)); box-shadow: 0 5px 0 color-mix(in srgb, var(--tint-of, var(--ink)) 70%, #000); }
 
 .why { max-width: 1080px; margin: 0 auto; padding: 120px 20px 0; display: grid; gap: 72px; }
 .why > div { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: center; }
@@ -152,6 +153,7 @@ code { font: 600 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; co
 footer { background: linear-gradient(#0d81c6, var(--deep) 90px); color: #fff; text-align: center; padding: 96px 20px 40px; }
 footer p { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 30px; }
 footer a { color: #fff; }
+footer .marks { margin-top: 18px; font-size: 13px; opacity: .85; }
 
 @media (prefers-reduced-motion: no-preference) {
   .gull-spot.flying .wing { transform-box: fill-box; transform-origin: 90% 90%; animation: flap .22s ease-in-out infinite alternate; }
@@ -181,7 +183,7 @@ footer a { color: #fff; }
   .sites, .install, .faq, .again { padding-top: 84px; }
   .tiles { gap: 22px 8px; }
   .tiles li { width: 78px; font-size: 13.5px; }
-  .tiles b { width: 56px; height: 56px; font-size: 25px; }
+  .tiles b { width: 56px; height: 56px; border-radius: 17px; }
   .why { padding-top: 84px; gap: 52px; }
   .why > div, .why > div:nth-child(2) { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .why > div:nth-child(2) .scene { order: 0; }

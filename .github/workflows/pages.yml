@@ -5,7 +5,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'extension/gull.js', 'extension/icons/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'extension/gull.js', 'extension/marks.js', 'extension/icons/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: cp extension/gull.js extension/icons/icon128.png site/
+      - run: cp extension/gull.js extension/marks.js extension/icons/icon128.png site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -457,7 +457,8 @@ test("where the site's own list answers, an import takes it from there, days and
 
 test("signed out, the import waits for you as before", async () => {
   const page = boot({ host: "space.bilibili.com", path: "/", api: folder(false), handlers: intent(true) });
-  await sleep(16_000 / SPEED + 200);
+  // Its 15 seconds pass faster here, but on a busy machine not that much faster.
+  for (const end = Date.now() + 8000; !/先登录/.test(page.log.toasts.at(-1) || "") && Date.now() < end;) await sleep(50);
   assert.equal(page.count("captureBatch"), 0);
   assert.equal(page.log.messages.filter((m) => m.type === "importIntent" && m.done).length, 0, "the page after the sign-in asks again");
   assert.match(page.log.toasts.at(-1), /先登录/);

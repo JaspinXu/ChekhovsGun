@@ -145,7 +145,8 @@ async def main(only: list[str]) -> None:
         if not only or "hero" in only:
             site = tmp / "site"
             shutil.copytree(ROOT / "site", site)
-            shutil.copy(ROOT / "extension" / "gull.js", site)
+            for name in ("gull.js", "marks.js"):
+                shutil.copy(ROOT / "extension" / name, site)
             shutil.copy(ROOT / "extension" / "icons" / "icon128.png", site)
             await asyncio.gather(*(hero(browser, lang, site) for lang in ("zh", "en")))
         problems = await asyncio.gather(*(figure(browser, name, lang, tmp) for name in FIGS if not only or name in only for lang in ("zh", "en")))

@@ -36,7 +36,7 @@
   Partner Center 要用当初发布的那个微软账号；它在 2026-12-20 换过主邮箱，账号选择页上看到的名字和当初不一样，别因此选错。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。
 - **落地页** `site/`（https://jaspinxu.github.io/ChekhovsGun/ ，推到 main 由 `pages.yml` 部署）：中英同页（`lang` 属性切换），
-  首屏是能玩的演示；`gull.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份。三段卖点的插画（`scene-*.webp`）由 Codex 以 `gull.js` 的六种样子为参考画的，
+  首屏是能玩的演示；`gull.js`、`marks.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份。三段卖点的插画（`scene-*.webp`）由 Codex 以 `gull.js` 的六种样子为参考画的，
   换图要保持同一只小契、同一片日出的海；页尾的 `fly.mp4` 是即梦用 Codex 画的一帧做的 5 秒无缝循环，进入画面才播、可暂停、减少动态时不播。按钮按浏览器分流，手机是「把链接发到电脑」。
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok（视频页、推荐流、主页点开的弹层）、GitHub（仓库页和
@@ -72,6 +72,7 @@
 | `extension/content.js` + `recipes.js` | 站点规则、收藏按钮监听、收藏夹扫描、卡片（closed shadow root） |
 | `extension/i18n.js` | 界面的中英文：中文原句当键，一份英文词典，`t(句子, {n})`；弹窗、收藏库、设置、卡片、网页上的提示共用 |
 | `extension/gull.js` | 吉祥物小契：一份内联 SVG，六种样子；卡片、扩展页、落地页、README 图、商店图共用 |
+| `extension/marks.js` | 各网站自己的标志（Simple Icons 的轮廓，白图放在品牌色上）；收藏库的导入按钮和落地页共用，加平台时一起加 |
 | `site/` | 落地页（无构建、无远程资源） |
 | `extension/popup.*` / `options.*` / `library.*` | 工具栏、设置页、收藏库页；共用 `extension/ui.css`（颜色、字号、组件） |
 | `extension/offscreen.*` | 持有语义模型 |

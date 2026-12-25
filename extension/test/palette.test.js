@@ -6,10 +6,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
 const read = async (path) => (await readFile(new URL(`../../${path}`, import.meta.url), "utf8")).replace(/\r\n/g, "\n");
-const [ui, content, app, page, site] = await Promise.all(
-  ["extension/ui.css", "extension/content.js", "chekhovsgun/server/static/app.css", "site/site.js", "site/site.css"].map(read));
+const [ui, content, app, page, site, marksSource, recipesSource] = await Promise.all(
+  ["extension/ui.css", "extension/content.js", "chekhovsgun/server/static/app.css", "site/site.js", "site/site.css",
+    "extension/marks.js", "extension/recipes.js"].map(read));
 
 const colours = (text, pattern) => Object.fromEntries([...text.matchAll(pattern)].map(([, name, value]) => [name, value]));
 const SITES = colours(ui, /\[data-src=(\w+)\] \{ --c: (#[0-9a-f]{6}); \}/g);
@@ -31,12 +33,29 @@ test("every platform the card can name has its own colour", () => {
   assert.deepEqual(names.filter((name) => !SITES[name]), ["web", "local"], "only the sources that are not a platform stay grey");
 });
 
-test("a platform is the same colour in the card, the pages, the dashboard and the landing page", () => {
+test("a platform is the same colour in the card, the pages and the dashboard", () => {
   assert.deepEqual(colours(content, /\[data-src=(\w+)\] \{ --c: (#[0-9a-f]{6}); \}/g), SITES);
   assert.deepEqual(colours(app, /\.dot\.(\w+) \{ background: (#[0-9a-f]{6}); \}/g), SITES);
-  const tiles = [...page.match(/const SITES = \[([\s\S]*?)\n {2}\];/)[1].matchAll(/"(#[0-9a-f]{6})"/g)].map((m) => m[1]);
-  assert.ok(tiles.length >= 10);
-  assert.deepEqual(tiles.filter((value) => !Object.values(SITES).includes(value)), []);
+});
+
+test("every site the landing page shows and every site with an import button has its own mark", () => {
+  const node = (tag) => ({ tag, attrs: {}, children: [], setAttribute(k, v) { this.attrs[k] = v; }, append(...c) { this.children.push(...c); } });
+  const sandbox = { self: {}, document: { createElementNS: (_, tag) => node(tag) } };
+  vm.runInNewContext(marksSource, sandbox);
+  const { mark, tint, names } = sandbox.self.ChekhovsGunMarks;
+  const shown = [...page.match(/const SITES = \[([\s\S]*?)\n {2}\];/)[1].matchAll(/\["(\w+)", "/g)].map((m) => m[1]);
+  assert.ok(shown.length >= 13);
+  const imported = [...recipesSource.matchAll(/\n {6}name: "(\w+)",([\s\S]*?)(?=\n {6}name: "|$)/g)].filter(([, , rule]) => /\n {6}favorites: \{/.test(rule)).map(([, name]) => name);
+  assert.ok(imported.length >= 8);
+  assert.deepEqual([...shown, ...imported].filter((name) => !SITES[name] || !mark(name)), []);
+  for (const name of names) {
+    const { attrs, children } = mark(name);
+    assert.match(attrs.viewBox, /^-?[\d.]+ -?[\d.]+ ([\d.]+) \1$/, name);
+    assert.equal(attrs["aria-hidden"], "true", "the name beside it says which site it is");
+    assert.ok(children.every((path) => /^[Mm][\d\sa-zA-Z.,-]+$/.test(path.attrs.d)), name);
+    assert.match(tint(name), /^#[0-9a-f]{6}$/);
+  }
+  assert.equal(mark("reddit"), null, "no mark: the button falls back to the first letter of its name");
 });
 
 test("platform labels stay readable on their own tint", () => {

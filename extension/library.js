@@ -69,9 +69,8 @@
   const IMPORT_ORDER = language() === "en"
     ? ["youtube", "x", "github", "tiktok", "bilibili", "xiaohongshu", "douyin", "zhihu"]
     : ["bilibili", "xiaohongshu", "douyin", "zhihu", "youtube", "github", "x", "tiktok"];
-  // A plain letter on the site's own colour (ui.css): enough to find yours at a glance, and no logo to ship.
-  const LETTER = { bilibili: "B", xiaohongshu: "书", douyin: "抖", zhihu: "知", youtube: "▶", github: "G", x: "X", tiktok: "T" };
   const gull = self.ChekhovsGunGull;
+  const marks = self.ChekhovsGunMarks;
   const lists = self.ChekhovsGunLists;
   const coming = new Map(); // recipe name -> { seen, total } of a list on its way in
   const importable = (self.ChekhovsGunRecipes?.RECIPES || [])
@@ -88,8 +87,8 @@
       .map((recipe) => {
         const have = counts[recipe.name] || 0;
         const now = coming.get(recipe.name);
-        const logo = el("span", { className: "logo", textContent: t(LETTER[recipe.name] || recipe.label.slice(0, 1)), ariaHidden: "true" });
-        logo.dataset.src = recipe.name;
+        const logo = el("span", { className: "logo", ariaHidden: "true" }, marks.mark(recipe.name) || t(recipe.label).slice(0, 1));
+        logo.style.background = marks.tint(recipe.name);
         const button = el("button", { type: "button", className: have ? "has" : "" }, logo, t(recipe.label),
           el("small", { textContent: have ? t("✓ 已收 {n} 条", { n: have }) : t("导入收藏") }));
         button.dataset.recipe = recipe.name;

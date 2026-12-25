@@ -19,7 +19,6 @@
     "B站": "Bilibili", "哔哩哔哩": "Bilibili", "抖音": "Douyin", "知乎": "Zhihu", "小红书": "RedNote",
     "公众号": "WeChat", "微信公众号": "WeChat articles", "微博": "Weibo", "掘金": "Juejin", "简书": "Jianshu",
     "豆瓣": "Douban", "网页": "Web page", "本地": "Local",
-    "书": "R", "抖": "D", "知": "Z",
     "收藏夹": "favourites", "YouTube 稍后观看": "YouTube Watch later", "B站收藏夹": "Bilibili favourites",
     "抖音收藏": "Douyin favourites", "TikTok 收藏": "TikTok favourites", "知乎收藏夹": "Zhihu collections",
     "小红书收藏": "RedNote collection", "X 书签": "X bookmarks",
@@ -168,8 +167,8 @@
     "跳到 12:20": "Jump to 12:20",
     "刷到相关视频时，它这样出现": "This is how it turns up on a related video", "再看一次": "Play again",
     "以后照常点网站自己的「收藏」": "From now on, just use each site's own save button",
-    "在上面这些平台，以及掘金、CSDN，点收藏就会自动收进来。别的网站，点工具栏上的小契收。点了没反应的话，刷新一下那个页面。":
-      "On the sites above, and on Juejin and CSDN, whatever you save there lands here too. Anywhere else, press the gull in the toolbar. If nothing happens, refresh that page.",
+    "在上面这些平台，以及微博、掘金、CSDN、简书、Medium，点收藏就会自动收进来。别的网站，点工具栏上的小契收。点了没反应的话，刷新一下那个页面。":
+      "On the sites above, and on Medium, Weibo, Juejin, CSDN and Jianshu, whatever you save there lands here too. Anywhere else, press the gull in the toolbar. If nothing happens, refresh that page.",
     "把小契固定到工具栏": "Pin the gull to the toolbar",
     "点地址栏右边的拼图图标（Edge 里叫「扩展」），在 ChekhovsGun 那一行点图钉。点开它可以搜你的收藏、收下当前页。":
       "Press the puzzle piece to the right of the address bar (“Extensions” in Edge), then the pin next to ChekhovsGun. Open it to search your saves or save the current page.",

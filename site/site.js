@@ -159,15 +159,16 @@
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; syncFlight(); }, { rootMargin: "100px" }).observe(flight);
 
   const SITES = [
-    ["B", "#c02d64", "B 站", "Bilibili"], ["书", "#cb1f37", "小红书", "RedNote"], ["抖", "#161823", "抖音", "Douyin"], ["知", "#0a62c9", "知乎", "Zhihu"], ["▶", "#c4281c", "YouTube"],
-    ["X", "#1b1b1b", "X"], ["G", "#24292f", "GitHub"], ["T", "#0b7377", "TikTok"], ["掘", "#1a60dc", "掘金", "Juejin"], ["C", "#c23a1d", "CSDN"],
-    ["微", "#b84a00", "微博", "Weibo"], ["简", "#b8493a", "简书", "Jianshu"], ["M", "#2a2a2a", "Medium"],
+    ["bilibili", "B 站", "Bilibili"], ["xiaohongshu", "小红书", "RedNote"], ["douyin", "抖音", "Douyin"], ["zhihu", "知乎", "Zhihu"], ["youtube", "YouTube"],
+    ["x", "X"], ["github", "GitHub"], ["tiktok", "TikTok"], ["juejin", "掘金", "Juejin"], ["csdn", "CSDN"],
+    ["weibo", "微博", "Weibo"], ["jianshu", "简书", "Jianshu"], ["medium", "Medium"],
   ];
-  $("tiles").append(...SITES.map(([letter, tint, zh, english = zh]) => {
+  const marks = self.ChekhovsGunMarks;
+  $("tiles").append(...SITES.map(([name, zh, english = zh]) => {
     const li = document.createElement("li"), logo = document.createElement("b");
-    logo.textContent = letter; logo.ariaHidden = "true"; logo.style.setProperty("--tint-of", tint);
-    const name = (lang, text) => Object.assign(document.createElement("span"), { lang, textContent: text });
-    li.append(logo, name("zh-CN", zh), name("en", english));
+    logo.append(marks.mark(name)); logo.ariaHidden = "true"; logo.style.setProperty("--tint-of", marks.tint(name));
+    const called = (lang, text) => Object.assign(document.createElement("span"), { lang, textContent: text });
+    li.append(logo, called("zh-CN", zh), called("en", english));
     return li;
   }));
 
