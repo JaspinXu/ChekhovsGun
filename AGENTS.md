@@ -174,11 +174,9 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
   hero 录完看一眼帧数（约 20 帧）。Playwright 报缺浏览器时固定成本机有的版本（`--with playwright==1.66.0`）。
 - 图标的源文件是 `packaging/icon.svg`（16、20、24 px 用去掉描边的简化版），改了要同步 `extension/icons/`、`packaging/`、
   `chekhovsgun/server/static/icon.png`。
-- 宣传片（75 秒，英文旁白）2026-12-24 按日出配色和当时的卡片渲的，**2027-01-01 改版以后还是旧画风**，要跟着换就得重画各场景的底。由 `promo/` 渲染，卡片样式、小契、英文文案直接读 `extension/`；卡片、功能或 README 的说法变了，
+- 宣传片（75 秒，英文旁白）2026-12-10 做的，2027-01-01 画面全部按新样子重做，声音没变。由 `promo/` 渲染，卡片样式、小契、英文文案直接读 `extension/`，视频画面、缩略图和散点图直接读 `site/`；卡片、功能或 README 的说法变了，
   要核对台词并重渲（只改画面时 `--audio` 沿用原来的声音，一分钟的事）。README 链到 jsDelivr 上的 mp4（GitHub 文件页不能播放视频），中文版链烧了中文字幕的那个。
-  另有给抖音、小红书、B 站的中文配音竖屏版（`render.mjs --cut zh`，台词在 `promo/voice/zh/`），用户看过觉得一般、暂不发
-  （问题见 `docs/history.md`）；成片和封面不进仓库；
-  片子里不出现这三个平台的名字（防站外引流）。改了 `lib.js`/`film.js` 要抽帧核对英文片没变。
+  原来还有一版中文配音的竖屏片，用户看过觉得一般、没有发，2027-01-01 连代码一起删了（问题见 `docs/history.md`）。给 B 站的片子另外做，发布之前成片和源都不进仓库（B 站的比赛要求投稿前没有公开过）。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
 - 扩展页和 worker 里不要对包内大文件发 `HEAD` 或整个 `fetch`：`chrome-extension://` 不认 HEAD，会把整个文件读进内存（0.8.3）。
 

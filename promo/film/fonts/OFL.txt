@@ -1,11 +1,8 @@
-noto-sans-sc.woff2: a subset of Noto Sans SC (variable), Version 2.04.
-Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+IBM Plex Sans: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-https://openfontlicense.org
-
-
+Both fonts are licensed under the SIL Open Font License, Version 1.1, which is available with a FAQ at https://openfontlicense.org
+and reproduced below.
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------
