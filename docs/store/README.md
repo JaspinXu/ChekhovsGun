@@ -153,7 +153,7 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
 Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm are unmodified files from npm onnxruntime-web 1.22.0 (MIT). models/bekko-a8m is converted from hotchpotch/bekko-embedding-v1-a8m (MIT) on Hugging Face by scripts/model/convert.py in the source repository. License texts: vendor/LICENSE-onnxruntime-web.txt, models/bekko-a8m/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
 
-## Chrome 应用商店（0.10.0 已上线）
+## Chrome 应用商店（0.10.0 在架，0.11.0 审核中）
 
 0.8.3 于 2026-12-24 提交，当天被退回：违规代码 Yellow Argon，「产品说明中有过多关键字」，引用的是介绍里那串网站名（中英文各一句）。
 只有这一条，代码、权限和账号都没问题。上面的介绍已改成不列网站名，名单留给项目主页；同一天连同 0.9.0 的包重新提交，之后又撤回换成 0.9.1、0.10.0。0.10.0 于 2026-12-25 提交，2027-01-01 核实已上线。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`，商店地址 <https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp>。因为用了多个网站的主机权限，后台提示可能要深入审核，更新版本时留出时间。
@@ -170,10 +170,12 @@ Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm a
 | Data usage | Website content、Web history、Authentication information。Chrome 的说明写明只在本机处理的也要披露：收藏库里有网址和时间，AI 讲解的密钥存在本机 |
 | Trader | 免费、个人开源时按 Non-trader；开始收费前要重新判断（Trader 的姓名、地址、电话会公开） |
 
+0.11.0 于 2027-01-01 提交：换包，两种语言的截图各换四张，小宣传图换成新的 `tile-zh.png`，文字没动；通过后自动发布。
+
 审核中要换包：商品详情页右上角「⋮」→「取消审核」（变回草稿，填过的都在）→ 文件包页「上传新的软件包」→ 刷新到显示新版本号 → 商品详情页「提请审核」。
 
 后台的坑：Test instructions 最多 500 字符，点了「修改」才能输入，写的按钮名要和新版一致（0.10.0 起是「Import backup」）；上传包后可能报「这个应用已在等待上传」，刷新一下，包其实已经传上了；
-删截图有一个「移除」确认框；图片一张一张传，传完核对顺序和张数。
+删截图有一个「移除」确认框；图片一张一张传，传完核对顺序和张数。最少留一张：先传新的第一张，再从头删旧的，再传后三张（删了以后剩下的图不重新编号，按位置认，别按名字认）。图片传完自动存，「保存草稿」变灰就是存好了；每种语言各有一套，在页面最上面切换。
 
 **Test instructions**
 
