@@ -1,6 +1,6 @@
 # README figures
 
-`v2/` holds three figures, each in Chinese (`-zh`) and English (`-en`), all on a light background:
+`v2/` holds three figures, each in Chinese (`-zh`) and English (`-en`), all on a light background. Each has a second file for phones (`-phone`), which the READMEs show below 600px through `<picture>`:
 
 - `hero`: the demo on the product page (`site/`), filmed as an animated WebP.
 - `pipeline`: the page's picture of the way from a save to a reminder.

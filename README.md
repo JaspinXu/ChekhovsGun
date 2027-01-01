@@ -6,7 +6,7 @@
 
 **简体中文** · [English](README.en.md)
 
-<a href="https://jaspinxu.github.io/ChekhovsGun/"><img src="docs/assets/v2/hero-zh.webp" alt="点一下视频下面的收藏；三个月后你刷到另一个相关的视频，收藏过的那一条自己弹出来，一键跳到讲这件事的那一秒" width="100%"></a>
+<a href="https://jaspinxu.github.io/ChekhovsGun/"><picture><source media="(max-width: 600px)" srcset="docs/assets/v2/hero-zh-phone.webp"><img src="docs/assets/v2/hero-zh.webp" alt="点一下视频下面的收藏；三个月后你刷到另一个相关的视频，收藏过的那一条自己弹出来，一键跳到讲这件事的那一秒" width="100%"></picture></a>
 
 <h3>
 <a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg">装到 Edge</a>&emsp;
@@ -206,7 +206,7 @@
 
 ## 它是怎么工作的
 
-<img src="docs/assets/v2/pipeline-zh.webp" alt="一次收藏和它回来的路，全部在你的浏览器里。你点收藏时：读这一页，切成带时间的小段，建关键词和语义两种索引，存进 IndexedDB；你刷到新页面时：两种索引各找一遍，合成一张榜，另外算有多确定，够 0.45 才弹，带你到那一秒" width="100%">
+<picture><source media="(max-width: 600px)" srcset="docs/assets/v2/pipeline-zh-phone.webp"><img src="docs/assets/v2/pipeline-zh.webp" alt="一次收藏和它回来的路，全部在你的浏览器里。你点收藏时：读这一页，切成带时间的小段，建关键词和语义两种索引，存进 IndexedDB；你刷到新页面时：两种索引各找一遍，合成一张榜，另外算有多确定，够 0.45 才弹，带你到那一秒" width="100%"></picture>
 
 1. **收进来**，两条路最后汇到同一个地方：
    - **浏览器扩展**自己就能干完全部的活。它读的是你**已经登录的浏览器**看得到的页面，所以不需要你交出任何凭据。另外还有一键扫描，把你收藏夹里积压的存量整个收进来。
@@ -488,7 +488,7 @@ export CHEKHOVSGUN_MIN_LIBRARY_ITEMS=0    # 你要是想自己判断
 
 ## 检索是怎么做的（以及为什么这么做）
 
-<img src="docs/assets/v2/retrieval-zh.webp" alt="评测集的 144 个页面，一个点一页，按扩展给出的把握从左到右排开，门槛在 0.45：该提醒的 60 页提醒对了 55 页，不该提醒的 84 页误弹 4 页" width="100%">
+<picture><source media="(max-width: 600px)" srcset="docs/assets/v2/retrieval-zh-phone.webp"><img src="docs/assets/v2/retrieval-zh.webp" alt="评测集的 144 个页面，一个点一页，按扩展给出的把握从左到右排开，门槛在 0.45：该提醒的 60 页提醒对了 55 页，不该提醒的 84 页误弹 4 页" width="100%"></picture>
 
 门槛 0.45 就是看着这 144 页定的，所以另有一批没拿来调过的主题：提醒对 78.3%，误弹 2.4%（[评测](eval/README.md)）。
 

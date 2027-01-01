@@ -6,7 +6,7 @@
 
 [简体中文](README.md) · **English**
 
-<a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en"><img src="docs/assets/v2/hero-en.webp" alt="Press save under a video; three months later you open another one about the same thing, and the one you saved comes up by itself, one click from the second that explains it" width="100%"></a>
+<a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en"><picture><source media="(max-width: 600px)" srcset="docs/assets/v2/hero-en-phone.webp"><img src="docs/assets/v2/hero-en.webp" alt="Press save under a video; three months later you open another one about the same thing, and the one you saved comes up by itself, one click from the second that explains it" width="100%"></picture></a>
 
 <h3>
 <a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg">Add to Edge</a>&emsp;
@@ -264,7 +264,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 
 ## How it works
 
-<img src="docs/assets/v2/pipeline-en.webp" alt="From a save to the moment it comes back, all inside your browser. When you save: read the page, cut it into timed passages, index it by words and by meaning, store it in IndexedDB. When you open a page: search both indexes, merge the two lists, work out how sure it is, and speak up only from 0.45, at the right second" width="100%">
+<picture><source media="(max-width: 600px)" srcset="docs/assets/v2/pipeline-en-phone.webp"><img src="docs/assets/v2/pipeline-en.webp" alt="From a save to the moment it comes back, all inside your browser. When you save: read the page, cut it into timed passages, index it by words and by meaning, store it in IndexedDB. When you open a page: search both indexes, merge the two lists, work out how sure it is, and speak up only from 0.45, at the right second" width="100%"></picture>
 
 1. **Take things in**, two ways that meet in the same place:
    - **The browser extension**, on its own, does the whole job. It
@@ -640,7 +640,7 @@ This variable only affects the optional Python backend; in the extension the thr
 
 ## How retrieval works (and why)
 
-<img src="docs/assets/v2/retrieval-en.webp" alt="The 144 pages of the evaluation set, one dot each, placed by how sure the extension was, with the line at 0.45: 55 of the 60 pages that deserve a reminder got the right one, 4 of the 84 that do not got one anyway" width="100%">
+<picture><source media="(max-width: 600px)" srcset="docs/assets/v2/retrieval-en-phone.webp"><img src="docs/assets/v2/retrieval-en.webp" alt="The 144 pages of the evaluation set, one dot each, placed by how sure the extension was, with the line at 0.45: 55 of the 60 pages that deserve a reminder got the right one, 4 of the 84 that do not got one anyway" width="100%"></picture>
 
 The line was set by looking at these 144 pages, so there is a second set it was never tuned on: 78.3% reminded, 2.4% raised for nothing ([evaluation](eval/README.md)).
 

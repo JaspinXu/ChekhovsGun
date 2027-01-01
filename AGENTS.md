@@ -169,7 +169,7 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
 - 浏览器支持：Chromium 116+（`minimum_chrome_version`，`runtime.getContexts` 要 116）；Firefox / Safari 不支持。
   安装步骤里 Chrome 和 Edge 的按钮名不同，改之前从本机浏览器的 `Locales/zh-CN.pak` 里 grep 核对原文。
 - 配图由 `scripts/readme_figures/` 从 HTML 渲染：只做浅色、不加角落小标注、能合并就合并。
-  现在只有 hero / pipeline / retrieval 三张 WebP，每张中英各一，放在 `docs/assets/v2/`，**都是官网上那一块的照片**，改了官网就重跑 `render.py`。
+  现在只有 hero / pipeline / retrieval 三张 WebP，每张中英各一，再各配一张手机版（`-phone`，README 用 `<picture>` 在 600px 以下换上：宽图缩到 324px 时字看不清，2027-01-01 才发现），放在 `docs/assets/v2/`，**都是官网上那一块的照片**，改了官网就重跑 `render.py`。
   要放就放真界面、真数据：占主角的是产品在干活的样子和跑出来的数，不画示意的场景。图里只讲一件事，README 里会缩到三分之二，字别太小；公式和参数写在正文里。
   hero 录完看一眼帧数（约 20 帧）。Playwright 报缺浏览器时固定成本机有的版本（`--with playwright==1.66.0`）。
 - 图标的源文件是 `packaging/icon.svg`（16、20、24 px 用去掉描边的简化版），改了要同步 `extension/icons/`、`packaging/`、
