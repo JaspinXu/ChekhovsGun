@@ -163,6 +163,7 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
 ### 文档与配图
 
 - README 有中英两版（`README.md` 为默认中文，`README.en.md`），改一边就改另一边。
+- README 顶上留一排徽章，每个回答访客的一个问题：两家商店现在的版本、测试、许可证。`flat-square`、用项目自己的颜色、标签跟 README 的语言；能取实时数据的不写死，不放技术栈，star 少的时候不放 star 数。重排 README 时别弄丢（v0.8.0 那次就整排丢了）。
   只做定点修改，不要整体重写。中文段落不要在两个汉字之间折行：GitHub 把换行渲染成空格，句中会多出空隙。
 - 浏览器支持：Chromium 116+（`minimum_chrome_version`，`runtime.getContexts` 要 116）；Firefox / Safari 不支持。
   安装步骤里 Chrome 和 Edge 的按钮名不同，改之前从本机浏览器的 `Locales/zh-CN.pak` 里 grep 核对原文。

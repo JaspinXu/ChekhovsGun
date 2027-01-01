@@ -14,6 +14,13 @@
 <a href="https://jaspinxu.github.io/ChekhovsGun/">先在网页上玩一下</a>
 </h3>
 
+<p>
+<a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fooppfjehdnakmggegiljfjnpeohedkgg&amp;query=%24.version&amp;prefix=v&amp;label=Edge%20%E5%95%86%E5%BA%97&amp;color=0b5a8a&amp;style=flat-square" alt="Edge 商店里的版本"></a>
+<a href="https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp"><img src="https://img.shields.io/chrome-web-store/v/gbhalclhhjeddoiflkfkijlhafihgcfp?label=Chrome%20%E5%95%86%E5%BA%97&amp;color=0b5a8a&amp;style=flat-square" alt="Chrome 商店里的版本"></a>
+<a href="https://github.com/JaspinXu/ChekhovsGun/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JaspinXu/ChekhovsGun/ci.yml?branch=main&amp;label=%E6%B5%8B%E8%AF%95&amp;style=flat-square" alt="测试"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-4a6478?style=flat-square" alt="MIT 许可证"></a>
+</p>
+
 免费、开源，数据只在你的电脑上。不用注册，不用 API key。界面有中文和英文。
 
 契诃夫说过，第一幕挂在墙上的枪，后面就一定要开火。你收藏的东西也该这样，名字就是这么来的。<br>

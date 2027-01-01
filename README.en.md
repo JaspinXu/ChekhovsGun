@@ -14,6 +14,13 @@
 <a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en">Try it on the web first</a>
 </h3>
 
+<p>
+<a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fooppfjehdnakmggegiljfjnpeohedkgg&amp;query=%24.version&amp;prefix=v&amp;label=Edge%20store&amp;color=0b5a8a&amp;style=flat-square" alt="Version in the Edge store"></a>
+<a href="https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp"><img src="https://img.shields.io/chrome-web-store/v/gbhalclhhjeddoiflkfkijlhafihgcfp?label=Chrome%20store&amp;color=0b5a8a&amp;style=flat-square" alt="Version in the Chrome store"></a>
+<a href="https://github.com/JaspinXu/ChekhovsGun/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JaspinXu/ChekhovsGun/ci.yml?branch=main&amp;label=tests&amp;style=flat-square" alt="Tests"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4a6478?style=flat-square" alt="MIT license"></a>
+</p>
+
 Free and open source. Your data stays on your computer. No account, no API key.
 The interface is in English and Chinese. It follows your browser, and you can switch it in the settings.
 
