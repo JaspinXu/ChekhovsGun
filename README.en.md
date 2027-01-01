@@ -1,6 +1,6 @@
 <div align="center">
 
-# ChekhovsGun
+<h1><a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en"><img src="packaging/icon.svg" width="76" height="76" align="absmiddle" alt=""></a>&ensp;ChekhovsGun</h1>
 
 **Just hit save. It comes back when it matters.**
 

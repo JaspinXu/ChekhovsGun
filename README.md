@@ -1,6 +1,6 @@
 <div align="center">
 
-# ChekhovsGun
+<h1><a href="https://jaspinxu.github.io/ChekhovsGun/"><img src="packaging/icon.svg" width="76" height="76" align="absmiddle" alt=""></a>&ensp;ChekhovsGun</h1>
 
 **你只管收藏。该看的时候，它自己回来。**
 
