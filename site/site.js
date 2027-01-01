@@ -186,13 +186,14 @@
     tab.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") choose(tabs[1 - tabs.indexOf(tab)], true); });
   }
 
-  // One tap from here to installed: Edge goes to its store, Chrome to the steps, a phone sends the link home.
+  // One tap from here to installed: Edge and Chrome go to their own stores, a phone sends the link home.
   const ua = navigator.userAgent;
   const gets = document.querySelectorAll(".get");
   const label = (zh, english) => gets.forEach((get) => get.replaceChildren(
     Object.assign(document.createElement("span"), { lang: "zh-CN", textContent: zh }),
     Object.assign(document.createElement("span"), { lang: "en", textContent: english })));
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+  const toStore = (pane) => gets.forEach((get) => { get.href = document.querySelector(`${pane} > a`).href; });
   if (/Android|iPhone|iPad|Mobile/i.test(ua)) {
     $("install").hidden = true; // nothing here can be installed on a phone
     label("把链接发到电脑", "Send the link to my computer");
@@ -209,10 +210,11 @@
     });
   } else if (/Edg\//.test(ua)) {
     label("免费装到 Edge", "Add to Edge for free");
-    gets.forEach((get) => { get.href = document.querySelector("#pane-edge a").href; });
+    toStore("#pane-edge");
   } else if (/Chrome\//.test(ua)) {
     label("免费装到 Chrome", "Add to Chrome for free");
     choose($("tab-chrome"));
+    toStore("#pane-chrome");
   }
 
   new IntersectionObserver(([e]) => $("nav").classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0)).observe($("get"));

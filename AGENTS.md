@@ -15,20 +15,21 @@
 - 本地语义模型（商店版和 `with-model` 包自带，`lite` 没有）：bekko-embedding-v1-a8m（MIT，4 层，384 维），`extension/engine/encoder.js` 直接用 onnxruntime-web 跑在 offscreen 文档里，闲置 5 分钟自己关掉。
   词向量表切出来压成 4 bit、分词器是自己写的 BPE，由 `scripts/model/convert.py` 转换，成品放在 Release `model-bekko-a8m-1`（预发布，不要删，`npm run fetch-model` 从那里下载）。
 
-## 当前状态（2026-12-25）
+## 当前状态（2027-01-01）
 
 - 已发布 **0.10.0**（2026-12-25）：换成 bekko 本地模型和新的「要不要弹」算法，第一次导入直接读网站自己的列表并对账，站内搜索页也提醒，每天翻一条旧的，微博 / 简书 / Medium 点收藏就进来，只装扩展也能跳到视频那一秒（`engine/moment.js`）。更早各版见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
 - **本地**：`G:\ChekhovsGun` 有 clone（2026-12-12 拉回来做 0.7.0）；没有的话从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
-  Edge 和 Chrome 里加载的解压版 2026-12-24 应用户要求都移除了（收藏已先导出备份），等商店版过审再装、再导入。
+  Edge 和 Chrome 里加载的解压版 2026-12-24 应用户要求都移除了（收藏已先导出备份），商店版已经上线，装上后导入备份即可。
 - **首次导入**：收藏库页给每个平台一个导入按钮。B 站、知乎、GitHub 直接读站点自己的收藏列表（`extension/lists.js`）：一次收完全部收藏夹，带简介或全文、作者、真实收藏时间；
   站内的扫描按钮也先走它，读不到再滚动。其余平台按 recipe 的 `favorites.start` / `named` / `via` / `how` 打开列表页，后台按标签页 id
   在 `chrome.storage.session` 的 `importTabs` 记意图，内容脚本的 `followImport()` 跟到列表页后自动扫。加新平台的收藏夹扫描时
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
   收完给对账（新收 / 补全 / 早就有 / 已失效），再用 `LocalEngine.pair` 从收藏里挑两条相关的，让用户当场看一次提醒（`demoFind` / `demoOpen`）。
   滚动扫来的不知道哪天收藏的，标 `imported`，界面写「今天导入」。
-- **Edge 加载项商店**：0.6.2 于 2026-12-15 上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）；0.7.0 在架，
-  0.10.0 于 2026-12-25 提交（撤回换掉了 0.9.1），审核中。**Chrome 商店**同一天也换成了 0.10.0，在审核（介绍里不能列网站名：0.8.3 因此被退回）。过审前 README 的安装先指 Edge 用户去商店，Chrome 仍装解压版。上架资料、审核说明在 `docs/store/README.md`，
+- **两家商店都已上线 0.10.0**（2027-01-01 核实）。Edge 加载项：0.6.2 于 2026-12-15 首次上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）。
+  Chrome 应用商店：<https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp>（介绍里不能列网站名：0.8.3 因此被退回）。
+  README 和落地页的安装两家都指向商店，手动装解压版收在折叠块里。上架资料、审核说明在 `docs/store/README.md`，
   图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
   Partner Center 要用当初发布的那个微软账号；它在 2026-12-20 换过主邮箱，账号选择页上看到的名字和当初不一样，别因此选错。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。

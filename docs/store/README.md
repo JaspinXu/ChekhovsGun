@@ -20,7 +20,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | CRX ID（商店版的扩展 ID） | ooppfjehdnakmggegiljfjnpeohedkgg |
 | 商店地址 | <https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg> |
 | 上线 | 0.6.2，2026-12-10 提交，2026-12-15 上线 |
-| 在架版本 | 0.7.0（2026-12-15 提交，2026-12-23 核对已上线）；审核中的是 0.10.0（2026-12-25 提交，最多 7 个工作日；之前的 0.8.3、0.9.0、0.9.1 都没审完就撤回换成了新的） |
+| 在架版本 | 0.10.0（2026-12-25 提交，2027-01-01 核实已上线）；之前在架的是 0.7.0 |
 
 更新版本：Extension overview 点「Update」→ Packages 上传新包 → Store listings 改文字和截图 → Publish 页重填审核说明再提交。审核期间旧版本照常在线。
 
@@ -153,10 +153,10 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
 Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm are unmodified files from npm onnxruntime-web 1.22.0 (MIT). models/bekko-a8m is converted from hotchpotch/bekko-embedding-v1-a8m (MIT) on Hugging Face by scripts/model/convert.py in the source repository. License texts: vendor/LICENSE-onnxruntime-web.txt, models/bekko-a8m/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
 
-## Chrome 应用商店（0.10.0 于 2026-12-25 提交，待审核）
+## Chrome 应用商店（0.10.0 已上线）
 
 0.8.3 于 2026-12-24 提交，当天被退回：违规代码 Yellow Argon，「产品说明中有过多关键字」，引用的是介绍里那串网站名（中英文各一句）。
-只有这一条，代码、权限和账号都没问题。上面的介绍已改成不列网站名，名单留给项目主页；同一天连同 0.9.0 的包重新提交，之后又撤回换成 0.9.1、0.10.0。通过后自动公开。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`（通过后的商店地址是 <https://chromewebstore.google.com/detail/gbhalclhhjeddoiflkfkijlhafihgcfp>）。因为用了多个网站的主机权限，后台提示可能要深入审核，最长几个星期。
+只有这一条，代码、权限和账号都没问题。上面的介绍已改成不列网站名，名单留给项目主页；同一天连同 0.9.0 的包重新提交，之后又撤回换成 0.9.1、0.10.0。0.10.0 于 2026-12-25 提交，2027-01-01 核实已上线。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`，商店地址 <https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp>。因为用了多个网站的主机权限，后台提示可能要深入审核，更新版本时留出时间。
 
 后台：<https://chrome.google.com/webstore/devconsole>。开发者账号要用户本人注册（一次性 5 美元、两步验证）。上传同一个 with-model 包；
 描述、单一用途、权限理由、隐私政策网址都用上面的，下面只写不一样的。
@@ -186,4 +186,4 @@ The interface follows the browser's language (English or Chinese). No login need
 AI explanations are optional and need the user's own key. No remote code; the WebAssembly is bundled.
 ```
 
-上架后要做：README 和落地页的 Chrome 按钮改指商店；写清解压版用户怎么换过去（导出备份 → 装商店版 → 导入备份 → 核对条数 → 再移除解压版）。
+README 和落地页两家都指向商店；解压版用户换过去的步骤在 README 的「从手动装的换到商店版」。

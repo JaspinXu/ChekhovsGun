@@ -10,7 +10,7 @@
 
 <h3>
 <a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg">Add to Edge</a>&emsp;
-<a href="#chrome">Add to Chrome</a>&emsp;
+<a href="https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp">Add to Chrome</a>&emsp;
 <a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en">Try it on the web first</a>
 </h3>
 
@@ -30,24 +30,44 @@ Open [ChekhovsGun in the Edge store](https://microsoftedge.microsoft.com/addons/
 
 ### Chrome
 
-It is not in the Chrome store yet, so it takes about two minutes by hand:
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp). It updates itself.
+
+<details>
+<summary><b>Can't use the store build? Load it unpacked by hand</b></summary>
+
+<br>
+
+It takes about two minutes, and you upgrade it yourself from then on:
 
 1. Download the `with-model` zip (about 62 MB) from [Releases](https://github.com/JaspinXu/ChekhovsGun/releases/latest) and unzip it into a folder you will keep, such as `Documents/ChekhovsGun`
 2. Open `chrome://extensions` from the address bar and turn on "Developer mode", top right
 3. Click "Load unpacked" and pick that folder
+
+</details>
+
+### Moving from a manual install to the store build
+
+The store build and the unpacked build are two different extensions with separate libraries, and with both installed every card shows up twice. Switch in this order:
+
+1. Press "Export backup" in the unpacked build's library ("Export" in 0.9.1 and before)
+2. Install the store build
+3. Press "Import backup" in its library and pick that file
+4. Check that the counts match
+5. Only then remove the unpacked build on the extensions page
 
 ### Then
 
 Your library opens by itself and the gull walks you through the first step: **press the site you use most and import what you already saved**. Reminders start at 15 saves; until then it stays quiet, and search works from the first one. After that, just press each site's own save button as usual.
 
 <details>
-<summary><b>Supported browsers, upgrading, and moving to the store build</b></summary>
+<summary><b>Supported browsers and upgrading</b></summary>
 
 <br>
 
 **Supported browsers:** desktop Chrome and Edge, version 116 or later (anything updated since
 August 2023). Brave, Opera, Vivaldi, Arc and other Chromium-based browsers share the same
-extension APIs and should work, but have not been tested; browsers that ship an older Chromium,
+extension APIs and can install straight from the Chrome Web Store (Opera may ask you to enable
+Chrome Web Store support first). They should work, but have not been tested; browsers that ship an older Chromium,
 such as 360 or QQ Browser, should be checked on their About page first: below 116 the extension
 will not install. Firefox, Safari and phone browsers are not supported; see
 [Known limitations](#known-limitations).
@@ -60,6 +80,9 @@ review and is usually a few days behind.
 
 Pages that were already open are picked up automatically; if one does not react, refresh it.
 
+**Upgrading:** the store build updates itself, there is nothing to do. The rest of this is for the
+unpacked build only.
+
 > [!WARNING]
 > **Don't press "Remove" to upgrade**: that deletes the library with it. An unpacked
 > extension's identity comes from where it lives, so a different directory is a different
@@ -68,7 +91,7 @@ Pages that were already open are picked up automatically; if one does not react,
 **Keep the unzipped folder somewhere permanent** (e.g. `Documents/ChekhovsGun`), not in
 Downloads: cleaning up Downloads would delete the extension.
 
-**Upgrade steps** (the release zips have their files at the archive root, no outer folder):
+**Upgrade steps for the unpacked build** (the release zips have their files at the archive root, no outer folder):
 
 1. In the extension's library page, press "Export backup" ("Export" in 0.9.1 and before) to keep a copy.
 2. On the extensions page, the "Loaded from" line (加载来源 in Chinese Chrome, 加载位置 in Edge)
@@ -85,12 +108,6 @@ Downloads: cleaning up Downloads would delete the extension.
 
 Switching from lite to with-model works the same way, and existing saves are converted to
 semantic vectors in the background.
-
-**Moving from the unpacked build to the store build:** they are two different extensions with
-separate libraries, and with both installed every card shows up twice. Switch in this order:
-press "Export backup" in the unpacked build's library → install the store build → press "Import backup"
-in its library and pick that file → check the counts match → only then remove the
-unpacked build on the extensions page.
 
 </details>
 

@@ -129,6 +129,9 @@ button:active, .button:active { translate: 0 4px; box-shadow: 0 0 0 var(--lip); 
 .pane li::before { content: counter(s); flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--deep); color: #fff; font-weight: 800; }
 .pane li div { flex: 1; min-width: 0; color: var(--ink-2); font-size: 16px; }
 .pane li b { display: block; color: var(--ink); font-size: 18px; }
+.manual { margin-top: 34px; }
+.manual summary { display: list-item; width: fit-content; margin: 0 auto; min-height: 44px; padding: 9px 12px; color: var(--sea); font-weight: 700; cursor: pointer; }
+.manual ol { margin-top: 14px; }
 code { font: 600 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--sea); }
 
 .faq h2 { margin-bottom: 26px; }
