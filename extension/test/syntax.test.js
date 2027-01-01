@@ -1,14 +1,17 @@
 /**
  * Lightweight static checks over shipped JS: valid syntax, no literal NUL bytes,
  * and no duplicate top-level / IIFE-level function declarations that silently
- * shadow each other (like the landing-page `function fly` collision).
+ * shadow each other (the landing page once had two). Also what the landing page
+ * needs to stay whole.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+
+import { RETRIEVAL_DEFAULTS } from "../core/config.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SKIP_DIRS = new Set(["test", "vendor", "models"]);
@@ -121,12 +124,28 @@ test("shipped JS files parse cleanly and have no duplicate top/IIFE function dec
   }
 });
 
-test("landing page demo fly animation, accessibility and RedNote naming are intact", () => {
+test("the landing page has everything its script and its two languages need", () => {
   const siteJs = readFileSync(join(ROOT, "site", "site.js"), "utf-8");
   const siteHtml = readFileSync(join(ROOT, "site", "index.html"), "utf-8");
-  assert.equal((siteJs.match(/\bfunction\s+fly\s*\(/g) || []).length, 1, "only the demo gull fly() should exist");
-  assert.match(siteJs, /\bfunction\s+syncFlight\s*\(/);
-  assert.match(siteJs, /Pause animation/);
+  const ids = new Set([...siteHtml.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  for (const [, id] of siteJs.matchAll(/\$\("([^"]+)"\)/g)) assert.ok(ids.has(id), `site.js looks for #${id}`);
+  for (const [, file] of siteHtml.matchAll(/(?:src|data-en)="(img\/[^"]+)"/g)) assert.ok(existsSync(join(ROOT, "site", file)), file);
+  // Every piece of text comes in both: one without its pair leaves a hole in the other language.
+  const pieces = (lang) => (siteHtml.match(new RegExp(`<(?:span|text) lang="${lang}"`, "g")) || []).length;
+  assert.equal(pieces("zh-CN"), pieces("en"));
   assert.match(siteJs, /"小红书",\s*"RedNote"/);
-  assert.doesNotMatch(siteHtml, /<video[^>]*loading="lazy"/i);
+});
+
+test("the landing page's chart is the evaluation's own pages and the engine's own threshold", () => {
+  const window = {};
+  vm.runInNewContext(readFileSync(join(ROOT, "site", "scores.js"), "utf-8"), { window });
+  const { floor, pages } = window.SCORES;
+  assert.equal(floor, RETRIEVAL_DEFAULTS.minConfidenceNeural);
+  assert.equal(pages.length, JSON.parse(readFileSync(join(ROOT, "eval", "contexts.json"), "utf-8")).length);
+  const rate = (should) => {
+    const group = pages.filter((p) => p[1] === should);
+    return `${((group.filter((p) => p[2]).length / group.length) * 100).toFixed(1)}%`;
+  };
+  const published = readFileSync(join(ROOT, "eval", "README.md"), "utf-8");
+  assert.ok(published.includes(`**${rate(1)} / ${rate(0)} /`), `eval/README.md does not report ${rate(1)} / ${rate(0)}: run scripts/readme_figures/scores.mjs`);
 });

@@ -34,8 +34,8 @@
   Partner Center 要用当初发布的那个微软账号；它在 2026-12-20 换过主邮箱，账号选择页上看到的名字和当初不一样，别因此选错。
   商店的语言页由包里的 `_locales` 决定（`zh_CN` 默认、`en`），manifest 的名字和简短描述在各自的 `messages.json` 里。
 - **落地页** `site/`（https://jaspinxu.github.io/ChekhovsGun/ ，推到 main 由 `pages.yml` 部署）：中英同页（`lang` 属性切换），
-  首屏是能玩的演示；`gull.js`、`marks.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份。三段卖点的插画（`scene-*.webp`）由 Codex 以 `gull.js` 的六种样子为参考画的，
-  换图要保持同一只小契、同一片日出的海；页尾的 `fly.mp4` 是即梦用 Codex 画的一帧做的 5 秒无缝循环，进入画面才播、可暂停、减少动态时不播。按钮按浏览器分流，手机是「把链接发到电脑」。
+  首屏是能玩的演示（别人的视频页 + 照真卡片画的卡片），往下是 144 页的把握散点图、两条路的流程图、真界面截图、「什么会联网」的表、安装和问答。`gull.js`、`marks.js` 和图标由工作流从 `extension/` 拷进去，仓库里只有一份；
+  `scores.js` 和 `img/` 由脚本生成（见 `docs/assets/README.md`），图里每个数都从那里数出来，`syntax.test.js` 核对它们和 `eval/README.md`、引擎的门槛一致。按钮按浏览器分流，手机是「把链接发到电脑」。
 - 2026-12 在已登录的浏览器里把每个站点读过一遍、真点过收藏并撤销（公众号除外：没有可用的文章链接）。
   收藏按钮自动收：B 站、知乎、小红书 / rednote、抖音、TikTok（视频页、推荐流、主页点开的弹层）、GitHub（仓库页和
   列表里的 Star）、掘金、CSDN（这两个先弹选择框，等两分钟）、YouTube（勾选播放列表、「保存到稍后观看」，视频卡片上也行）、
@@ -145,16 +145,16 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
   漏了 `test/i18n.test.js` 会红。页面标记里的文字和 `placeholder` / `title` / `aria-label` 自动翻。worker 返回的中文错误在显示的地方过 `t()`。
   扩展起的收藏夹名（「抖音收藏」等，`i18n.js` 的 `FOLDERS`）存中文、显示时过 `folderName()`；用户自己的收藏夹名原样显示。
   默认跟随浏览器，弹窗和收藏库页脚一键切换（`storage.sync` 的 `language`）。不用 `chrome.i18n`：它只跟浏览器语言，扩展里切不了。
-- 改了功能、按钮名、平台数量、发给 AI 的内容或检索流程，同一次提交里对一遍「看不见」的地方：`scripts/readme_figures/figs.py` 里写死的字、`docs/architecture.md`、`PRIVACY.md`、
+- 改了功能、按钮名、平台数量、发给 AI 的内容或检索流程，同一次提交里对一遍「看不见」的地方：`site/index.html` 的流程图和联网表（README 的图就是它的照片）、`docs/architecture.md`、`PRIVACY.md`、
   `docs/store/README.md`、`site/index.html` 的问答。图里的字搜版本号搜不到，2026-12-24 才发现流程图还写着 13 个站点。
 - 界面文案用中文，口语、具体（「这个页面不再提醒」「不相关」「学完了」）；不加多余说明文字，
   不用等宽大写小标签。
 - 界面只做浅色（`color-scheme: light`，不写深色主题）。颜色、字号、组件在 `extension/ui.css`；
   卡片在 closed shadow root 里、仪表盘由后端提供，各自带一份同样的取值，改一处要三处一起改。
   文字过 WCAG AA，焦点可见，360px 宽和 200% 缩放不出横向滚动；不加载任何远程字体或图片库。
-- 颜色有分工：喙橙（`--accent`）给「该按的」主按钮、进度和「你在哪」（选中的筛选项、待看数），海蓝给链接和次按钮，书签红给「还欠着」。
-  页头是日出（`.horizon`：暖天、浪、太阳，`--rise` 是学完的比例），底色是沙，看字的地方保持白底。平台色只用在小标签上。
-  `site/site.css` 是第四份取值，`extension/test/palette.test.js` 查四份是否一致、平台色是否过 AA。用户嫌过纯蓝太素，别再往冷和灰里收。
+- **样子是一件工具，不是一本童书**（2027-01-01 重做；用户看 README 和官网的图：「有点稍微幼稚且留白太多……很容易让我感觉是一个 toy 的项目」）。浅灰白底、白色面板、细线、墨色主按钮（`--accent`）；
+  琥珀色只用来表示信息：命中的词、进度、还没看的数量；蓝色给链接和勾选。**不要再加日出、海、云、小岛、厚唇按钮、粗描边插画**；小契只站在卡片角上、页头和首次打开的进度条上，不大于 52px。平台色只用在小标签上。
+  `site/site.css` 是第四份取值，`extension/test/palette.test.js` 查四份是否一致、平台色是否过 AA。
 - 小契说话用第一人称、一句话，旁边的字必须说清同一件事（图对读屏隐藏）；同一屏只出现一只。图不进 `web_accessible_resources`
   （网站会借它探测扩展）。动效都写在 `prefers-reduced-motion: no-preference` 里。
 - 状态值保持 `active` / `digested` / `muted`（API 与 CLI 标识符），只改显示文字。
@@ -168,14 +168,12 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
 - 浏览器支持：Chromium 116+（`minimum_chrome_version`，`runtime.getContexts` 要 116）；Firefox / Safari 不支持。
   安装步骤里 Chrome 和 Edge 的按钮名不同，改之前从本机浏览器的 `Locales/zh-CN.pak` 里 grep 核对原文。
 - 配图由 `scripts/readme_figures/` 从 HTML 渲染：只做浅色、不加角落小标注、能合并就合并。
-  现在只有 hero / pipeline / retrieval 三张 WebP，每张中英各一，放在 `docs/assets/v2/`，画风和落地页一套（日出的海、小契、粗描边）。
-  图里只讲一件事，字不小于 18px（README 里会缩到三分之二）；公式和参数写在 README 正文里，别再往图里塞。
-  pipeline 的小岛和船在 `art/`，是 Codex 照 `gull.js` 的姿势画在纯绿底上再抠出来的，字全由代码排；retrieval 的分数由 `example.mjs` 现跑引擎，
-  两个例子必须和收藏同一平台（卡片按平台隔离），例子不成立时脚本会报错。hero 是把 `site/` 的演示录成动态 WebP，逐帧定住时间点拍，
-  改了落地页就重跑 `render.py hero`，录完看一眼帧数（约 20 帧，只剩几帧说明小契没飞起来）。Playwright 报缺浏览器时固定成本机有的版本（`--with playwright==1.66.0`）。
+  现在只有 hero / pipeline / retrieval 三张 WebP，每张中英各一，放在 `docs/assets/v2/`，**都是官网上那一块的照片**，改了官网就重跑 `render.py`。
+  要放就放真界面、真数据：占主角的是产品在干活的样子和跑出来的数，不画示意的场景。图里只讲一件事，README 里会缩到三分之二，字别太小；公式和参数写在正文里。
+  hero 录完看一眼帧数（约 20 帧）。Playwright 报缺浏览器时固定成本机有的版本（`--with playwright==1.66.0`）。
 - 图标的源文件是 `packaging/icon.svg`（16、20、24 px 用去掉描边的简化版），改了要同步 `extension/icons/`、`packaging/`、
   `chekhovsgun/server/static/icon.png`。
-- 宣传片（75 秒，英文旁白）2026-12-24 按日出配色和现在的卡片重渲过。由 `promo/` 渲染，卡片样式、小契、英文文案直接读 `extension/`；卡片、功能或 README 的说法变了，
+- 宣传片（75 秒，英文旁白）2026-12-24 按日出配色和当时的卡片渲的，**2027-01-01 改版以后还是旧画风**，要跟着换就得重画各场景的底。由 `promo/` 渲染，卡片样式、小契、英文文案直接读 `extension/`；卡片、功能或 README 的说法变了，
   要核对台词并重渲（只改画面时 `--audio` 沿用原来的声音，一分钟的事）。README 链到 jsDelivr 上的 mp4（GitHub 文件页不能播放视频），中文版链烧了中文字幕的那个。
   另有给抖音、小红书、B 站的中文配音竖屏版（`render.mjs --cut zh`，台词在 `promo/voice/zh/`），用户看过觉得一般、暂不发
   （问题见 `docs/history.md`）；成片和封面不进仓库；

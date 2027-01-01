@@ -1,39 +1,39 @@
 /* ChekhovsGun dashboard: one stylesheet, no build step, no CDN, light only.
  *
  * A reading ledger, not an analytics console.
- * Two colours carry meaning: the ribbon red is what you still owe yourself, ink is
- * what you have actually absorbed. Beak orange and sea blue mark what you can press
- * and follow, so the dashboard and the in-page card read as one product.
+ * Two colours carry meaning: amber-red is what you still owe yourself, ink is what you
+ * have actually absorbed. Ink is also what you can press and blue what you can follow,
+ * so the dashboard and the in-page card read as one product.
  * Tokens are a copy of extension/ui.css (this page cannot load it); every text
  * pair is at least 4.5:1, control boundaries at least 3:1.
  */
 
 :root {
   color-scheme: light;
-  --paper: #fdf7ee;
+  --paper: #f5f6f8;
   --paper-raised: #ffffff;
-  --paper-sunken: #f5ecdd;
-  --rule: #eadfce;
-  --rule-soft: #f0e7d9;
-  --edge: #6f8a9c;            /* control boundary */
-  --ink: #12283b;
-  --ink-dim: #3c5468;
-  --ink-faint: #4f677a;
-  --ribbon: #c23a24;          /* what you still owe: the bookmark the gull carries */
-  --ribbon-soft: rgba(240, 82, 58, .12);
-  --beak: #ffab2e;            /* fills */
-  --beak-hover: #ffb84f;
-  --beak-border: #cf7405;
-  --sea: #0b5a8a;             /* links and text on paper */
-  --sea-soft: #def0fb;
-  --sea-line: #a4cfe9;
-  --on-beak: #2b1700;
+  --paper-sunken: #edf0f4;
+  --rule: #e1e6ec;
+  --rule-soft: #eaeef3;
+  --edge: #8492a3;            /* control boundary */
+  --ink: #0f1b2d;
+  --ink-dim: #43516a;
+  --ink-faint: #5b6880;
+  --ribbon: #a85400;          /* what you still owe */
+  --ribbon-soft: #fff3dc;
+  --beak: #14233a;            /* what to press */
+  --beak-hover: #2a3f61;
+  --beak-border: #14233a;
+  --sea: #1459a6;             /* links and text on paper */
+  --sea-soft: #ebf2fb;
+  --sea-line: #b9d2ee;
+  --on-beak: #ffffff;
   --ok: #1d6b3f;  --ok-soft: #e2f5e9;  --ok-line: #a9dbbd;
   --bad: #a8302a; --bad-soft: #fdeae7; --bad-line: #efb7b0;
   --focus: #2458c4;
-  --radius: 14px;
-  --radius-sm: 10px;
-  --shadow: 0 1px 2px rgba(18, 40, 59, .07);
+  --radius: 9px;
+  --radius-sm: 7px;
+  --shadow: 0 1px 2px rgba(15, 27, 45, .07);
   --hit: 36px;
 
   --hei: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
@@ -69,22 +69,13 @@ summary:focus-visible { outline-offset: 3px; }
 }
 
 /* ---------------------------------------------------------------- masthead */
-/* Sunrise over the sea, as on the extension's pages; the sun is as high as the share you have finished. */
-.masthead { --rise: .35; position: relative; isolation: isolate; overflow: clip; padding: 30px 0 84px; background: linear-gradient(#c4e5f8, #fdebd3 62%, #ffcf94); }
-.masthead::before {
-  content: ""; position: absolute; z-index: -2; right: 26%; bottom: calc(-6px + var(--rise) * 78px); width: 108px; height: 108px; border-radius: 50%;
-  background: #ffb648; box-shadow: 0 0 0 17px rgba(255, 182, 72, .24), 0 0 0 41px rgba(255, 182, 72, .13); transition: bottom 1.2s;
-}
-.masthead::after {
-  content: ""; position: absolute; z-index: -1; inset: auto 0 -1px; height: 88px;
-  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 40c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v160H0z%22 fill=%22%238ccbee%22/%3E%3Cpath d=%22M0 78c120 28 240 28 360 0s240-28 360 0 240 28 360 0 240-28 360 0v122H0z%22 fill=%22%234aa6d9%22/%3E%3Cpath d=%22M0 116c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v84H0z%22 fill=%22%231f8ac4%22/%3E%3Cpath d=%22M0 176c180-26 300 14 480-4s300-22 480-2 300 20 480-4v34H0z%22 fill=%22%23fff%22 opacity=%22.75%22/%3E%3Cpath d=%22M0 186c180-24 300 14 480-3s300-21 480-2 300 19 480-3v22H0z%22 fill=%22%23fdf7ee%22/%3E%3C/svg%3E") 50% 100% / 100% 100% no-repeat;
-}
+.masthead { padding: 20px 0; background: var(--paper-raised); border-bottom: 1px solid var(--rule); }
 .masthead .wrap {
   display: flex; align-items: baseline; justify-content: space-between;
   gap: 8px 18px; flex-wrap: wrap;
 }
 .wordmark {
-  font-size: 26px; font-weight: 700;
+  font-size: 20px; font-weight: 700;
   margin: 0; line-height: 1;
 }
 .who { display: flex; align-items: center; gap: 16px; }
@@ -167,19 +158,16 @@ input[type=text], input[type=password], select {
 input[type=text] { flex: 1 1 260px; min-width: 0; }
 input::placeholder { color: var(--ink-faint); opacity: 1; }
 
-/* The same lip as in the extension: a button sinks onto it when pressed. */
 .btn {
-  --lip: #b9cfdd;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: var(--hit); padding: 5px 16px; border-radius: var(--radius);
-  border: 1.5px solid var(--edge); background: var(--paper-raised); color: var(--sea);
-  font: inherit; font-size: 13.5px; font-weight: 650; line-height: 1.3; cursor: pointer;
-  box-shadow: 0 3px 0 var(--lip);
-  transition: background-color .18s, border-color .18s, translate .1s ease-out, box-shadow .1s ease-out;
+  min-height: var(--hit); padding: 5px 14px; border-radius: var(--radius);
+  border: 1px solid var(--edge); background: var(--paper-raised); color: var(--ink);
+  font: inherit; font-size: 13.5px; font-weight: 600; line-height: 1.3; cursor: pointer;
+  transition: background-color .18s, border-color .18s, translate .1s ease-out;
 }
-.btn:hover { background: var(--sea-soft); }
-.btn:active { translate: 0 3px; box-shadow: 0 0 0 var(--lip); }
-.btn.primary { --lip: var(--beak-border); background: var(--beak); border-color: var(--beak-border); color: var(--on-beak); font-weight: 700; }
+.btn:hover { background: var(--paper-sunken); }
+.btn:active { translate: 0 1px; }
+.btn.primary { background: var(--beak); border-color: var(--beak-border); color: var(--on-beak); }
 .btn.primary:hover { background: var(--beak-hover); }
 .btn.tiny { min-height: 28px; padding: 2px 11px; font-size: 12px; }
 .btn.wide { width: 100%; margin-top: 14px; }

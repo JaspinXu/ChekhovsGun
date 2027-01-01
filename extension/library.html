@@ -12,71 +12,69 @@
   main { position: relative; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .horizon { --sea: 108px; --sun: 132px; padding-bottom: 66px; }
-  .top { display: flex; align-items: flex-end; gap: 20px; min-height: 132px; padding-top: 26px; }
-  .top .perch { width: 108px; margin-bottom: -20px; }
-  .top .name { flex: 1; min-width: 0; padding-bottom: 34px; }
-  h1 { font-size: 32px; font-weight: 800; }
-  #summary { margin: 2px 0 0; font-size: 15px; color: var(--ink-2); }
-  .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-self: flex-start; }
+  .top { display: flex; align-items: center; gap: 14px; padding-block: 16px; }
+  .top .perch { width: 46px; }
+  .top .name { flex: 1; min-width: 0; }
+  h1 { font-size: 19px; font-weight: 700; }
+  #summary { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
-  /* First run. The gull stands on the bar at however far you have got, and says what comes next;
+  /* First run. The gull stands on the bar at however far you have got, beside a line on what comes next;
      under it one question: where are your saves? Everything else can wait. */
-  .welcome { margin: -26px 0 32px; box-shadow: var(--shadow-2); padding: 32px 36px 36px; border-radius: 28px; background: var(--surface); border: 1px solid var(--line); }
-  .shore { --at: 0; display: flex; align-items: center; gap: 20px; padding-left: calc((100% - 132px) * var(--at)); }
-  .shore.far { flex-direction: row-reverse; padding: 0 calc((100% - 132px) * (1 - var(--at))) 0 0; }
-  .shore .perch { width: 132px; margin-bottom: -5px; align-self: flex-end; }
-  .shore .says { max-width: 24em; font-size: 20px; line-height: 1.45; padding: 14px 20px; margin-bottom: 26px; }
+  .welcome { margin: 24px 0 28px; padding: 22px 32px 30px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .shore { --at: 0; display: flex; align-items: center; gap: 14px; padding-left: calc((100% - 52px) * var(--at)); }
+  .shore.far { flex-direction: row-reverse; padding: 0 calc((100% - 52px) * (1 - var(--at))) 0 0; }
+  .shore .perch { width: 52px; margin-bottom: -2px; align-self: flex-end; }
+  .shore .says { max-width: 34em; margin-bottom: 6px; padding: 0; border: 0; background: none; font-size: 15.5px; line-height: 1.5; }
+  .shore .says::before, .shore .says::after { display: none; }
   .shore .says h2 { font-size: inherit; line-height: inherit; text-wrap: wrap; }
-  .shore.far .says::before { left: auto; right: -11px; border-width: 8px 0 8px 11px; border-color: transparent; border-left-color: var(--line); }
-  .shore.far .says::after { left: auto; right: -8px; border-width: 6px 0 6px 9px; border-color: transparent; border-left-color: var(--surface); }
-  .goal .bar { height: 16px; }
-  .goal.ready .bar i { background: #45b36b; }
+  .goal .bar { height: 6px; }
+  .goal.ready .bar i { background: #2c9a5b; }
   .goal .legend { font-size: var(--fs-sm); margin-top: 8px; }
   #welcome-done { margin-top: 18px; }
 
-  .ask { margin-top: 32px; }
-  .ask h3 { font-size: var(--fs-xl); text-align: center; }
-  .ask > p { margin: 6px auto 0; max-width: 38em; text-align: center; color: var(--ink-2); font-size: var(--fs-sm); text-wrap: balance; }
-  .imports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
-  .imports button { flex-direction: column; gap: 6px; min-height: 128px; padding: 16px 8px 14px; border-radius: 18px; border-color: var(--line); font-size: 15px; color: var(--ink); --lip: var(--line); }
-  .imports button:hover { border-color: var(--accent-tint-line); --lip: var(--accent-tint-line); }
-  .imports .logo { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; overflow: hidden; font-size: 21px; font-weight: 800; color: #fff; background: var(--ink); }
+  .ask { margin-top: 26px; }
+  .ask h3 { font-size: var(--fs-xl); }
+  .ask > p { margin: 4px 0 0; max-width: 52em; color: var(--ink-2); font-size: var(--fs-sm); text-wrap: pretty; }
+  .imports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .imports button { flex-direction: column; gap: 6px; min-height: 112px; padding: 14px 8px 12px; border-radius: 12px; border-color: var(--line); font-size: 14.5px; }
+  .imports button:hover { border-color: var(--line-strong); background: var(--surface); }
+  .imports .logo { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; overflow: hidden; font-size: 21px; font-weight: 800; color: #fff; background: var(--ink); }
   .imports .logo svg { width: 100%; height: 100%; }
   .imports small { font-size: var(--fs-xs); font-weight: 500; color: var(--ink-3); }
   .imports .has small { color: var(--good); font-weight: 700; }
   /* While its list comes in, the button is its own progress bar. */
-  .imports [aria-busy=true] { --p: 0%; border-color: var(--accent); --lip: var(--accent-border); background: linear-gradient(90deg, var(--pick) var(--p), var(--surface) var(--p)); }
+  .imports [aria-busy=true] { --p: 0%; border-color: var(--beam); background: linear-gradient(90deg, var(--pick) var(--p), var(--surface) var(--p)); }
   .imports [aria-busy=true] small { color: var(--pick-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
   #receipt { margin-top: 18px; font-size: var(--fs-sm); }
 
   /* Two of your own saves: open one, the gull brings the other. */
-  .try { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; margin-top: 20px; padding: 16px 20px; border-radius: 18px; background: var(--pick); }
+  .try { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; margin-top: 20px; padding: 16px 20px; border-radius: 12px; background: var(--pick); }
   .try h3 { grid-column: 1 / -1; font-size: 16px; }
   .try dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
   .try dt { color: var(--pick-ink); font-weight: 700; white-space: nowrap; }
   .try dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .later { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .later { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: center; margin-top: 28px; padding-top: 26px; border-top: 1px solid var(--line); }
   .later ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
   .later h3 { font-size: 16px; }
   .later li p { margin-top: 3px; color: var(--ink-2); font-size: var(--fs-sm); }
 
   /* what the card will look like, drawn with the same tokens; "再看一次" plays its entrance */
-  .preview { margin: 0; padding: 62px 18px 16px; border-radius: 18px; background: var(--sky); overflow: hidden; }
+  .preview { margin: 0; padding: 52px 18px 16px; border-radius: 12px; background: var(--sunken); overflow: hidden; }
   .preview figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: var(--fs-xs); color: var(--ink-2); }
-  .mini { position: relative; border: 1px solid var(--line); border-radius: 18px; background: var(--surface);
-          box-shadow: 0 14px 34px rgba(18, 40, 59, .16); font-size: 12.5px; line-height: 1.5; }
-  .mini .perch { position: absolute; left: 14px; top: -52px; width: 58px; }
-  .mini header { padding: 9px 14px; border-radius: 17px 17px 0 0; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, #ffe9cb, #e3f2fb); font-weight: 700; }
+  .mini { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+          box-shadow: var(--shadow-2); font-size: 12.5px; line-height: 1.5; }
+  .mini .perch { position: absolute; left: 14px; top: -41px; width: 46px; }
+  .mini header { padding: 9px 14px; border-radius: 11px 11px 0 0; border-bottom: 1px solid var(--line); font-weight: 700; }
   .mini .body { padding: 10px 14px 14px; }
   .mini .t { font-weight: 700; font-size: 13px; }
   .mini .meta { margin-top: 3px; }
   .mini .quote { margin-top: 6px; font-size: 12px; }
   .mini mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 1px; }
   .mini .acts { display: flex; gap: 8px; margin-top: 10px; }
-  .mini .acts span { padding: 3px 11px; border-radius: 9px; font-size: 11.5px; font-weight: 700; border: 1.5px solid var(--line-strong); box-shadow: 0 2px 0 #b9cfdd; color: var(--accent-ink); }
-  .mini .acts span.go { background: var(--accent); border-color: var(--accent-border); box-shadow: 0 2px 0 var(--accent-border); color: var(--on-accent); }
+  .mini .acts span { padding: 3px 11px; border-radius: 7px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--line-strong); }
+  .mini .acts span.go { background: var(--accent); border-color: var(--accent-border); color: var(--on-accent); }
   @media (prefers-reduced-motion: no-preference) {
     .mini.play { animation: rise .45s var(--ease) backwards; }
     .mini.play .perch { animation: land .7s .3s cubic-bezier(.3, .7, .3, 1) backwards; }
@@ -85,43 +83,41 @@
   @keyframes land { from { opacity: 0; transform: translate(170px, -70px) rotate(14deg); } 80% { opacity: 1; transform: translate(0, 0); } 90% { transform: scaleY(.93); } }
   @media (max-width: 720px) {
     .welcome { padding: 24px 18px; }
-    .shore .perch { width: 92px; }
-    .shore { padding-left: calc((100% - 92px) * var(--at)); gap: 12px; }
-    .shore.far { padding: 0 calc((100% - 92px) * (1 - var(--at))) 0 0; }
-    .shore .says { font-size: 16px; padding: 10px 14px; }
+    .shore { gap: 12px; }
     .imports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .try { grid-template-columns: minmax(0, 1fr); }
     .try dd { white-space: normal; }
     .later { grid-template-columns: minmax(0, 1fr); }
   }
 
-  /* The search box floats where the water meets the sand. */
-  .toolbar { position: sticky; top: 0; z-index: 2; container-type: scroll-state; display: flex; gap: 14px 12px; align-items: center; flex-wrap: wrap; margin: -38px 0 0; padding: 12px 0; }
-  /* Once it sticks it gets the sand behind it, and the rows go under. Browsers without the query just let them show through the gaps. */
-  .toolbar::before { content: ""; position: absolute; z-index: -1; inset: 0 -24px; background: var(--bg); box-shadow: 0 1px 0 var(--line), 0 10px 20px -16px rgba(18, 40, 59, .35); opacity: 0; transition: opacity .15s; }
+  /* Search comes first; it stays in reach while the list goes by. */
+  .toolbar { position: sticky; top: 0; z-index: 2; container-type: scroll-state; display: flex; gap: 14px 12px; align-items: center; flex-wrap: wrap; margin: 10px 0 0; padding: 12px 0; }
+  /* Once it sticks it gets the page behind it, and the rows go under. Browsers without the query just let them show through the gaps. */
+  .toolbar::before { content: ""; position: absolute; z-index: -1; inset: 0 -24px; background: var(--bg); box-shadow: 0 1px 0 var(--line), 0 10px 20px -16px rgba(15, 27, 45, .3); opacity: 0; transition: opacity .15s; }
   @container scroll-state(stuck: top) { .toolbar::before { opacity: 1; } }
   .welcome:not([hidden]) + .toolbar { margin-top: 12px; }
-  .toolbar input[type=search] { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 52px; padding: 10px 22px; font-size: 16px; border-radius: var(--r-pill); border-color: var(--line); box-shadow: var(--shadow-2); }
+  .toolbar input[type=search] { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 46px; padding: 8px 16px; font-size: 15px; border-radius: 10px; }
   .toolbar select { max-width: 100%; }
-  #notice { margin: 10px 0; min-height: 1.6em; font-size: var(--fs-sm); color: var(--ink-2); }
+  #notice { margin: 2px 0 14px; font-size: var(--fs-sm); color: var(--ink-2); }
+  #notice:empty { margin: 0; }
 
   /* One out of the pile: a list of hundreds is nowhere to start. */
-  .revisit { margin-bottom: 18px; padding: 16px 24px 18px; border-radius: var(--r-lg); background: var(--pick); }
-  .revisit h2 { font-size: var(--fs-sm); font-weight: 700; color: var(--pick-ink); }
+  .revisit { margin-bottom: 14px; padding: 14px 20px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+  .revisit h2 { font-size: var(--fs-xs); font-weight: 600; color: var(--pick-ink); }
   .revisit ul { list-style: none; margin: 6px 0 0; padding: 0; }
   .revisit .item { border: 0; padding: 0; }
-  .revisit .title { font-size: 18px; }
+  .revisit .title { font-size: 16px; }
   .revisit .about { margin: 8px 0 0; max-width: 46em; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .revisit .actions { margin-top: 12px; }
 
-  #list { padding: 0 24px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+  #list { padding: 0 20px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
   #list:empty { display: none; }
   #list > li:first-child { border-top: 0; }
   #list > li:last-child { border-bottom: 0; }
-  #list > .item { position: relative; padding: 18px 0 18px 30px; content-visibility: auto; contain-intrinsic-size: auto 76px; }
-  /* Still owed: the bookmark hangs from the top of the row until you have learned it. */
-  #list > .item:not(.done, .empty)::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 34px; background: var(--ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
-  .title { font-size: 16px; }
+  #list > .item { position: relative; padding: 16px 0 16px 16px; content-visibility: auto; contain-intrinsic-size: auto 76px; }
+  /* Not read yet: a mark at the head of the row until you have. */
+  #list > .item:not(.done, .empty)::before { content: ""; position: absolute; left: 0; top: 19px; width: 3px; height: 16px; border-radius: 2px; background: var(--beam); }
+  .title { font-size: 15px; }
   .meta { gap: 2px 10px; font-size: var(--fs-sm); }
   .meta .thin { cursor: help; }
   .actions { display: flex; gap: 4px 8px; flex-wrap: wrap; margin-top: 8px; }

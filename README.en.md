@@ -6,7 +6,7 @@
 
 [简体中文](README.md) · **English**
 
-<a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en"><img src="docs/assets/v2/hero-en.webp" alt="Press save and the gull carries it off; three months later you open a related video, and it lands with that save, one click from the second that explains it" width="100%"></a>
+<a href="https://jaspinxu.github.io/ChekhovsGun/?lang=en"><img src="docs/assets/v2/hero-en.webp" alt="Press save under a video; three months later you open another one about the same thing, and the one you saved comes up by itself, one click from the second that explains it" width="100%"></a>
 
 <h3>
 <a href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg">Add to Edge</a>&emsp;
@@ -64,7 +64,7 @@ The store build and the unpacked build are two different extensions with separat
 
 ### Then
 
-Your library opens by itself and the gull walks you through the first step: **press the site you use most and import what you already saved**. Reminders start at 15 saves; until then it stays quiet, and search works from the first one. After that, just press each site's own save button as usual.
+Your library opens by itself with one thing to do first: **press the site you use most and import what you already saved**. Reminders start at 15 saves; until then it stays quiet, and search works from the first one. After that, just press each site's own save button as usual.
 
 <details>
 <summary><b>Supported browsers and upgrading</b></summary>
@@ -264,7 +264,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 
 ## How it works
 
-<img src="docs/assets/v2/pipeline-en.webp" alt="The journey of one save, drawn as five islands: save, index, find then weigh, remind, learned; the boat beside them is the optional Python backend, for bulk sync, transcripts and full page text" width="100%">
+<img src="docs/assets/v2/pipeline-en.webp" alt="From a save to the moment it comes back, all inside your browser. When you save: read the page, cut it into timed passages, index it by words and by meaning, store it in IndexedDB. When you open a page: search both indexes, merge the two lists, work out how sure it is, and speak up only from 0.45, at the right second" width="100%">
 
 1. **Take things in**, two ways that meet in the same place:
    - **The browser extension**, on its own, does the whole job. It
@@ -640,7 +640,9 @@ This variable only affects the optional Python backend; in the extension the thr
 
 ## How retrieval works (and why)
 
-<img src="docs/assets/v2/retrieval-en.webp" alt="First place is not enough to interrupt you: for a post about Schengen days and a post about bass fishing, the same saved Schengen explainer comes first, with rank scores of 0.0289 and 0.0273; its confidence of 0.36 passes the 0.33 gate and shows a card, 0.18 does not and stays quiet" width="100%">
+<img src="docs/assets/v2/retrieval-en.webp" alt="The 144 pages of the evaluation set, one dot each, placed by how sure the extension was, with the line at 0.45: 55 of the 60 pages that deserve a reminder got the right one, 4 of the 84 that do not got one anyway" width="100%">
+
+The line was set by looking at these 144 pages, so there is a second set it was never tuned on: 78.3% reminded, 2.4% raised for nothing ([evaluation](eval/README.md)).
 
 **Hybrid retrieval.** The default vector backend is a zero-dependency hashed n-gram
 encoder — it works straight out of a clone, with no API key and no model download. The

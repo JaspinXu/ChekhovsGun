@@ -1,36 +1,36 @@
 /* ChekhovsGun shared UI — popup, options, library. Light only, system fonts, no remote assets.
-   Sunrise over the sea: a warm sky and waves on top (.horizon), sand under them, white paper to read on.
-   Beak orange is what to press and where you are, sea blue is what you can follow, ribbon red is what
-   you still owe. Page-specific layout stays in each page. */
+   A tool to work with: white paper on cool grey, thin lines, flat buttons. Ink is what to press. Amber is
+   information (the words that matched, how far you are, what you have not got to yet), never decoration.
+   Until 0.10 this was a sunrise over the sea with buttons like toy bricks: it read as a toy.
+   Page-specific layout stays in each page. */
 
 :root {
   color-scheme: light;
 
   /* surfaces */
-  --bg: #fdf7ee;          /* page: sand */
+  --bg: #f5f6f8;
   --surface: #ffffff;     /* cards, inputs, popup */
-  --sunken: #f5ecdd;      /* quoted passages, track of bars */
-  --line: #eadfce;        /* decorative dividers (not a UI boundary) */
-  --line-strong: #6f8a9c; /* input / button boundaries, over 3:1 on bg */
+  --sunken: #edf0f4;      /* quoted passages, track of bars */
+  --line: #e1e6ec;        /* decorative dividers (not a UI boundary) */
+  --line-strong: #8492a3; /* input / button boundaries, over 3:1 on white */
 
   /* text */
-  --ink: #12283b;
-  --ink-2: #3c5468;       /* secondary text */
-  --ink-3: #4f677a;       /* meta, hints; over 4.5:1 on bg */
+  --ink: #0f1b2d;
+  --ink-2: #43516a;       /* secondary text */
+  --ink-3: #5b6880;       /* meta, hints; over 4.5:1 on bg */
 
-  /* accent: beak orange to press, sea blue for text and links */
-  --accent: #ffab2e;
-  --accent-hover: #ffb84f;
-  --accent-border: #cf7405;  /* the lip a button stands on */
-  --on-accent: #2b1700;
-  --accent-ink: #0b5a8a;
-  --accent-tint: #def0fb;
-  --accent-tint-line: #a4cfe9;
-  --check: #0b6aa3;       /* checkbox fill, white tick over 4.5:1 */
-  --hl: #ffe2a3;          /* matched words */
-  --pick: #ffefd3;  --pick-ink: #8a4a00;  /* the chosen filter */
-  --ribbon: #f0523a;      /* still owed: the bookmark the gull carries */
-  --sky: linear-gradient(#c4e5f8, #fdebd3 62%, #ffcf94);
+  /* accent: ink to press, blue to follow */
+  --accent: #14233a;
+  --accent-hover: #2a3f61;
+  --accent-border: #14233a;
+  --on-accent: #ffffff;
+  --accent-ink: #1459a6;
+  --accent-tint: #ebf2fb;
+  --accent-tint-line: #b9d2ee;
+  --check: #1459a6;       /* checkbox fill, white tick over 4.5:1 */
+  --beam: #f08c1e;        /* amber: the matched passage, progress, still to read */
+  --hl: #ffe3a6;          /* matched words */
+  --pick: #fff3dc;  --pick-ink: #834700;  /* the chosen filter */
 
   /* status */
   --good: #1d6b3f;  --good-tint: #e2f5e9;  --good-line: #a9dbbd;
@@ -45,8 +45,8 @@
 
   /* space, radius, shadow */
   --s-1: 4px;  --s-2: 8px;  --s-3: 12px;  --s-4: 16px;  --s-5: 24px;  --s-6: 40px;
-  --r-sm: 10px;  --r-md: 14px;  --r-lg: 22px;  --r-pill: 999px;
-  --shadow-2: 0 14px 34px rgba(18, 40, 59, .16);
+  --r-sm: 7px;  --r-md: 9px;  --r-lg: 12px;  --r-pill: 999px;
+  --shadow-2: 0 10px 30px -8px rgba(15, 27, 45, .22);
   --ease: cubic-bezier(.2, .8, .3, 1);
   --dur: .18s;
   --hit: 36px;            /* minimum control height, above the 24px floor */
@@ -73,32 +73,21 @@ code { font-size: .92em; background: var(--sunken); padding: 1px 5px; border-rad
 
 /* 小契 (gull.js). Its size is set where it stands; what it says sits in a bubble beside it. */
 .gull { display: block; width: 100%; height: auto; overflow: visible; }
-.perch { flex: none; width: 56px; }
+.perch { flex: none; width: 44px; }
 
-/* The top of every page: a sunrise, with the page's own header standing in it. --rise (0 to 1) is how
-   high the sun is; the library and the popup set it to the share you have finished. */
-.horizon { --rise: .35; --sea: 72px; --sun: 96px; position: relative; isolation: isolate; overflow: clip; padding-bottom: calc(var(--sea) - 26px); background: var(--sky); }
-.horizon::before {
-  content: ""; position: absolute; z-index: -2; right: var(--sun-x, 26%); width: var(--sun); height: var(--sun); border-radius: 50%;
-  bottom: calc(var(--sea) * .8 - var(--sun) * (.72 - var(--rise) * .72)); background: #ffb648;
-  box-shadow: 0 0 0 calc(var(--sun) * .16) rgba(255, 182, 72, .24), 0 0 0 calc(var(--sun) * .38) rgba(255, 182, 72, .13);
-}
-.horizon::after {
-  content: ""; position: absolute; z-index: -1; inset: auto 0 -1px; height: var(--sea);
-  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 40c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v160H0z%22 fill=%22%238ccbee%22/%3E%3Cpath d=%22M0 78c120 28 240 28 360 0s240-28 360 0 240 28 360 0 240-28 360 0v122H0z%22 fill=%22%234aa6d9%22/%3E%3Cpath d=%22M0 116c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v84H0z%22 fill=%22%231f8ac4%22/%3E%3Cpath d=%22M0 176c180-26 300 14 480-4s300-22 480-2 300 20 480-4v34H0z%22 fill=%22%23fff%22 opacity=%22.75%22/%3E%3Cpath d=%22M0 186c180-24 300 14 480-3s300-21 480-2 300 19 480-3v22H0z%22 fill=%22%23fdf7ee%22/%3E%3C/svg%3E") 50% 100% / 100% 100% no-repeat;
-}
+/* The top of every page: its own header on white, one line under it. */
+.horizon { background: var(--surface); border-bottom: 1px solid var(--line); }
 .says {
-  position: relative; padding: 10px 14px; border-radius: 16px; background: var(--surface); color: var(--ink);
-  border: 2px solid var(--line); font-weight: 600; line-height: 1.5;
+  position: relative; padding: 9px 13px; border-radius: 10px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); font-weight: 600; line-height: 1.5;
   word-break: keep-all; overflow-wrap: anywhere; /* Chinese breaks at punctuation, not mid-phrase */
 }
 .says::before, .says::after { content: ""; position: absolute; top: 50%; border: solid transparent; transform: translateY(-50%); }
 .says::before { left: -11px; border-width: 8px 11px 8px 0; border-right-color: var(--line); }
-.says::after { left: -8px; border-width: 6px 9px 6px 0; border-right-color: var(--surface); }
+.says::after { left: -9px; border-width: 7px 10px 7px 0; border-right-color: var(--surface); }
 @media (prefers-reduced-motion: no-preference) {
   .gull .z { animation: snooze 3s ease-in-out 3; }
   .hop .gull { animation: hop .5s var(--ease); }
-  .horizon::before { transition: bottom 1.2s var(--ease); }
 }
 @keyframes hop { 30% { transform: translateY(-12px) rotate(-4deg); } 60% { transform: translateY(0) scaleY(.95); } }
 @keyframes snooze { 0% { opacity: 0; translate: -4px 5px; } 40%, 80% { opacity: 1; translate: 0 0; } }
@@ -108,27 +97,24 @@ code { font-size: .92em; background: var(--sunken); padding: 1px 5px; border-rad
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: var(--focus); }
 :focus:not(:focus-visible) { outline: none; }
 
-/* buttons: bare <button> and .button are the secondary style. They stand on a lip and sink onto
-   it when pressed, so a click can be felt; .quiet ones are flat. */
+/* buttons: bare <button> and .button are the secondary style; .quiet ones have no edge. */
 button, .button {
-  --lip: #b9cfdd;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: var(--hit); padding: 6px 16px; border-radius: var(--r-md);
-  font: inherit; font-size: var(--fs-sm); font-weight: 650; line-height: 1.3; text-decoration: none;
-  cursor: pointer; color: var(--accent-ink); background: var(--surface);
-  border: 1.5px solid var(--line-strong); box-shadow: 0 3px 0 var(--lip);
-  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), translate .1s ease-out, box-shadow .1s ease-out;
+  min-height: var(--hit); padding: 6px 14px; border-radius: var(--r-md);
+  font: inherit; font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; text-decoration: none;
+  cursor: pointer; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line-strong);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), translate .1s ease-out;
 }
-button:hover, .button:hover { background: var(--accent-tint); }
-button:active, .button:active { translate: 0 3px; box-shadow: 0 0 0 var(--lip); }
+button:hover, .button:hover { background: var(--sunken); }
+button:active, .button:active { translate: 0 1px; }
 button:disabled, button[aria-disabled=true] { cursor: default; color: var(--ink-3); background: var(--sunken); border-color: var(--line); box-shadow: none; translate: none; }
-button.primary, .button.primary { --lip: var(--accent-border); color: var(--on-accent); background: var(--accent); border-color: var(--accent-border); font-weight: 700; }
+button.primary, .button.primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent-border); }
 button.primary:hover, .button.primary:hover { background: var(--accent-hover); }
 button.primary:disabled { color: var(--ink-3); background: var(--sunken); border-color: var(--line); }
-button.quiet, .button.quiet { color: var(--ink-2); background: transparent; border-color: transparent; box-shadow: none; }
+button.quiet, .button.quiet { color: var(--ink-2); background: transparent; border-color: transparent; }
 button.quiet:hover, .button.quiet:hover { background: var(--sunken); color: var(--ink); }
-button.quiet:active, .button.quiet:active { translate: 0 1px; }
-button.danger, .button.danger { --lip: var(--bad-line); color: var(--bad); border-color: var(--bad); }
+button.danger, .button.danger { color: var(--bad); border-color: var(--bad); }
 button.danger:hover { background: var(--bad-tint); }
 button.small, .button.small { min-height: 30px; padding: 3px 12px; font-size: var(--fs-xs); border-radius: var(--r-sm); }
 button.block, .button.block { display: flex; width: 100%; }
@@ -139,7 +125,7 @@ label { cursor: pointer; }
 input[type=text], input[type=password], input[type=search], input[type=number], input[type=url], select, textarea {
   min-height: var(--hit); padding: 6px 11px; border-radius: var(--r-sm);
   font: inherit; font-size: var(--fs-sm); color: var(--ink); background: var(--surface);
-  border: 1.5px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
 }
 input[type=text], input[type=password], input[type=search], textarea { width: 100%; }
 input[type=number] { width: 7.5em; }
@@ -150,14 +136,14 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 .check input { margin-top: 2px; }
 
 /* segmented filter (library status) */
-.seg { display: inline-flex; border: 1.5px solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
 .seg button { border: 0; border-radius: 0; box-shadow: none; background: transparent; color: var(--ink-2); font-weight: 500; }
 .seg button:active { translate: none; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button:hover { background: var(--pick); }
-.seg button[aria-pressed=true] { background: var(--pick); color: var(--pick-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+.seg button[aria-pressed=true] { background: var(--pick); color: var(--pick-ink); font-weight: 600; }
 .seg .n { min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--sunken); color: var(--ink-2); font-size: 12px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
-.seg .n.owe { background: var(--accent); color: var(--on-accent); }
+.seg .n.owe { background: var(--beam); color: #2b1700; }
 
 /* notes: info (default, neutral), warm, bad, good. Tint + text, never colour alone */
 .note {
@@ -170,8 +156,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 .note a { color: inherit; font-weight: 600; }
 
 /* progress bar: <div class="bar"><i style="width:..%"></i></div> */
-.bar { height: 12px; border-radius: var(--r-pill); background: var(--sunken); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); transition: width .6s var(--ease); }
+.bar { height: 8px; border-radius: var(--r-pill); background: var(--sunken); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--beam); transition: width .6s var(--ease); }
 .legend { display: flex; justify-content: space-between; gap: var(--s-3); margin-top: 6px; font-size: var(--fs-xs); color: var(--ink-2); }
 .legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
@@ -183,7 +169,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 .title { font-weight: 620; color: var(--ink); text-decoration: none; }
 a.title:hover { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-3); }
-.quote { margin: var(--s-2) 0 0; padding-left: 10px; border-left: 3px solid var(--accent); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.65; }
+.quote { margin: var(--s-2) 0 0; padding-left: 10px; border-left: 2px solid var(--beam); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.65; }
 
 /* badges and pills: always carry text */
 .badge, .src {

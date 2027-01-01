@@ -263,8 +263,6 @@
     $("n-all").textContent = String(items.length);
     $("n-active").textContent = String(active);
     $("n-digested").textContent = String(digested);
-    // The more you have learned, the higher the sun; the line above says it in words.
-    $("horizon").style.setProperty("--rise", String(items.length ? digested / items.length : 0));
     // Until reminders start, and from then on when asked for. Once here it
     // stays put: what an import brought is said in it.
     if (items.length < minItems) welcoming = true;

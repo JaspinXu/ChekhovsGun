@@ -243,7 +243,6 @@
     const barely = digested > 0 && !rate; // something learned must not read as nothing
     $("rate").textContent = t("学完率 {n}%", { n: barely ? "<1" : rate });
     $("bar").style.width = `${barely ? 1 : rate}%`;
-    $("horizon").style.setProperty("--rise", String(rate / 100)); // the sun climbs as you learn
 
     // The encoder is the one piece that can be "working, but not at full
     // strength", and that is worth saying out loud rather than leaving the user

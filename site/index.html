@@ -17,63 +17,58 @@
 <body>
 <a class="skip" href="#main"><span lang="zh-CN">跳到正文</span><span lang="en">Skip to content</span></a>
 <header class="nav" id="nav">
-  <a class="home" href="./"><img src="icon128.png" width="34" height="34" alt=""><b>ChekhovsGun</b></a>
-  <nav>
-    <a class="button small primary get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install for free</span></a>
-    <a href="https://github.com/JaspinXu/ChekhovsGun">GitHub</a>
-    <button type="button" class="flat" id="lang" aria-label="Switch to English">English</button>
-  </nav>
+  <div>
+    <a class="home" href="./"><img src="icon128.png" width="28" height="28" alt=""><b>ChekhovsGun</b></a>
+    <nav>
+      <a href="#sure"><span lang="zh-CN">怎么判断</span><span lang="en">How it decides</span></a>
+      <a href="#inside"><span lang="zh-CN">怎么工作</span><span lang="en">How it works</span></a>
+      <a href="https://github.com/JaspinXu/ChekhovsGun">GitHub</a>
+      <button type="button" id="lang" aria-label="Switch to English">English</button>
+      <a class="button primary small get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install for free</span></a>
+    </nav>
+  </div>
 </header>
 
 <main id="main">
   <section class="hero">
-    <h1><span lang="zh-CN">你只管收藏。<br>该看的时候，它自己回来。</span><span lang="en">Just hit save.<br>It comes back when it matters.</span></h1>
-    <p class="lede"><span lang="zh-CN">刷到相关内容时，你收藏过的那一条自己跳出来，带你到讲这件事的那一秒（视频要有字幕或章节）。</span><span lang="en">Scroll onto something related and the thing you once saved shows up, at the second that explains it when the video has subtitles or chapters.</span></p>
-    <div class="cta">
-      <a class="button primary get" id="get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install for free</span></a>
-      <a class="button" href="https://github.com/JaspinXu/ChekhovsGun"><span lang="zh-CN">看源码</span><span lang="en">See the source</span></a>
+    <div class="pitch">
+      <h1><span lang="zh-CN">你只管收藏。<br>该看的时候，<br>它自己回来。</span><span lang="en">Just hit save.<br>It comes back<br>when it matters.</span></h1>
+      <p class="lede"><span lang="zh-CN">刷到相关内容时，你收藏过的那一条自己跳出来，带你到讲这件事的那一秒（视频要有字幕或章节）。</span><span lang="en">Scroll onto something related and the thing you once saved shows up, at the second that explains it when the video has subtitles or chapters.</span></p>
+      <div class="cta">
+        <a class="button primary get" id="get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install for free</span></a>
+        <a class="button" href="https://github.com/JaspinXu/ChekhovsGun"><span lang="zh-CN">看源码</span><span lang="en">Source code</span></a>
+      </div>
+      <p class="fine" id="get-note"><span lang="zh-CN">电脑上的 Edge 和 Chrome。MIT 开源，不用注册，界面有中文和英文。</span><span lang="en">For Edge and Chrome on a computer. MIT licensed, no account, in English and Chinese.</span></p>
     </div>
-    <p class="fine" id="get-note" role="status"><span lang="zh-CN">电脑上的 Edge 和 Chrome。不用注册。界面有中文和英文。</span><span lang="en">For Edge and Chrome on a computer. No account. In English and Chinese.</span></p>
 
-    <div class="stage" id="stage">
-      <div class="gull-spot" id="bird" aria-hidden="true"></div>
-      <p class="bubble" id="bubble" role="status" aria-live="polite"></p>
-      <div class="window" id="window" role="group" aria-label="演示 / Demo">
+    <!-- The demo: a page somebody would be watching, their own save button, and the card as the extension draws it. -->
+    <div class="demo" id="demo">
+      <div class="window" id="window">
         <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span id="when"></span></div>
         <div class="page">
           <div class="watch">
-            <div class="player" id="player">
-              <svg viewBox="0 0 640 330" aria-hidden="true">
-                <g class="scene-a" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                  <g stroke="#8fd0f5"><rect x="70" y="60" width="86" height="54" rx="12"/><rect x="70" y="138" width="86" height="54" rx="12"/><rect x="70" y="216" width="86" height="54" rx="12"/></g>
-                  <path d="M160 87c60 0 70 34 116 40M160 165c50 0 70-10 116-26M400 134h54M160 243c150 0 230-30 300-84" stroke="#5f87a3"/>
-                  <circle cx="338" cy="134" r="60" stroke="#ffab2e"/><rect x="458" y="104" width="112" height="60" rx="14" stroke="#fff"/>
-                  <g fill="#fff" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="26" text-anchor="middle"><text x="113" y="96">Q</text><text x="113" y="174">K</text><text x="113" y="252">V</text><text x="338" y="143">Q · K</text><text x="514" y="143" font-size="22">softmax</text></g>
-                </g>
-                <g class="scene-b" fill="none" stroke-width="3" stroke-linejoin="round">
-                  <g fill="#1d4766" stroke="#8fd0f5"><rect x="210" y="226" width="220" height="40" rx="12"/><rect x="210" y="172" width="220" height="40" rx="12"/><rect x="210" y="118" width="220" height="40" rx="12" fill="#5c4110" stroke="#ffab2e"/><rect x="210" y="64" width="220" height="40" rx="12"/></g>
-                  <path d="M320 300v-30M320 60V30" stroke="#5f87a3" stroke-linecap="round"/>
-                  <g fill="#fff" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="17" text-anchor="middle"><text x="320" y="252">Embedding</text><text x="320" y="198">Feed forward</text><text x="320" y="144">Self-attention</text><text x="320" y="90">Softmax</text></g>
-                </g>
-              </svg>
+            <div class="player">
+              <img id="slide" src="img/lecture-a.svg" alt="" width="1280" height="720">
               <p class="caption" id="caption"></p>
               <div class="track"><i id="track"></i></div>
               <span class="time" id="time"></span>
             </div>
             <h2 id="video"></h2>
             <div class="acts">
-              <span class="act" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8c2 0 3 1 2.6 3L13 9h5.5c1.5 0 2.3 1.2 2 2.5l-1.7 7c-.3 1-1 1.5-2 1.5H7"/></svg><span lang="zh-CN">2.4 万</span><span lang="en">24K</span></span>
-              <button type="button" class="act save" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg><b><span lang="zh-CN">收藏</span><span lang="en">Save</span></b></button>
+              <span class="who" aria-hidden="true"><i id="face"></i><span id="author"></span></span>
+              <span class="act" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6.5 9v7.5h7.3a1.8 1.8 0 0 0 1.8-1.4l1.1-4.8a1.6 1.6 0 0 0-1.6-2h-3.6V4.7A1.7 1.7 0 0 0 9.8 3zM6.5 9H3.3v7.5h3.2"/></svg><span lang="zh-CN">2.4 万</span><span lang="en">24K</span></span>
+              <button type="button" class="act save" id="save"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.6l2.3 4.7 5.2.7-3.8 3.6.9 5.2L10 14.3l-4.6 2.5.9-5.2L2.5 8l5.2-.7z"/></svg><b><span lang="zh-CN">收藏</span><span lang="en">Save</span></b></button>
             </div>
           </div>
-          <div class="rail" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <ul class="rail" aria-hidden="true"><li><span class="thumb"><img src="img/thumb-descent.svg" alt="" width="320" height="180" loading="lazy"><i>14:06</i></span><span><b><span lang="zh-CN">梯度下降，到底在下降什么</span><span lang="en">Gradient descent: what goes down?</span></b><small><span lang="zh-CN">一米八的导数<br>18.2 万播放</span><span lang="en">182K views</span></small></span></li><li><span class="thumb"><img src="img/thumb-overfit.svg" alt="" width="320" height="180" loading="lazy"><i>8:41</i></span><span><b><span lang="zh-CN">过拟合：验证集什么时候开始变坏</span><span lang="en">Overfitting: when validation turns</span></b><small><span lang="zh-CN">调参笔记<br>9.7 万播放</span><span lang="en">97K views</span></small></span></li><li><span class="thumb"><img src="img/thumb-position.svg" alt="" width="320" height="180" loading="lazy"><i>11:52</i></span><span><b><span lang="zh-CN">位置编码为什么用正弦</span><span lang="en">Why positional encoding uses sines</span></b><small><span lang="zh-CN">周末读论文<br>6.3 万播放</span><span lang="en">63K views</span></small></span></li><li><span class="thumb"><img src="img/thumb-softmax.svg" alt="" width="320" height="180" loading="lazy"><i>5:28</i></span><span><b><span lang="zh-CN">Softmax 的温度，一张图讲清</span><span lang="en">Softmax temperature in one plot</span></b><small><span lang="zh-CN">茶歇算法课<br>12.4 万播放</span><span lang="en">124K views</span></small></span></li><li><span class="thumb"><img src="img/thumb-kernel.svg" alt="" width="320" height="180" loading="lazy"><i>9:15</i></span><span><b><span lang="zh-CN">卷积核在看什么</span><span lang="en">What a kernel looks at</span></b><small><span lang="zh-CN">深一度视觉<br>21 万播放</span><span lang="en">210K views</span></small></span></li></ul>
         </div>
         <section class="card" id="card" aria-label="ChekhovsGun" hidden>
+          <div class="bird" id="bird" aria-hidden="true"></div>
           <h3><span lang="zh-CN">你收藏过 1 条相关的</span><span lang="en">You saved 1 related thing</span></h3>
           <div class="body">
             <b><span lang="zh-CN">注意力机制图解：Q、K、V 是怎么算出来的</span><span lang="en">Attention, drawn: where Q, K and V come from</span></b>
-            <small><span lang="zh-CN">3 个月前收藏</span><span lang="en">saved 3 months ago</span></small>
-            <blockquote><span lang="zh-CN"><mark>注意力</mark>分数就是 <mark>Query</mark> 和每个 <mark>Key</mark> 做点积，所以要除以根号 d……</span><span lang="en">The <mark>attention</mark> score is the dot product of the <mark>query</mark> with every <mark>key</mark>, hence the square root of d…</span></blockquote>
+            <small><span lang="zh-CN">茶歇算法课 · 3 个月前收藏</span><span lang="en">Tea Break Algorithms · saved 3 months ago</span></small>
+            <blockquote><span lang="zh-CN"><mark>注意力</mark>分数就是 <mark>Query</mark> 和每个 <mark>Key</mark> 做点积。维度越高点积越大，所以要<mark>除以根号 d</mark>，不然 softmax 会变得很尖。</span><span lang="en">The <mark>attention</mark> score is the dot product of the <mark>query</mark> with every <mark>key</mark>. It grows with the dimension, so <mark>divide by √d</mark> or softmax saturates.</span></blockquote>
             <div class="row">
               <button type="button" class="small primary" id="jump"><span lang="zh-CN">跳到 12:20</span><span lang="en">Jump to 12:20</span></button>
               <button type="button" class="small" id="done"><span lang="zh-CN">学完了</span><span lang="en">Got it</span></button>
@@ -81,95 +76,120 @@
           </div>
         </section>
       </div>
-      <button type="button" class="small" id="again" hidden><span lang="zh-CN">再玩一次</span><span lang="en">Play it again</span></button>
+      <p class="say" role="status"><span id="say"></span><button type="button" class="link" id="again" hidden><span lang="zh-CN">再来一次</span><span lang="en">Play it again</span></button></p>
     </div>
-    <svg class="sea" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 70c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v250H0z" fill="#8ccbee"/>
-      <path d="M0 120c120 30 240 30 360 0s240-30 360 0 240 30 360 0 240-30 360 0v200H0z" fill="#4aa6d9"/>
-      <path d="M0 180c120-26 240-26 360 0s240 26 360 0 240-26 360 0 240 26 360 0v140H0z" fill="#1f8ac4"/>
-      <path d="M0 291c180-22 300 12 480-3s300-18 480-2 300 16 480-3v37H0z" fill="#fff" opacity=".75"/>
-      <path d="M0 303c180-20 300 11 480-3s300-17 480-2 300 15 480-3v25H0z" fill="#fdf7ee"/>
-    </svg>
   </section>
 
   <section class="sites">
-    <h2><span lang="zh-CN">就在你本来逛的网站上。</span><span lang="en">On the sites you already use.</span></h2>
-    <p class="lede"><span lang="zh-CN">点它们自己的收藏按钮，就收进来了。以前攒下的，大多能一键导入。</span><span lang="en">Press their own save button and it is in. Most of what you piled up before can be imported in one go.</span></p>
-    <ul class="tiles" id="tiles"></ul>
-    <p class="fine"><span lang="zh-CN">公众号、Reddit、Stack Overflow 这些，还有别的任何网页：点工具栏上的海鸥图标，再点「收进 ChekhovsGun」。</span><span lang="en">Reddit, Stack Overflow, WeChat articles and any other page: press the gull in your toolbar, then “Save to ChekhovsGun”.</span></p>
+    <p><span lang="zh-CN">点这些网站自己的收藏就行，以前攒下的大多能一键导入：</span><span lang="en">Press these sites’ own save buttons. Most of what you piled up before can be imported in one go:</span></p>
+    <ul id="tiles"></ul>
+    <p class="fine"><span lang="zh-CN">公众号、Reddit、Stack Overflow 和别的任何网页：点工具栏上的图标，再点「收进 ChekhovsGun」。</span><span lang="en">Reddit, Stack Overflow, WeChat articles and any other page: press the icon in your toolbar, then “Save to ChekhovsGun”.</span></p>
   </section>
 
-  <section class="why">
+  <section class="sure" id="sure">
     <div>
-      <img class="scene" src="scene-second.webp" width="1080" height="720" alt="" loading="lazy" />
-      <p><span lang="zh-CN"><b>带你到那一秒。</b>视频有字幕或章节时，从讲这件事的那一秒打开；帖子滚到那一段并高亮。不用从头再看一遍。</span><span lang="en"><b>Straight to the second.</b> Videos with subtitles or chapters open at the second that explains it, posts scroll to the passage and highlight it.</span></p>
+      <h2><span lang="zh-CN">排第一，不等于值得打扰你</span><span lang="en">Ranked first is not reason enough to interrupt you</span></h2>
+      <p><span lang="zh-CN">搜索总会给出一个第一名，哪怕它讲的是另一回事。所以 ChekhovsGun 另外算一个数：对这一条有多确定。够门槛才弹，不够就不出声。</span><span lang="en">Search always has a first result, even when it is about something else. So ChekhovsGun works out another number: how sure it is about that one. Above the line it speaks up, below it stays quiet.</span></p>
+      <p><span lang="zh-CN">图里是评测集的 144 个页面，一个点一页，位置就是扩展给出的把握。</span><span lang="en">The chart is the 144 pages of the test set. Each dot is a page, placed by how sure the extension was.</span></p>
+      <dl class="tally">
+        <div><dt><b id="hit"></b></dt><dd><span lang="zh-CN">该提醒的页面，提醒对了</span><span lang="en">pages that deserved a reminder got the right one</span></dd></div>
+        <div><dt><b id="false"></b></dt><dd><span lang="zh-CN">不该提醒的，误弹了</span><span lang="en">that did not, got one anyway</span></dd></div>
+      </dl>
+      <p class="fine"><span lang="zh-CN">门槛就是看着这批页面定的。换 12 个没见过的主题再考一次：提醒 78.3%，误弹 2.4%。</span><span lang="en">The line was set by looking at these pages. On 12 topics it had never seen: 78.3% reminded, 2.4% raised for nothing.</span> <a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/eval/README.md"><span lang="zh-CN">评测怎么做的</span><span lang="en">How it is tested</span></a></p>
     </div>
-    <div>
-      <img class="scene" src="scene-quiet.webp" width="1080" height="720" alt="" loading="lazy" />
-      <p><span lang="zh-CN"><b>拿不准，就不出声。</b>收藏满 15 条才开始提醒。点一下「不相关」，那一条在这一页就不再出现。</span><span lang="en"><b>Quiet unless it is sure.</b> It waits until you have 15 saves. Press “Not related” and that save stays off that page.</span></p>
+    <figure id="chart" class="chart"></figure>
+  </section>
+
+  <section class="inside" id="inside">
+    <h2><span lang="zh-CN">一次收藏，和它回来的路</span><span lang="en">From a save to the moment it comes back</span></h2>
+    <div class="browser">
+      <p class="edge"><span lang="zh-CN">全部在你的浏览器里</span><span lang="en">All of it inside your browser</span></p>
+      <div class="lane">
+        <h3><span lang="zh-CN">你点收藏时</span><span lang="en">When you save</span></h3>
+        <ol>
+          <li class=""><svg viewBox="0 0 176 58" aria-hidden="true"><rect x="1" y="3" width="76" height="50" rx="6" fill="#fff" stroke="#14233a" stroke-width="1.5"/><rect x="11" y="12" width="44" height="6" rx="3" fill="#14233a"/><rect x="11" y="24" width="56" height="6" rx="3" fill="#cdd6e0"/><rect x="11" y="33" width="50" height="6" rx="3" fill="#cdd6e0"/><rect x="11" y="42" width="34" height="6" rx="3" fill="#cdd6e0"/><path d="M90 28h16m-5-5 5 5-5 5" fill="none" stroke="#14233a" stroke-width="1.5"/><rect x="118" y="14" width="50" height="6" rx="3" fill="#cdd6e0"/><rect x="118" y="25" width="42" height="6" rx="3" fill="#cdd6e0"/><rect x="118" y="36" width="54" height="6" rx="3" fill="#f08c1e"/></svg><b><span lang="zh-CN">读这一页</span><span lang="en">Read the page</span></b><span><span lang="zh-CN">标题、作者、简介；视频的字幕或章节，帖子的正文</span><span lang="en">Title, author, description; a video’s subtitles or chapters, a post’s text</span></span></li>
+          <li class=""><svg viewBox="0 0 176 58" aria-hidden="true"><rect x="1" y="6" width="92" height="11" rx="5.5" fill="#cdd6e0"/><text x="101" y="15" font-size="11.5" fill="#5b6880" >0:00–1:28</text><rect x="1" y="23" width="104" height="11" rx="5.5" fill="#f08c1e"/><text x="113" y="32" font-size="11.5" fill="#5b6880" >12:20–13:46</text><rect x="1" y="40" width="78" height="11" rx="5.5" fill="#cdd6e0"/><text x="87" y="49" font-size="11.5" fill="#5b6880" >13:40–15:02</text></svg><b><span lang="zh-CN">切成小段</span><span lang="en">Cut it into passages</span></b><span><span lang="zh-CN">每段最多 420 字，视频段带着起止时间</span><span lang="en">Up to 420 characters each; video passages keep their start and end</span></span></li>
+          <li class="two"><svg viewBox="0 0 176 58" aria-hidden="true"><text x="1" y="18" font-size="11.5" fill="#14233a" font-weight="600">BM25</text><rect x="44" y="5" width="60" height="17" rx="5" fill="#14233a"/><text x="74" y="17.5" font-size="11.5" fill="#fff" text-anchor="middle">softmax</text><rect x="109" y="5" width="46" height="17" rx="5" fill="#cdd6e0"/><text lang="zh-CN" x="132" y="17.5" font-size="11.5" fill="#14233a" text-anchor="middle">除以</text><text lang="en" x="132" y="17.5" font-size="11.5" fill="#14233a" text-anchor="middle">divide</text><text lang="zh-CN" x="1" y="47" font-size="11.5" fill="#14233a" font-weight="600">384 维</text><text lang="en" x="1" y="47" font-size="11.5" fill="#14233a" font-weight="600">384-d</text><rect x="62" y="36" width="8" height="14" fill="rgba(47,111,178,0.9)"/><rect x="71" y="36" width="8" height="14" fill="rgba(47,111,178,0.25)"/><rect x="80" y="36" width="8" height="14" fill="rgba(47,111,178,0.6)"/><rect x="89" y="36" width="8" height="14" fill="rgba(47,111,178,0.12)"/><rect x="98" y="36" width="8" height="14" fill="rgba(47,111,178,0.75)"/><rect x="107" y="36" width="8" height="14" fill="rgba(47,111,178,0.4)"/><rect x="116" y="36" width="8" height="14" fill="rgba(47,111,178,0.95)"/><rect x="125" y="36" width="8" height="14" fill="rgba(47,111,178,0.3)"/><rect x="134" y="36" width="8" height="14" fill="rgba(47,111,178,0.15)"/><rect x="143" y="36" width="8" height="14" fill="rgba(47,111,178,0.7)"/><rect x="152" y="36" width="8" height="14" fill="rgba(47,111,178,0.5)"/><rect x="161" y="36" width="8" height="14" fill="rgba(47,111,178,0.85)"/></svg><b><span lang="zh-CN">建两种索引</span><span lang="en">Index it twice</span></b><span><span lang="zh-CN">关键词 BM25，认字；384 维语义向量，认意思</span><span lang="en">BM25 for the words, a 384-dimension vector for the meaning</span></span></li>
+          <li class="store"><svg viewBox="0 0 176 58" aria-hidden="true"><path d="M20 14v30c0 5 13 9 29 9s29-4 29-9V14" fill="#fff" stroke="#14233a" stroke-width="1.5"/><ellipse cx="49" cy="14" rx="29" ry="9" fill="#edf0f4" stroke="#14233a" stroke-width="1.5"/><path d="M20 29c0 5 13 9 29 9s29-4 29-9" fill="none" stroke="#14233a" stroke-width="1.5"/><text x="92" y="33" font-size="11.5" fill="#14233a" >IndexedDB</text></svg><b><span lang="zh-CN">存下来</span><span lang="en">Store it</span></b><span><span lang="zh-CN">IndexedDB，只在这台电脑上</span><span lang="en">IndexedDB, on this computer only</span></span></li>
+        </ol>
+      </div>
+      <div class="lane">
+        <h3><span lang="zh-CN">你刷到新页面时</span><span lang="en">When you open a page</span></h3>
+        <ol>
+          <li class=""><svg viewBox="0 0 176 58" aria-hidden="true"><text lang="zh-CN" x="1" y="12" font-size="11.5" fill="#5b6880">认字</text><text lang="en" x="1" y="12" font-size="11.5" fill="#5b6880">words</text><text lang="zh-CN" x="92" y="12" font-size="11.5" fill="#5b6880">认意思</text><text lang="en" x="92" y="12" font-size="11.5" fill="#5b6880">meaning</text><rect x="1" y="22" width="66" height="6" rx="3" fill="#f08c1e"/><rect x="1" y="34" width="52" height="6" rx="3" fill="#cdd6e0"/><rect x="1" y="46" width="60" height="6" rx="3" fill="#cdd6e0"/><rect x="92" y="22" width="56" height="6" rx="3" fill="#cdd6e0"/><rect x="92" y="34" width="70" height="6" rx="3" fill="#f08c1e"/><rect x="92" y="46" width="44" height="6" rx="3" fill="#cdd6e0"/></svg><b><span lang="zh-CN">拿这一页去找</span><span lang="en">Look it up</span></b><span><span lang="zh-CN">两种索引各找一遍，只找同一个平台里收藏的</span><span lang="en">Both indexes are searched, among saves from the same site</span></span></li>
+          <li class=""><svg viewBox="0 0 176 58" aria-hidden="true"><text x="1" y="13" font-size="11.5" fill="#5b6880" >1</text><rect x="16" y="6" width="118" height="8" rx="4" fill="#f08c1e"/><text x="1" y="28" font-size="11.5" fill="#5b6880" >2</text><rect x="16" y="21" width="92" height="8" rx="4" fill="#cdd6e0"/><text x="1" y="43" font-size="11.5" fill="#5b6880" >3</text><rect x="16" y="36" width="84" height="8" rx="4" fill="#cdd6e0"/><text x="1" y="58" font-size="11.5" fill="#5b6880" >4</text><rect x="16" y="51" width="60" height="8" rx="4" fill="#cdd6e0"/></svg><b><span lang="zh-CN">合成一张榜</span><span lang="en">Merge the two lists</span></b><span><span lang="zh-CN">按名次融合（RRF），两边都靠前的排上来</span><span lang="en">Reciprocal rank fusion: high on both lists wins</span></span></li>
+          <li class="gate"><svg viewBox="0 0 176 58" aria-hidden="true"><rect x="1" y="26" width="172" height="8" rx="4" fill="#edf0f4"/><rect x="1" y="26" width="128" height="8" rx="4" fill="#f08c1e"/><path d="M78 16v28" stroke="#14233a" stroke-width="2"/><text x="78" y="10" font-size="11.5" fill="#14233a" text-anchor="middle" font-weight="600">0.45</text><text x="129" y="50" font-size="11.5" fill="#834700" text-anchor="middle" font-weight="600">0.72</text></svg><b><span lang="zh-CN">算有多确定</span><span lang="en">Work out how sure it is</span></b><span><span lang="zh-CN">和排名分开算，门槛 0.45</span><span lang="en">Apart from the ranking; the line is at 0.45</span></span></li>
+          <li class="store"><svg viewBox="0 0 176 58" aria-hidden="true"><rect x="1" y="3" width="104" height="50" rx="6" fill="#fff" stroke="#14233a" stroke-width="1.5"/><rect x="11" y="11" width="54" height="6" rx="3" fill="#14233a"/><path d="M11.500 24v12" stroke="#f08c1e" stroke-width="2"/><rect x="18" y="24" width="74" height="6" rx="3" fill="#cdd6e0"/><rect x="18" y="32" width="56" height="6" rx="3" fill="#cdd6e0"/><rect x="11" y="42" width="34" height="7" rx="3.5" fill="#14233a"/><path d="M118 28h15m-5-5 5 5-5 5" fill="none" stroke="#14233a" stroke-width="1.5"/><text x="140" y="32" font-size="11.5" fill="#14233a" font-weight="600">12:20</text></svg><b><span lang="zh-CN">弹，或者不出声</span><span lang="en">Speak up, or stay quiet</span></b><span><span lang="zh-CN">弹出来就带你到那一秒、那一段</span><span lang="en">If it does, it takes you to the second or the passage</span></span></li>
+        </ol>
+      </div>
     </div>
-    <div>
-      <img class="scene" src="scene-home.webp" width="1080" height="720" alt="" loading="lazy" />
-      <p><span lang="zh-CN"><b>只在你的电脑上。</b>收藏、索引、搜索都在浏览器里完成，没有账号，没有遥测，代码全部公开。</span><span lang="en"><b>Only on your computer.</b> Saving, indexing and search all run in the browser. No account, no telemetry, open source.</span></p>
+    <p class="fine"><span lang="zh-CN">语义模型跟着扩展一起装好，由 onnxruntime-web 在本机运行，不用显卡，也不用联网。</span><span lang="en">The language model ships with the extension and runs on your machine through onnxruntime-web: no GPU, no network.</span></p>
+  </section>
+
+  <section class="daily">
+    <h2><span lang="zh-CN">想起来了，也能直接搜</span><span lang="en">Or go and look for it</span></h2>
+    <div class="shots">
+      <figure><div class="shot lib"><img src="img/library-zh.webp" data-en="img/library-en.webp" width="1640" height="1040" loading="lazy" alt="收藏库：18 条收藏，按全部、待看、已学完筛选，每条带着来源网站和收藏时间"></div>
+        <figcaption><span lang="zh-CN"><b>收藏库。</b>不分网站放在一起，按待看和学完了筛，随时导出备份。</span><span lang="en"><b>Your library.</b> Every site in one place, filtered by what is left to read, exported whenever you like.</span></figcaption></figure>
+      <figure><div class="shot pop"><img src="img/search-zh.webp" data-en="img/search-en.webp" width="680" height="760" loading="lazy" alt="工具栏弹窗里搜「注意力 softmax」，两条结果都带着匹配到的那一段"></div>
+        <figcaption><span lang="zh-CN"><b>工具栏里就能搜。</b>搜的是里面讲过的话，不只是标题。</span><span lang="en"><b>Search from the toolbar.</b> It looks through what was said, not only the title.</span></figcaption></figure>
     </div>
+  </section>
+
+  <section class="private">
+    <h2><span lang="zh-CN">什么会联网，什么不会</span><span lang="en">What goes online, and what does not</span></h2>
+    <table>
+      <tbody>
+        <tr><th scope="row"><span lang="zh-CN">收藏、索引、搜索、判断</span><span lang="en">Saving, indexing, searching, deciding</span></th><td class="no"><span lang="zh-CN">不联网</span><span lang="en">Offline</span></td><td><span lang="zh-CN">全在浏览器里。没有账号，没有遥测。</span><span lang="en">All in the browser. No account, no telemetry.</span></td></tr>
+        <tr><th scope="row"><span lang="zh-CN">取一条视频的字幕</span><span lang="en">Fetching a video’s subtitles</span></th><td><span lang="zh-CN">只找原网站</span><span lang="en">The site itself</span></td><td><span lang="zh-CN">弹出 B 站、YouTube 的收藏时，用你自己的登录状态向那个网站取一次，存在本机。</span><span lang="en">When a Bilibili or YouTube save comes up, it asks that site once, as you, and keeps the answer here.</span></td></tr>
+        <tr><th scope="row"><span lang="zh-CN">AI 讲解</span><span lang="en">AI explanations</span></th><td><span lang="zh-CN">默认关</span><span lang="en">Off by default</span></td><td><span lang="zh-CN">要你填自己的密钥并打开。发出去的是标题、简介和最多 5 条候选收藏的段落，不发网址。</span><span lang="en">Needs your own key and your switch. It sends titles, descriptions and passages of up to 5 candidate saves, never addresses.</span></td></tr>
+      </tbody>
+    </table>
+    <p class="fine"><a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md"><span lang="zh-CN">完整的隐私说明</span><span lang="en">The full privacy policy</span></a></p>
   </section>
 
   <section class="install" id="install">
     <h2><span lang="zh-CN">装上它</span><span lang="en">Install it</span></h2>
-    <div class="tabs" role="tablist" aria-label="浏览器 / Browser">
-      <button type="button" role="tab" id="tab-edge" aria-controls="pane-edge" aria-selected="true">Edge</button>
-      <button type="button" role="tab" id="tab-chrome" aria-controls="pane-chrome" aria-selected="false" tabindex="-1">Chrome</button>
+    <div class="stores">
+      <div><h3>Edge</h3><p><span lang="zh-CN">在商店页点「获取」，再点「添加扩展」。以后自动更新。</span><span lang="en">Press “Get” in the store, then “Add extension”. It updates itself.</span></p>
+        <a class="button primary" id="store-edge" href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg"><span lang="zh-CN">打开 Edge 商店</span><span lang="en">Open the Edge store</span></a></div>
+      <div><h3>Chrome</h3><p><span lang="zh-CN">在商店页点「添加至 Chrome」，再点「添加扩展程序」。以后自动更新。</span><span lang="en">Press “Add to Chrome” in the store, then “Add extension”. It updates itself.</span></p>
+        <a class="button primary" id="store-chrome" href="https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp"><span lang="zh-CN">打开 Chrome 商店</span><span lang="en">Open the Chrome Web Store</span></a></div>
     </div>
-    <div class="pane" role="tabpanel" id="pane-edge" aria-labelledby="tab-edge">
-      <p class="big"><span lang="zh-CN">在商店页点「获取」，再点「添加扩展」。以后自动更新。</span><span lang="en">Press “Get” in the store, then “Add extension”. It updates itself.</span></p>
-      <a class="button primary" href="https://microsoftedge.microsoft.com/addons/detail/ooppfjehdnakmggegiljfjnpeohedkgg"><span lang="zh-CN">打开 Edge 商店</span><span lang="en">Open the Edge store</span></a>
-    </div>
-    <div class="pane" role="tabpanel" id="pane-chrome" aria-labelledby="tab-chrome" hidden>
-      <p class="big"><span lang="zh-CN">在商店页点「添加至 Chrome」，再点「添加扩展程序」。以后自动更新。</span><span lang="en">Press “Add to Chrome” in the store, then “Add extension”. It updates itself.</span></p>
-      <a class="button primary" href="https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp"><span lang="zh-CN">打开 Chrome 商店</span><span lang="en">Open the Chrome Web Store</span></a>
-      <details class="manual">
-        <summary><span lang="zh-CN">装不了商店版？手动装解压版</span><span lang="en">Can’t use the store? Load it by hand</span></summary>
-        <ol>
-          <li><div><b><span lang="zh-CN">下载，解压到一个不会删的文件夹</span><span lang="en">Download it and unzip it into a folder you will keep</span></b>
-            <span lang="zh-CN">比如「文档」里。以后删了这个文件夹，扩展就没了。</span><span lang="en">Your Documents, say. Delete the folder and the extension goes with it.</span></div>
-            <a class="button small primary" id="zip" href="https://github.com/JaspinXu/ChekhovsGun/releases/latest"><span lang="zh-CN">下载（约 62 MB）</span><span lang="en">Download (62 MB)</span></a></li>
-          <li><div><b><span lang="zh-CN">在地址栏打开扩展管理页</span><span lang="en">Open the extensions page from the address bar</span></b>
-            <code>chrome://extensions</code></div>
-            <button type="button" class="small" id="copy"><span lang="zh-CN">复制地址</span><span lang="en">Copy address</span></button></li>
-          <li><div><b><span lang="zh-CN">打开右上角的「开发者模式」</span><span lang="en">Turn on “Developer mode”, top right</span></b>
-            <span lang="zh-CN">Chrome 只在这个模式下允许从文件夹安装。</span><span lang="en">Chrome only installs from a folder in this mode.</span></div></li>
-          <li><div><b><span lang="zh-CN">点「加载未打包的扩展程序」，选刚才的文件夹</span><span lang="en">Press “Load unpacked” and pick that folder</span></b>
-            <span lang="zh-CN">装好会自动打开收藏库，海鸥小契带你导入第一批收藏，导完马上能试一次提醒。</span><span lang="en">Your library opens, the gull helps you import your first saves, and you can try a reminder on them right away.</span></div></li>
-        </ol>
-      </details>
-    </div>
+    <details class="manual">
+      <summary><span lang="zh-CN">装不了商店版？手动装解压版</span><span lang="en">Can’t use the store? Load it by hand</span></summary>
+      <ol>
+        <li><div><b><span lang="zh-CN">下载，解压到一个不会删的文件夹</span><span lang="en">Download it and unzip it into a folder you will keep</span></b><span lang="zh-CN">比如「文档」里。以后删了这个文件夹，扩展就没了。</span><span lang="en">Your Documents, say. Delete the folder and the extension goes with it.</span></div><a class="button small" id="zip" href="https://github.com/JaspinXu/ChekhovsGun/releases/latest"><span lang="zh-CN">下载（约 62 MB）</span><span lang="en">Download (62 MB)</span></a></li>
+        <li><div><b><span lang="zh-CN">在地址栏打开扩展管理页</span><span lang="en">Open the extensions page from the address bar</span></b><code>chrome://extensions</code></div><button type="button" class="small" id="copy"><span lang="zh-CN">复制地址</span><span lang="en">Copy address</span></button></li>
+        <li><div><b><span lang="zh-CN">打开右上角的「开发者模式」</span><span lang="en">Turn on “Developer mode”, top right</span></b><span lang="zh-CN">Chrome 只在这个模式下允许从文件夹安装。</span><span lang="en">Chrome only installs from a folder in this mode.</span></div></li>
+        <li><div><b><span lang="zh-CN">点「加载未打包的扩展程序」，选刚才的文件夹</span><span lang="en">Press “Load unpacked” and pick that folder</span></b><span lang="zh-CN">装好会自动打开收藏库，带你导入第一批收藏，导完马上能试一次提醒。</span><span lang="en">Your library opens, helps you import your first saves, and you can try a reminder on them right away.</span></div></li>
+      </ol>
+    </details>
   </section>
 
   <section class="faq">
     <h2><span lang="zh-CN">你可能想问</span><span lang="en">You might ask</span></h2>
+    <div>
     <details><summary><span lang="zh-CN">要钱吗？</span><span lang="en">Does it cost anything?</span></summary><p><span lang="zh-CN">免费，MIT 开源。想让 AI 把收藏讲一遍的话，可以填你自己的密钥，费用由你和那家服务商结算；默认是关的。</span><span lang="en">It is free and MIT licensed. If you want an AI to explain a save, you can add your own key and pay that provider directly. This is off by default.</span></p></details>
-    <details><summary><span lang="zh-CN">它会把我看过的东西传出去吗？</span><span lang="en">Does it send what I read anywhere?</span></summary><p><span lang="zh-CN">不会。你打开的页面、在网站里搜的词，它都只在本机看，用来判断要不要提醒，结果存在浏览器里。只有你自己打开 AI 讲解后，才会把当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和最多 5 条候选收藏的标题、作者、段落发给你选的服务商。</span><span lang="en">No. The pages you open and what you search for on a site are read on your machine only, to decide whether to speak up, and everything is stored in your browser. Only if you switch on AI explanations does it send the page’s platform, title, author, tags and description (for a post, the start of its text), plus the titles, authors and passages of up to 5 candidate saves, to the provider you chose.</span> <a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md"><span lang="zh-CN">隐私政策</span><span lang="en">Privacy policy</span></a></p></details>
+    <details><summary><span lang="zh-CN">它会把我看过的东西传出去吗？</span><span lang="en">Does it send what I read anywhere?</span></summary><p><span lang="zh-CN">不会。你打开的页面、在网站里搜的词，它都只在本机看，用来判断要不要提醒，结果存在浏览器里。只有你自己打开 AI 讲解后，才会把当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和最多 5 条候选收藏的标题、作者、段落发给你选的服务商。</span><span lang="en">No. The pages you open and what you search for on a site are read on your machine only, to decide whether to speak up, and everything is stored in your browser. Only if you switch on AI explanations does it send the page’s platform, title, author, tags and description (for a post, the start of its text), plus the titles, authors and passages of up to 5 candidate saves, to the provider you chose.</span></p></details>
     <details><summary><span lang="zh-CN">装好了，怎么没有提醒？</span><span lang="en">I installed it. Why is nothing happening?</span></summary><p><span lang="zh-CN">收藏满 15 条才会开始，太少的时候容易乱提醒。在收藏库里点一下你常用的平台，一次就能导入够数，导完可以马上用自己的收藏试一次。它也只在同一个平台里提醒：刷 B 站时，只提醒你在 B 站收藏过的。</span><span lang="en">It starts at 15 saves, because with fewer it would guess badly. Import from a site you use and you will be past that in one go, then you can try a reminder on your own saves. It also stays within a site: on YouTube it only brings back YouTube saves.</span></p></details>
+    <details><summary><span lang="zh-CN">弹错了怎么办？</span><span lang="en">What if it is wrong?</span></summary><p><span lang="zh-CN">点「不相关」，那一条在这一页就不再出现；点「这个页面不再提醒」，这一页以后都不弹。看懂了点「学完了」，那条收藏不再打扰你。</span><span lang="en">Press “Not related” and that save stays off that page; “Don’t remind me on this page” keeps the page quiet for good. Press “Got it” when you have learned it and that save will not bother you again.</span></p></details>
     <details><summary><span lang="zh-CN">手机上能用吗？</span><span lang="en">Does it work on a phone?</span></summary><p><span lang="zh-CN">不能，手机浏览器装不了这类扩展。但你在手机上收藏的，回到电脑上一键导入就有了。</span><span lang="en">No, phone browsers cannot run this kind of extension. Things you save on your phone can still be imported on your computer.</span></p></details>
-    <details><summary><span lang="zh-CN">为什么叫这个名字？</span><span lang="en">Why the name?</span></summary><p><span lang="zh-CN">契诃夫说过，第一幕挂在墙上的枪，后面就一定要开火。你收藏的东西也该这样。小契是只海鸥，因为他还写过一部《海鸥》。</span><span lang="en">Chekhov held that a gun on the wall in the first act has to go off later. Your saves should too. The mascot is a gull because he also wrote The Seagull.</span></p></details>
-  </section>
-
-  <section class="again">
-    <h2><span lang="zh-CN">放心收藏，小契替你记着。</span><span lang="en">Save away. The gull remembers.</span></h2>
-    <div class="cta"><a class="button primary get" href="#install"><span lang="zh-CN">免费安装</span><span lang="en">Install for free</span></a></div>
-    <div class="flight">
-      <video id="flight" src="fly.mp4" poster="fly.webp" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-      <button type="button" id="flight-toggle" aria-pressed="false"><span class="sr"><span lang="zh-CN">播放动画</span><span lang="en">Play animation</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="stop" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+    <details><summary><span lang="zh-CN">为什么叫这个名字？</span><span lang="en">Why the name?</span></summary><p><span lang="zh-CN">契诃夫说过，第一幕挂在墙上的枪，后面就一定要开火。你收藏的东西也该这样。标志是只海鸥，因为他还写过一部《海鸥》。</span><span lang="en">Chekhov held that a gun on the wall in the first act has to go off later. Your saves should too. The mark is a gull because he also wrote The Seagull.</span></p></details>
     </div>
   </section>
 </main>
 
 <footer>
-  <p><a href="https://github.com/JaspinXu/ChekhovsGun">GitHub</a><a href="https://github.com/JaspinXu/ChekhovsGun/issues"><span lang="zh-CN">提建议</span><span lang="en">Feedback</span></a><a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md"><span lang="zh-CN">隐私</span><span lang="en">Privacy</span></a></p>
-  <p class="marks"><span lang="zh-CN">各网站的名称和标志归它们自己所有，ChekhovsGun 和它们没有隶属关系。</span><span lang="en">Site names and marks belong to their owners. ChekhovsGun is not affiliated with any of them.</span></p>
+  <div>
+    <a class="home" href="./"><img src="icon128.png" width="24" height="24" alt="" loading="lazy"><b>ChekhovsGun</b></a>
+    <p><a href="https://github.com/JaspinXu/ChekhovsGun">GitHub</a><a href="https://github.com/JaspinXu/ChekhovsGun/issues"><span lang="zh-CN">提建议</span><span lang="en">Feedback</span></a><a href="https://github.com/JaspinXu/ChekhovsGun/blob/main/PRIVACY.md"><span lang="zh-CN">隐私</span><span lang="en">Privacy</span></a></p>
+    <p class="marks"><span lang="zh-CN">各网站的名称和标志归它们自己所有，ChekhovsGun 和它们没有隶属关系。</span><span lang="en">Site names and marks belong to their owners. ChekhovsGun is not affiliated with any of them.</span></p>
+  </div>
 </footer>
 <script src="gull.js"></script>
 <script src="marks.js"></script>
+<script src="scores.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

@@ -1,13 +1,14 @@
-"""Render the Edge Add-ons listing images into docs/assets/store, in Chinese and English.
+"""Render the store listing images into docs/assets/store, and the extension's own pages for the website into
+site/img, in Chinese and English.
 
-Usage: uv run --no-project --with playwright python scripts/store_figures/render.py [--keep-raw]
+Usage: uv run --no-project --with playwright --with pillow python scripts/store_figures/render.py [--keep-raw]
 
-Loads extension/ unpacked into Playwright's Chromium with a throwaway profile,
-saves the made-up library in demo.json (demo-en.json in English), and photographs the real card, popup
-and library page; then frames them at the sizes the store accepts
-(screenshots 1280x800, small tile 440x280, logo 300x300). The page the card
-pops up on is a plain stand-in served at a bilibili.com (youtube.com in
-English) address, so the content script runs on it; no site is contacted.
+Loads extension/ unpacked into Playwright's Chromium with a throwaway profile, saves a made-up library (demo.json,
+demo-en.json in English, and the saves of eval/, so that it is the size of a real one), and photographs the real
+card, popup and library page; then sets them under a line of text at the sizes the stores accept (screenshots
+1280x800, small tile 440x280, logo 300x300). The page the card pops up on is a stand-in served at a bilibili.com
+(youtube.com in English) address, so the content script runs on it; its pictures are the website's (site/img, drawn
+by ../readme_figures/lecture.mjs). No site is contacted.
 """
 
 import asyncio
@@ -18,31 +19,26 @@ import tempfile
 import time
 from pathlib import Path
 
+from PIL import Image
 from playwright.async_api import async_playwright
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 EXT = ROOT / "extension"
 OUT = ROOT / "docs" / "assets" / "store"
-FIGS = HERE.parent / "readme_figures"
-sys.path.insert(0, str(FIGS))
+SITE = ROOT / "site" / "img"
 
-from style import (  # (needs FIGS on the path; E402 is off for scripts/)
-    CSS,
-    FONTS,
-    GULL_SCRIPT,
-    fontface,
-    gull,
-)
-
-FONT_URLS = {file: (FIGS / "fonts" / file).as_uri() for *_, file in FONTS}
 DEMOS = {lang: json.loads((HERE / name).read_text(encoding="utf-8"))
          for lang, name in (("zh", "demo.json"), ("en", "demo-en.json"))}
+MORE = json.loads((ROOT / "eval" / "library.json").read_text(encoding="utf-8"))
+HOSTS = {"bilibili": "https://www.bilibili.com/video/BV1ev{}", "youtube": "https://www.youtube.com/watch?v=ev{}",
+         "zhihu": "https://www.zhihu.com/question/9{0}/answer/{0}", "xiaohongshu": "https://www.xiaohongshu.com/explore/{:0>24}",
+         "juejin": "https://juejin.cn/post/7{}", "medium": "https://medium.com/@eval/{}"}
 ICON = (EXT / "icons" / "icon128.png").as_uri()
 LOGO_SOURCE = (ROOT / "packaging" / "icon.png").as_uri()
-FRAME_TOP = 214
+LEFT, TOP, BAR = 56, 152, 40  # where the browser window stands on a screenshot, and how high its bar is
 POPUP_W = 340  # popup.html's body
-PAGE_W, PAGE_H = 1120, 800 - FRAME_TOP - 39  # the browser frame's viewport, down to the shot's edge
+PAGE_W, PAGE_H = 1280 - 2 * LEFT, 800 - TOP - BAR  # the window's viewport, down to the shot's edge
 
 
 def L(lang, zh, en):
@@ -51,55 +47,67 @@ def L(lang, zh, en):
 
 # ------------------------------------------------------------- the stand-in page
 
+BESIDE = [("descent", "梯度下降，到底在下降什么", "Gradient descent: what goes down?", "一米八的导数", "18.2 万", "182K", "14:06"),
+          ("overfit", "过拟合：验证集什么时候开始变坏", "Overfitting: when validation turns", "调参笔记", "9.7 万", "97K", "8:41"),
+          ("position", "位置编码为什么用正弦", "Why positional encoding uses sines", "周末读论文", "6.3 万", "63K", "11:52"),
+          ("softmax", "Softmax 的温度，一张图讲清", "Softmax temperature in one plot", "茶歇算法课", "12.4 万", "124K", "5:28"),
+          ("kernel", "卷积核在看什么", "What a kernel looks at", "深一度视觉", "21 万", "210K", "9:15")]
+
+
 def stand_in_page(lang: str) -> str:
     page = DEMOS[lang]["page"]
     tags = "".join(f'<a class="tag">{t}</a>' for t in page["tags"])
     side = "".join(
-        '<div class="rec"><div class="thumb"></div><div class="lines"><i style="width:92%"></i>'
-        '<i style="width:64%"></i><i class="faint" style="width:40%"></i></div></div>'
-        for _ in range(5)
-    )
+        f'<div class="rec"><span class="thumb"><img src="/__img/thumb-{key}.svg"><i>{length}</i></span><span><b>{L(lang, zh, en)}</b>'
+        f'<small>{L(lang, f"{by}<br>{views}播放", f"{views_en} views")}</small></span></div>'
+        for key, zh, en, by, views, views_en, length in BESIDE)
     about = L(lang, f"""<h1 class="video-title">{page["title"]}</h1>
-<div class="up"><i></i><span class="up-name">{page["author"]}</span><span>· 12.6 万播放</span></div>
+<div class="up"><i>{page["author"][0]}</i><span class="up-name">{page["author"]}</span><span>· 12.6 万播放</span></div>
 <div class="basic-desc-info">{page["description"]}</div>
 <div class="video-tag-container">{tags}</div>""", f"""<ytd-watch-flexy><div id="title"><h1 class="video-title ytd-watch-metadata"><yt-formatted-string>{page["title"]}</yt-formatted-string></h1></div>
-<div class="up" id="owner"><i></i><span class="up-name" id="channel-name"><a>{page["author"]}</a></span><span>· 126K views</span></div>
+<div class="up" id="owner"><i>{page["author"][0]}</i><span class="up-name" id="channel-name"><a>{page["author"]}</a></span><span>· 126K views</span></div>
 <div class="basic-desc-info" id="description-inline-expander"><span id="snippet-text">{page["description"]}</span></div>
 <div class="video-tag-container">{tags}</div></ytd-watch-flexy>""")
-    playing = L(lang, "<small>正在播放</small><b>Transformer 注意力机制</b>", "<small>Now playing</small><b>Attention in transformers</b>")
     return f"""<!doctype html><html lang="{L(lang, "zh-CN", "en")}"><head><meta charset="utf-8">
 <title>{page["title"]}</title><meta name="description" content="{page["description"]}">
 <style>
-body{{margin:0;background:#fff;color:#18191c;font:14px/1.5 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}}
-.top{{height:56px;border-bottom:1px solid #eceef0;display:flex;align-items:center;gap:16px;padding:0 32px}}
-.logo{{width:84px;height:24px;border-radius:6px;background:#e9ecef}}
-.searchbox{{margin-left:120px;width:420px;height:34px;border-radius:8px;background:#f1f2f3}}
-.wrap{{display:flex;gap:28px;padding:22px 32px}}
-.main{{width:720px}}
-.player{{height:405px;border-radius:10px;background:linear-gradient(135deg,#2a2c31,#1b1d21);position:relative;overflow:hidden}}
-.player .cap{{position:absolute;left:36px;top:40px;right:36px;color:#f3efe7}}
-.player .cap small{{display:block;font-size:13px;letter-spacing:.12em;color:#9a958b}}
-.player .cap b{{display:block;font-size:30px;line-height:1.3;margin-top:10px}}
-.player .cap span{{display:block;font-size:20px;color:#b3aea4;margin-top:6px}}
-.player .bar{{position:absolute;left:24px;right:24px;bottom:22px;height:4px;border-radius:2px;background:#45484f}}
-.player .bar i{{display:block;width:34%;height:4px;border-radius:2px;background:#f3efe7}}
-h1.video-title{{font-size:20px;line-height:1.4;margin:16px 0 6px;font-weight:600}}
+body{{margin:0;background:#fff;color:#18191c;font:14px/1.5 "HarmonyOS Sans SC","Microsoft YaHei UI","PingFang SC",sans-serif}}
+.top{{height:52px;border-bottom:1px solid #e9ebee;display:flex;align-items:center;gap:22px;padding:0 28px;color:#61666d}}
+.find{{margin:0 auto;width:400px;height:34px;border-radius:8px;background:#f1f2f3;display:flex;align-items:center;padding:0 14px}}
+.wrap{{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:18px 28px}}
+.player{{aspect-ratio:16/9;border-radius:8px;position:relative;overflow:hidden;background:#0f1828}}
+.player img{{width:100%;height:100%}}
+.player .bar{{position:absolute;left:18px;right:118px;bottom:17px;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}}
+.player .bar i{{display:block;width:15%;height:4px;border-radius:2px;background:#fff}}
+.player span{{position:absolute;right:18px;bottom:8px;font-size:13px;color:#e9edf3}}
+h1.video-title{{font-size:20px;line-height:1.4;margin:14px 0 6px;font-weight:600}}
 .up{{display:flex;align-items:center;gap:10px;color:#61666d}}
-.up i{{width:32px;height:32px;border-radius:50%;background:#e3e5e7}}
-.up-name{{color:#18191c;font-weight:600}}
-.basic-desc-info{{margin-top:12px;color:#3d4046;line-height:1.7}}
-.video-tag-container{{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}}
+.up i{{width:30px;height:30px;border-radius:50%;background:#3b6f9e;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:600}}
+.up-name,.up-name a{{color:#18191c;font-weight:600;text-decoration:none}}
+.basic-desc-info{{margin-top:10px;color:#3d4046;line-height:1.7}}
+.video-tag-container{{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}}
 .tag{{background:#f1f2f3;border-radius:14px;padding:3px 12px;color:#61666d;font-size:13px}}
-.side{{flex:1;display:flex;flex-direction:column;gap:14px}}
-.rec{{display:flex;gap:10px}}.thumb{{width:140px;height:80px;border-radius:8px;background:#e9ecef;flex:none}}
-.lines{{flex:1;display:flex;flex-direction:column;gap:8px;padding-top:4px}}
-.lines i{{display:block;height:10px;border-radius:5px;background:#e3e5e7}}.lines i.faint{{background:#f1f2f3}}
+.side{{display:grid;gap:13px;align-content:start}}
+.rec{{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;font-size:13.5px;line-height:1.45}}
+.thumb{{position:relative;border-radius:6px;overflow:hidden;height:max-content}}.thumb img{{display:block;width:100%}}
+.thumb i{{position:absolute;right:5px;bottom:5px;padding:0 5px;border-radius:3px;font-style:normal;font-size:11px;line-height:16px;color:#fff;background:rgba(0,0,0,.7)}}
+.rec b{{display:block;font-weight:600}}.rec small{{display:block;margin-top:3px;font-size:12px;color:#797f87}}
 </style></head><body>
-<div class="top"><div class="logo"></div><div class="searchbox"></div></div>
-<div class="wrap"><div class="main">
-<div class="player"><div class="cap">{playing}<span>Query · Key · Value</span></div><div class="bar"><i></i></div></div>
+<div class="top"><b style="color:#18191c">{L(lang, "视频", "Videos")}</b><span>{L(lang, "首页", "Home")}</span><span>{L(lang, "知识", "Learning")}</span><div class="find">{L(lang, "transformer 注意力", "transformer attention")}</div><span>{L(lang, "动态", "Following")}</span><span>{L(lang, "收藏", "Library")}</span></div>
+<div class="wrap"><div>
+<div class="player"><img src="/__img/lecture-b.svg"><div class="bar"><i></i></div><span>3:41 / 24:10</span></div>
 {about}
 </div><div class="side">{side}</div></div></body></html>"""
+
+
+def more_saves(lang: str) -> list[dict]:
+    """The evaluation's saves in this language: real titles to scroll through, from several sites."""
+    out = []
+    for n, item in enumerate(x for x in MORE if x["lang"] == lang and x["source"] in HOSTS and not x["id"].startswith("ai")):
+        digits = "".join(str(ord(c) % 10) for c in item["id"])
+        out.append({"url": HOSTS[item["source"]].format(digits), "title": item["title"], "author": item["author"], "daysAgo": 3 + n * 5 % 160,
+                    "text": " ".join(item.get("paragraphs") or [s["text"] for s in item.get("segments", [])]) or item["description"]})
+    return out
 
 
 # ----------------------------------------------------------- photograph the UI
@@ -141,13 +149,15 @@ async def photograph(playwright, raw: Path, lang: str) -> None:
         html = stand_in_page(lang)
         await ctx.route(demo["page"]["url"], lambda route: route.fulfill(
             status=200, content_type="text/html; charset=utf-8", body=html))
+        await ctx.route("**/__img/*.svg", lambda route: route.fulfill(
+            status=200, content_type="image/svg+xml", body=(SITE / route.request.url.rsplit("/", 1)[1]).read_text(encoding="utf-8")))
 
         lib = await ctx.new_page()
         await lib.goto(f"chrome-extension://{ext}/library.html")
         await lib.evaluate("language => chrome.storage.sync.set({language})", lang)
         now = time.time()
         ids = {}
-        for item in demo["items"]:
+        for item in more_saves(lang) + demo["items"]:
             result = await lib.evaluate(
                 "p => chrome.runtime.sendMessage({type: 'capture', payload: p})", capture_payload(item, now))
             if not result or not result.get("ok"):
@@ -164,11 +174,17 @@ async def photograph(playwright, raw: Path, lang: str) -> None:
         await page.wait_for_selector("#chekhovsgun-host", state="attached", timeout=30000)
         await page.wait_for_timeout(1200)  # the card slides in
         await page.screenshot(path=str(raw / "card.png"))
+        await page.evaluate("document.getElementById('chekhovsgun-host').remove()")
+        await page.screenshot(path=str(raw / "page.png"))
         await page.close()
 
         # The library page, sorted the way it opens.
+        await lib.set_viewport_size({"width": 1000, "height": 640})
         await lib.reload()
         await lib.wait_for_timeout(1500)
+        await lib.screenshot(path=str(raw / "library-site.png"))
+        await lib.set_viewport_size({"width": PAGE_W, "height": PAGE_H})
+        await lib.wait_for_timeout(300)
         await lib.screenshot(path=str(raw / "library.png"))
 
         # The popup, as a tab of its own width, with a search run.
@@ -190,14 +206,16 @@ async def photograph(playwright, raw: Path, lang: str) -> None:
         await popup.screenshot(path=str(raw / "popup.png"), clip={
             "x": 0, "y": box["top"] - 8, "width": POPUP_W, "height": box["bottom"] - box["top"] + 20})
 
-        # The options page's AI section.
+        # What the options page says about the model and the AI, as it is for everybody who changed nothing.
         options = await ctx.new_page()
         await options.set_viewport_size({"width": 600, "height": 1000})
         await options.goto(f"chrome-extension://{ext}/options.html")
         await options.wait_for_timeout(1200)
-        box = await options.locator("fieldset", has_text=L(lang, "AI 讲解", "AI explanation")).first.bounding_box()
+        await options.wait_for_timeout(6000)  # the model card says "loading" until the encoder is up
+        cards = [await options.locator("fieldset", has_text=name).first.bounding_box()
+                 for name in (L(lang, "语义模型", "Semantic model"), L(lang, "AI 讲解", "AI explanation"))]
         await options.screenshot(path=str(raw / "ai.png"), full_page=True, clip={
-            "x": box["x"] + 1, "y": box["y"] + 1, "width": box["width"] - 2, "height": box["height"] - 2})
+            "x": 0, "y": cards[0]["y"] - 20, "width": 600, "height": cards[1]["y"] + cards[1]["height"] - cards[0]["y"] + 40})
     finally:
         await ctx.close()
         shutil.rmtree(profile, ignore_errors=True)
@@ -205,130 +223,97 @@ async def photograph(playwright, raw: Path, lang: str) -> None:
 
 # ---------------------------------------------------------------- the frames
 
-def brand(x=64, y=48):
-    return (f'<div class="abs" style="left:{x}px;top:{y}px;display:flex;align-items:center;gap:10px">'
-            f'<img src="{ICON}" width="34" height="34" style="border-radius:9px">'
-            '<span style="font-size:21px;font-weight:600">ChekhovsGun</span></div>')
+CSS = """
+*{box-sizing:border-box}body{margin:0}
+.fig{position:relative;overflow:hidden;background:#e9edf2;color:#0f1b2d;font:17px/1.6 "HarmonyOS Sans SC","Inter","PingFang SC","Microsoft YaHei UI",sans-serif}
+.abs{position:absolute}h1{margin:0;font-size:33px;font-weight:700;line-height:1.3}p{margin:6px 0 0;color:#43516a}
+.window{border:1px solid #c9d2dc;border-bottom:0;border-radius:12px 12px 0 0;overflow:hidden;background:#fff;box-shadow:0 30px 70px -30px rgba(15,27,45,.5)}
+.bar{display:flex;align-items:center;gap:8px;height:39px;padding:0 14px;border-bottom:1px solid #e1e6ec;background:#f5f6f8;font-size:13px;color:#5b6880}
+.bar i{width:10px;height:10px;border-radius:50%;background:#d3dae2}.bar span{flex:1;margin-left:12px;height:25px;border-radius:7px;background:#fff;border:1px solid #e1e6ec;display:flex;align-items:center;padding:0 12px}
+.bar img{border-radius:5px}.bar img.on{outline:2px solid #14233a;outline-offset:3px}
+.popup{border-radius:10px;box-shadow:0 22px 60px -14px rgba(15,27,45,.6),0 0 0 1px #c9d2dc;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:19px;line-height:1.55}tr{border-top:1px solid #cbd4de}td{padding:24px 0;vertical-align:top;color:#43516a}td b{display:block;color:#0f1b2d}td:last-child{width:134px;text-align:right;color:#0f1b2d;font-weight:600;white-space:nowrap}.no{color:#1d6b3f!important}
+"""
 
 
-def sea(height=230, sun=(1110, 190, 230)):
-    """The product page's horizon: a sunrise, three swells below. ``sun`` is left, bottom, width."""
-    left, bottom, width = sun
-    return ('<div class="abs" style="inset:0;background:linear-gradient(#C9E7F8,#FDF0DD 52%,#FFCF94 84%)"></div>'
-            f'<div class="abs" style="left:{left}px;bottom:{bottom}px;width:{width}px;height:{width}px;border-radius:50%;background:#FFB648;'
-            f'box-shadow:0 0 0 {width * .16:.0f}px rgba(255,182,72,.24),0 0 0 {width * .38:.0f}px rgba(255,182,72,.13)"></div>'
-            f'<svg class="abs" style="left:0;bottom:0;width:100%;height:{height}px" viewBox="0 0 1440 320" preserveAspectRatio="none">'
-            '<path d="M0 70c120-34 240-34 360 0s240 34 360 0 240-34 360 0 240 34 360 0v250H0z" fill="#8ccbee"/>'
-            '<path d="M0 120c120 30 240 30 360 0s240-30 360 0 240 30 360 0 240-30 360 0v200H0z" fill="#4aa6d9"/>'
-            '<path d="M0 180c120-26 240-26 360 0s240 26 360 0 240-26 360 0 240 26 360 0v140H0z" fill="#1f8ac4"/></svg>')
+def heading(title, sub):
+    return f'<div class="abs" style="left:{LEFT}px;top:38px;right:{LEFT}px"><h1>{title}</h1><p>{sub}</p></div>'
 
 
-def heading(lang, title, sub, x=64, y=100, width=1150):
-    size = 40 if lang == "zh" else 38
-    return (f'<div class="abs" style="left:{x}px;top:{y}px;width:{width}px">'
-            f'<div class="serif" style="font-size:{size}px;font-weight:{700 if lang == "zh" else 600};line-height:1.15">{title}</div>'
-            f'<div style="font-size:18px;line-height:1.55;color:var(--muted);margin-top:10px">{sub}</div></div>')
+def window(shot: Path, address: str, pressed=False):
+    return (f'<div class="abs window" style="left:{LEFT}px;top:{TOP}px;width:{PAGE_W}px"><div class="bar"><i></i><i></i><i></i><span>{address}</span>'
+            f'<img class="{"on" if pressed else ""}" src="{ICON}" width="20" height="20"></div><img src="{shot.as_uri()}" width="{PAGE_W}" height="{PAGE_H}" style="display:block"></div>')
 
 
-def browser(shot: Path, address: str, x=80, y=FRAME_TOP):
-    return (f'<div class="abs" style="left:{x}px;top:{y}px;width:{PAGE_W}px;border-radius:14px 14px 0 0;'
-            'background:var(--card);border:1px solid var(--line);border-bottom:none;'
-            'box-shadow:0 40px 80px -36px rgba(11,60,92,.55);overflow:hidden">'
-            '<div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line);background:#fff">'
-            + '<span style="width:10px;height:10px;border-radius:50%;background:var(--line)"></span>' * 3
-            + f'<span class="mono" style="margin-left:14px;flex:1;height:22px;border-radius:6px;background:var(--bg);color:var(--muted);font-size:11px;display:flex;align-items:center;padding:0 10px">{address}</span></div>'
-            f'<img src="{shot.as_uri()}" width="{PAGE_W}" height="{PAGE_H}" style="display:block"></div>')
+def address(lang):
+    return L(lang, "bilibili.com/video/…", "youtube.com/watch?v=…")
 
 
 def card_shot(lang, raw):
-    return 1280, 800, "".join([
-        sea(), brand(),
-        heading(lang,
-                L(lang, "刷到相关内容，你收藏过的那一条自己跳出来",
-                  "Scroll onto something related, and your save speaks up"),
-                L(lang, "视频直接跳到讲这件事的那一秒，帖子高亮讲这件事的那一段。你只需要像平时一样点收藏。",
-                  "Videos jump to the exact second, posts highlight the exact passage. All you do is hit save, as usual.")),
-        browser(raw / "card.png", L(lang, "bilibili.com/video/…", "youtube.com/watch?v=…")),
-    ])
-
-
-def library_shot(lang, raw):
-    return 1280, 800, "".join([
-        sea(), brand(),
-        heading(lang,
-                L(lang, "收藏过的，都在收藏库里", "Everything you saved, in one library"),
-                L(lang, "不分网站，按标题、作者、收藏夹搜，按待看和已学完筛，随时导出备份。",
-                  "Whatever site it came from. Filter by title, author, folder or status, and export a backup any time.")),
-        browser(raw / "library.png", L(lang, "ChekhovsGun · 收藏库", "ChekhovsGun · Library")),
-    ])
-
-
-def side_by_side(lang, title, points, shot: Path, width, mood):
-    """Text on the left, one real piece of UI on the right, both centred."""
-    items = "".join(
-        f'<div style="display:flex;gap:12px;align-items:flex-start;margin-top:18px"><span style="flex:none;width:8px;height:8px;border-radius:50%;background:var(--beak);margin-top:11px"></span>'
-        f'<span style="font-size:19px;line-height:1.55">{p}</span></div>' for p in points)
-    return 1280, 800, "".join([
-        sea(150, (560, 60, 210)), brand(),
-        '<div class="abs" style="left:64px;top:110px;bottom:40px;width:1152px;display:flex;align-items:center;gap:56px">'
-        f'<div style="flex:1;min-width:0"><div class="serif" style="font-size:42px;font-weight:{700 if lang == "zh" else 600};line-height:1.18">{title}</div>'
-        f'<div style="margin-top:12px">{items}</div></div>'
-        f'<div style="flex:none;position:relative;width:{width}px">{gull(mood, 104, "position:absolute;left:26px;top:-97px")}'
-        f'<div style="border-radius:20px;background:var(--card);border:1px solid var(--line);'
-        'box-shadow:0 40px 80px -30px rgba(11,60,92,.55);overflow:hidden">'
-        f'<img src="{shot.as_uri()}" style="display:block;width:100%"></div></div></div>',
-    ])
+    return 1280, 800, heading(
+        L(lang, "刷到相关内容，你收藏过的那一条自己跳出来", "Scroll onto something related, and your save speaks up"),
+        L(lang, "视频直接跳到讲这件事的那一秒，帖子高亮讲这件事的那一段。你只需要像平时一样点收藏。",
+          "Videos jump to the exact second, posts highlight the exact passage. All you do is hit save, as usual.")) + window(raw / "card.png", address(lang))
 
 
 def search_shot(lang, raw):
-    return side_by_side(lang, L(lang, "想起来了？直接搜", "Remembered something?<br>Search it"), [
-        L(lang, "所有平台的收藏一起搜，从第一条收藏起就能用", "Searches every platform at once, from your very first save"),
-        L(lang, "自带本地语义模型：换个说法也找得到", "An on-device semantic model finds it even when you phrase it differently"),
-        L(lang, "每条结果都带着匹配到的那一段", "Every result shows the passage that matched"),
-    ], raw / "popup.png", 420, "carry")
+    return 1280, 800, heading(
+        L(lang, "想起来了？在工具栏里直接搜", "Remembered something? Search from the toolbar"),
+        L(lang, "所有平台的收藏一起搜，搜的是里面讲过的话，不只是标题。换个说法也找得到。",
+          "Every platform at once, through what was said and not only the title, even when you phrase it differently.")) + window(
+        raw / "page.png", address(lang), pressed=True) + (
+        f'<div class="abs popup" style="right:{LEFT + 14}px;top:{TOP + BAR + 6}px;width:{POPUP_W + 60}px"><img src="{(raw / "popup.png").as_uri()}" style="display:block;width:100%"></div>')
+
+
+def library_shot(lang, raw):
+    return 1280, 800, heading(
+        L(lang, "收藏过的，都在收藏库里", "Everything you saved, in one library"),
+        L(lang, "不分网站，按标题、作者、里面讲过的话搜，按待看和已学完筛，随时导出备份。",
+          "Whatever site it came from. Search titles, authors and what was said, filter by what is left, export any time.")) + window(
+        raw / "library.png", L(lang, "ChekhovsGun · 收藏库", "ChekhovsGun · Library"))
 
 
 def privacy_shot(lang, raw):
-    return side_by_side(lang, L(lang, "你的收藏，<br>只在你自己的电脑上", "Your saves never<br>leave your computer"), [
-        L(lang, "检索、索引、语义模型都在浏览器里跑，不用注册，没有遥测",
-          "Indexing, retrieval and the semantic model run in the browser. No account, no telemetry"),
-        L(lang, "AI 讲解是可选的：填你自己的密钥、打开开关才会联网",
-          "AI explanations are optional: they go online only with your own key, once you switch them on"),
-        L(lang, "发给 AI 的只有标题、简介和匹配到的段落，不发网址",
-          "Only titles, descriptions and the matched passages are sent, never addresses"),
-    ], raw / "ai.png", 540, "calm")
+    rows = [(L(lang, "收藏、索引、搜索、判断", "Saving, indexing, searching, deciding"), L(lang, "全在浏览器里，没有账号，没有遥测", "All in the browser. No account, no telemetry"), L(lang, "不联网", "Offline"), "no"),
+            (L(lang, "取一条视频的字幕", "Fetching a video’s subtitles"), L(lang, "用你自己的登录状态向原网站取一次，存在本机", "Asked of that site once, as you, and kept here"), L(lang, "只找原网站", "That site"), ""),
+            (L(lang, "AI 讲解", "AI explanations"), L(lang, "要你填自己的密钥并打开；只发标题、简介和匹配的段落，不发网址", "Needs your own key and your switch. Titles, descriptions and matched passages only, never addresses"), L(lang, "默认关", "Off"), ""),
+            (L(lang, "导出和导入备份", "Exporting and importing a backup"), L(lang, "一个 JSON 文件，存在哪儿你自己定", "One JSON file, kept wherever you like"), L(lang, "不联网", "Offline"), "no")]
+    table = "".join(f'<tr><td><b>{a}</b>{b}</td><td class="{k}">{c}</td></tr>' for a, b, c, k in rows)
+    return 1280, 800, heading(
+        L(lang, "你的收藏，只在你自己的电脑上", "Your saves stay on your computer"),
+        L(lang, "什么会联网，什么不会，一张表说清。", "What goes online and what does not, in one table.")) + (
+        f'<div class="abs" style="left:{LEFT}px;top:178px;width:580px"><table>{table}</table></div>'
+        f'<div class="abs popup" style="right:{LEFT}px;top:178px;width:528px;background:#fff"><img src="{(raw / "ai.png").as_uri()}" style="display:block;width:100%"></div>')
 
 
 def small_tile(lang, raw):
-    title = L(lang, "你只管收藏。", "Just hit save.")
-    return 440, 280, "".join([
-        sea(84, (300, 44, 104)), gull("carry", 118, "position:absolute;right:28px;bottom:36px"),
-        f'<div class="abs" style="left:32px;top:30px;display:flex;align-items:center;gap:12px">'
-        f'<img src="{ICON}" width="44" height="44" style="border-radius:10px">'
-        '<span style="font-size:26px;font-weight:600">ChekhovsGun</span></div>',
-        f'<div class="abs serif" style="left:32px;top:92px;font-size:42px;font-weight:{700 if lang == "zh" else 600};line-height:1.1">{title}</div>',
-        f'<div class="abs" style="left:32px;top:152px;width:250px;font-size:15px;line-height:1.5;color:var(--muted)">'
-        f'{L(lang, "该看的时候，它自己回来。", "It comes back when it matters.")}</div>',
-    ])
+    return 440, 280, (
+        f'<div class="abs" style="left:34px;top:36px;display:flex;align-items:center;gap:13px"><img src="{ICON}" width="46" height="46" style="border-radius:11px"><b style="font-size:25px">ChekhovsGun</b></div>'
+        f'<div class="abs" style="left:34px;top:108px;font-size:33px;font-weight:700;line-height:1.35">{L(lang, "你只管收藏。<br>该看的时候，<br>它自己回来。", "Just hit save.<br>It comes back<br>when it matters.")}</div>')
 
 
-SHOTS = {"card": card_shot, "search": search_shot, "library": library_shot, "privacy": privacy_shot,
-         "tile": small_tile}
+SHOTS = {"card": card_shot, "search": search_shot, "library": library_shot, "privacy": privacy_shot, "tile": small_tile}
 
 
 async def frame(tab, width, height, body, target, lang):
-    html = (f'<!doctype html><html lang="{"zh-CN" if lang == "zh" else "en"}"><head><meta charset="utf-8">'
-            f"<style>{fontface(FONT_URLS)}{CSS}</style></head><body>"
-            f'<div id="fig" class="fig" style="width:{width}px;height:{height}px">{body}</div>{GULL_SCRIPT}</body></html>')
+    html = (f'<!doctype html><html lang="{"zh-CN" if lang == "zh" else "en"}"><head><meta charset="utf-8"><style>{CSS}</style></head><body>'
+            f'<div id="fig" class="fig" style="width:{width}px;height:{height}px">{body}</div></body></html>')
     source = Path(tempfile.mkdtemp(prefix="cg-store-frame-")) / "frame.html"
     source.write_text(html, encoding="utf-8")
     await tab.set_viewport_size({"width": width, "height": height})
     await tab.goto(source.as_uri())
-    await tab.evaluate("document.fonts.ready")
     await tab.wait_for_timeout(150)
     await tab.locator("#fig").screenshot(path=str(target))
     shutil.rmtree(source.parent, ignore_errors=True)
     print(target.relative_to(ROOT))
+
+
+def for_the_site(raw: Path, lang: str) -> None:
+    """The same pages as the website shows them: only as much of the library as its frame holds."""
+    with Image.open(raw / "library-site.png") as shot:
+        shot.convert("RGB").resize((1600, round(shot.height * 1600 / shot.width)), Image.LANCZOS).save(SITE / f"library-{lang}.webp", quality=88, method=6)
+    with Image.open(raw / "popup.png") as shot:
+        shot.convert("RGB").save(SITE / f"search-{lang}.webp", quality=90, method=6)
 
 
 async def main(keep: bool) -> None:
@@ -338,6 +323,7 @@ async def main(keep: bool) -> None:
         async with async_playwright() as playwright:
             for lang in ("zh", "en"):
                 await photograph(playwright, raw / lang, lang)
+                for_the_site(raw / lang, lang)
             browser_ = await playwright.chromium.launch()
             tab = await browser_.new_page(device_scale_factor=1)
             for name, make in SHOTS.items():

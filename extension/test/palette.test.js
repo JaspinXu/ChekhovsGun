@@ -66,10 +66,10 @@ test("platform labels stay readable on their own tint", () => {
   }
 });
 
-test("sand, rules and beak orange match across the copies", () => {
+test("paper, lines and the colour of what to press match across the copies", () => {
   for (const [mine, theirs] of [["bg", "paper"], ["sunken", "paper-sunken"], ["line", "rule"], ["accent", "beak"]])
     assert.equal(token(app, theirs), token(ui, mine), `app.css --${theirs}`);
-  for (const [mine, theirs] of [["bg", "sand"], ["sunken", "sunken"], ["line", "rule"]])
+  for (const [mine, theirs] of [["bg", "bg"], ["sunken", "sunken"], ["line", "line"], ["beam", "beam"]])
     assert.equal(token(site, theirs), token(ui, mine), `site.css --${theirs}`);
   for (const name of ["line", "sunken", "accent"]) assert.equal(token(content, name), token(ui, name), `content.js --${name}`);
 });
