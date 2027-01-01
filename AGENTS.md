@@ -27,7 +27,7 @@
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
   收完给对账（新收 / 补全 / 早就有 / 已失效），再用 `LocalEngine.pair` 从收藏里挑两条相关的，让用户当场看一次提醒（`demoFind` / `demoOpen`）。
   滚动扫来的不知道哪天收藏的，标 `imported`，界面写「今天导入」。
-- **main 比商店新**：2027-01-01 换了一身（扩展界面、卡片、官网、README 图、商店图，见 `docs/history.md` 的「未发布」），功能没动。官网和 README 已经是新样子，商店里的 0.10.0 还是旧配色；等 Edge 那边的账号转让办完（转让期间不发新版），两家一起发 0.11.0，商店截图同时换。
+- **0.11.0**（2027-01-01）只换样子，功能没动：扩展界面、卡片、官网、README 图、商店图（见 `docs/history.md`）。GitHub 先发；Chrome 商店随后送审；**Edge 还是 0.10.0 的旧配色**，等账号转让办完再发（转让期间不发新版），商店截图同时换。
 - **两家商店都已上线 0.10.0**（2027-01-01 核实）。Edge 加载项：0.6.2 于 2026-12-15 首次上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）。
   Chrome 应用商店：<https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp>（介绍里不能列网站名：0.8.3 因此被退回）。
   README 和落地页的安装两家都指向商店，手动装解压版收在折叠块里。上架资料、审核说明在 `docs/store/README.md`，
