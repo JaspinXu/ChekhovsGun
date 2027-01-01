@@ -176,7 +176,7 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
   `chekhovsgun/server/static/icon.png`。
 - 宣传片（75 秒，英文旁白）2026-12-10 做的，2027-01-01 画面全部按新样子重做，声音没变。由 `promo/` 渲染，卡片样式、小契、英文文案直接读 `extension/`，视频画面、缩略图和散点图直接读 `site/`；卡片、功能或 README 的说法变了，
   要核对台词并重渲（只改画面时 `--audio` 沿用原来的声音，一分钟的事）。README 链到 jsDelivr 上的 mp4（GitHub 文件页不能播放视频），中文版链烧了中文字幕的那个。
-  原来还有一版中文配音的竖屏片，用户看过觉得一般、没有发，2027-01-01 连代码一起删了（问题见 `docs/history.md`）。给 B 站的片子另外做，发布之前成片和源都不进仓库（B 站的比赛要求投稿前没有公开过）。
+  原来还有一版中文配音的竖屏片，用户看过觉得一般、没有发，2027-01-01 连代码一起删了（问题见 `docs/history.md`）。给 B 站的片子（66 秒，中文旁白）另外做，2027-01-01 发布：BV1xf2qznEix，参加 #B站AI创造公开赛#；成片和源在本机 `G:\ChekhovsGun宣传片`，没进仓库。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
 - 扩展页和 worker 里不要对包内大文件发 `HEAD` 或整个 `fetch`：`chrome-extension://` 不认 HEAD，会把整个文件读进内存（0.8.3）。
 
