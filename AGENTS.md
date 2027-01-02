@@ -177,7 +177,7 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
   `chekhovsgun/server/static/icon.png`。
 - **宣传片只有一支，中英两版**（约一分半，2027-01-02 重做）：成片 `site/film/`，官网和两个 README 用它，中文版发 B 站和抖音，英文版发 YouTube，别的地方要放视频也用这两个文件，不另做。
   源和做法在 `promo/`。要求是用户定的：第一句说清产品是什么、能干什么，语气平静，有真的停顿，不兴奋、不卖关子。卡片、功能或 README 的说法变了，要核对台词并重渲。
-  2027-01-02 已发：B 站 BV1zem3zvE32（参加 #B站AI创造公开赛#，旧的一支 BV1xf2qznEix 也还在）、抖音、YouTube <https://youtu.be/16kSx6Dxkgc>；发布用的标题、简介、封面和各平台状态在本机 `G:\ChekhovsGun宣传片`。
+  2027-01-02 已发：B 站 BV1zem3zvE32（参加 #B站AI创造公开赛#，旧的一支 BV1xf2qznEix 也还在）、抖音、小红书、YouTube <https://youtu.be/16kSx6Dxkgc>；发布用的标题、简介、封面和各平台状态在本机 `G:\ChekhovsGun宣传片`。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
 - 扩展页和 worker 里不要对包内大文件发 `HEAD` 或整个 `fetch`：`chrome-extension://` 不认 HEAD，会把整个文件读进内存（0.8.3）。
 
