@@ -25,6 +25,6 @@ What the page shows is made by scripts too:
 uv run --no-project --with playwright --with pillow python scripts/store_figures/render.py
 ```
 
-`film/` holds the promo film (English, and the cut with Chinese subtitles) and its poster, rendered by `promo/` (see `promo/README.md`).
+The film, in Chinese and English with a poster each, is in `site/film/`, rendered by `promo/` (see `promo/README.md`).
 
 The formulas under the `retrieval` figure in both READMEs mirror `extension/core/config.js` and `extension/core/retrieve.js`: RRF 0.6/0.4 with k=60, a confidence floor of 0.33 (0.45 with the on-device model), score/top ≥ 0.45, and a library of at least 15 saves. Change them together.

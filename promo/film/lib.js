@@ -142,7 +142,7 @@ window.__audit = () => {
 };
 
 // Builds every scene, then exposes window.__render(t) and window.__ready (resolves to the timeline render.mjs and mix.py
-// read). `timeline()` adds the film's own fields (music, voices, sound effects, ending). Scenes in `fadeIds` fade in over 0.3 s.
+// read). `timeline()` adds the film's own fields (music, voices, sound effects, ending). Scenes in `fadeIds` fade in over half a second.
 function runFilm({ end, fadeIds = new Set(), load = async () => {}, timeline = () => ({}) }) {
   async function init() {
     await load();
@@ -164,7 +164,7 @@ function runFilm({ end, fadeIds = new Set(), load = async () => {}, timeline = (
       const on = t >= s.start && t < s.end;
       s.rootEl.style.display = on ? "block" : "none";
       if (on) await s.render.call(s, t);
-      if (on && fadeIds.has(s.id)) s.rootEl.style.opacity = clamp((t - s.start) / 0.3);
+      if (on && fadeIds.has(s.id)) s.rootEl.style.opacity = ease(clamp((t - s.start) / 0.5));
     }
     await Promise.all(pending.splice(0));
   };

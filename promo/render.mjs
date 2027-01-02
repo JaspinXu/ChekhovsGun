@@ -1,11 +1,11 @@
 // Renders the promo film (film/index.html next to this file) frame by frame in local Chrome, mixes its soundtrack
 // (mix.py) and encodes the mp4. The page paints any moment on request (window.__render(t)), so frames can be taken out
 // of order by several pages at once.
-//   node promo/render.mjs --out <frames dir> [--mp4 <file>]      everything: frames, mix, mp4
-//   node promo/render.mjs --out <dir> --every 15                  one frame in 15 (a contact sheet), no mp4
-//   node promo/render.mjs --out <dir> --at 12.5,40                single frames at these seconds
-//   node promo/render.mjs --out <dir> --mix-only --mp4 <file>     re-mix and re-mux over frames already rendered
-//   node promo/render.mjs --out <dir> --mp4 <file> --audio <film.mp4>  new pictures over a finished film's sound (same timeline)
+//   node render.mjs --out <frames dir> [--mp4 <file>]      everything: frames, mix, mp4
+//   node render.mjs --out <dir> --every 15                  one frame in 15 (a contact sheet), no mp4
+//   node render.mjs --out <dir> --at 12.5,40                single frames at these seconds
+//   node render.mjs --out <dir> --mix-only --mp4 <file>     re-mix and re-mux over frames already rendered
+//   node render.mjs --out <dir> --mp4 <file> --audio <film.mp4>  new pictures over a finished film's sound (same timeline)
 // Needs Chrome (CHROME=… to point elsewhere) and playwright-core (PLAYWRIGHT=… or `npm i -g playwright-core`), Python 3
 // with numpy and scipy, and ffmpeg. The music file is not in the repository: see promo/README.md.
 import { createRequire } from "module";
@@ -40,16 +40,19 @@ const CHROME = process.env.CHROME || [
 ].find(p => fs.existsSync(p));
 
 // A static server for the repository (the page fetches its JSON and images, and may read the product's own files).
-const ROOT = path.resolve(HERE, "..");
+// this folder first, then the product itself: the card, the marks, the lecture slides and the chart are read from it
+const ROOTS = [HERE, path.dirname(HERE)];
 const TYPES = { ".ico": "image/x-icon", ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const server = http.createServer((req, res) => {
-  const p = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
-  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { console.log("404", p); res.writeHead(404); return res.end(); }
+  const name = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (name.endsWith("favicon.ico")) { res.writeHead(204); return res.end(); }
+  const p = ROOTS.map(r => path.resolve(path.join(r, name))).find(q => fs.existsSync(q) && !fs.statSync(q).isDirectory());
+  if (!p) { console.log("404", name); res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
   fs.createReadStream(p).pipe(res);
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
-const URL_ = `http://127.0.0.1:${server.address().port}/promo/film/index.html`;
+const URL_ = `http://127.0.0.1:${server.address().port}/film/index.html?lang=${arg("lang", "zh")}`;
 
 const out = path.resolve(arg("out", path.join(HERE, "build")));
 fs.mkdirSync(out, { recursive: true });

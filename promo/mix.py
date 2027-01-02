@@ -118,7 +118,7 @@ def main() -> None:
     for m in tl["music"]:
         path = HERE / "music" / m["file"]
         if not path.exists():
-            raise SystemExit(f"missing {path}: see promo/README.md for where the track comes from")
+            raise SystemExit(f"missing {path}: see 来源.md")
         y = decode(path, start=m["from"], dur=m["len"])
         y = np.pad(y, ((0, max(0, round(m["len"] * SR) - len(y))), (0, 0)))
         fi, fo = int(m.get("fadeIn", 0.005) * SR), int(m.get("fadeOut", 0.02) * SR)
@@ -145,6 +145,10 @@ def main() -> None:
         place(voice, y, v["at"])
 
     fx = np.zeros(n)
+    # recorded effects: {file, at, gain}, each brought to the same peak first
+    for x in tl.get("sfx", []):
+        y = decode(HERE / "sfx" / x["file"], af=x.get("af"))[:, 0]
+        place(fx, y / (np.abs(y).max() + 1e-9), x["at"], x.get("gain", 0.2))
     for x in tl.get("whooshes", []):
         place(fx, whoosh(), x - 0.3, 0.06)
     for x in tl.get("pops", []):

@@ -20,6 +20,7 @@
       img.dataset.zh ??= img.getAttribute("src");
       img.src = en() ? img.dataset.en : img.dataset.zh;
     }
+    for (const film of document.querySelectorAll(".film video")) film.pause();   // the one in the other language is hidden now
     paint();
     drawChart();
   }

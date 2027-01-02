@@ -180,7 +180,7 @@ later, and it stays in that folder forever. ChekhovsGun turns that around. Inste
 remember to dig, it waits until you are **actually looking** at something related, tells you "you
 already saved this", and hands you the passage. Videos and posts both.
 
-[Watch the 75-second film](https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-en.mp4).
+[Watch it in use, in a minute and a half](https://jaspinxu.github.io/ChekhovsGun/?lang=en#film).
 
 <details>
 <summary><b>Contents</b></summary>

@@ -125,7 +125,7 @@
 
 我们都干过同一件事：刷到一个讲得特别好的教程，点了收藏，想着「以后一定看」，然后它就永远躺在收藏夹里了。ChekhovsGun 反过来做：不用你想起来去翻，而是在你**正在看**相关内容的那一刻告诉你「这个你收藏过」，把那一段直接递到眼前。视频和帖子都收。
 
-[看 75 秒的宣传片](https://cdn.jsdelivr.net/gh/JaspinXu/ChekhovsGun@main/docs/assets/film/chekhovsgun-zh.mp4)（英文旁白，中文字幕）。
+[一分半的视频，看一遍它怎么用](https://jaspinxu.github.io/ChekhovsGun/?lang=zh-CN#film)。
 
 <details>
 <summary><b>目录</b></summary>

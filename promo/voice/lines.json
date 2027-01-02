@@ -1,16 +1,104 @@
 {
- "c01": "You find a great video, and hit save.",
- "c02": "Then it sits in a folder you never open again.",
- "c03": "In a good play, a gun on the wall in act one goes off in act three.",
- "c04": "Chekhov's Gun does that for everything you save.",
- "c05": "Act one. Save things the way you already do, with the save button on YouTube, Billy Billy, GitHub, X, or Rednote.",
- "c06": "That's the only step.",
- "c07": "Act two. It reads what you saved and indexes every passage, right in your browser.",
- "c08": "No server, no account. Nothing leaves your machine.",
- "c09": "Act three. Weeks later, you're watching something related.",
- "c10": "A card speaks up: you already saved this. One click, and you land on the exact second that covers it.",
- "c11": "On a post, it scrolls to the passage and lights it up.",
- "c12": "Add your own AI key, and it explains how your save fits what you're watching.",
- "c13": "And when nothing fits, it stays quiet. It only uses saves from the same site, and only when they truly match.",
- "c14": "Chekhov's Gun. Just save it. Free and open source, for Chrome and Edge."
+ "en": {
+  "a1": [
+   "ChekhovsGun is a browser extension.",
+   "It keeps what you save around the web,",
+   "and when you come across something related, it tells you that you already saved this."
+  ],
+  "a2": [
+   "I have 860 saves of my own.",
+   "Each time, I thought I would come back to it.",
+   "I rarely did."
+  ],
+  "a3": [
+   "You use it the way you always have.",
+   "When something is worth keeping, press the site's own save button,",
+   "and it is stored in your browser."
+  ],
+  "a4": [
+   "A few months later, you are watching another video about attention.",
+   "A card appears in the corner,",
+   "with what you have already saved on the subject."
+  ],
+  "a5": [
+   "Click it, and the video you saved back then opens,",
+   "at the second where it explains this."
+  ],
+  "a6": [
+   "You can also search.",
+   "In the library, type a sentence you remember from a video,",
+   "and it finds which video it was, and the minute."
+  ],
+  "a7": [
+   "The hard part was deciding when not to show up.",
+   "I tested it on 144 pages.",
+   "Of the 60 where it should speak, it did on 55.",
+   "Of the 84 where it should not, it was wrong on 4."
+  ],
+  "a8": [
+   "All of this happens inside your own browser.",
+   "There is no account, and nothing is uploaded."
+  ],
+  "a9": [
+   "The name comes from Chekhov.",
+   "If a gun hangs on the wall in the first act, it has to go off later.",
+   "What you save should get used, too."
+  ],
+  "a10": [
+   "It is free and open source, and works with 13 sites.",
+   "You can install it from the Chrome or Edge store.",
+   "Just search for ChekhovsGun."
+  ]
+ },
+ "zh": {
+  "a1": [
+   "契诃夫之枪是一个浏览器扩展",
+   "它记下你在网上收藏过的东西",
+   "以后刷到相关内容时，提醒你：这个你收藏过"
+  ],
+  "a2": [
+   "我自己的收藏有 860 条",
+   "收藏的时候都觉得以后会看",
+   "其实很少再打开"
+  ],
+  "a3": [
+   "用法和平时一样",
+   "看到想留下的，点网站自己的收藏按钮",
+   "它就存进你的浏览器里"
+  ],
+  "a4": [
+   "过几个月，你在看另一个讲注意力机制的视频",
+   "右下角出现一张卡片",
+   "列出你收藏过的相关内容"
+  ],
+  "a5": [
+   "点一下，打开的是当时收藏的那个视频",
+   "从讲这件事的那一秒开始播"
+  ],
+  "a6": [
+   "也可以自己去搜",
+   "在收藏库里输入视频里说过的话",
+   "它会告诉你是哪个视频、第几分钟"
+  ],
+  "a7": [
+   "做它的时候，最难的是判断什么时候不该弹出来",
+   "我用 144 个网页测过",
+   "该提醒的 60 个，提醒了 55 个",
+   "不该提醒的 84 个，误报了 4 个"
+  ],
+  "a8": [
+   "这些都在你自己的浏览器里完成",
+   "不用注册，也不上传"
+  ],
+  "a9": [
+   "名字来自契诃夫的一句话",
+   "第一幕墙上挂着一把枪，后面就一定会响",
+   "收藏过的东西，也应该有用上的时候"
+  ],
+  "a10": [
+   "它免费、开源，支持 13 个常用网站",
+   "Chrome 和 Edge 的商店里都能装",
+   "搜 ChekhovsGun 就能找到"
+  ]
+ }
 }

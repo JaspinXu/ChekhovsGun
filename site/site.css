@@ -115,6 +115,11 @@ main > .sites, main > .sure { max-width: none; padding-inline: max(28px, calc((1
 .sites li b { width: 24px; height: 24px; border-radius: 6px; overflow: hidden; background: var(--tint-of); }
 .sites .fine { grid-column: 2; max-width: none; font-size: 13.5px; }
 
+/* ------------------------------------------------------------- the film */
+main > .film { padding-block: 64px 72px; scroll-margin-top: 56px; }
+.film video { display: block; width: 100%; max-width: 1000px; height: auto; aspect-ratio: 16 / 9; margin: 24px auto 0; border: 1px solid var(--line); border-radius: 12px; background: var(--sunken); }
+.film h2 { max-width: 1000px; margin-inline: auto; }
+
 /* ------------------------------------------------------------ the chart */
 .sure, .daily, .install { background: var(--surface); }
 main > .sure { display: grid; grid-template-columns: minmax(0, 404px) minmax(0, 1fr); gap: 56px; align-items: center; padding-block: 72px; border-top: 1px solid var(--line); }

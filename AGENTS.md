@@ -81,8 +81,8 @@
 | `extension/test/` | node:test；`fixtures-*.json` 由 Python 生成 |
 | `eval/` | 相关性评测数据、`baseline.json`、生成脚本和说明 |
 | `scripts/` | `gen_fixtures.py`、`fetch-model.mjs`、`build-extension.mjs`、`eval-relevance.mjs`、`benchmark.py`、`readme_figures/`、`store_figures/`（商店图片和审核用收藏库）、`licenses/`（随包的第三方许可证原文） |
-| `docs/` | 架构、平台接入笔记、设计记录、版本历史、已知问题、README 与商店配图、`store/`（商店上架资料）、`assets/film/`（宣传片成片） |
-| `promo/` | 宣传片的源：HTML 逐帧渲染、旁白、混音，见 `promo/README.md`（音乐不进仓库） |
+| `docs/` | 架构、平台接入笔记、设计记录、版本历史、已知问题、README 与商店配图、`store/`（商店上架资料） |
+| `promo/` | 宣传片的源：HTML 逐帧渲染、旁白、混音，见 `promo/README.md`；成片在 `site/film/` |
 
 ## 常用命令
 
@@ -175,9 +175,9 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
   hero 录完看一眼帧数（约 20 帧）。Playwright 报缺浏览器时固定成本机有的版本（`--with playwright==1.66.0`）。
 - 图标的源文件是 `packaging/icon.svg`（16、20、24 px 用去掉描边的简化版），改了要同步 `extension/icons/`、`packaging/`、
   `chekhovsgun/server/static/icon.png`。
-- 宣传片（75 秒，英文旁白）2026-12-10 做的，2027-01-01 画面全部按新样子重做，声音没变。由 `promo/` 渲染，卡片样式、小契、英文文案直接读 `extension/`，视频画面、缩略图和散点图直接读 `site/`；卡片、功能或 README 的说法变了，
-  要核对台词并重渲（只改画面时 `--audio` 沿用原来的声音，一分钟的事）。README 链到 jsDelivr 上的 mp4（GitHub 文件页不能播放视频），中文版链烧了中文字幕的那个。
-  原来还有一版中文配音的竖屏片，用户看过觉得一般、没有发，2027-01-01 连代码一起删了（问题见 `docs/history.md`）。给 B 站的片子（66 秒，中文旁白）另外做，2027-01-01 发布：BV1xf2qznEix，参加 #B站AI创造公开赛#；成片和源在本机 `G:\ChekhovsGun宣传片`，没进仓库。
+- **宣传片只有一支，中英两版**（约一分半，2027-01-02 重做）：成片 `site/film/`，官网和两个 README 用它，中文版发 B 站和抖音，英文版发 YouTube，别的地方要放视频也用这两个文件，不另做。
+  源和做法在 `promo/`。要求是用户定的：第一句说清产品是什么、能干什么，语气平静，有真的停顿，不兴奋、不卖关子。卡片、功能或 README 的说法变了，要核对台词并重渲。
+  B 站上 2027-01-01 发的是旧的一支（BV1xf2qznEix，参加 #B站AI创造公开赛#）；发布用的标题、简介、封面在本机 `G:\ChekhovsGun宣传片`。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
 - 扩展页和 worker 里不要对包内大文件发 `HEAD` 或整个 `fetch`：`chrome-extension://` 不认 HEAD，会把整个文件读进内存（0.8.3）。
 

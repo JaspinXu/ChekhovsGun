@@ -29,6 +29,3 @@ output/playwright/
 
 # uv run creates one; the project installs with pip from pyproject.toml
 uv.lock
-
-# Promo film music: a Pixabay download (Pixabay Content License), see promo/README.md
-promo/music/
