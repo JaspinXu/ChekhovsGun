@@ -61,7 +61,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | scripting | Injecting the content script into tabs that were already open when the extension was installed or updated, and reading the current page when the user saves it from the toolbar. |
 | offscreen | Runs the bundled on-device sentence-embedding model (ONNX Runtime WebAssembly) in an offscreen document, because the service worker cannot keep it loaded. |
 | alarms | Periodic local re-indexing of the library after an import or once the model has loaded. |
-| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, and decides locally whether to show the reminder card (on the site's own search results page, from the words in its address). When the user asks to import a favourites list, it reads it from the page or asks the site for it with the user's own signed-in session. When the user saves a video, when the card lists a saved one, or when the user presses "Get subtitles" in the library, it asks that video's own site for its subtitles or description with the user's own signed-in session, once per video, to link to the right second and to let the user search what is said. What it reads is kept in the browser and never reaches the developer. It goes to someone else only if the user turns on AI explanations with their own provider and key (off by default); the text of a save that has only a title is then first fetched from the site it was saved on. |
+| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, and decides locally whether to show the reminder card (on the site's own search results page, from the words in its address). When the user imports a favourites list, it reads it from the page or asks the site for it with the user's own session. When the user saves a video, a card lists one, or the user presses "Get subtitles", it asks that video's site once for its subtitles or description, to link to the right second and make it searchable. What it reads stays in the browser and never reaches the developer. It goes to someone else only if the user turns on AI explanations with their own provider and key (off by default); the text of a save that has only a title is then first fetched from its site. |
 | Optional host permissions | `http://127.0.0.1/*`, `http://localhost/*`: only if the user turns on the optional companion program running on their own computer. `https://*/*`: requested at runtime for the single AI provider origin the user enters when they turn on optional AI explanations, and released when they turn it off. |
 
 **Remote code**：No, I am not using remote code.
@@ -153,7 +153,7 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
 Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm are unmodified files from npm onnxruntime-web 1.22.0 (MIT). models/bekko-a8m is converted from hotchpotch/bekko-embedding-v1-a8m (MIT) on Hugging Face by scripts/model/convert.py in the source repository. License texts: vendor/LICENSE-onnxruntime-web.txt, models/bekko-a8m/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```
 
-## Chrome 应用商店（0.10.0 在架，0.11.0 审核中）
+## Chrome 应用商店（0.11.0 在架，0.12.0 审核中）
 
 0.8.3 于 2026-12-24 提交，当天被退回：违规代码 Yellow Argon，「产品说明中有过多关键字」，引用的是介绍里那串网站名（中英文各一句）。
 只有这一条，代码、权限和账号都没问题。上面的介绍已改成不列网站名，名单留给项目主页；同一天连同 0.9.0 的包重新提交，之后又撤回换成 0.9.1、0.10.0。0.10.0 于 2026-12-25 提交，2027-01-01 核实已上线。扩展 ID `gbhalclhhjeddoiflkfkijlhafihgcfp`，商店地址 <https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp>。因为用了多个网站的主机权限，后台提示可能要深入审核，更新版本时留出时间。
@@ -170,7 +170,8 @@ Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm a
 | Data usage | Website content、Web history、Authentication information。Chrome 的说明写明只在本机处理的也要披露：收藏库里有网址和时间，AI 讲解的密钥存在本机 |
 | Trader | 免费、个人开源时按 Non-trader；开始收费前要重新判断（Trader 的姓名、地址、电话会公开） |
 
-0.11.0 于 2027-01-01 提交：换包，两种语言的截图各换四张，小宣传图换成新的 `tile-zh.png`，文字没动；通过后自动发布。
+0.11.0 于 2027-01-01 提交：换包，两种语言的截图各换四张，小宣传图换成新的 `tile-zh.png`，文字没动；当天夜里就过审上线。
+0.12.0 于 2027-01-02 提交：换包，两种语言的介绍改了两句、网站权限的理由改了取字幕那句（每个理由最多 1000 字符），截图没动。
 
 审核中要换包：商品详情页右上角「⋮」→「取消审核」（变回草稿，填过的都在）→ 文件包页「上传新的软件包」→ 刷新到显示新版本号 → 商品详情页「提请审核」。
 

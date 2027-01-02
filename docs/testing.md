@@ -7,6 +7,8 @@
   收尾用 `taskkill /T`。日志在数据目录的 `chekhovsgun.log`。
 - 用 Playwright 加载扩展、覆盖文件后直接重启浏览器，Chrome 可能继续跑**旧版 service worker**，
   而 `getManifest().version` 已经显示新版本。验证升级时，要发一条只有新版才认识的消息来确认后台版本。
+- 用命令行 `--load-extension` 再启动一次，Chrome 报的是 `install`，不是 `update`：靠更新事件做的事（搬旧数据）这样测不出来。要测旧库升级：先装旧版跑一遍，换文件，删掉配置目录里的 `Default/Service Worker`（数据库留着）再启动。
+- 后台标签页里 CSS 动画不走帧，下拉框量出来是 0 高，截一次图才推进。
 - 重建索引靠每分钟一次的 alarm，第一次触发要等约 60 秒；测覆盖率时等够时间再下结论。
 - 截图 / 可访问性环境在仓库外（Playwright Chromium + 未打包扩展 + 仿站页面）。想连着看多张卡片，
   要把设置里的冷却设为 0：跨页面 5 分钟一张的间隔也跟着放开。在 Playwright 里调
