@@ -19,7 +19,7 @@
 
 - 已发布 **0.10.0**（2026-12-25）：换成 bekko 本地模型和新的「要不要弹」算法，第一次导入直接读网站自己的列表并对账，站内搜索页也提醒，每天翻一条旧的，微博 / 简书 / Medium 点收藏就进来，只装扩展也能跳到视频那一秒（`engine/moment.js`）。更早各版见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
-- **本地**：`G:\ChekhovsGun` 有 clone（2026-12-12 拉回来做 0.7.0）；没有的话从 GitHub 重新 clone，按「常用命令」装依赖、拉模型。
+- **本地**：`G:\ChekhovsGun` 有 clone（2026-12-12 拉回来做 0.7.0），依赖和模型 2027-01-02 应用户要求删了，动手前先按「常用命令」装依赖、拉模型。
   Edge 和 Chrome 里加载的解压版 2026-12-24 应用户要求都移除了（收藏已先导出备份），商店版已经上线，装上后导入备份即可。
 - **首次导入**：收藏库页给每个平台一个导入按钮。B 站、知乎、GitHub 直接读站点自己的收藏列表（`extension/lists.js`）：一次收完全部收藏夹，带简介或全文、作者、真实收藏时间；
   站内的扫描按钮也先走它，读不到再滚动。其余平台按 recipe 的 `favorites.start` / `named` / `via` / `how` 打开列表页，后台按标签页 id
@@ -177,7 +177,7 @@ uv run --no-project --with playwright --with pillow python scripts/readme_figure
   `chekhovsgun/server/static/icon.png`。
 - **宣传片只有一支，中英两版**（约一分半，2027-01-02 重做）：成片 `site/film/`，官网和两个 README 用它，中文版发 B 站和抖音，英文版发 YouTube，别的地方要放视频也用这两个文件，不另做。
   源和做法在 `promo/`。要求是用户定的：第一句说清产品是什么、能干什么，语气平静，有真的停顿，不兴奋、不卖关子。卡片、功能或 README 的说法变了，要核对台词并重渲。
-  2027-01-02 已发：B 站 BV1zem3zvE32（参加 #B站AI创造公开赛#，旧的一支 BV1xf2qznEix 也还在）、抖音、小红书、YouTube <https://youtu.be/16kSx6Dxkgc>；发布用的标题、简介、封面和各平台状态在本机 `G:\ChekhovsGun宣传片`。
+  2027-01-02 已发：B 站 BV1zem3zvE32（参加 #B站AI创造公开赛#，旧的一支 BV1xf2qznEix 也还在）、抖音、小红书、YouTube <https://youtu.be/16kSx6Dxkgc>。本机的发布文件夹（封面、标题简介）当天应用户要求删了，封面可以用 `promo/` 重渲。
 - 仓库保持干净：不留过程文件、临时脚本；会话产物放仓库外。
 - 扩展页和 worker 里不要对包内大文件发 `HEAD` 或整个 `fetch`：`chrome-extension://` 不认 HEAD，会把整个文件读进内存（0.8.3）。
 
