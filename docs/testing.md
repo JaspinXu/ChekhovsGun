@@ -17,7 +17,7 @@
 - 自动化工具（browser-use 等）会给标签页标题加标记；抖音视频页 HTML 里没有 `<title>`，标记会被读成标题、不弹卡。
   测卡片时从扩展的 service worker 用 `chrome.tabs.update` 打开页面，看 `chrome.storage.session` 的 `shots` / `explanations`。
 - 在真实浏览器里测 AI 讲解：密钥只放在本机只听 127.0.0.1 的转发进程里，浏览器设置填占位符；测完删 `llmReview`、
-  `filled:*`，交还 127.0.0.1 权限。
+  扩展数据库 `said` 表里的测试行，交还 127.0.0.1 权限。
 - 自动化点击前别用 `scrollIntoView`：抖音的播放器会跟着动，第一下点空；B 站的工具栏在页面脚本加载完之前点了没反应。
   核对有没有收进来要按人的速度点：选择框开着超过两分钟再选，扩展已经不等了（`PICKER_WAIT_MS`），不是漏收。
 - 菜单项、按钮在鼠标底下会多一个类名（简书的 `…-item-active`），用脚本 `element.click()` 测不出来，要用真的鼠标事件（CDP `Input.dispatchMouseEvent`）。

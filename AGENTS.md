@@ -15,7 +15,7 @@
 - 本地语义模型（商店版和 `with-model` 包自带，`lite` 没有）：bekko-embedding-v1-a8m（MIT，4 层，384 维），`extension/engine/encoder.js` 直接用 onnxruntime-web 跑在 offscreen 文档里，闲置 5 分钟自己关掉。
   词向量表切出来压成 4 bit、分词器是自己写的 BPE，由 `scripts/model/convert.py` 转换，成品放在 Release `model-bekko-a8m-1`（预发布，不要删，`npm run fetch-model` 从那里下载）。
 
-## 当前状态（2027-01-01）
+## 当前状态（2027-01-02）
 
 - 已发布 **0.10.0**（2026-12-25）：换成 bekko 本地模型和新的「要不要弹」算法，第一次导入直接读网站自己的列表并对账，站内搜索页也提醒，每天翻一条旧的，微博 / 简书 / Medium 点收藏就进来，只装扩展也能跳到视频那一秒（`engine/moment.js`）。更早各版见 `docs/history.md`。
   Release 提供 `lite` 与 `with-model` 两个扩展包、三平台后端、`SHA256SUMS.txt`。
@@ -27,8 +27,9 @@
   这四个字段一起配好，`via` 只做「已登录用户从入口到自己列表」这一跳，并在真实页面上核对。
   收完给对账（新收 / 补全 / 早就有 / 已失效），再用 `LocalEngine.pair` 从收藏里挑两条相关的，让用户当场看一次提醒（`demoFind` / `demoOpen`）。
   滚动扫来的不知道哪天收藏的，标 `imported`，界面写「今天导入」。
-- **0.11.0**（2027-01-01）只换样子，功能没动：扩展界面、卡片、官网、README 图、商店图（见 `docs/history.md`）。GitHub 已发；Chrome 商店同一天送审，新截图一起换了，通过后自动发布；**Edge 还是 0.10.0 的旧配色**，等账号转让办完再发（转让期间不发新版），商店截图同时换。
-- **两家商店都已上线 0.10.0**（2027-01-01 核实）。Edge 加载项：0.6.2 于 2026-12-15 首次上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）。
+- **0.12.0**（2027-01-02）：视频里说过的话能搜了（第一位真实用户的反馈）。B 站字幕在 IndexedDB 的 `said` 表，只给卡片的「跳到」、AI 讲解和主动搜索用（`engine/said.js`），**不进提醒的索引**；点收藏时顺手取，老收藏在收藏库点「收字幕」。经过和数字见 `docs/history.md`。
+- **0.11.0**（2027-01-01）只换样子，功能没动（见 `docs/history.md`）；Chrome 商店 2027-01-02 已上线。**Edge 还是 0.10.0 的旧配色**，等账号转让办完直接发最新版（转让期间不发新版），商店截图、说明文字同时换。
+- **两家商店都已上线**（Chrome 0.11.0，Edge 0.10.0，2027-01-02 核实）。Edge 加载项：0.6.2 于 2026-12-15 首次上线（商店地址、扩展 ID、后台的坑见 `docs/store/README.md`）。
   Chrome 应用商店：<https://chromewebstore.google.com/detail/chekhovsgun/gbhalclhhjeddoiflkfkijlhafihgcfp>（介绍里不能列网站名：0.8.3 因此被退回）。
   README 和落地页的安装两家都指向商店，手动装解压版收在折叠块里。上架资料、审核说明在 `docs/store/README.md`，
   图片在 `docs/assets/store/`，隐私政策是根目录的 `PRIVACY.md`。上传的是 Release 里的 with-model 包，原样上传。
@@ -48,7 +49,7 @@
   三套题 × 收藏里有什么（整页 / 标题 + 简介 / 只有标题）各有基线。真实收藏库只在本机跑（用户的私人数据，不进仓库）。
 - 可选 **AI 讲解**（0.5，默认关，设置页填自己的密钥、打开才生效）：一次流式调用（`engine/explain.js`），第一行
   `相关：…；可讲：…` 决定卡片弹哪几条，之后是约 300 字的讲解。只存了标题的收藏讲之前现场补原文（`engine/enrich.js`），
-  存在 `filled:<id>`，**不进索引**（会稀释覆盖率）。按模型的请求参数在 `engine/llm.js`，都是量出来的；失败退回原结果；
+  存在 `said` 表，**不进索引**（会稀释覆盖率）。按模型的请求参数在 `engine/llm.js`，都是量出来的；失败退回原结果；
   只在开着时持有服务商域名权限。细节见 `docs/history.md` 的 v0.5.0 和 `eval/README.md`。
 - 门槛：哈希 0.33，模型 0.45，两版的置信度公式不同（模型版：高出底噪的相似度 + 0.1 × 词覆盖率）；库满 15 条才弹，主动搜索不受 15 条限制。
 - **站内搜索页也提醒**（recipe 的 `searched()` → `LocalEngine.relateSearch`）：门槛在 `engine/local.js` 的 `SURE`（模型 0.52 / 哈希 0.48 / 几个词标题全有 0.40），评测的 `onSearch` 由 `--gate` 检查；加平台先在真实结果页核对网址。
@@ -64,7 +65,7 @@
 | 路径 | 内容 |
 | --- | --- |
 | `extension/core/` | 纯 JS 检索核心：分词、分块、BM25、哈希向量、RRF、置信度、URL 身份、深链接 |
-| `extension/engine/` | `local.js`（IndexedDB + 核心）、`remote.js`（后端）、`federate.js`（结果融合）、`embed-proxy.js`、`explain.js` + `llm.js`（AI 讲解）、`enrich.js`（给只有标题的收藏补原文）、`revisit.js`（今天翻哪一条旧的） |
+| `extension/engine/` | `local.js`（IndexedDB + 核心）、`remote.js`（后端）、`federate.js`（结果融合）、`embed-proxy.js`、`explain.js` + `llm.js`（AI 讲解）、`enrich.js`（给只有标题的收藏补原文、取字幕）、`said.js`（搜视频里说过的话）、`moment.js`（跳到哪一秒）、`revisit.js`（今天翻哪一条旧的） |
 | `extension/platform/idb.js` | 唯一的存储实现；以后换平台只换这一个文件 |
 | `extension/background.js` | service worker：消息路由、冷却、静音、模型引导 |
 | `extension/lists.js` | B 站、知乎、GitHub 自己的收藏列表；只在用户点导入 / 扫描时读，一次一个请求、间隔 250 ms |

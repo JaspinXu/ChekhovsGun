@@ -61,7 +61,7 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 | scripting | Injecting the content script into tabs that were already open when the extension was installed or updated, and reading the current page when the user saves it from the toolbar. |
 | offscreen | Runs the bundled on-device sentence-embedding model (ONNX Runtime WebAssembly) in an offscreen document, because the service worker cannot keep it loaded. |
 | alarms | Periodic local re-indexing of the library after an import or once the model has loaded. |
-| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, and decides locally whether to show the reminder card (on the site's own search results page, from the words in its address). When the user asks to import a favourites list, it reads it from the page or asks the site for it with the user's own signed-in session. When the card lists a saved video, it asks that video's own site for its subtitles or description, once per video, to link to the right second. What it reads is kept in the browser and never reaches the developer. It goes to someone else only if the user turns on AI explanations with their own provider and key (off by default); the text of a save that has only a title is then first fetched from the site it was saved on. |
+| Host permissions (the listed sites) | On these sites the content script notices when the user presses the site's own save / bookmark / star button, reads the item page the user opened (title, author, description or body) to save it, and decides locally whether to show the reminder card (on the site's own search results page, from the words in its address). When the user asks to import a favourites list, it reads it from the page or asks the site for it with the user's own signed-in session. When the user saves a video, when the card lists a saved one, or when the user presses "Get subtitles" in the library, it asks that video's own site for its subtitles or description with the user's own signed-in session, once per video, to link to the right second and to let the user search what is said. What it reads is kept in the browser and never reaches the developer. It goes to someone else only if the user turns on AI explanations with their own provider and key (off by default); the text of a save that has only a title is then first fetched from the site it was saved on. |
 | Optional host permissions | `http://127.0.0.1/*`, `http://localhost/*`: only if the user turns on the optional companion program running on their own computer. `https://*/*`: requested at runtime for the single AI provider origin the user enters when they turn on optional AI explanations, and released when they turn it off. |
 
 **Remote code**：No, I am not using remote code.
@@ -89,12 +89,12 @@ Partner Center 里每一页要填的内容都在这里，更新版本时照抄�
 • 提醒不打扰：卡片只列当前网站的内容；看完点「学完了」，它就不再出现。
 • 搜东西时也会告诉你：在支持的网站里搜索，要是早就收藏过，结果页上直接弹出来，不用再找一遍。
 • 每天翻一条旧的：弹窗和收藏库页上放着今天这一条，往年今天收的优先。它只待在那里，不推送。
-• 想找时能找到：标题、作者、正文里讲过的一句话都能搜，不分网站。
+• 想找时能找到：标题、作者、正文里的一句话都能搜，不分网站；有字幕的视频（目前支持部分网站），搜一句里面说过的话，直接跳到那一秒。
 • 自己掌握数据：按待看 / 已学完筛选，随时导出备份、导入恢复。
 • 可选 AI 讲解（默认关）：填上你自己的 API 密钥，卡片弹出时把相关内容现场讲一遍。
 
 【隐私】
-内容和索引只存在你电脑上的浏览器里，检索和语义模型都在本机运行。不用注册账号，没有遥测。卡片上出现收藏过的视频时，会用你自己的登录状态向那个网站取它的字幕或简介，用来找到那一秒，取回的也只存在本机。只有你自己打开 AI 讲解时，才会把当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和匹配到的收藏的标题、作者、段落发给你选的服务商，不发网址。
+内容和索引只存在你电脑上的浏览器里，检索和语义模型都在本机运行。不用注册账号，没有遥测。收藏视频、卡片上出现收藏过的视频、或你点「收字幕」时，会用你自己的登录状态向那个网站取它的字幕或简介，用来找到那一秒、供你搜索，取回的也只存在本机。只有你自己打开 AI 讲解时，才会把当前页面的平台、标题、作者、标签、简介（帖子是正文开头），和匹配到的收藏的标题、作者、段落发给你选的服务商，不发网址。
 
 【说明】
 • 存满 15 条之后卡片才开始弹，免得内容太少时乱打扰；搜索从第一条起就能用。
@@ -119,12 +119,12 @@ Features
 • Quiet reminders: a card shows only items from the site you are on; press "Got it" on one and it stops coming back.
 • It answers your searches too: look for something on a supported site and, if you already saved it, the card shows up on the results page.
 • One old save a day: the popup and the library page show something you saved long ago, starting with this day in earlier years. It waits there and never notifies.
-• Find it when you need it: search titles, authors or any sentence in the text, across all sites.
+• Find it when you need it: search titles, authors or any sentence in the text, across all sites. For videos with subtitles (on some sites), search a sentence someone said and open it at that second.
 • Your data stays yours: filter by status, export a backup, import it again.
 • Optional AI explanations (off by default): with your own API key, the card explains the related items on the spot.
 
 Privacy
-The library and its index stay in the browser on your computer; search and the semantic model run locally. No account, no telemetry. When a card lists a saved video, the extension asks that site for its subtitles or description with your own signed-in session, to find the right second; what it gets stays on your computer too. Only if you turn on AI explanations are the page's platform, title, author, tags and description (for a post, the start of its text), and the titles, authors and passages of matching saves, sent to the provider you chose; links are never sent.
+The library and its index stay in the browser on your computer; search and the semantic model run locally. No account, no telemetry. When you save a video, when a card lists one, or when you press "Get subtitles", the extension asks that site for its subtitles or description with your own signed-in session, to find the right second and make it searchable; what it gets stays on your computer too. Only if you turn on AI explanations are the page's platform, title, author, tags and description (for a post, the start of its text), and the titles, authors and passages of matching saves, sent to the provider you chose; links are never sent.
 
 Good to know
 • The card starts appearing once the library holds 15 items, so a nearly empty one does not bother you with bad guesses; search works from the first.
@@ -148,7 +148,7 @@ ChekhovsGun reminds users of pages they saved earlier. The interface follows the
 3. Search: click the toolbar icon and type in "Search your saves", e.g. "onnx".
 4. The site buttons on the library page import the user's own favourites and need a signed-in account on that site; not needed for review.
 5. "AI explanation (optional)" in the settings is off by default and needs the user's own API key; not needed for review.
-6. When a card lists a saved video, the extension asks that video's site for its subtitles or description, to link to the right second.
+6. When the user saves a video, when a card lists a saved one, or when the user presses "Get subtitles" in the library, the extension asks that video's site for its subtitles or description, to link to the right second and to search what is said.
 
 Bundled: vendor/ort.wasm.min.mjs and vendor/ort-wasm-simd-threaded.mjs / .wasm are unmodified files from npm onnxruntime-web 1.22.0 (MIT). models/bekko-a8m is converted from hotchpotch/bekko-embedding-v1-a8m (MIT) on Hugging Face by scripts/model/convert.py in the source repository. License texts: vendor/LICENSE-onnxruntime-web.txt, models/bekko-a8m/LICENSE.txt. No code is loaded remotely; 'wasm-unsafe-eval' in the CSP is only for this local WebAssembly. Source code: https://github.com/JaspinXu/ChekhovsGun
 ```

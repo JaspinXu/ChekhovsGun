@@ -14,12 +14,21 @@
 import { savedDay } from "../core/ids.js";
 
 const DB_NAME = "chekhovsgun";
-const DB_VERSION = 1;
+const DB_VERSION = 2; // 2: what is said in the videos (STORE_SAID)
 
 export const STORE_ITEMS = "items";
 export const STORE_CHUNKS = "chunks";
 export const STORE_META = "meta";
 export const STORE_EVENTS = "events";
+/**
+ * What the sites said about a save beyond what its page gave us (subtitles, a
+ * note's text), one row per save: `{ id, at, author, passages, again? }`. Read
+ * by the card's button, the AI explanation and the library's search, never by
+ * the index (engine/enrich.js says why). `again`: when to ask once more.
+ */
+export const STORE_SAID = "said";
+/** Rows read at once by a search: some fifty thousand characters each at most, most far less. */
+const SAID_BATCH = 40;
 
 function promisify(request) {
   return new Promise((resolve, reject) => {
@@ -76,6 +85,9 @@ export class IdbStore {
           autoIncrement: true,
         });
         events.createIndex("ts", "ts");
+      }
+      if (!db.objectStoreNames.contains(STORE_SAID)) {
+        db.createObjectStore(STORE_SAID, { keyPath: "id" }).createIndex("again", "again");
       }
       void event;
     };
@@ -167,8 +179,9 @@ export class IdbStore {
   }
 
   async deleteItem(id) {
-    const tx = await this._tx([STORE_ITEMS, STORE_CHUNKS], "readwrite");
+    const tx = await this._tx([STORE_ITEMS, STORE_CHUNKS, STORE_SAID], "readwrite");
     tx.objectStore(STORE_ITEMS).delete(id);
+    tx.objectStore(STORE_SAID).delete(id);
     const chunkStore = tx.objectStore(STORE_CHUNKS);
     for (const key of await promisify(chunkStore.index("itemId").getAllKeys(id))) {
       chunkStore.delete(key);
@@ -263,6 +276,50 @@ export class IdbStore {
     this.revision += 1;
   }
 
+  // ------------------------------------------------- said, beside the library
+
+  /** The kept rows of these saves, by id; those not asked about yet are left out. */
+  async getSaid(ids) {
+    const tx = await this._tx([STORE_SAID], "readonly");
+    const store = tx.objectStore(STORE_SAID);
+    const rows = await Promise.all(ids.map((id) => promisify(store.get(id))));
+    return Object.fromEntries(rows.filter(Boolean).map((row) => [row.id, row]));
+  }
+
+  /** Keep a row, unless its save was deleted while the site was answering. */
+  async putSaid(row) {
+    const tx = await this._tx([STORE_ITEMS, STORE_SAID], "readwrite");
+    const known = await promisify(tx.objectStore(STORE_ITEMS).getKey(row.id));
+    if (known) tx.objectStore(STORE_SAID).put(row);
+    await txDone(tx);
+    return Boolean(known);
+  }
+
+  /** Ids with a row that is not due to be asked about again: without reading a word of them. */
+  async saidIds(now = Date.now()) {
+    const tx = await this._tx([STORE_SAID], "readonly");
+    const store = tx.objectStore(STORE_SAID);
+    const [all, due] = await Promise.all([
+      promisify(store.getAllKeys()),
+      promisify(store.index("again").getAllKeys(IDBKeyRange.upperBound(now))),
+    ]);
+    const again = new Set(due);
+    return new Set(all.filter((id) => !again.has(id)));
+  }
+
+  /** Every row, a batch at a time, so a search holds only the batch it is reading. */
+  async *said() {
+    let after = null;
+    for (;;) {
+      const tx = await this._tx([STORE_SAID], "readonly");
+      const rows = await promisify(tx.objectStore(STORE_SAID).getAll(after === null ? null : IDBKeyRange.lowerBound(after, true), SAID_BATCH));
+      if (!rows.length) return;
+      yield rows;
+      if (rows.length < SAID_BATCH) return;
+      after = rows.at(-1).id;
+    }
+  }
+
   // ------------------------------------------------------------ meta/events
 
   async getMeta(key, fallback = null) {
@@ -320,10 +377,10 @@ export class IdbStore {
 
   async clear() {
     const tx = await this._tx(
-      [STORE_ITEMS, STORE_CHUNKS, STORE_META, STORE_EVENTS],
+      [STORE_ITEMS, STORE_CHUNKS, STORE_META, STORE_EVENTS, STORE_SAID],
       "readwrite"
     );
-    for (const name of [STORE_ITEMS, STORE_CHUNKS, STORE_META, STORE_EVENTS]) {
+    for (const name of [STORE_ITEMS, STORE_CHUNKS, STORE_META, STORE_EVENTS, STORE_SAID]) {
       tx.objectStore(name).clear();
     }
     await txDone(tx);

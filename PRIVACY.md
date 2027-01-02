@@ -1,6 +1,6 @@
 # ChekhovsGun 隐私政策 / Privacy Policy
 
-更新日期 / Last updated: 2026-12-25
+更新日期 / Last updated: 2027-01-02
 
 [中文](#中文) · [English](#english)
 
@@ -24,7 +24,7 @@ ChekhovsGun 是一个浏览器扩展（Microsoft Edge、Google Chrome 等）。�
 
 默认情况下扩展不向任何服务器发送你的数据。只有下面两种情况，并且都要你自己打开：
 
-（另外，卡片上弹出 B 站、YouTube 的收藏时，扩展会用你自己的登录状态，向那个网站取这一条视频的字幕或简介，每条只取一次，用来找到讲这件事的那一秒。取回的内容只存在这台电脑上，不发给别人。）
+（另外，扩展会用你自己的登录状态，向视频所在的网站取它的字幕或简介，用来找到讲这件事的那一秒、让你能搜视频里说过的话。有三种时候：你收藏一个 B 站视频时；卡片上弹出 B 站、YouTube 的收藏时；你在收藏库里点「收字幕」，或点开一条还没收字幕的 B 站收藏「看收进了什么」时。取到了就不再取；刚发布还没有字幕的，过一天会再问一次。取回的内容只存在这台电脑上，不发给别人。）
 
 1. **AI 讲解（可选，默认关）**。你在设置页填上自己的 AI 服务商（OpenAI 兼容接口或 Anthropic）的地址、模型和密钥，并打开开关之后，卡片弹出时扩展会把下面这些发给**你选的服务商**：
    - 当前页面的平台、标题、作者、标签和最多 600 字的简介（帖子、文章是正文开头）；
@@ -72,7 +72,7 @@ ChekhovsGun is a browser extension (for Microsoft Edge, Google Chrome and others
 
 By default the extension sends your data to no server. Only the two cases below do, and you have to turn each on yourself:
 
-(Apart from that, when a card brings up a Bilibili or YouTube save, the extension uses your own signed-in session to fetch that video's subtitles or description from the site itself, once per save, to find the second that covers the subject. What it fetches stays on this computer and goes to no one else.)
+(Apart from that, the extension uses your own signed-in session to fetch a video's subtitles or description from the site it is on, to find the second that covers a subject and to let you search what is said in it. It does so when you save a Bilibili video, when a card brings up a Bilibili or YouTube save, and when you press "Get subtitles" in the library or open "What was saved" on a Bilibili save that has none yet. What was fetched is not fetched again; a video just published without subtitles is asked about once more a day later. What it fetches stays on this computer and goes to no one else.)
 
 1. **AI explanations (optional, off by default).** After you enter your own AI provider's address, model and key (an OpenAI-compatible API or Anthropic) in the settings and switch the feature on, each card sends **to the provider you chose**:
    - the current page's platform, title, author, tags and up to 600 characters of its description (for a post or article, the start of its text);

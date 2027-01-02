@@ -12,7 +12,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 
 function installChromeStub() {
   const messageListeners = [];
@@ -98,6 +98,7 @@ function installChromeStub() {
   globalThis.fetch = async () => ({ ok: false, status: 404 });
 
   globalThis.indexedDB = new IDBFactory();
+  globalThis.IDBKeyRange = IDBKeyRange;
   return {
     storage,
     /** An alarm comes a minute after what was done last, unless a test says otherwise. */
@@ -163,6 +164,13 @@ const { storage, send, sendFrom, fireAlarm, connect, install } = installChromeSt
 const CONTENT_SCRIPT = { id: "test-extension", url: "https://www.zhihu.com/question/1", tab: { id: 7 } };
 // Imported after the stub exists: the worker touches `chrome` while loading.
 await import("../background.js");
+
+/** What is kept of a save: its row beside the library, and its passages in the index. */
+async function keptOf(itemId) {
+  const { IdbStore } = await import("../platform/idb.js");
+  const side = new IdbStore(globalThis.indexedDB);
+  return { said: (await side.getSaid([itemId]))[itemId], chunks: await side.chunksOf(itemId) };
+}
 
 /** Capture enough items that the library clears the min-library gate. */
 async function seedLibrary() {
@@ -1262,11 +1270,10 @@ test("AI explanation: a title-only Bilibili save is filled in from Bilibili once
     // from a shared title prefix.
     assert.match(calls[0].user, /作者：UP/, "the uploader found while filling in is named");
     assert.deepEqual(bilibili.map(([, credentials]) => credentials), ["include", "include", "omit"]);
-    const kept = storage.local[`filled:bilibili:${bvid}`];
-    assert.ok(kept && JSON.stringify(kept.passages).includes("点积"), "kept beside the library");
-    assert.equal(kept.author, "UP");
-    const passages = await send({ type: "passages", itemId: `bilibili:${bvid}` });
-    assert.ok(!JSON.stringify(passages).includes("点积"), "but not indexed: retrieval is unchanged");
+    const { said, chunks } = await keptOf(`bilibili:${bvid}`);
+    assert.ok(JSON.stringify(said.passages).includes("点积"), "kept beside the library");
+    assert.equal(said.author, "UP");
+    assert.ok(!JSON.stringify(chunks).includes("点积"), "but not indexed: retrieval is unchanged");
   }, { site });
   bilibili.length = 0;
   await withLlm(() => sse("相关：1；可讲：1\n讲解。"), async (calls) => {
@@ -1275,7 +1282,7 @@ test("AI explanation: a title-only Bilibili save is filled in from Bilibili once
     assert.match(calls[0].user, /作者：UP/, "and the kept author is used again");
   }, { site });
   await send({ type: "remove", itemId: `bilibili:${bvid}` });
-  assert.equal(storage.local[`filled:bilibili:${bvid}`], undefined, "deleting the save deletes what was kept for it");
+  assert.equal((await keptOf(`bilibili:${bvid}`)).said, undefined, "deleting the save deletes what was kept for it");
 });
 
 test("the second to jump to: found behind the card from the video's own subtitles, asked for once, not indexed", async () => {
@@ -1314,8 +1321,8 @@ test("the second to jump to: found behind the card from the video's own subtitle
     assert.equal(english.moments[ids[1]].start, 83);
     assert.equal(english.moments[ids[1]].deep_link, "https://www.youtube.com/watch?v=dQw4w9WgXc1&t=83s");
     assert.equal(asked.filter((path) => path.endsWith("/view")).length, 1, "once per save");
-    const passages = await send({ type: "passages", itemId: ids[0] });
-    assert.ok(!JSON.stringify(passages).includes("除以根号"), "kept beside the library, not in its index");
+    assert.ok(!JSON.stringify((await keptOf(ids[0])).chunks).includes("除以根号"), "kept beside the library, not in its index");
+    assert.ok(JSON.stringify(await send({ type: "passages", itemId: ids[0] })).includes("除以根号"), "and shown with what was saved");
   } finally {
     globalThis.fetch = realFetch;
     for (const itemId of [`bilibili:${bvid}`, "youtube:dQw4w9WgXc1", "zhihu:1-2"]) await send({ type: "remove", itemId });
@@ -1385,7 +1392,7 @@ test("AI explanation: a title-only YouTube save brings its description, without 
     assert.ok(!calls[0].user.includes("patreon"), "links written into a description are not sent");
   }, { site });
   await send({ type: "remove", itemId: `youtube:${videoId}` });
-  assert.equal(storage.local[`filled:youtube:${videoId}`], undefined);
+  assert.equal((await keptOf(`youtube:${videoId}`)).said, undefined);
 });
 
 test("AI explanation: a starred repository brings its README; a busy API is asked again next time", async () => {
@@ -1602,4 +1609,123 @@ test("content-script captureBatch enforces batch cap and same-platform URL check
   const { items } = await send({ type: "library" });
   assert.ok(items.some((item) => item.id === "zhihu:776655"));
   assert.ok(!items.some((item) => item.id === "youtube:evilBatchId1"));
+});
+
+// ------------------------------------------------------- what is said in them
+
+/** Bilibili, as far as its subtitles go: `lines` by BV number, [] for a video without any. */
+function bilibiliSaying(lines, { pubdate = 1, answer = null } = {}) {
+  const asked = [];
+  const json = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
+  let bvid = "";
+  const fetchImpl = async (url) => {
+    const address = new URL(String(url));
+    if (!/bilibili\.com|hdslb\.com/.test(address.hostname)) return json({}, 404);
+    if (address.hostname.startsWith("api.")) bvid = address.searchParams.get("bvid");
+    if (address.pathname.endsWith("/view")) asked.push(bvid);
+    const special = answer?.(address, bvid);
+    if (special) return json(special.body || {}, special.status);
+    if (address.pathname.endsWith("/view")) return lines[bvid] ? json({ code: 0, data: { aid: 1, cid: 2, title: "t", desc: "-", pubdate, owner: { name: "UP" } } }) : json({ code: -404 });
+    if (address.pathname.endsWith("/v2")) return json({ code: 0, data: { subtitle: { subtitles: lines[bvid].length ? [{ lan: "ai-zh", ai_status: 2, subtitle_url: `//aisubtitle.hdslb.com/${bvid}.json` }] : [] } } });
+    const name = address.pathname.slice(1, -5);
+    return json({ body: lines[name].map(([from, content]) => ({ from, to: from + 4, content })) });
+  };
+  return { asked, fetchImpl };
+}
+
+async function withSite(site, run) {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = site.fetchImpl;
+  try { await run(site.asked); } finally { globalThis.fetch = realFetch; storage.session.enrichBusy = {}; }
+}
+const removeVideos = async (...ids) => { for (const id of ids) await send({ type: "remove", itemId: `bilibili:${id}` }); };
+const scanVideos = (...rows) => send({ type: "captureBatch", payload: { origin: "scan", items: rows.map(([bvid, title, saved_at]) =>
+  ({ url: `https://www.bilibili.com/video/${bvid}`, source: "bilibili", title, saved_at })) } });
+
+const CAMPER = [[3, "大家好今天聊聊我的床车"], [40, "先说电路"], [44, "逆变器一定要装在电瓶旁边"], [48, "线短了损耗才小"], [300, "最后是驻车空调怎么选"]];
+
+test("subtitles: asked for one by one, then searched, and the link goes to the line", async () => {
+  const [spoken, silent, gone] = ["BV1Ex4y1S1Aa", "BV1Ex4y1S1Ab", "BV1Ex4y1S1Ac"];
+  await withSite(bilibiliSaying({ [spoken]: CAMPER, [silent]: [] }), async (asked) => {
+    await scanVideos([spoken, "床车改装记录第三期", 100], [silent, "车里听的纯音乐", 300], [gone, "这条后来被删了", 200]);
+    const before = await send({ type: "search", query: "逆变器 电瓶", limit: 30 });
+    assert.ok(before.loose || !before.hits.some((hit) => hit.item.id === `bilibili:${spoken}`), "not findable yet");
+    const { ids } = await send({ type: "saidLeft" });
+    const mine = ids.filter((id) => id.includes("BV1Ex4y1S1"));
+    assert.deepEqual(mine, [silent, gone, spoken].map((id) => `bilibili:${id}`), "newest save first");
+    assert.deepEqual(asked, [], "importing a list asks about none of them");
+    const said = [];
+    for (const itemId of mine) said.push((await send({ type: "saidAsk", itemId })).said);
+    assert.deepEqual(said, [false, false, true]);
+    assert.deepEqual((await send({ type: "saidLeft" })).ids.filter((id) => mine.includes(id)), [], "without subtitles, or gone: not asked about again");
+
+    const { hits, loose } = await send({ type: "search", query: "逆变器 电瓶", limit: 30 });
+    assert.equal(loose, false);
+    assert.equal(hits[0].item.id, `bilibili:${spoken}`);
+    assert.equal(hits[0].deep_link, `https://www.bilibili.com/video/${spoken}?t=43`, "a breath before the line, not the start of the passage");
+    assert.equal(hits[0].chunks[0].kind, "transcript");
+    const titled = (await send({ type: "search", query: "床车", limit: 30 })).hits.find((hit) => hit.item.id === `bilibili:${spoken}`);
+    assert.equal(titled.chunks[0].kind, "transcript", "found by its title as well: still shows where it is said");
+
+    const { chunks, askable } = await send({ type: "passages", itemId: `bilibili:${spoken}` });
+    assert.ok(JSON.stringify(chunks).includes("逆变器") && !askable);
+    assert.ok(!JSON.stringify((await keptOf(`bilibili:${spoken}`)).chunks).includes("逆变器"), "the reminders' index has none of it");
+  });
+  await removeVideos(spoken, silent, gone);
+  assert.ok(!(await send({ type: "search", query: "逆变器 电瓶", limit: 30 })).hits.some((hit) => hit.item.id === `bilibili:${spoken}`));
+});
+
+test("subtitles: a save brings its own; a video out today is asked about again tomorrow", async () => {
+  const [spoken, fresh] = ["BV1Ex4y1S2Aa", "BV1Ex4y1S2Ab"];
+  const settled = async (ready) => { for (let i = 0; i < 100 && !(await ready()); i += 1) await new Promise((resolve) => setTimeout(resolve, 5)); };
+  const save = (bvid) => send({ type: "capture", payload: { origin: "save-click", url: `https://www.bilibili.com/video/${bvid}`, source: "bilibili", media_kind: "video", title: "改装", text: "" } });
+  const realNow = Date.now;
+  try {
+    await withSite(bilibiliSaying({ [spoken]: CAMPER, [fresh]: [] }, { pubdate: realNow() / 1000 - 3600 }), async () => {
+      await save(spoken);
+      await settled(async () => (await keptOf(`bilibili:${spoken}`)).said);
+      assert.ok((await keptOf(`bilibili:${spoken}`)).said.passages.length);
+      await save(fresh);
+      await settled(async () => (await keptOf(`bilibili:${fresh}`)).said);
+      const left = async () => (await send({ type: "saidLeft" })).ids.filter((id) => id.includes("BV1Ex4y1S2"));
+      assert.deepEqual(await left(), []);
+      Date.now = () => realNow() + 25 * 60 * 60 * 1000;
+      assert.deepEqual(await left(), [`bilibili:${fresh}`]);
+    });
+  } finally {
+    Date.now = realNow;
+    await removeVideos(spoken, fresh);
+  }
+});
+
+test("subtitles: signed out, turned away or cut off is said, and nothing is written off", async () => {
+  const bvid = "BV1Ex4y1S3Aa";
+  await scanVideos([bvid, "床车改装"]);
+  const stop = async (answer) => {
+    let result;
+    await withSite(bilibiliSaying({ [bvid]: CAMPER }, { answer }), async () => { result = await send({ type: "saidAsk", itemId: `bilibili:${bvid}` }); });
+    assert.equal((await keptOf(`bilibili:${bvid}`)).said, undefined);
+    return result.stop;
+  };
+  assert.equal(await stop((url) => url.pathname.endsWith("/v2") && { body: { code: 0, data: { need_login_subtitle: true, subtitle: { subtitles: [] } } } }), "login");
+  assert.equal(await stop((url) => url.pathname.endsWith("/v2") && { status: 412 }), "busy");
+  assert.equal(await stop((url) => url.pathname.endsWith("/view") && { status: 412 }), "busy");
+  assert.equal(await stop(() => { throw new TypeError("Failed to fetch"); }), "cut off");
+  for (const type of ["saidLeft", "saidAsk"]) {
+    assert.equal((await sendFrom(CONTENT_SCRIPT, { type, itemId: `bilibili:${bvid}` })).ok, false, "a web page cannot ask");
+  }
+  await removeVideos(bvid);
+});
+
+test("subtitles: what 0.11 had fetched moves over; a row that may have been turned away does not", async () => {
+  const [spoken, unsure] = ["BV1Ex4y1S4Aa", "BV1Ex4y1S4Ab"];
+  await scanVideos([spoken, "床车改装"], [unsure, "另一条"]);
+  storage.local[`filled:bilibili:${spoken}`] = { at: 1, author: "UP", passages: [{ kind: "transcript", text: "逆变器一定要装在电瓶旁边", start: 44 }] };
+  storage.local[`filled:bilibili:${unsure}`] = { at: 1, passages: [{ kind: "description", text: "简介", start: 0 }] };
+  await install({ reason: "update" });
+  assert.deepEqual(Object.keys(storage.local).filter((key) => key.startsWith("filled:")), []);
+  assert.equal((await keptOf(`bilibili:${spoken}`)).said.author, "UP");
+  assert.deepEqual((await send({ type: "saidLeft" })).ids.filter((id) => id.includes("S4A")), [`bilibili:${unsure}`]);
+  assert.match((await send({ type: "search", query: "逆变器 电瓶", limit: 30 })).hits[0].deep_link, /t=43$/);
+  await removeVideos(spoken, unsure);
 });

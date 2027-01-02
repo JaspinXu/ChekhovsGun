@@ -69,7 +69,7 @@ test("fetchBilibili reads the description and the best subtitle track, sending t
   });
   const found = await fetchBilibili("BV11M4y1k7de", { fetchImpl });
   assert.deepEqual(found, {
-    title: "标题", author: "UP 主", description: "简介正文", duration: 120,
+    title: "标题", author: "UP 主", description: "简介正文", duration: 120, publishedAt: 0, missed: "", later: false,
     segments: [{ text: "字幕一句", start: 1, end: 2 }],
   });
   assert.deepEqual(calls.map((c) => [new URL(c.url).host, c.credentials]), [
@@ -86,6 +86,15 @@ test("no subtitles still gives the description; a '-' description is no descript
   const found = await fetchBilibili("BV11M4y1k7de", { fetchImpl });
   assert.equal(found.description, "");
   assert.deepEqual(found.segments, []);
+  assert.equal(found.missed, "cut off", "and it is not said to have none");
+});
+
+test("signed out, or turned away in the body of a 200, is told from a video without subtitles", async () => {
+  const missed = async (player) => (await fetchBilibili("BV11M4y1k7de", { fetchImpl: site({ view: VIEW, player }).fetchImpl })).missed;
+  assert.equal(await missed({ code: 0, data: { need_login_subtitle: true, subtitle: { subtitles: [] } } }), "login");
+  assert.equal(await missed({ code: -352, data: {} }), "busy");
+  assert.equal(await missed({ code: 0, data: { need_login_subtitle: false, subtitle: { subtitles: [] } } }), "");
+  await assert.rejects(fetchBilibili("BV11M4y1k7de", { fetchImpl: site({ view: { code: -412 } }).fetchImpl }), { retry: true });
 });
 
 test("another video's AI subtitles are not taken: the file is named after its video", async () => {
@@ -147,8 +156,10 @@ test("passagesOf keeps the description and subtitle passages with their moments,
   assert.equal(passages[0].kind, "description");
   assert.equal([...passages[0].text].length, 2000);
   assert.ok(passages.slice(1).every((p) => p.kind === "transcript" && p.start >= 0));
-  assert.ok(passages.slice(1).reduce((n, p) => n + p.text.length, 0) <= 30_000);
-  assert.ok(passages.at(-1).start > 0);
+  assert.ok(passages.slice(1).reduce((n, p) => n + p.text.length, 0) <= 200_000);
+  assert.ok(passages.at(-1).start > 1900, "a long video is kept to its end");
+  const [offset, second] = passages[3].lines[2];
+  assert.ok(passages[3].text.startsWith(segments[second / 5].text, offset), "each line knows where it stands and when it is said");
 });
 
 test("closestPassages picks the passages sharing the most words with the page, in the video's order", async () => {

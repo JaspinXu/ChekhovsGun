@@ -282,8 +282,70 @@
       ...sources.map((s) => el("option", { value: s, textContent: t("{site}（{n}）", { site: label(s), n: items.filter((i) => i.source === s).length }) })));
     select.value = sources.includes(current) ? current : "";
     render();
-    await turnUp();
+    await Promise.all([turnUp(), offerSaid()]);
   }
+
+  // ------------------------------------------------- what is said in the videos
+  // A save holds a video's title and description. Its subtitles can be searched
+  // too once they are here: a new save brings its own, those saved before are
+  // fetched from here, one after another (background.js, askSaid). Stopping
+  // loses nothing, and the next time goes on where this one ended.
+  const SAID_SECONDS = 1.6; // a video, all told (401 of them, 2027-01)
+  let asking = null; // { done, said, total, stop }
+
+  function drawSaid(left = 0, why = "") {
+    const box = $("said");
+    box.hidden = !asking && !left;
+    box.ariaBusy = String(Boolean(asking));
+    $("said-go").textContent = asking ? t("先停下") : why ? t("接着收") : t("收字幕");
+    if (asking) {
+      box.style.setProperty("--p", `${(asking.done / asking.total) * 100}%`);
+      $("said-text").textContent = t("正在收字幕 {n} / {total}，{said} 个有字幕。可以去别的标签页，别关掉这一页。", { n: asking.done, total: asking.total, said: asking.said });
+    } else if (left) {
+      const minutes = Math.max(1, Math.round((left * SAID_SECONDS) / 60));
+      $("said-text").textContent = why || t("{n} 个 B站视频还没收字幕，收了就能搜视频里说过的话，直接跳到那一秒。大约要 {m} 分钟。", { n: left, m: minutes });
+    }
+  }
+
+  async function offerSaid() {
+    if (asking) return;
+    const result = await send({ type: "saidLeft" });
+    if (!asking) drawSaid(result.ok ? result.ids.length : 0);
+  }
+
+  async function takeSaid() {
+    asking = { done: 0, said: 0, total: 1, stop: "" }; // at once: a second click is "stop"
+    const { ids = [] } = await send({ type: "saidLeft" });
+    asking.total = Math.max(1, ids.length);
+    let cut = 0;
+    for (const itemId of ids) {
+      drawSaid();
+      const result = await send({ type: "saidAsk", itemId });
+      if (asking.stop) break; // pressed meanwhile; this one is kept
+      const missed = result.ok ? result.stop : "cut off";
+      // One that timed out is left for the next time; three in a row is the connection.
+      cut = missed === "cut off" ? cut + 1 : 0;
+      if (missed && (missed !== "cut off" || cut >= 3)) { asking.stop = missed; break; }
+      asking.done += 1;
+      if (result.said) asking.said += 1;
+    }
+    const { stop, said, done } = asking;
+    asking = null;
+    const { ids: left = [] } = await send({ type: "saidLeft" });
+    drawSaid(left.length, {
+      login: t("B站没登录，看不到字幕。在这个浏览器里登录 B站，再来接着收。"),
+      busy: t("B站说问得太勤了，先歇一会儿。过一刻钟再来接着收。"),
+      "cut off": t("网络断了几次，先停下了。收到的都留着，再点一次接着收。"),
+      you: t("停下了，这次收到 {said} 个。还剩 {n} 个。", { said, n: left.length }),
+    }[stop] || "");
+    if (!stop) notice(t("字幕收好了：{said} 个能搜了，{none} 个视频本来就没有字幕。", { said, none: done - said }));
+    found = { query: "", hits: new Map(), loose: false };
+    if ($("filter").value.trim()) searchText();
+  }
+  $("said-go").addEventListener("click", () => {
+    if (asking) asking.stop = "you";
+    else { notice(""); takeSaid(); }
+  });
 
   // ------------------------------------------------------------ one at a time
   // Picked by the worker (engine/revisit.js), so the popup shows the same one.
@@ -506,14 +568,22 @@
         return;
       }
       peek.disabled = true;
-      const { chunks = [] } = await send({ type: "passages", itemId: item.id });
+      let { chunks = [], askable } = await send({ type: "passages", itemId: item.id });
+      if (askable) {
+        peek.textContent = t("正在取字幕…");
+        await send({ type: "saidAsk", itemId: item.id });
+        ({ chunks = [], askable } = await send({ type: "passages", itemId: item.id }));
+        if (!askable) offerSaid();
+      }
       box = el("div", { className: "passages" },
         ...chunks.filter((c) => c.kind !== "title").map((c) => el("p", {},
           c.kind === "transcript" && c.start ? el("span", { className: "ts", textContent: stamp(c.start) }) : null,
           c.kind === "comment" ? el("span", { className: "kind", textContent: t("评论") }) : null,
           c.kind === "description" ? el("span", { className: "kind", textContent: t("简介") }) : null,
           c.text)));
-      if (!box.childElementCount) box.append(el("p", { textContent: t("收的时候没读到正文。打开原页面再收一次可以补上。") }));
+      if (/^BV/.test(item.sourceId || "") && !chunks.some((c) => c.kind === "transcript")) {
+        box.append(el("p", { className: "muted", textContent: askable ? t("这次没取到字幕，过一会儿再点开试试。") : t("这个视频没有字幕。") }));
+      } else if (!box.childElementCount) box.append(el("p", { textContent: t("收的时候没读到正文。打开原页面再收一次可以补上。") }));
       li.append(box);
       peek.disabled = false;
       peek.textContent = t("收起");

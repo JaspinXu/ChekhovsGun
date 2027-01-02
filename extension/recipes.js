@@ -802,7 +802,8 @@
       author: () => firstText(".up-info--right .up-name", ".up-name", ".membersinfo-upcard .staff-name", ".username")
         .replace(/[\s·・•]+$/u, ""),
       body: () =>
-        firstText(".basic-desc-info", ".desc-info-text", "#v_desc .desc-info") ||
+        // "-" is how a video without a description says so.
+        firstText(".basic-desc-info", ".desc-info-text", "#v_desc .desc-info").replace(/^[-.。\s]+$/, "") ||
         meta("description"),
       tags: () =>
         // Both tag containers can be present at once; keep each tag once.

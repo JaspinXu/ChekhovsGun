@@ -98,6 +98,13 @@
   .welcome:not([hidden]) + .toolbar { margin-top: 12px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 46px; padding: 8px 16px; font-size: 15px; border-radius: 10px; }
   .toolbar select { max-width: 100%; }
+  /* What is said in the saved videos is fetched when asked for; its own bar while it comes in. */
+  .said { --p: 0%; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; margin: 0 0 14px; padding: 12px 12px 12px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); font-size: var(--fs-sm); }
+  .said p { margin: 0; color: var(--ink-2); text-wrap: pretty; }
+  .said b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .said button { flex: none; }
+  .said[aria-busy=true] { border-color: var(--beam); background: linear-gradient(90deg, var(--pick) var(--p), var(--surface) var(--p)); }
+  @media (max-width: 520px) { .said { flex-wrap: wrap; } }
   #notice { margin: 2px 0 14px; font-size: var(--fs-sm); color: var(--ink-2); }
   #notice:empty { margin: 0; }
 
@@ -236,6 +243,10 @@
     <label class="sr" for="source">按来源筛选</label>
     <select id="source"><option value="">全部来源</option></select>
   </div>
+  <section class="said" id="said" aria-label="视频字幕" hidden>
+    <p id="said-text"></p>
+    <button type="button" class="small" id="said-go">收字幕</button>
+  </section>
   <p id="notice" role="status" aria-live="polite"></p>
   <section class="revisit" id="revisit" aria-labelledby="revisit-when" hidden>
     <h2 id="revisit-when">翻一条旧的</h2>

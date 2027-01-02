@@ -28,6 +28,7 @@ import {
 } from "./engine/explain.js";
 import { canEnrich, closestPassages, fetchFill, passagesOf, timed } from "./engine/enrich.js";
 import { chaptersOf, momentFor } from "./engine/moment.js";
+import { searchSaid } from "./engine/said.js";
 
 const DEFAULTS = {
   enabled: true,
@@ -246,21 +247,44 @@ function startJob(key, llm, entry, { restart = false } = {}) {
   return job;
 }
 
-/** Where a filled-in save's passages are kept: one key per save, beside the library. */
-const filledKey = (itemId) => `filled:${itemId}`;
+/** A video this new may get its AI subtitles within the day: asked again then, not written off. */
+const FRESH_S = 2 * 24 * 60 * 60;
+const AGAIN_MS = 24 * 60 * 60 * 1000;
+
+const isBusy = (error) => Boolean(error?.retry) && /^HTTP \d/.test(error.message);
+/** What the library holds of this save is not what is said in it, and its site can tell. */
+const speaks = (item) => item.source === "bilibili" && timed(item) && !item.hasTranscript;
+const says = (row) => Boolean(row?.passages?.some((passage) => passage.kind === "transcript"));
+
+/** What its site says about one save, as the row to keep (`IdbStore.putSaid`), and what stood in the way, if anything. */
+async function askSite(item, signal) {
+  const found = await fetchFill(item, { signal });
+  const passages = found ? passagesOf(item.id, found) : [];
+  // The author too: a scanned save has none, and without it the AI
+  // guessed "the same creator" from a shared title prefix.
+  const author = String(found?.author || "").slice(0, 100);
+  const row = { id: item.id, at: Date.now(), passages, ...(author ? { author } : {}) };
+  if (speaks(item) && !says(row) && (found?.later || found?.publishedAt > Date.now() / 1000 - FRESH_S)) row.again = Date.now() + AGAIN_MS;
+  return { row, missed: found?.missed || "" };
+}
+
+async function markBusy(source) {
+  const { enrichBusy = {} } = await chrome.storage.session.get(["enrichBusy"]);
+  await chrome.storage.session.set({ enrichBusy: { ...enrichBusy, [source]: Date.now() } });
+}
 
 /**
- * What the sites said about these saves, by `filledKey`. New ones are fetched
+ * What the sites said about these saves, by item id. New ones are fetched
  * (a few, briefly) and kept, so a save is asked about once.
  */
 async function filledIn(fillable, timeoutMs = ENRICH_TIMEOUT_MS) {
-  const stored = await chrome.storage.local.get(fillable.map((hit) => filledKey(hit.item.id)));
+  const stored = await store.getSaid(fillable.map((hit) => hit.item.id));
   const tried = await recall("enrichTried");
   // For this browser session, not on disk; and not in the worker, which Chrome ends after 30 idle seconds.
   const { enrichBusy = {} } = await chrome.storage.session.get(["enrichBusy"]);
-  const busy = {};
+  const busy = new Set();
   const due = fillable
-    .filter((hit) => !stored[filledKey(hit.item.id)])
+    .filter(({ item }) => !stored[item.id] || stored[item.id].again <= Date.now())
     .filter((hit) => !(Date.now() - (enrichBusy[hit.item.source] || 0) < ENRICH_BUSY_MS))
     .filter((hit) => !(Date.now() - (tried[hit.item.id] || 0) < ENRICH_RETRY_MS))
     .slice(0, MAX_ENRICH);
@@ -268,33 +292,106 @@ async function filledIn(fillable, timeoutMs = ENRICH_TIMEOUT_MS) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const nothing = [];
-    const fresh = {};
-    await Promise.all(due.map(async (hit) => {
+    await Promise.all(due.map(async ({ item }) => {
       try {
-        const found = await fetchFill(hit.item, { signal: controller.signal });
-        const passages = found ? passagesOf(hit.item.id, found) : [];
-        // The author too: a scanned save has none, and without it the AI
-        // guessed "the same creator" from a shared title prefix.
-        const author = String(found?.author || "").slice(0, 100);
-        if (passages.length) fresh[filledKey(hit.item.id)] = { at: Date.now(), passages, ...(author ? { author } : {}) };
-        else nothing.push(hit.item.id);
+        const { row, missed } = await askSite(item, controller.signal);
+        if (row.passages.length) stored[item.id] = row;
+        // Part of an answer serves this once; kept, it would pass for all there is.
+        if (missed === "busy") busy.add(item.source);
+        else if (!missed && (row.passages.length || speaks(item))) await store.putSaid(row);
+        else if (!missed) nothing.push(item.id);
       } catch (error) {
         // Out of time, or a site too busy to answer, is not the site's
         // answer: ask again next time.
         if (!error?.retry) {
-          if (!controller.signal.aborted) nothing.push(hit.item.id);
-        } else if (/^HTTP \d/.test(error.message)) busy[hit.item.source] = Date.now(); // not for a dropped connection
+          if (!controller.signal.aborted) nothing.push(item.id);
+        } else if (isBusy(error)) busy.add(item.source); // not for a dropped connection
       }
     }));
     clearTimeout(timer);
-    if (Object.keys(fresh).length) {
-      await chrome.storage.local.set(fresh);
-      Object.assign(stored, fresh);
-    }
     for (const id of nothing) await remember("enrichTried", id);
-    if (Object.keys(busy).length) await chrome.storage.session.set({ enrichBusy: { ...enrichBusy, ...busy } });
+    for (const source of busy) await markBusy(source);
   }
   return stored;
+}
+
+// ------------------------------------------------------- what is said in them
+
+/** Between two videos when a whole library is asked about: what Bilibili took 401 times in a row (2027-01). */
+const SAID_GAP_MS = 400;
+
+/** The saved videos nobody has asked about yet, newest save first, and how many can be searched. */
+async function saidLeft() {
+  const [items, asked] = await Promise.all([store.allItems(), store.saidIds()]);
+  const videos = items.filter(speaks);
+  return {
+    ok: true,
+    ids: videos.filter((item) => !asked.has(item.id)).sort((a, b) => b.savedAt - a.savedAt).map((item) => item.id),
+    asked: videos.filter((item) => asked.has(item.id)).length,
+  };
+}
+
+/**
+ * Ask about one of them. `stop` says why not: "login", "busy", "cut off". The
+ * pause is taken here because a page in the background has its timers held back.
+ */
+async function askSaid(itemId) {
+  const item = await store.getItem(itemId);
+  if (!item || !speaks(item)) return { ok: true, said: false };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MOMENTS_TIMEOUT_MS);
+  try {
+    const { row, missed } = await askSite(item, controller.signal);
+    if (missed === "busy") await markBusy(item.source);
+    if (missed) return { ok: true, said: false, stop: missed };
+    await store.putSaid(row);
+    await new Promise((resolve) => setTimeout(resolve, SAID_GAP_MS));
+    return { ok: true, said: says(row) };
+  } catch (error) {
+    if (isBusy(error)) await markBusy(item.source);
+    return { ok: true, said: false, stop: isBusy(error) ? "busy" : "cut off" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Saves in which the typed words are said, in the shape of the engine's hits. */
+async function saidHits(query, limit) {
+  const hits = [];
+  for (const { id, passage, start, terms, whole, loose } of await searchSaid(query, store.said(), { limit })) {
+    const item = await store.getItem(id);
+    if (!item) continue;
+    hits.push({ item, terms, whole, loose, timestamps: [start], chunks: [{ id: `${id}@${start}`, kind: passage.kind, text: passage.text, start, end: 0 }] });
+  }
+  return hits;
+}
+
+/**
+ * Said word for word comes first, then what the library itself finds, then the
+ * rest of what was said. A save found both ways shows the line and its second.
+ * Among guesses (nobody said it, no title fits) what was said leads: of 47
+ * questions asked in one's own words its first guess was right 39 times.
+ */
+function withSaid(hits, said) {
+  const spoken = new Map(said.map((hit) => [hit.item.id, hit]));
+  const both = (hit) => {
+    const line = spoken.get(hit.item.id);
+    return line ? { ...hit, chunks: [...line.chunks, ...(hit.chunks || [])], timestamps: line.timestamps, terms: [...new Set([...line.terms, ...(hit.terms || [])])] } : hit;
+  };
+  const found = new Map(hits.map((hit) => [hit.item.id, both(hit)]));
+  const order = [...said.filter((hit) => hit.whole || hit.loose), ...hits, ...said];
+  return [...new Map(order.map((hit) => [hit.item.id, found.get(hit.item.id) || hit])).values()];
+}
+
+/** Up to 0.11 these rows were in `storage.local`, one key per save. */
+async function moveFilled() {
+  const kept = Object.entries(await chrome.storage.local.get(null)).filter(([key]) => key.startsWith("filled:"));
+  for (const [key, value] of kept) {
+    const row = { ...value, id: key.slice("filled:".length) };
+    // Without subtitles it may only have been turned away: then it is asked about again.
+    if (row.passages?.length && (says(row) || !row.id.startsWith("bilibili:"))) await store.putSaid(row);
+    await chrome.storage.local.remove(key);
+  }
 }
 
 /**
@@ -307,7 +404,7 @@ async function filledShortlist(shortlist, context) {
   if (!fillable.length) return shortlist;
   const stored = await filledIn(fillable);
   return shortlist.map((hit) => {
-    const filled = stored[filledKey(hit.item.id)];
+    const filled = stored[hit.item.id];
     if (!filled || !canEnrich(hit)) return hit;
     const own = hit.chunks || [];
     const told = own.some((chunk) => chunk.kind === "description"); // the intro, once
@@ -336,7 +433,7 @@ async function momentsOf(itemIds, context) {
   const moments = {};
   for (const { item, listed } of videos) {
     const passages = listed.length ? listed
-      : (stored[filledKey(item.id)]?.passages || []).filter((passage) => passage.kind === "transcript");
+      : (stored[item.id]?.passages || []).filter((passage) => passage.kind === "transcript");
     const found = await momentFor(passages, context, embedder.usingModel ? (texts) => embedder.embed(texts) : null);
     if (!found) continue;
     moments[item.id] = { ...found, deep_link: safeDeepLink({ item, chunks: [], timestamps: [found.start] }) };
@@ -1034,6 +1131,8 @@ async function handleCapture(payload, settings) {
   // Best-effort hand-off so the backend's library stays in step. The local copy
   // is already written, so a failure here costs nothing.
   if (settings.useBackend) remote.forwardCapture(payload).catch(() => {});
+  // What is said in it, so it can be searched for: behind the save, which is done.
+  if (speaks(result.item)) filledIn([{ item: result.item }], MOMENTS_TIMEOUT_MS).catch(() => {});
 
   return {
     ok: true,
@@ -1091,16 +1190,27 @@ async function handleCaptureBatch(payload, settings) {
 
 async function handleSearch(message, settings) {
   const limit = Math.min(50, Math.max(1, Number(message.limit) || 10));
-  const [localHits, remoteHits] = await Promise.all([
+  const [localHits, remoteHits, said] = await Promise.all([
     local.search(message.query, { limit }),
     settings.useBackend ? remote.search(message.query, { limit }) : [],
+    saidHits(message.query, limit),
   ]);
   // Deleted here stays deleted, whatever the backend still holds (see
   // keptRemote); a save marked 学完了 can still be searched for.
-  const hits = federate(localHits, await notRemoved(remoteHits), { limit });
+  const sure = said.filter((hit) => !hit.loose);
+  const hits = withSaid(federate(localHits, await notRemoved(remoteHits), { limit }), sure).slice(0, limit);
   if (hits.length) return { ok: true, hits: hits.map(toWire), loose: false };
   const near = await local.search(message.query, { ...NEAR, limit: Math.min(limit, NEAR.limit) });
-  return { ok: true, hits: near.map(toWire), loose: near.length > 0 };
+  const guesses = withSaid(near, said).slice(0, limit);
+  return { ok: true, hits: guesses.map(toWire), loose: guesses.length > 0 };
+}
+
+/** Everything kept of one save. `askable`: its site has not been asked what is said in it. */
+async function handlePassages(itemId) {
+  const [item, own, { [itemId]: said }] = await Promise.all([store.getItem(itemId), store.chunksOf(itemId), store.getSaid([itemId])]);
+  const told = own.some((chunk) => chunk.kind === "description");
+  const more = (said?.passages || []).filter((passage) => !(told && passage.kind === "description"));
+  return { ok: true, chunks: [...own, ...more.map(({ lines, ...passage }) => (void lines, passage))], askable: Boolean(item) && speaks(item) && !said };
 }
 
 /** `probe` skips the health-check cache: the settings page sets it while it
@@ -1412,7 +1522,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case "remove":
           await local.remove(message.itemId);
           await remember("removedItems", String(message.itemId || ""));
-          await chrome.storage.local.remove(filledKey(String(message.itemId || "")));
           if (settings.useBackend) remote.remove(message.itemId).catch(() => {});
           cache.clear();
           sendResponse({ ok: true });
@@ -1446,7 +1555,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse(await handleRevisit(message));
           break;
         case "passages":
-          sendResponse({ ok: true, chunks: await store.chunksOf(message.itemId) });
+          sendResponse(await handlePassages(String(message.itemId || "")));
+          break;
+        case "saidLeft":
+          sendResponse(await saidLeft());
+          break;
+        case "saidAsk":
+          sendResponse(await askSaid(String(message.itemId || "")));
           break;
         case "export":
           sendResponse(await handleExport());
@@ -1481,6 +1596,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   // model files must not wait out the retry cooldown.
   try { await chrome.storage.session.remove("modelFailedAt"); } catch { /* no session area */ }
   await retireReview();
+  if (details?.reason === "update") await moveFilled();
   // First run lands on the library page's welcome state: what to do first,
   // and why nothing will pop up until there are a few saves.
   if (details && details.reason === "install" && chrome.tabs) {

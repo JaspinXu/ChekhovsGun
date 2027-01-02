@@ -8,7 +8,8 @@
  * and keeps it, cut into passages, next to the library: the explanation
  * quotes the passages closest to the page.
  *
- * They are not indexed for retrieval. Coverage is measured against the words
+ * They are not indexed for retrieval, only searched when someone types
+ * (said.js). Coverage is measured against the words
  * the library has seen, so long subtitles widen that vocabulary and every
  * title-only match reads weaker: on a real 401-save library, indexing 43
  * filled-in saves cut plain hits from 9 of 19 pages to 3.
@@ -28,7 +29,7 @@
 
 import { chunkSegments, chunkText } from "../core/chunker.js";
 import { contextAsQuery } from "../core/retrieve.js";
-import { cpSlice, tokenize } from "../core/text.js";
+import { cpSlice, splitWords, tokenize } from "../core/text.js";
 import { titleOnly } from "./explain.js";
 import { chaptersOf } from "./moment.js";
 
@@ -38,6 +39,9 @@ const NOTE_ID = /^[0-9a-f]{24}$/;
 const NOTE_HOSTS = new Set(["www.xiaohongshu.com", "www.rednote.com"]);
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+/** Bilibili says "too often" in the body of a 200 as well. */
+const BUSY_CODES = new Set([-352, -412, -509, -799]);
 
 const isRetryableStatus = (status) => status === 412 || status === 429 || status >= 500;
 const retryable = (error) => Object.assign(error instanceof Error ? error : new Error(String(error)), { retry: true });
@@ -129,8 +133,10 @@ export function parseSubtitle(payload) {
 
 /**
  * A Bilibili video's description and subtitles, or null when the video is
- * gone, private, or the site refused. Subtitles are best effort: the
- * description alone is still worth having.
+ * gone or private. Without subtitles the description alone is still worth
+ * having. `missed` says it may have some all the same: nobody is signed in
+ * ("login"), Bilibili turned us away ("busy"), the connection was "cut off".
+ * `later`: what it handed out belongs to another video, worth asking again.
  */
 export async function fetchBilibili(bvid, { fetchImpl = globalThis.fetch.bind(globalThis), signal } = {}) {
   if (!BVID.test(bvid)) return null;
@@ -143,25 +149,36 @@ export async function fetchBilibili(bvid, { fetchImpl = globalThis.fetch.bind(gl
     return response.json();
   };
   const view = await json(`${API}/x/web-interface/view?bvid=${bvid}`, { credentials: "include" });
+  if (BUSY_CODES.has(view?.code)) throw retryable(new Error(`HTTP 412 (${view.code})`));
   const data = view && view.code === 0 && view.data;
   if (!data) return null;
   const description = String(data.desc || "").trim();
   let segments = [];
+  let missed = "";
+  let later = false;
   try {
     const player = await json(
       `${API}/x/player/wbi/v2?aid=${data.aid}&cid=${data.cid}&bvid=${bvid}`,
       { credentials: "include" }
     );
+    if (BUSY_CODES.has(player?.code)) throw retryable(new Error(`HTTP 412 (${player.code})`));
     const track = pickTrack(player && player.data && player.data.subtitle && player.data.subtitle.subtitles);
+    // Signed out, every video looks as if it had none.
+    if (!track && player?.data?.need_login_subtitle) missed = "login";
     const url = track && subtitleUrl(track.subtitle_url || track.subtitle_url_v2, data);
+    later = Boolean(track) && !url; // it has some, this was not them
     // The subtitle file is on a CDN that needs no cookie, so none is sent.
     if (url) segments = parseSubtitle(await json(url, { credentials: "omit" }));
   } catch (error) {
     if (signal && signal.aborted) throw error;
+    if (error?.retry) missed = /^HTTP \d/.test(error.message) ? "busy" : "cut off";
   }
   return {
     title: String(data.title || ""),
     author: String((data.owner && data.owner.name) || ""),
+    publishedAt: Number(data.pubdate) || 0,
+    missed,
+    later,
     // "-" is what Bilibili shows for "no description".
     description: description === "-" ? "" : description,
     duration: Number(data.duration) || 0,
@@ -331,6 +348,27 @@ export async function fetchGithub(repo, { fetchImpl = globalThis.fetch.bind(glob
 
 const DESCRIPTION_KEPT = 2000;
 const TEXT_KEPT = 30_000;
+/** About ten hours of talking: searched in full, so the second half of a course is in it too. */
+const SPOKEN_KEPT = 200_000;
+
+/**
+ * Where each subtitle line starts inside a passage, as `[offset, second]`: a
+ * passage is a minute and a half long, a search that found a word in it can
+ * say exactly when.
+ */
+function linesIn(chunk, segments) {
+  const lines = [];
+  let from = 0;
+  for (const { text, start } of segments) {
+    if (start < chunk.start || start > chunk.end) continue;
+    const line = splitWords(text).join(" ");
+    const at = line ? chunk.text.indexOf(line, from) : -1;
+    if (at < 0) continue;
+    lines.push([at, start]);
+    from = at + line.length;
+  }
+  return lines;
+}
 
 /** What is kept for a filled-in save: its description, text and subtitle passages (or listed chapters), bounded. */
 export function passagesOf(itemId, found) {
@@ -341,9 +379,9 @@ export function passagesOf(itemId, found) {
   }
   let kept = 0;
   for (const chunk of chunkSegments(itemId, found.segments || [])) {
-    if (kept + chunk.text.length > TEXT_KEPT) break;
+    if (kept + chunk.text.length > SPOKEN_KEPT) break;
     kept += chunk.text.length;
-    passages.push({ kind: "transcript", text: chunk.text, start: chunk.start || 0 });
+    passages.push({ kind: "transcript", text: chunk.text, start: chunk.start || 0, lines: linesIn(chunk, found.segments) });
   }
   if (!kept) for (const { text, start } of chaptersOf(found.description)) passages.push({ kind: "transcript", text, start });
   return passages;

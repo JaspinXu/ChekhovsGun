@@ -219,7 +219,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 
 | Platform | Support | Its own save button saves here | One-click folder scan | Card while you browse, and where it opens | Original text fetched for the AI |
 | --- | --- | --- | --- | --- | --- |
-| **Bilibili** | 🟢 Full | ✅ 收藏 (counts once you press 确定 in the picker) | ✅ All favourite folders, with descriptions | ✅ The second that covers it, when there are subtitles (most videos that explain something have AI ones) | ✅ Description and subtitles |
+| **Bilibili** | 🟢 Full | ✅ 收藏 (counts once you press 确定 in the picker) | ✅ All favourite folders, with descriptions | ✅ The second that covers it, when there are subtitles (most videos that explain something have AI ones); the library searches what is said in them | ✅ Description and subtitles |
 | **Xiaohongshu / rednote** | 🟢 Full | ✅ 收藏 | ✅ The profile's 收藏 tab | ✅ Opens the note | ✅ The note's text |
 | **Douyin** | 🟢 Full | ✅ 收藏, with the video's 章节要点 | ✅ 我的 > 收藏 (tab in front) | ✅ Opens the video | — |
 | **YouTube** | 🟢 Full | ✅ Ticking a playlist under *Save*, or *Save to Watch later*; also from video cards on Home, search and the sidebar | ✅ Playlists (the import button takes Watch later; open any other playlist to scan it) | ✅ The second that covers it, when the description lists chapters | ✅ Description |
@@ -246,7 +246,7 @@ platforms, search from the extension icon (*Search your saves*): that searches e
 <tr>
 <td width="33%" valign="top"><b>Bookmarking is the only step</b><br>Click the site's own save button and that page is in. Nothing to export, nothing to file, no reading list to revisit.</td>
 <td width="33%" valign="top"><b>It finds you while you scroll, or search</b><br>The extension recognizes the page you're on, or what you searched for on the site, looks through what you saved on <b>this platform</b>, and shows a card on a hit: a post scrolls to the passage and highlights it, a video with subtitles or chapters starts at that second.</td>
-<td width="33%" valign="top"><b>Take in the backlog at once</b><br>Press a platform and what you piled up there comes in: Bilibili, Zhihu and GitHub with the description or full text and the day you saved it; the others are scrolled to the end, titles and links first (on YouTube that is Watch later).</td>
+<td width="33%" valign="top"><b>Take in the backlog, and what is said in it</b><br>Press a platform and what you piled up there comes in: Bilibili, Zhihu and GitHub with the description or full text and the day you saved it; the others are scrolled to the end, titles and links first (on YouTube that is Watch later). For Bilibili videos, press "Get subtitles" and search a sentence someone said: the link opens at that second.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><b>Hybrid retrieval, built for Chinese</b><br>A BM25 inverted index and vector recall run side by side, fused by rank with RRF, with a separate confidence score deciding whether this is worth interrupting you at all. Chinese is split into character unigrams + bigrams; counters such as 一个 or 三次 do not count as evidence.</td>
@@ -334,8 +334,8 @@ says what went wrong and offers *Try again*.
 
 **An imported save** is filled in first: its subtitles from Bilibili, its text from Xiaohongshu, and its description from
 YouTube using your own login, and its README from GitHub's public API, all kept on this machine.
-The filled-in text stays out of the search index, because long subtitles in the index would
-dilute every other save's matches.
+The filled-in text stays out of the index the reminders use, because long subtitles in it would
+dilute every other save's matches; only a search you type in the library looks through it.
 
 **Results.** Synthetic eval (60 pages that should pop, 84 that should not, on-device model and
 deepseek-chat):
@@ -957,8 +957,12 @@ by hand once its notes are written.
   remind you of a Zhihu answer on the same subject; looking across platforms is what search is
   for. Sites outside the built-in recipes count as one platform, "web", and the extension
   neither reads nor pops a card on them, so what you save there is found by search only.
-- For a video the extension keeps the title and description. The second to jump to is looked up once a card
-  is on screen, from Bilibili's subtitles or the chapters in a YouTube description; with neither, the video
+- **Searching what is said works for Bilibili only.** A new save brings its subtitles along; for older ones press
+  "Get subtitles" in the library once, about 1.6 seconds a video (401 in a row were never turned away; 72% had
+  subtitles, the rest have none to give). It looks for the words themselves: on 47 passages among 286 videos the
+  right video came first all 47 times for the speaker's words or keywords, and 39 times for a question in one's own
+  words. Of a video in several parts only the first is read. YouTube's captions want a token the extension cannot get.
+- The second a card jumps to comes from Bilibili's subtitles or the chapters in a YouTube description; with neither, the video
   plays from the start. On 45 questions about 13 videos it picked the right passage 36 times and was off by
   at most one passage (about a minute) 42 times. Top comments, YouTube subtitles and Whisper transcripts
   come from the optional backend's sync.

@@ -5,5 +5,5 @@ YouTube and Bilibili, indexes the transcripts, and tells you
 "you already saved something about this" while you scroll.
 """
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 __all__ = ["__version__"]
